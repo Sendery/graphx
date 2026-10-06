@@ -1,0 +1,76 @@
+{
+  "date": "2026-10-06",
+  "gzipLevel": 9,
+  "sourceHashMatches": true,
+  "rows": [
+    {
+      "file": "graphx.js",
+      "bytes": 177128,
+      "gzipBytes": 54869
+    },
+    {
+      "file": "graphx.css",
+      "bytes": 67105,
+      "gzipBytes": 13712
+    },
+    {
+      "file": "graphx-mermaid.js",
+      "bytes": 108994,
+      "gzipBytes": 33862
+    },
+    {
+      "file": "graphx-shapes.js",
+      "bytes": 52424,
+      "gzipBytes": 16169
+    },
+    {
+      "file": "graphx-layouts.js",
+      "bytes": 36360,
+      "gzipBytes": 12262
+    },
+    {
+      "file": "graphx-tree.js",
+      "bytes": 20355,
+      "gzipBytes": 7798
+    },
+    {
+      "file": "vendor/elk.bundled.js",
+      "bytes": 1609707,
+      "gzipBytes": 466703
+    },
+    {
+      "file": "dist/graphx.bundle.min.js",
+      "bytes": 1751254,
+      "gzipBytes": 537795
+    },
+    {
+      "file": "dist/graphx.lite.min.js",
+      "bytes": 292806,
+      "gzipBytes": 98998
+    },
+    {
+      "file": "dist/graphx.min.js",
+      "bytes": 109333,
+      "gzipBytes": 39343
+    },
+    {
+      "file": "dist/graphx.min.css",
+      "bytes": 54717,
+      "gzipBytes": 10743
+    }
+  ],
+  "pages": [
+    {
+      "fixture": "examples/onboarding-proceso.json",
+      "mode": "full",
+      "bytes": 1760637,
+      "gzipBytes": 541024
+    },
+    {
+      "fixture": "examples/onboarding-proceso.json",
+      "mode": "lite",
+      "bytes": 302189,
+      "gzipBytes": 102303
+    }
+  ]
+}
