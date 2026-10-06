@@ -1,0 +1,92 @@
+<!doctype html><html lang="es" data-theme="light"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GraphX · Interrogar un diagrama</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f9;color:#1f2328;font:14px/1.5 system-ui,sans-serif}main{max-width:1580px;margin:auto;padding:26px 32px}header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-bottom:22px}h1{font-size:clamp(24px,3.5vw,38px);letter-spacing:-1.2px;line-height:1.15;margin:8px 0}.eyebrow{font:600 11px ui-monospace,monospace;letter-spacing:1.5px;color:#59636e}header p{margin:0;color:#59636e;font-size:13px;max-width:860px}button,select{font:inherit;border:1px solid #d8dee4;border-radius:7px;background:#fff;color:inherit;padding:8px 12px;cursor:pointer}button:hover{border-color:#0969da}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #0969da;outline-offset:3px}.workspace{display:grid;grid-template-columns:250px minmax(0,1fr);gap:20px}.questions{display:flex;flex-direction:column;gap:10px}.question{display:block;text-align:left;padding:16px}.question small{display:block;font:10px ui-monospace,monospace;color:#59636e;margin-bottom:6px;letter-spacing:1px}.question strong{display:block;font-size:14px}.question span{display:block;font-size:12px;color:#59636e;margin-top:7px}.question.active{border-color:#0969da;box-shadow:inset 3px 0 #0969da;background:#f0f6ff}.scenario{padding:17px;background:#fff;border:1px solid #d8dee4;border-radius:8px;margin-top:4px}.scenario h2{font-size:14px;margin:0 0 10px}.scenario label{font-size:12px;color:#59636e;display:block;margin:12px 0 5px}.scenario select{width:100%;font-size:12px}.scenario p{font-size:11px;color:#59636e}.viewer{min-width:0}.query{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-bottom:12px;font-size:12px}.query label{display:flex;align-items:center;gap:6px}.query select{max-width:155px;font-size:12px}.query input[type=range]{width:100px;accent-color:#0969da}.numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}.number{padding:12px 16px;border:1px solid #d8dee4;border-radius:8px;background:white}.number strong{display:block;font:600 24px/1.2 ui-monospace,monospace;letter-spacing:-1px}.number span{display:block;font-size:11px;color:#59636e;margin-top:4px}.graph{padding:12px;background:#fff;border:1px solid #d8dee4;border-radius:10px;overflow:hidden}#description{margin:12px 2px;font-size:12px;color:#59636e}#error{color:#cf222e;white-space:pre-wrap}details{margin-top:26px;border-top:1px solid #d8dee4;padding-top:16px;font-size:12px}textarea{width:100%;min-height:220px;margin:12px 0;border:1px solid #d8dee4;border-radius:8px;padding:12px;font:12px/1.5 ui-monospace,monospace;color:inherit;background:#fff}footer{margin-top:18px;font-size:11px;color:#59636e}[hidden]{display:none!important}@media(max-width:850px){main{padding:16px}.workspace{grid-template-columns:1fr}.questions{display:grid;grid-template-columns:repeat(3,1fr)}.question{padding:10px}.question span{display:none}.scenario{grid-column:1/-1;margin:0}.scenario label,.scenario select{display:inline-block;width:auto;margin:0 5px}.scenario p{margin-bottom:0}.scenario h2{display:inline-block;margin-right:12px}header{display:block}.number{padding:10px}.number strong{font-size:20px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+<main>
+<header><div><div class="eyebrow">GRAPHX / EXPLORACIÓN ESTRUCTURAL</div><h1>No solo ver las conexiones.<br>Descubrir lo que implican.</h1><p>El mismo Mermaid, tres proyecciones nuevas y una pregunta contrafactual: ¿qué cambia si retiramos un elemento? Formas y colores originales. Resultados calculados sobre las relaciones.</p></div><button id="original">Ver diagrama original</button></header>
+<div class="workspace"><aside class="questions">
+<button class="question active" data-view="impact"><small>01 / ONDAS</small><strong>¿Hasta dónde llega?</strong><span>Distancia mínima desde una pieza. Cada anillo añade un salto.</span></button>
+<button class="question" data-view="corridor"><small>02 / CORREDORES</small><strong>¿Por dónde puede pasar?</strong><span>Todas las rutas más cortas entre dos extremos, incluidas sus alternativas.</span></button>
+<button class="question" data-view="cycles"><small>03 / CICLOS</small><strong>¿Qué está acoplado?</strong><span>Componentes con alcance mutuo, separadas de las relaciones acíclicas.</span></button>
+<div class="scenario"><h2>¿Y si retiramos…?</h2><label for="exclude">Elemento excluido</label><select id="exclude"><option value="">Ninguno · referencia</option></select><p>Se recalculan las rutas y el alcance. No se modifica el diagrama ni se presupone un fallo real del sistema.</p><button id="restore">Restablecer</button></div>
+</aside><section class="viewer">
+<div class="query"><label id="source-wrap">Desde <select id="source"></select></label><label id="target-wrap" hidden>Hasta <select id="target"></select></label><label id="hops-wrap">Saltos <input id="hops" type="range" min="0" max="8" value="2"><output id="hop-value">2</output></label><label><input id="motion" type="checkbox" checked> Animar cambios</label><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="fit">◎ Encajar</button></div>
+<div class="numbers"><div class="number"><strong id="metric-a">—</strong><span id="label-a">Alcanzables</span></div><div class="number"><strong id="metric-b">—</strong><span id="label-b">En esta vista</span></div><div class="number"><strong id="metric-c">—</strong><span id="label-c">Pierden conexión</span></div></div>
+<div class="graph"><div id="diagram" class="gx-host"></div></div><p id="description" role="status">Preparando el diagrama…</p><p id="error" role="alert"></p>
+</section></div>
+<details><summary>Probar con otro Mermaid · ver los datos del ejemplo</summary><textarea id="mermaid" aria-label="Código Mermaid" spellcheck="false"></textarea><button id="apply">Convertir y explorar</button><p>Las flechas se interpretan como relaciones dirigidas. En diagramas de clases no representan llamadas; en secuencias, un ciclo entre participantes no implica bloqueo. Las duraciones de las transiciones son solo visuales.</p></details>
+<footer>SVG estándar · Sin dependencias nuevas · Sin WebGL · HTML offline con ELK incluido · Las vistas y el movimiento son opcionales.</footer>
+</main>
+<script>/* GRAPHX_RUNTIME */</script>
+<script>
+GraphX.injectCSS();
+const $=id=>document.getElementById(id);
+const initial=`flowchart LR
+  A([Portal]) --> B[API]
+  B --> C[Autenticación]
+  B --> D[(Caché)]
+  C --> E[Catálogo]
+  D --> E
+  E -->|invalidar| D
+  E --> F[Precios]
+  E --> G[Inventario]
+  E --> S[Búsqueda]
+  E --> R[Recomendaciones]
+  F --> G
+  G -->|conciliar| E
+  F --> H[Pedidos]
+  G --> H
+  H --> I[Pagos]
+  I -->|reintentar| H
+  I --> J[Eventos]
+  J --> K[Analítica]
+  J --> L[Notificaciones]
+  S --> K
+  R --> J
+  C -->|alternativa| M[Cola]
+  M --> N[Worker]
+  N --> O[Réplica]
+  O --> F`;
+$('mermaid').value=initial;
+let gx, revision=0,state={view:'impact',hops:2},modelNodes=[];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduced)$('motion').checked=false;
+function settings(){return {controls:false,motion:$('motion').checked,duration:700,maxAnimated:180};}
+function renderResult(q){
+ if(!q)return;state={...state,view:q.view,source:q.source,target:q.target,hops:q.hops};
+ document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===q.view));
+ $('source').value=q.source;$('target').value=q.target;
+ $('source-wrap').hidden=q.view==='cycles';$('target-wrap').hidden=q.view!=='corridor';$('hops-wrap').hidden=q.view!=='impact';
+ if(q.view==='impact'){$('hops').max=q.maxDepth;$('hops').value=q.hops;$('hop-value').textContent=q.hops;}
+ const show=(id,value,label)=>{$('metric-'+id).textContent=value;$('label-'+id).textContent=label;};
+ if(q.view==='impact'){show('a',q.reachable,'Alcanzables desde el origen');show('b',q.nodes.size,'Elementos en los anillos');show('c',q.lost.size,'Pierden conexión tras retirar');$('description').textContent='Cada anillo corresponde a una distancia mínima, no a tiempo ni intensidad. Selecciona cualquier pieza para convertirla en el centro.';}
+ if(q.view==='corridor'){show('a',q.distance===null?'∅':q.distance,'Saltos de la ruta mínima');show('b',(q.capped?'≥':'')+q.paths,'Alternativas mínimas');show('c',q.baselineDistance===null?'∅':q.baselineDistance,'Saltos antes de retirar');$('description').textContent='Este corredor conserva todas las rutas más cortas. Las relaciones ajenas a esas rutas desaparecen de esta proyección. Prueba a retirar Catálogo para forzar la alternativa de la réplica.';}
+ if(q.view==='cycles'){show('a',q.cycleCount,'Componentes cíclicas');show('b',q.groups.length,'Componentes del modelo completo');show('c',q.nodes.size,'Elementos dentro de ciclos');$('description').textContent='Dentro de una componente cíclica todos pueden alcanzar a todos siguiendo flechas. Entre componentes, el grafo es acíclico. Prueba a retirar Pagos: el ciclo Pedidos ↔ Pagos se rompe.';}
+ window.insightResult=q;
+}
+async function update(patch={}){
+ if(!gx)return;state={...state,...patch,exclude:$('exclude').value?[$('exclude').value]:[]};
+ try{const result=await gx.explore(state);if(gx.getInsight()===result)renderResult(result);$('error').textContent='';}catch(error){$('error').textContent=error.message;}
+}
+async function load(){
+ try{
+ const parsed=GraphX.fromMermaid($('mermaid').value),token=++revision;
+ if(gx)gx.destroy();gx=GraphX.mount($('diagram'),parsed.spec,{height:660,insights:settings(),effects:false});window.demo=gx;
+ await gx.ready;if(token!==revision)return;
+ const edgeSet=gx.state.view==='graph'?gx.model.edges:gx.state.seq.f.messages.filter(e=>e.from&&e.to);
+ const endpoints=new Set(edgeSet.flatMap(e=>[e.from,e.to]));modelNodes=[...gx.model.M.values()].filter(n=>endpoints.has(n.id)||(!n.isLane&&!n.children.length));
+ for(const id of ['source','target','exclude']){const select=$(id);select.innerHTML='';if(id==='exclude'){const o=document.createElement('option');o.value='';o.textContent='Ninguno · referencia';select.append(o);}for(const n of modelNodes){const o=document.createElement('option');o.value=n.id;o.textContent=n.label;select.append(o);}}
+ const byLabel=label=>modelNodes.find(n=>n.label===label)?.id;
+ state={view:'impact',source:byLabel('Catálogo')||modelNodes[0]?.id,target:byLabel('Pagos')||modelNodes[modelNodes.length-1]?.id,hops:2};
+ await update();$('error').textContent=parsed.warnings.join('\n');
+ }catch(error){$('error').textContent=error.message;}
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{const view=b.dataset.view;update({view,hops:view==='impact'?2:undefined,...(view==='corridor'&&modelNodes.some(n=>n.label==='Portal')?{source:modelNodes.find(n=>n.label==='Portal').id}:{})});});
+$('source').onchange=()=>update({source:$('source').value,hops:2});$('target').onchange=()=>update({target:$('target').value});
+$('hops').oninput=()=>{$('hop-value').textContent=$('hops').value;update({hops:+$('hops').value});};
+$('exclude').onchange=()=>update();$('restore').onclick=()=>{$('exclude').value='';update();};
+$('motion').onchange=()=>gx.setInsights(settings());$('fit').onclick=()=>gx.fitInsights();$('zin').onclick=()=>gx.zoomInsights(1.4);$('zout').onclick=()=>gx.zoomInsights(1/1.4);
+$('original').onclick=()=>{gx.closeInsights();document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));$('description').textContent='Diagrama original: misma conversión Mermaid, formas, colores, disposición y controles de GraphX. Vuelve a una de las tres preguntas para cambiar de proyección.';};
+$('diagram').addEventListener('gx:insight',e=>renderResult(e.detail));
+$('apply').onclick=load;load();
+</script></html>

@@ -1743,6 +1743,7 @@
       if (Object.keys(fx).length) spec.fx = fx;
     }
     if (opts.effects !== undefined) spec.effects = opts.effects;
+    if (opts.insights !== undefined) spec.insights = opts.insights;
     return { spec, type: sub, warnings: b.warnings };
   }
 

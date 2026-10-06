@@ -524,7 +524,7 @@
       return Object.assign({}, fxBase || {}, override || {});
     };
     const fxNumber = (v, fallback, lo, hi) => Number.isFinite(+v) ? clamp(+v, lo, hi) : fallback;
-    const fxMoving = () => !S.dead && !fxMatrix && fxVisible && !document.hidden && !(fxMedia && fxMedia.matches);
+    const fxMoving = () => !S.dead && !fxMatrix && !insight && fxVisible && !document.hidden && !(fxMedia && fxMedia.matches);
     function clearEffects() {
       if (fxFrame) cancelAnimationFrame(fxFrame);
       fxFrame = 0; fxDots = [];
@@ -544,7 +544,7 @@
       clearEffects();
       if (S.dead) return;
       const c = fxConfig();
-      if (fxMatrix) return;
+      if (fxMatrix || insight) return;
       const seq = S.view !== 'graph';
       if (!c.flow && !c.halo && !c.numbers && !c.trail) return;
       const parent = seq ? seqWorld : world;
@@ -657,7 +657,7 @@
       // La lista es explícita: no inventa causalidad, tiempos ni una ruta entre ramas.
       const edges = ids.map(id => byId.get(id));
       if (!edges.length || edges.some(e => !e || !M.has(e.from) || !M.has(e.to))) return false;
-      stopRoute();
+      closeInsights(); stopRoute();
       fxRoute = { edges, index: 0, playing: !(options && options.autoplay === false) && !(fxMedia && fxMedia.matches), interval: fxNumber(options && options.interval, 1800, 400, 30000) };
       seekRoute(0); return true;
     }
@@ -678,6 +678,7 @@
     }
     function showMatrix() {
       if (S.dead || !fxConfig().matrix || fxMatrix) return false;
+      closeInsights();
       clearEffects(); clearTimeout(fxTimer); fxTimer = 0;
       fxMatrix = h('section', 'gx-ex-matrix', null, stage);
       fxMatrix.setAttribute('aria-label', lang === 'es' ? 'Matriz de relaciones' : 'Relationship matrix');
@@ -722,6 +723,7 @@
     }
     function effectVisibility() {
       if (S.dead) return;
+      if (document.hidden || !fxVisible || fxMedia && fxMedia.matches) stopInsightMotion(true);
       if (fxMedia && fxMedia.matches) pauseRoute();
       if (!fxMoving()) { if (fxFrame) cancelAnimationFrame(fxFrame); fxFrame = 0; clearTimeout(fxTimer); fxTimer = 0; }
       else { refreshEffects(); scheduleRoute(); }
@@ -827,6 +829,188 @@
         });
       });
       return { vis, vedges, rep, hidden };
+    }
+
+    /* Vistas estructurales: otro encuadre del modelo, con las mismas formas y colores. */
+    let insight = null, insightFrame = 0, insightDone = null, insightFinish = null, insightButton = null;
+    let insightOptions = opts.insights !== undefined ? opts.insights : spec.insights;
+    const insightCache = new Map();
+    function stopInsightMotion(finish) {
+      if (finish && insightFinish) insightFinish(); insightFinish = null;
+      if (insightFrame) cancelAnimationFrame(insightFrame); insightFrame = 0;
+      if (insightDone) { const done = insightDone; insightDone = null; done(); }
+    }
+    function closeInsights() {
+      stopInsightMotion();
+      if (!insight) return;
+      insight.root.remove(); insight = null; host.classList.remove('gx-inspecting');
+      refreshEffects(); if (insightButton) insightButton.focus();
+    }
+    function setInsights(config) {
+      if (S.dead) return;
+      insightOptions = config;
+      if (!config || !config.motion) stopInsightMotion(true);
+      if (insight) insight.controls.style.display = config && config.controls === false ? 'none' : '';
+      if (config && !insightButton && LAYOUTS && LAYOUTS.relations) {
+        insightButton = btn(tools, '◉', lang === 'es' ? 'Explorar estructura' : 'Explore structure', 'gx-insight-toggle');
+        insightButton.onclick = () => explore({ source: insightModel().nodes.some(n => n.id === S.selected) ? S.selected : undefined });
+      }
+      if (!config && insightButton) { insightButton.remove(); insightButton = null; }
+      if (config === false) closeInsights();
+    }
+    function insightModel() {
+      const key = S.view, cached = insightCache.get(key); if (cached) return cached;
+      const edges = (S.view === 'graph' ? G.edges : S.seq ? S.seq.f.messages.filter(e => e.from && e.to) : []).slice();
+      const endpoints = new Set(edges.flatMap(e => [e.from, e.to]));
+      const participants = new Set(S.seq ? (S.seq.f.participants || []).map(p => p.node) : []);
+      const nodes = [...M.values()].filter(n => endpoints.has(n.id) || (S.view === 'graph' ? !n.isLane && !n.children.length : participants.has(n.id)));
+      const data = { nodes, edges, index: LAYOUTS.relations(nodes, edges) }; insightCache.set(key, data); return data;
+    }
+    function insightControls(data, options, result) {
+      const bar = insight.controls;
+      const key = JSON.stringify([options.view, options.source, options.target, options.direction, options.exclude, options.onlyCycles, result.maxDepth]);
+      if (insight.controlKey === key) { const input = bar.querySelector('input[type=range]'); if (input) input.value = result.hops; return; }
+      insight.controlKey = key; bar.innerHTML = '';
+      const es = lang === 'es';
+      [['impact', es ? 'Ondas de alcance' : 'Reachability waves'], ['corridor', es ? 'Rutas mínimas' : 'Shortest paths'], ['cycles', es ? 'Grupos de ciclos' : 'Cycle groups']].forEach(([view, label]) => {
+        const b = btn(bar, label, label, 'gx-tab' + (options.view === view ? ' on' : ''));
+        b.setAttribute('aria-pressed', String(options.view === view)); b.onclick = () => explore(Object.assign({}, options, { view }));
+      });
+      function selectControl(key, title, blank) {
+        const label = h('label', null, null, bar); label.appendChild(document.createTextNode(title + ' '));
+        const select = h('select', null, null, label); select.setAttribute('aria-label', title);
+        if (blank) { const option = h('option', null, null, select); option.value = ''; option.textContent = blank; }
+        data.nodes.forEach(n => { const option = h('option', null, null, select); option.value = n.id; option.textContent = n.label; });
+        select.value = key === 'exclude' ? (options.exclude || [])[0] || '' : options[key];
+        select.onchange = () => { const value = key === 'exclude' ? (select.value ? [select.value] : []) : select.value; explore(Object.assign({}, options, { [key]: value })); };
+      }
+      if (options.view === 'cycles') {
+        const all = btn(bar, result.onlyCycles ? (es ? 'Mostrar acíclicos' : 'Show acyclic') : (es ? 'Solo ciclos' : 'Cycles only'), es ? 'Cambiar alcance de ciclos' : 'Change cycle scope');
+        all.onclick = () => explore(Object.assign({}, options, { onlyCycles: !result.onlyCycles }));
+      }
+      if (options.view !== 'cycles') selectControl('source', es ? 'Origen' : 'Source');
+      if (options.view === 'corridor') selectControl('target', es ? 'Destino' : 'Target');
+      selectControl('exclude', es ? 'Retirar del modelo' : 'Exclude from model', es ? 'Ninguno' : 'None');
+      if (options.view === 'impact') {
+        const label = h('label', null, null, bar); label.appendChild(document.createTextNode(es ? 'Saltos ' : 'Hops '));
+        const input = h('input', null, null, label); input.type = 'range'; input.min = 0; input.max = result.maxDepth; input.value = result.hops; input.setAttribute('aria-label', es ? 'Saltos visibles' : 'Visible hops');
+        input.oninput = () => explore(Object.assign({}, options, { hops: +input.value }));
+        const reverse = btn(bar, options.direction === 'incoming' ? '←' : '→', es ? 'Invertir dirección de consulta' : 'Reverse query direction');
+        reverse.onclick = () => explore(Object.assign({}, options, { direction: options.direction === 'incoming' ? 'outgoing' : 'incoming', hops: undefined }));
+      }
+      btn(bar, '+', es ? 'Acercar' : 'Zoom in').onclick = () => zoomInsights(1.4);
+      btn(bar, '−', es ? 'Alejar' : 'Zoom out').onclick = () => zoomInsights(1 / 1.4);
+      btn(bar, '◎', T.fit).onclick = fitInsights;
+      btn(bar, '×', es ? 'Volver al diagrama original' : 'Back to original diagram').onclick = closeInsights;
+    }
+    const insightBox = b => `${b.x} ${b.y} ${Math.max(1, b.w)} ${Math.max(1, b.h)}`;
+    function fitInsights() {
+      if (!insight) return;
+      stopInsightMotion(true); insight.camera = Object.assign({}, insight.layout.bbox); insight.svg.setAttribute('viewBox', insightBox(insight.camera));
+    }
+    function zoomInsights(factor) {
+      if (!insight) return;
+      stopInsightMotion(true);
+      const b = insight.camera, width = clamp(b.w / fxNumber(factor, 1, .25, 4), 80, 30000), ratio = width / b.w;
+      insight.camera = { x: b.x + b.w * (1 - ratio) / 2, y: b.y + b.h * (1 - ratio) / 2, w: width, h: b.h * ratio };
+      insight.svg.setAttribute('viewBox', insightBox(insight.camera));
+    }
+    function insightSummary(q) {
+      const es = lang === 'es', cut = q.blocked.size ? (es ? ` · ${q.blocked.size} retirado(s) · ${q.lost.size} pierden conexión con el origen` : ` · ${q.blocked.size} excluded · ${q.lost.size} lose connection from source`) : '';
+      if (q.view === 'cycles') return es ? `${q.cycleCount} grupos cíclicos · ${q.groups.length} componentes · ${q.nodes.size} elementos. Un ciclo estructural no implica un error.` : `${q.cycleCount} cyclic groups · ${q.groups.length} components · ${q.nodes.size} elements. Structural cycles do not imply errors.`;
+      if (q.view === 'corridor') return (es ? `${q.distance == null ? 'Sin ruta' : `${q.distance} saltos · ${q.capped ? '≥' : ''}${q.paths} rutas mínimas`} · antes: ${q.baselineDistance == null ? 'sin ruta' : q.baselineDistance + ' saltos'}` : `${q.distance == null ? 'No path' : `${q.distance} hops · ${q.capped ? '≥' : ''}${q.paths} shortest paths`} · before: ${q.baselineDistance == null ? 'no path' : q.baselineDistance + ' hops'}`) + cut;
+      return (es ? `${q.nodes.size} visibles · alcance ${q.reachable} de ${Math.max(0, q.total - 1)} · hasta ${q.hops} saltos · antes: ${q.reachableBefore}` : `${q.nodes.size} visible · reach ${q.reachable} of ${Math.max(0, q.total - 1)} · up to ${q.hops} hops · before: ${q.reachableBefore}`) + cut;
+    }
+    async function explore(options) {
+      if (S.dead || insightOptions === false || !LAYOUTS || !LAYOUTS.relations) return null;
+      const data = insightModel(); if (!data.nodes.length) return null;
+      const o = Object.assign({ view: 'impact', source: data.nodes[0].id, target: data.nodes[data.nodes.length - 1].id, direction: 'outgoing' }, options || {});
+      if (!o.source) o.source = data.nodes[0].id;
+      const result = data.index.query(o); // valida antes de modificar la vista existente
+      const layout = LAYOUTS.structural({ result, size: id => leafSize(M.get(id)), lang });
+      stopInsightMotion(); stopRoute(); closeMatrix(); clearEffects();
+      if (!insight) {
+        const root = h('section', 'gx-insight', null, stage), controls = h('div', 'gx-insight-controls', null, root);
+        const summary = h('div', 'gx-insight-summary', null, root); summary.setAttribute('role', 'status');
+        const canvas = s('svg', { class: 'gx-insight-svg', role: 'img', tabindex: 0 }, root);
+        const world = s('g', { class: 'gx-insight-world' }, canvas), decor = s('g', { 'aria-hidden': 'true' }, world), lines = s('g', null, world), cards = s('g', null, world), labels = s('g', null, world);
+        const empty = h('p', 'gx-insight-empty', null, root);
+        insight = { root, controls, summary, svg: canvas, world, decor, lines, cards, labels, empty, elements: new Map(), positions: new Map(), camera: layout.bbox, layout, result, options: o };
+        const help = h('small', 'gx-insight-help', null, root); help.textContent = lang === 'es' ? 'Selecciona una pieza para investigar desde ella · Mayús + clic fija el destino · arrastra para mover · Ctrl/⌘ + rueda para zoom. Alcance estructural, no probabilidad ni tiempo de ejecución.' : 'Select an element to explore from it · Shift + click sets the target · drag to pan · Ctrl/⌘ + wheel to zoom. Structural reachability, not probability or execution time.';
+        let drag = null;
+        canvas.addEventListener('pointerdown', ev => { if (ev.button !== 0 || ev.target.closest('.gx-node')) return; stopInsightMotion(true); drag = { x: ev.clientX, y: ev.clientY, camera: Object.assign({}, insight.camera) }; canvas.setPointerCapture && canvas.setPointerCapture(ev.pointerId); });
+        canvas.addEventListener('pointermove', ev => { if (!drag || !insight) return; const r = canvas.getBoundingClientRect(); const scale = Math.max(drag.camera.w / (r.width || 900), drag.camera.h / (r.height || 500)); insight.camera = Object.assign({}, drag.camera, { x: drag.camera.x - (ev.clientX - drag.x) * scale, y: drag.camera.y - (ev.clientY - drag.y) * scale }); canvas.setAttribute('viewBox', insightBox(insight.camera)); });
+        ['pointerup', 'pointercancel'].forEach(type => canvas.addEventListener(type, () => { drag = null; }));
+        canvas.addEventListener('wheel', ev => {
+          if (!(ev.ctrlKey || ev.metaKey) || !insight) return; ev.preventDefault(); stopInsightMotion(true);
+          zoomInsights(clamp(Math.exp(-ev.deltaY * .002), .8, 1.25));
+        }, { passive: false });
+        canvas.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.stopPropagation(); closeInsights(); } else if (ev.key === '+' || ev.key === '=') zoomInsights(1.4); else if (ev.key === '-') zoomInsights(1 / 1.4); else if (ev.key === '0') fitInsights(); });
+        host.classList.add('gx-inspecting');
+      }
+      const current = insight, config = typeof insightOptions === 'object' && insightOptions || {}, previous = new Map(current.positions), oldCamera = Object.assign({}, current.camera);
+      current.result = result; current.options = o; current.layout = layout;
+      insightControls(data, o, result); current.controls.style.display = config.controls === false ? 'none' : '';
+      current.summary.textContent = insightSummary(result); current.svg.setAttribute('aria-label', current.summary.textContent);
+      current.empty.textContent = result.nodes.size ? '' : result.view === 'cycles' ? (lang === 'es' ? 'No se detectan ciclos dirigidos en este modelo.' : 'No directed cycles detected in this model.') : lang === 'es' ? 'No hay elementos en esta consulta. Cambia los extremos o restablece el elemento retirado.' : 'No elements match this query. Change endpoints or restore the excluded element.';
+      current.empty.hidden = !!result.nodes.size;
+      current.decor.innerHTML = ''; layout.deco.forEach(t => toSVG(t, current.decor)); current.lines.innerHTML = ''; current.labels.innerHTML = '';
+      for (const [id, el] of current.elements) if (!result.nodes.has(id)) { el.remove(); current.elements.delete(id); }
+      for (const id of result.nodes) {
+        let el = current.elements.get(id);
+        if (!el) {
+          const n = M.get(id); el = makeLeaf(n, layout.rects.get(id)); current.cards.appendChild(el); current.elements.set(id, el);
+          // La consulta no cambia los controles de expansión/detalle del diagrama original.
+          el.querySelectorAll('.gx-exp,.gx-det,.gx-fpill').forEach(part => part.remove());
+          const choose = ev => { ev.stopPropagation(); const next = Object.assign({}, current.options, ev.shiftKey ? { view: 'corridor', target: id, hops: undefined } : { view: 'impact', source: id, hops: undefined }); explore(next); };
+          el.addEventListener('click', choose); el.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); choose(ev); } });
+          const title = s('title', null, el); title.textContent = String(n.summary || n.label);
+        }
+        el.classList.toggle('sel', id === o.source); el.classList.toggle('lit', result.view === 'corridor' && id === o.target);
+      }
+      const lines = result.edges.map((e, i) => {
+        const v = Object.assign({}, e, { list: [e], lifted: false, hero: false, muted: false, label: '' });
+        const rendered = makeEdge(v, { d: 'M0,0L0,0' }); rendered.g.classList.add('gx-insight-edge');
+        rendered.g.querySelectorAll('.gx-eflow').forEach(el => el.remove());
+        const title = s('title', null, rendered.g); title.textContent = `${M.get(e.from).label} → ${M.get(e.to).label}${e.label ? ': ' + e.label : ''}`;
+        current.lines.appendChild(rendered.g);
+        return { e, el: rendered.g, index: i };
+      });
+      const edgePath = (e, positions, index) => {
+        const a = positions.get(e.from), b = positions.get(e.to); if (!a || !b) return '';
+        const ac = { x: a.x + a.w / 2, y: a.y + a.h / 2 }, bc = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+        if (e.from === e.to) return `M${ac.x},${a.y} C${ac.x - a.w},${a.y - 90} ${ac.x + a.w},${a.y - 90} ${ac.x + 8},${a.y}`;
+        const dx = bc.x - ac.x, dy = bc.y - ac.y, length = Math.max(1, Math.hypot(dx, dy));
+        const bend = result.view === 'corridor' ? 0 : 28 + index % 3 * 10;
+        const mid = { x: (ac.x + bc.x) / 2 - dy / length * bend, y: (ac.y + bc.y) / 2 + dx / length * bend };
+        const clip = (id, r, center) => {
+          const n = M.get(id), hull = SHP && hasShape(n) && SHP.hull(n, r.w, r.h);
+          const shape = hull || { poly: [[0, 0], [r.w, 0], [r.w, r.h], [0, r.h]] };
+          const p = SHP && SHP.hit(shape, { x: mid.x - r.x, y: mid.y - r.y }, { x: center.x - r.x, y: center.y - r.y });
+          return p ? { x: p.x + r.x, y: p.y + r.y } : center;
+        };
+        const start = clip(e.from, a, ac), end = clip(e.to, b, bc);
+        return `M${start.x},${start.y} Q${mid.x},${mid.y} ${end.x},${end.y}`;
+      };
+      function frame(t) {
+        const positions = new Map();
+        for (const [id, r] of layout.rects) {
+          const from = previous.get(id) || previous.get(o.source) || { x: r.x, y: r.y, w: r.w, h: r.h };
+          const at = lerpRect(from, r, t); positions.set(id, at); placeLeaf(current.elements.get(id), at, M.get(id));
+        }
+        current.positions = positions;
+        lines.forEach(({ e, el, index }) => { const d = edgePath(e, positions, index); el.querySelectorAll('path').forEach(p => p.setAttribute('d', d)); });
+        current.camera = lerpRect(oldCamera, layout.bbox, t); current.svg.setAttribute('viewBox', insightBox(current.camera));
+      }
+      const duration = config.motion && !(fxMedia && fxMedia.matches) && !document.hidden && fxVisible && result.nodes.size + result.edges.length <= fxNumber(config.maxAnimated, 180, 0, 2000) ? fxNumber(config.duration, 650, 100, 2000) : 0;
+      await new Promise(resolve => {
+        if (!duration || !previous.size) { frame(1); resolve(); return; }
+        let start = null; insightDone = resolve; insightFinish = () => frame(1);
+        const tick = time => { if (insight !== current || S.dead) { stopInsightMotion(); return; } if (start == null) start = time; const t = Math.min(1, (time - start) / duration); frame(t * t * (3 - 2 * t)); if (t < 1) insightFrame = requestAnimationFrame(tick); else { insightFrame = 0; insightDone = null; insightFinish = null; resolve(); } };
+        insightFrame = requestAnimationFrame(tick);
+      });
+      if (insight === current && current.result === result) host.dispatchEvent(new CustomEvent('gx:insight', { detail: result }));
+      return result;
     }
 
     /* --- tamaños --- */
@@ -1982,7 +2166,7 @@
       if (hoverSet && !(ev.target.closest && ev.target.closest('.gx-node,.gx-ghead,.gx-bandhead,.gx-edge,.gx-elabel,.gx-fpill'))) { hideTip(); hoverLit(null); }
     });
     stage.addEventListener('wheel', ev => {
-      if (ev.target.closest && ev.target.closest('.gx-panel,.gx-legend,.gx-mini,.gx-search-list,.gx-seqctl,.gx-sticky,.gx-ex-matrix')) return;
+      if (ev.target.closest && ev.target.closest('.gx-panel,.gx-legend,.gx-mini,.gx-search-list,.gx-seqctl,.gx-sticky,.gx-ex-matrix,.gx-insight')) return;
       if (!(S.engaged || S.present || ev.ctrlKey || ev.metaKey)) { hint.classList.add('on'); clearTimeout(hint._t); hint._t = setTimeout(() => hint.classList.remove('on'), 1400); return; }
       ev.preventDefault();
       const r = stage.getBoundingClientRect();
@@ -3093,6 +3277,7 @@
     }
 
     function showView(v) {
+      closeInsights();
       if (S.view === v && (v === 'graph' || (S.seq && 'flow:' + S.seq.f.id === v))) { syncTabs(); return; }
       stopRoute(); closeMatrix(); stopSeq();
       S.view = v; hideTip();
@@ -3126,7 +3311,7 @@
     async function goStep(i) {
       if (!G.steps.length) return;
       if (i >= G.steps.length) { if (S.present) setPresent(false); return; }
-      stopRoute(); closeMatrix();
+      closeInsights(); stopRoute(); closeMatrix();
       S.tour = clamp(i, 0, G.steps.length - 1);
       const tok = ++S.tourTok;
       const st = G.steps[S.tour];
@@ -3134,6 +3319,7 @@
       S.trace = null; hoverSet = null; hideTip();
       renderTour();
       const f = st.focus || {};
+      if (st.insight) { await explore(st.insight); return; }
       if (st.view && st.view.startsWith('flow:')) {
         showView(st.view);
         litSeq(f.messages || []);
@@ -3163,7 +3349,7 @@
       if (tok !== S.tourTok || S.dead) return;
       refreshEffects(); if (st.route) playRoute(st.route);
     }
-    function endTour() { stopRoute(); closeMatrix(); S.tourTok++; S.tour = -1; stepSet = null; hoverSet = null; applyHighlight(); renderTour(); setEffects(fxBase); }
+    function endTour() { closeInsights(); stopRoute(); closeMatrix(); S.tourTok++; S.tour = -1; stepSet = null; hoverSet = null; applyHighlight(); renderTour(); setEffects(fxBase); }
     /* Detener: fuera del recorrido y de vuelta al estado con el que se abrió el diagrama */
     function resetView() {
       if (S.present) { S.present = false; host.classList.remove('gx-present'); try { document.fullscreenElement === host && document.exitFullscreen(); } catch (_) { } }
@@ -3193,7 +3379,7 @@
     document.addEventListener('fullscreenchange', onFs);
 
     host.addEventListener('keydown', ev => {
-      if (ev.target.closest && ev.target.closest('.gx-ex-matrix,.gx-ex-route')) return;
+      if (ev.target.closest && ev.target.closest('.gx-ex-matrix,.gx-ex-route,.gx-insight')) return;
       if (ev.target.tagName === 'INPUT') return;
       const k = ev.key;
       /* árbol: las flechas mueven el cursor por las tarjetas, abren y pliegan (fuera del recorrido) */
@@ -3260,7 +3446,7 @@
     /* `focus` del JSON: el diagrama se abre ya filtrado (los cambios de un diff, una búsqueda) */
     const applyInitialFocus = () => { if (spec.focus && typeof spec.focus === 'object') setFocus(resolveFilter(spec.focus), { label: spec.focus.label, key: spec.focus.key || 'initial', prune: spec.focus.prune }); };
     applyInitialFocus();
-    setEffects(fxBase);
+    setEffects(fxBase); setInsights(insightOptions);
     const ready = relayout({ fit: true });
     if (homeView !== 'graph') showView(homeView);
 
@@ -3280,6 +3466,7 @@
       timeline: FX ? FX.timeline : null,
       blast: id => (FX ? FX.blast(id) : null), clearBlast: () => { if (FX) FX.clearBlast(); },
       filterOwners: ids => { if (FX) FX.filterOwners(ids); }, colorOwners: on => { if (FX) FX.colorOwners(on); },
+      explore, closeInsights, setInsights, fitInsights, zoomInsights, getInsight: () => insight && insight.result,
       setEffects, showMatrix, closeMatrix, playRoute, pauseRoute, seekRoute, stopRoute,
       /* deja el host como estaba: sin contenido, sin las clases de estado (una vista solo de secuencia
          ocultaría el grafo del siguiente montaje) y sin el id y los atributos que puso el motor */
@@ -3287,7 +3474,7 @@
         if (FX) FX.destroy();
         S.dead = true; S.layoutId++; clearTimeout(S.qT);
         S.tourTok++; clearTimeout(roT);
-        clearEffects(); clearTimeout(fxTimer); fxObserver && fxObserver.disconnect();
+        closeInsights(); insightCache.clear(); clearEffects(); clearTimeout(fxTimer); fxObserver && fxObserver.disconnect();
         document.removeEventListener('visibilitychange', effectVisibility);
         if (fxMedia && fxMedia.removeEventListener) fxMedia.removeEventListener('change', effectVisibility);
         document.removeEventListener('pointerdown', onDocDown); document.removeEventListener('fullscreenchange', onFs); ro && ro.disconnect();

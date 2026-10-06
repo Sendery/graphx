@@ -245,7 +245,51 @@ export interface GraphXEffects {
   trailWidth?: number;
   trailOpacity?: number;
 }
+export interface GraphXInsightsConfig {
+  /** Transiciones apagadas por defecto; respetan movimiento reducido. */
+  motion?: boolean;
+  duration?: number;
+  maxAnimated?: number;
+  controls?: boolean;
+}
+export interface GraphXInsightQuery {
+  view?: 'impact' | 'corridor' | 'cycles';
+  source?: string;
+  target?: string;
+  direction?: 'outgoing' | 'incoming';
+  hops?: number;
+  exclude?: string[];
+  onlyCycles?: boolean;
+}
+export interface GraphXInsightResult {
+  view: 'impact' | 'corridor' | 'cycles';
+  source: string;
+  target: string;
+  nodes: Set<string>;
+  edges: { id: string; from: string; to: string }[];
+  layers: Map<string, number>;
+  blocked: Set<string>;
+  lost: Set<string>;
+  reachable: number;
+  reachableBefore: number;
+  total: number;
+  hops?: number;
+  maxDepth?: number;
+  distance?: number | null;
+  baselineDistance?: number | null;
+  paths?: number;
+  baselinePaths?: number;
+  capped?: boolean;
+  groups?: string[][];
+  cycleCount?: number;
+}
 export interface GraphXInstance {
+  explore(query?: GraphXInsightQuery): Promise<GraphXInsightResult | null>;
+  closeInsights(): void;
+  fitInsights(): void;
+  zoomInsights(factor: number): void;
+  setInsights(config?: boolean | GraphXInsightsConfig): void;
+  getInsight(): GraphXInsightResult | null;
   setEffects(effects?: GraphXEffects | false): void;
   showMatrix(): boolean;
   closeMatrix(): void;
@@ -320,6 +364,7 @@ export interface GraphXShapeTree {
 }
 
 export interface GraphXProps {
+  insights?: boolean | GraphXInsightsConfig;
   effects?: GraphXEffects | false;
   /** El JSON de GraphX. */
   spec?: unknown;

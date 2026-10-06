@@ -728,8 +728,154 @@
     return `M${f(mx)},${f(ys)} V${f(yk - dir * r)}`;
   }
 
+  /* Consultas estructurales independientes del layout original. O(V + E), sin enumerar rutas. */
+  function relations(nodes, edges) {
+    const ids = nodes.map(n => typeof n === 'string' ? n : n.id), known = new Set(ids);
+    if (known.size !== ids.length) throw new Error('GraphX: duplicate analysis node');
+    const out = new Map(ids.map(id => [id, []])), incoming = new Map(ids.map(id => [id, []]));
+    edges.forEach(e => {
+      if (!known.has(e.from) || !known.has(e.to)) throw new Error('GraphX: unknown analysis endpoint');
+      out.get(e.from).push(e); incoming.get(e.to).push(e);
+    });
+    function distances(start, blocked, reverse) {
+      const d = new Map(); if (!known.has(start) || blocked.has(start)) return d;
+      const q = [start]; d.set(start, 0);
+      for (let i = 0; i < q.length; i++) for (const e of (reverse ? incoming : out).get(q[i])) {
+        const to = reverse ? e.from : e.to;
+        if (!blocked.has(to) && !d.has(to)) { d.set(to, d.get(q[i]) + 1); q.push(to); }
+      }
+      return d;
+    }
+    // Kosaraju iterativo: también admite cadenas profundas sin desbordar la pila de JS.
+    function components(blocked) {
+      const seen = new Set(), finish = [];
+      for (const start of ids) {
+        if (blocked.has(start) || seen.has(start)) continue;
+        seen.add(start); const stack = [[start, 0]];
+        while (stack.length) {
+          const top = stack[stack.length - 1], list = out.get(top[0]);
+          if (top[1] >= list.length) { finish.push(top[0]); stack.pop(); continue; }
+          const to = list[top[1]++].to;
+          if (!blocked.has(to) && !seen.has(to)) { seen.add(to); stack.push([to, 0]); }
+        }
+      }
+      const groups = [], membership = new Map();
+      for (let i = finish.length - 1; i >= 0; i--) {
+        const start = finish[i]; if (membership.has(start)) continue;
+        const group = [], index = groups.length, stack = [start]; membership.set(start, index);
+        while (stack.length) {
+          const id = stack.pop(); group.push(id);
+          for (const e of incoming.get(id)) if (!blocked.has(e.from) && !membership.has(e.from)) { membership.set(e.from, index); stack.push(e.from); }
+        }
+        groups.push(group);
+      }
+      const cyclic = new Set(); groups.forEach((g, i) => { if (g.length > 1) cyclic.add(i); });
+      edges.forEach(e => { if (e.from === e.to && membership.has(e.from)) cyclic.add(membership.get(e.from)); });
+      return { groups, membership, cyclic };
+    }
+    function corridor(source, target, blocked, reverse) {
+      const a = distances(source, blocked, reverse), b = distances(target, blocked, !reverse), distance = a.get(target);
+      const set = new Set();
+      if (distance != null) for (const [id, n] of a) if (n + b.get(id) === distance) set.add(id);
+      const links = edges.filter(e => {
+        const from = reverse ? e.to : e.from, to = reverse ? e.from : e.to;
+        return set.has(from) && set.has(to) && a.get(from) + 1 + b.get(to) === distance;
+      });
+      // Cuenta secuencias de nodos distintas: aristas paralelas no inventan alternativas.
+      const ways = new Map([[source, 1]]), next = new Map(); let capped = false;
+      links.forEach(e => { const from = reverse ? e.to : e.from, to = reverse ? e.from : e.to; if (!next.has(from)) next.set(from, new Set()); next.get(from).add(to); });
+      [...set].sort((x, y) => a.get(x) - a.get(y)).forEach(id => (next.get(id) || []).forEach(to => {
+        const count = (ways.get(to) || 0) + (ways.get(id) || 0); if (count > Number.MAX_SAFE_INTEGER) capped = true;
+        ways.set(to, Math.min(Number.MAX_SAFE_INTEGER, count));
+      }));
+      return { nodes: set, edges: links, layers: a, distance: distance == null ? null : distance, paths: distance == null ? 0 : ways.get(target), capped };
+    }
+    function query(options) {
+      const o = options || {}, view = o.view || 'impact', source = o.source || ids[0], target = o.target || ids[ids.length - 1];
+      if (!['impact', 'corridor', 'cycles'].includes(view)) throw new Error('GraphX: unknown structural view');
+      if (view !== 'cycles' && (!known.has(source) || (view === 'corridor' && !known.has(target)))) throw new Error('GraphX: unknown structural selection');
+      const blocked = new Set(o.exclude || []);
+      if ([...blocked].some(id => !known.has(id))) throw new Error('GraphX: unknown excluded node');
+      const reverse = o.direction === 'incoming', baseline = distances(source, new Set(), reverse), after = distances(source, blocked, reverse);
+      const lost = new Set([...baseline.keys()].filter(id => !after.has(id) && !blocked.has(id)));
+      const base = { view, source, target, blocked, lost, reachableBefore: Math.max(0, baseline.size - (baseline.has(source) ? 1 : 0)), reachable: Math.max(0, after.size - (after.has(source) ? 1 : 0)), total: ids.length, direction: reverse ? 'incoming' : 'outgoing' };
+      if (view === 'cycles') {
+        const c = components(blocked), set = new Set(ids.filter(id => !blocked.has(id) && (o.onlyCycles === false || c.cyclic.has(c.membership.get(id)))));
+        return Object.assign(base, c, { nodes: set, edges: edges.filter(e => set.has(e.from) && set.has(e.to)), layers: new Map(), cycleCount: c.cyclic.size, onlyCycles: o.onlyCycles !== false });
+      }
+      if (view === 'corridor') {
+        const c = corridor(source, target, blocked, reverse), b = corridor(source, target, new Set(), reverse);
+        return Object.assign(base, c, { baselineDistance: b.distance, baselinePaths: b.paths });
+      }
+      const maxDepth = Math.max(0, ...after.values()), hops = o.hops == null ? maxDepth : clamp(Math.floor(Number(o.hops) || 0), 0, maxDepth);
+      const set = new Set([...after].filter(([, d]) => d <= hops).map(([id]) => id));
+      return Object.assign(base, { nodes: set, edges: edges.filter(e => set.has(e.from) && set.has(e.to)), layers: after, hops, maxDepth });
+    }
+    return { query, distances, components };
+  }
+
+  /* Nuevas proyecciones del mismo modelo: ondas, corredores y componentes fuertemente conexas. */
+  function structural(ctx) {
+    const { result: q, size } = ctx, rects = new Map(), deco = [], groups = [], bounds = [];
+    const ids = [...q.nodes], sizes = new Map(ids.map(id => [id, size(id)]));
+    const maxW = Math.max(100, ...[...sizes.values()].map(z => z.w)), maxH = Math.max(50, ...[...sizes.values()].map(z => z.h));
+    const label = (text, x, y) => E('text', { class: 'gx-insight-axis', x, y, 'text-anchor': 'middle' }, [], text);
+    const es = ctx.lang !== 'en';
+    function put(id, x, y) { const z = sizes.get(id); rects.set(id, { x: x - z.w / 2, y: y - z.h / 2, w: z.w, h: z.h }); }
+    if (q.view === 'impact') {
+      const bins = new Map(); ids.forEach(id => { const d = q.layers.get(id); if (!bins.has(d)) bins.set(d, []); bins.get(d).push(id); });
+      let radius = 0;
+      for (const [d, members] of [...bins].sort((a, b) => a[0] - b[0])) {
+        if (!d) { put(members[0], 0, 0); continue; }
+        const sx = 1.3, sy = .7, diagonal = Math.hypot(maxW / sx, maxH / sy) + 32;
+        radius = Math.max(radius + diagonal, members.length > 1 ? diagonal / (2 * Math.sin(Math.PI / members.length)) : diagonal);
+        const rx = radius * sx, ry = radius * sy;
+        bounds.push({ x: -rx - maxW / 2, y: -ry - maxH / 2 - 30, w: 2 * rx + maxW, h: 2 * ry + maxH + 60 });
+        deco.push(E('ellipse', { class: 'gx-insight-ring', cx: 0, cy: 0, rx, ry }));
+        deco.push(label(`${d} ${es ? (d === 1 ? 'salto' : 'saltos') : (d === 1 ? 'hop' : 'hops')} · ${members.length}`, 0, -ry - maxH / 2 - 18));
+        members.forEach((id, i) => { const a = -Math.PI / 2 + (i + .5) * Math.PI * 2 / members.length; put(id, Math.cos(a) * rx, Math.sin(a) * ry); });
+      }
+    } else if (q.view === 'corridor') {
+      const bins = new Map(); ids.forEach(id => { const d = q.layers.get(id); if (!bins.has(d)) bins.set(d, []); bins.get(d).push(id); });
+      const height = Math.max(1, ...[...bins.values()].map(b => b.length)) * (maxH + 65);
+      for (const [d, members] of [...bins].sort((a, b) => a[0] - b[0])) {
+        const x = d * (maxW + 130), span = members.length * (maxH + 65);
+        deco.push(E('line', { class: 'gx-insight-column', x1: x, x2: x, y1: -height / 2 - 20, y2: height / 2 + 20 }));
+        deco.push(label(`${es ? 'Paso' : 'Step'} ${d}`, x, -height / 2 - 42));
+        members.forEach((id, i) => put(id, x, -span / 2 + (i + .5) * (maxH + 65)));
+      }
+    } else {
+      // El grafo de componentes es un DAG. Las columnas muestran su orden topológico.
+      const outgoing = q.groups.map(() => new Set()), indegree = q.groups.map(() => 0), rank = q.groups.map(() => 0);
+      q.edges.forEach(e => { const a = q.membership.get(e.from), b = q.membership.get(e.to); if (a !== b && !outgoing[a].has(b)) { outgoing[a].add(b); indegree[b]++; } });
+      const queue = []; indegree.forEach((n, i) => { if (!n) queue.push(i); });
+      for (let i = 0; i < queue.length; i++) outgoing[queue[i]].forEach(b => { rank[b] = Math.max(rank[b], rank[queue[i]] + 1); if (!--indegree[b]) queue.push(b); });
+      const boxes = q.groups.map((members, index) => {
+        const radius = members.length > 1 ? Math.max(140, (Math.hypot(maxW, maxH) + 45) / (2 * Math.sin(Math.PI / members.length))) : 0;
+        return { members, index, radius, w: radius * 2 + maxW + 65, h: radius * 2 + maxH + 100 };
+      }).filter(b => b.members.some(id => q.nodes.has(id)));
+      const columns = new Map(); boxes.forEach(b => { const r = rank[b.index]; if (!columns.has(r)) columns.set(r, []); columns.get(r).push(b); });
+      let x = 0;
+      for (const [, boxes] of [...columns].sort((a, b) => a[0] - b[0])) {
+        const width = Math.max(...boxes.map(b => b.w)), height = boxes.reduce((n, b) => n + b.h + 55, -55); let y = -height / 2;
+        boxes.forEach(b => {
+          const cx = x + width / 2, cy = y + b.h / 2;
+          const box = { x: cx - b.w / 2, y, w: b.w, h: b.h, index: b.index, cyclic: q.cyclic.has(b.index) };
+          groups.push(box);
+          deco.push(E('rect', { class: 'gx-insight-cluster' + (box.cyclic ? ' cyclic' : ''), x: box.x, y: box.y, width: box.w, height: box.h, rx: 20 }));
+          deco.push(label(`${box.cyclic ? (es ? 'Ciclo' : 'Cycle') : (es ? 'Sin ciclo' : 'Acyclic')} · ${b.members.length}`, cx, y + 27));
+          b.members.forEach((id, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / b.members.length; put(id, cx + Math.cos(a) * b.radius, cy + 12 + Math.sin(a) * b.radius); });
+          y += b.h + 55;
+        });
+        x += width + 120;
+      }
+    }
+    const bbox = bboxOf(rects, groups.concat(bounds)); bbox.x -= 30; bbox.y -= 70; bbox.w += 60; bbox.h += 110;
+    return { rects, bbox, deco, groups };
+  }
+
   const modes = { gantt, git, sankey, treemap, timeline, journey, grid, tree, axes };
   /* `flat`: modos en los que una pieza abierta no envuelve a sus hijos (sigue siendo una tarjeta) */
   const FLAT = { tree: 1 };
-  return Object.assign({ names: Object.keys(modes), squarify, wire, AXIS_PRESETS, resolveAxes, has: m => Object.prototype.hasOwnProperty.call(modes, m), flat: m => Object.prototype.hasOwnProperty.call(FLAT, m) }, modes);
+  return Object.assign({ names: Object.keys(modes), squarify, wire, relations, structural, AXIS_PRESETS, resolveAxes, has: m => Object.prototype.hasOwnProperty.call(modes, m), flat: m => Object.prototype.hasOwnProperty.call(FLAT, m) }, modes);
 });
