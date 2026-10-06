@@ -1051,3 +1051,22 @@ html.gx-noscroll, html.gx-noscroll body { overflow: hidden; }
 .gx-glaze { fill: #fff; opacity: .09; }
 .gx-pad, .gx-node.has-c .gx-pad { fill: var(--gx-c,var(--gx-accent)); }
 .gx-node.gx-finish-circuit > .gx-surface { stroke-dasharray: 4 3; }
+/* Explicación opt-in. Los tokens y las formas del diagrama permanecen intactos. */
+.gx-ex-trail{fill:none;stroke:var(--gx-accent);stroke-width:var(--gx-ex-trailWidth,6);stroke-opacity:var(--gx-ex-trailOpacity,.2);stroke-linecap:round;stroke-linejoin:round}
+.gx-ex-packet{fill:var(--gx-accent);stroke:var(--gx-canvas);stroke-width:1.5}
+.gx-ex-halo{fill:none;stroke:var(--gx-accent);stroke-width:var(--gx-ex-haloWidth,10);stroke-linejoin:round;stroke-linecap:round;opacity:var(--gx-ex-haloOpacity,.18)}
+.gx-ex-badge{fill:var(--gx-accent);stroke:var(--gx-canvas);stroke-width:2}
+.gx-ex-number{fill:#fff;font:700 11px system-ui;text-anchor:middle}
+.gx-ex-route{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--gx-line);background:var(--gx-card);color:var(--gx-ink);font:12px system-ui}
+.gx-ex-caption{flex:1;min-width:0;overflow-wrap:anywhere}
+.gx-ex-matrix{position:absolute;inset:0;z-index:12;background:var(--gx-canvas);color:var(--gx-ink);display:flex;flex-direction:column;padding:16px;gap:12px;font:12px system-ui}
+.gx-ex-matrix-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.gx-ex-search{padding:9px;border:1px solid var(--gx-line);border-radius:6px;background:var(--gx-card);color:var(--gx-ink);font:inherit}
+.gx-ex-matrix-body{overflow:auto;flex:1;min-height:0}
+.gx-ex-matrix table{border-collapse:separate;border-spacing:3px;min-width:100%;font:inherit}
+.gx-ex-matrix caption{text-align:left;color:var(--gx-muted);padding:8px 0 14px}
+.gx-ex-matrix th{padding:8px;max-width:160px;min-width:65px;background:var(--gx-card);font-weight:500}
+.gx-ex-matrix th[scope=row]{position:sticky;left:0;z-index:1;text-align:left}
+.gx-ex-matrix td{text-align:center;background:var(--gx-bg);height:34px;color:var(--gx-faint)}
+.gx-ex-cell{color:var(--gx-accent);background:var(--gx-accent-soft);border-color:transparent;width:100%;height:100%;border-radius:3px}
+.gx-ex-matrix button:focus-visible,.gx-ex-route button:focus-visible{outline:2px solid var(--gx-accent);outline-offset:2px}

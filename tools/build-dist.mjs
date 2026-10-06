@@ -19,7 +19,7 @@ import { fileURLToPath } from 'url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const r = f => path.join(ROOT, f);
 const DIST = r('dist'); fs.mkdirSync(DIST, { recursive: true });
-const esb = (inp, out, loader) => execFileSync('npx', ['--yes', 'esbuild@0.24.0', inp, '--minify', `--outfile=${out}`, '--log-level=warning', ...(loader ? [`--loader=${loader}`] : []), '--target=es2019', '--legal-comments=none'], { stdio: 'inherit' });
+const esb = (inp, out, loader) => execFileSync(process.env.GRAPHX_ESBUILD || 'npx', [...(process.env.GRAPHX_ESBUILD ? [] : ['--yes', 'esbuild@0.24.0']), inp, '--minify', `--outfile=${out}`, '--log-level=warning', ...(loader ? [`--loader=${loader}`] : []), '--target=es2019', '--legal-comments=none'], { stdio: 'inherit' });
 
 esb(r('graphx.js'), path.join(DIST, 'graphx.min.js'));
 esb(r('graphx.css'), path.join(DIST, 'graphx.min.css'));

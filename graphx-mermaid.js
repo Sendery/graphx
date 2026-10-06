@@ -1742,6 +1742,7 @@
       fxs.concat(opts.fx != null ? [opts.fx] : []).forEach(f => { if (typeof f === 'string') fx.preset = f; else if (f && typeof f === 'object') Object.assign(fx, f); });
       if (Object.keys(fx).length) spec.fx = fx;
     }
+    if (opts.effects !== undefined) spec.effects = opts.effects;
     return { spec, type: sub, warnings: b.warnings };
   }
 
@@ -1764,7 +1765,7 @@
       const host = document.createElement('div');
       host.className = 'gx-host'; host.setAttribute('data-gx', '');
       target.replaceWith(host); host._gxMermaid = text;
-      host._gx = global.GraphX.mount(host, r.spec, { height: opts.height || null, lang: opts.lang });
+      host._gx = global.GraphX.mount(host, r.spec, Object.assign({}, opts, { height: opts.height || null }));
       out.push(host._gx);
     });
     return out;

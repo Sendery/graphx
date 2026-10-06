@@ -512,6 +512,225 @@
     };
     /* efectos (graphx-fx.js, opcional): se crea al final del montaje; hasta entonces los ganchos no hacen nada */
     let FX = null;
+    /* Capas de explicación: opt-in, sin modificar formas, trazados ni layout. */
+    let fxBase = opts.effects !== undefined ? opts.effects : spec.effects;
+    let fxLayer = null, fxFrame = 0, fxDots = [], fxRoute = null, fxTimer = 0, fxRail = null;
+    let fxMatrix = null, fxMatrixButton = null, fxVisible = true, fxFocus = null;
+    const fxMedia = global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const fxConfig = () => {
+      const step = G.steps[S.tour];
+      const override = step && step.effects;
+      if (fxBase === false || override === false) return {};
+      return Object.assign({}, fxBase || {}, override || {});
+    };
+    const fxNumber = (v, fallback, lo, hi) => Number.isFinite(+v) ? clamp(+v, lo, hi) : fallback;
+    const fxMoving = () => !S.dead && !fxMatrix && fxVisible && !document.hidden && !(fxMedia && fxMedia.matches);
+    function clearEffects() {
+      if (fxFrame) cancelAnimationFrame(fxFrame);
+      fxFrame = 0; fxDots = [];
+      if (fxLayer) fxLayer.remove(); fxLayer = null;
+    }
+    function effectFrame(t) {
+      fxFrame = 0;
+      if (!fxMoving()) return;
+      const speed = fxNumber(fxConfig().speed, 90, 10, 500);
+      fxDots.forEach(o => {
+        const p = o.path.getPointAtLength(((t * speed / 1000 + o.offset) % o.length));
+        o.dot.setAttribute('cx', p.x); o.dot.setAttribute('cy', p.y);
+      });
+      if (fxDots.length) fxFrame = requestAnimationFrame(effectFrame);
+    }
+    function refreshEffects() {
+      clearEffects();
+      if (S.dead) return;
+      const c = fxConfig();
+      if (fxMatrix) return;
+      const seq = S.view !== 'graph';
+      if (!c.flow && !c.halo && !c.numbers && !c.trail) return;
+      const parent = seq ? seqWorld : world;
+      fxLayer = s('g', { class: 'gx-ex', 'aria-hidden': 'true', 'pointer-events': 'none' }, parent);
+      [['haloWidth', 10, 1, 30], ['haloOpacity', .18, 0, 1], ['trailWidth', 6, 1, 24], ['trailOpacity', .2, 0, 1]].forEach(([key, def, lo, hi]) => fxLayer.style.setProperty('--gx-ex-' + key, fxNumber(c[key], def, lo, hi)));
+      const focus = fxFocus || (G.steps[S.tour] || {}).focus || {};
+      const ids = seq ? (focus.messages || []) : (focus.edges || []);
+      const all = c.scope === 'all';
+      const cap = Math.floor(fxNumber(c.maxParticles, 36, 0, 120));
+      const paths = seq ? (S.seq ? S.seq.msgEls.map(g => ({ path: g._line, ids: [g._m.id] })) : [])
+        : S.edgeEls.map(e => ({ path: e.g._line, ids: e.g._v.list.map(x => x.id), from: e.g._v.from, to: e.g._v.to })).concat(
+          [...S.wires.values()].filter(o => !o.w.more).map(o => ({ path: o.el, ids: [o.w.to] })));
+      paths.forEach(o => {
+        const active = all || o.ids.some(id => ids.includes(id) || (focus.nodes || []).includes(id)) || (!ids.length && (focus.nodes || []).includes(o.from) && (focus.nodes || []).includes(o.to));
+        if (!active) return;
+        if (c.trail) s('path', { class: 'gx-ex-trail', d: o.path.getAttribute('d') }, fxLayer);
+        if (seq && c.halo) s('path', { class: 'gx-ex-halo', d: o.path.getAttribute('d') }, fxLayer);
+        if (fxRoute && !all && !o.ids.includes(fxRoute.edges[fxRoute.index].id)) return;
+        if (!c.flow || fxDots.length >= cap || typeof o.path.getTotalLength !== 'function') return;
+        let length; try { length = o.path.getTotalLength(); } catch (_) { return; }
+        if (!(length > 0)) return;
+        const count = Math.min(3, Math.ceil(length / 150), cap - fxDots.length);
+        for (let j = 0; j < count; j++) {
+          const offset = length * (j + .5) / count, p = o.path.getPointAtLength(offset);
+          const dot = s('circle', { class: 'gx-ex-packet', r: fxNumber(c.particleSize, 3.5, 1, 10), cx: p.x, cy: p.y }, fxLayer);
+          fxDots.push({ dot, path: o.path, length, offset });
+        }
+      });
+      const nodes = focus.nodes || [];
+      const seen = new Set();
+      nodes.forEach((id, i) => {
+        if (seq) return; // los mensajes ya tienen numeración nativa
+        const rep = repOf(id), r = S.rects.get(rep);
+        if (!r || seen.has(rep)) return; seen.add(rep);
+        if (c.halo) {
+          const el = S.els.get(rep), contour = el && el.querySelector('.gx-card');
+          if (contour) {
+            const g = s('g', { transform: `translate(${r.x},${r.y})` }, fxLayer);
+            const attrs = { class: 'gx-ex-halo' };
+            ['d', 'x', 'y', 'width', 'height', 'rx', 'ry', 'cx', 'cy', 'r', 'points', 'transform'].forEach(k => { if (contour.hasAttribute(k)) attrs[k] = contour.getAttribute(k); });
+            s(contour.tagName, attrs, g);
+          } else s('rect', { class: 'gx-ex-halo', x: r.x, y: r.y, width: r.w, height: r.h, rx: 10 }, fxLayer);
+        }
+        if (c.numbers) {
+          const g = s('g', { transform: `translate(${r.x + 8},${r.y - 7})` }, fxLayer);
+          s('circle', { class: 'gx-ex-badge', r: 11 }, g);
+          const t = s('text', { class: 'gx-ex-number', y: 4 }, g); t.textContent = i + 1;
+        }
+      });
+      if (fxDots.length && fxMoving()) fxFrame = requestAnimationFrame(effectFrame);
+    }
+    function setEffects(value) {
+      if (S.dead) return;
+      fxBase = value;
+      const c = fxConfig();
+      if (c.matrix && !fxMatrixButton) {
+        fxMatrixButton = btn(tools, '▦', lang === 'es' ? 'Matriz de relaciones' : 'Relationship matrix', 'gx-ex-matrix-toggle');
+        fxMatrixButton.onclick = () => showMatrix();
+      }
+      if (!c.matrix && fxMatrixButton) { fxMatrixButton.remove(); fxMatrixButton = null; }
+      if (!c.matrix) closeMatrix();
+      if (fxRoute) seekRoute(fxRoute.index); else refreshEffects();
+    }
+    function routeEdges() {
+      return S.view === 'graph' ? G.edges : (S.seq ? S.seq.f.messages.filter(m => m.from && m.to) : []);
+    }
+    function pauseRoute() { clearTimeout(fxTimer); fxTimer = 0; if (fxRoute) fxRoute.playing = false; renderRoute(); }
+    function scheduleRoute() {
+      clearTimeout(fxTimer); fxTimer = 0;
+      if (!fxRoute || !fxRoute.playing || !fxMoving()) return;
+      fxTimer = setTimeout(() => {
+        fxTimer = 0;
+        if (!fxRoute || !fxRoute.playing) return;
+        if (fxRoute.index + 1 >= fxRoute.edges.length) { pauseRoute(); return; }
+        seekRoute(fxRoute.index + 1);
+      }, fxRoute.interval);
+    }
+    function renderRoute() {
+      if (!fxRoute) { if (fxRail) fxRail.remove(); fxRail = null; return; }
+      if (!fxRail) fxRail = h('div', 'gx-ex-route', null, host);
+      const e = fxRoute.edges[fxRoute.index];
+      const active = [...fxRail.querySelectorAll('button')].indexOf(document.activeElement);
+      fxRail.innerHTML = '';
+      const prev = btn(fxRail, '◀', lang === 'es' ? 'Relación anterior' : 'Previous relationship');
+      prev.disabled = !fxRoute.index; prev.onclick = () => { pauseRoute(); seekRoute(fxRoute.index - 1); };
+      const play = btn(fxRail, fxRoute.playing ? '❚❚' : '▶', lang === 'es' ? 'Reproducir / pausar ruta' : 'Play / pause route');
+      play.disabled = !!(fxMedia && fxMedia.matches);
+      if (play.disabled) play.title = lang === 'es' ? 'Movimiento reducido: usa anterior y siguiente' : 'Reduced motion: use previous and next';
+      play.onclick = () => { if (fxRoute.playing) pauseRoute(); else { fxRoute.playing = true; if (fxRoute.index === fxRoute.edges.length - 1) seekRoute(0); renderRoute(); scheduleRoute(); } };
+      const next = btn(fxRail, '▶|', lang === 'es' ? 'Relación siguiente' : 'Next relationship');
+      next.disabled = fxRoute.index === fxRoute.edges.length - 1; next.onclick = () => { pauseRoute(); seekRoute(fxRoute.index + 1); };
+      const label = h('span', 'gx-ex-caption', null, fxRail); label.setAttribute('aria-live', 'polite');
+      label.textContent = `${fxRoute.index + 1} / ${fxRoute.edges.length} · ${M.get(e.from).label} → ${M.get(e.to).label}${e.label ? ' · ' + e.label : ''}`;
+      btn(fxRail, '×', lang === 'es' ? 'Cerrar ruta' : 'Close route').onclick = stopRoute;
+      if (active >= 0) { const b = fxRail.querySelectorAll('button')[active]; (b && !b.disabled ? b : play).focus(); }
+    }
+    function seekRoute(index) {
+      if (!fxRoute || S.dead) return;
+      fxRoute.index = Math.floor(fxNumber(index, 0, 0, fxRoute.edges.length - 1));
+      const e = fxRoute.edges[fxRoute.index];
+      const shown = fxConfig().trail ? fxRoute.edges.slice(0, fxRoute.index + 1) : [e];
+      fxFocus = { nodes: [...new Set(shown.flatMap(x => [x.from, x.to]))], edges: shown.map(x => x.id), messages: shown.map(x => x.id) };
+      if (S.view === 'graph') setFocusSet(fxFocus.nodes, fxFocus.edges); else litSeq(fxFocus.messages);
+      refreshEffects(); renderRoute(); scheduleRoute();
+      host.dispatchEvent(new CustomEvent('gx:route', { detail: { index: fxRoute.index, edge: e.id, total: fxRoute.edges.length } }));
+    }
+    function playRoute(ids, options) {
+      if (S.dead || !Array.isArray(ids)) return false;
+      const byId = new Map(routeEdges().map(e => [e.id, e]));
+      // La lista es explícita: no inventa causalidad, tiempos ni una ruta entre ramas.
+      const edges = ids.map(id => byId.get(id));
+      if (!edges.length || edges.some(e => !e || !M.has(e.from) || !M.has(e.to))) return false;
+      stopRoute();
+      fxRoute = { edges, index: 0, playing: !(options && options.autoplay === false) && !(fxMedia && fxMedia.matches), interval: fxNumber(options && options.interval, 1800, 400, 30000) };
+      seekRoute(0); return true;
+    }
+    function stopRoute() {
+      clearTimeout(fxTimer); fxTimer = 0; fxRoute = null; fxFocus = null;
+      if (!S.dead) {
+        const f = (G.steps[S.tour] || {}).focus;
+        if (S.view === 'graph') { if (f) setFocusSet(f.nodes, f.edges); else { stepSet = null; applyHighlight(); } }
+        else litSeq(f && f.messages);
+      }
+      renderRoute(); refreshEffects();
+    }
+    function closeMatrix() {
+      if (!fxMatrix) return;
+      fxMatrix.remove(); fxMatrix = null;
+      if (fxMatrixButton) fxMatrixButton.focus();
+      refreshEffects(); scheduleRoute();
+    }
+    function showMatrix() {
+      if (S.dead || !fxConfig().matrix || fxMatrix) return false;
+      clearEffects(); clearTimeout(fxTimer); fxTimer = 0;
+      fxMatrix = h('section', 'gx-ex-matrix', null, stage);
+      fxMatrix.setAttribute('aria-label', lang === 'es' ? 'Matriz de relaciones' : 'Relationship matrix');
+      const head = h('div', 'gx-ex-matrix-head', null, fxMatrix);
+      const title = h('strong', null, null, head); title.textContent = lang === 'es' ? 'Relaciones · origen ↓ destino →' : 'Relationships · source ↓ target →';
+      const close = btn(head, '×', lang === 'es' ? 'Cerrar matriz' : 'Close matrix'); close.onclick = closeMatrix;
+      const search = h('input', 'gx-ex-search', null, fxMatrix); search.type = 'search'; search.placeholder = lang === 'es' ? 'Filtrar nodos…' : 'Filter nodes…'; search.setAttribute('aria-label', search.placeholder);
+      const nav = h('div', 'gx-ex-matrix-head', null, fxMatrix), body = h('div', 'gx-ex-matrix-body', null, fxMatrix);
+      const edges = routeEdges(), pairs = new Map(), connected = new Set();
+      edges.forEach(e => { connected.add(e.from); connected.add(e.to); const k = JSON.stringify([e.from, e.to]); if (!pairs.has(k)) pairs.set(k, []); pairs.get(k).push(e); });
+      const nodes = [...M.values()].filter(n => connected.has(n.id) || (!n.isLane && !n.children.length && n.id !== ROOTS));
+      let offset = 0, column = 0;
+      function draw() {
+        const q = search.value.toLocaleLowerCase(), filtered = nodes.filter(n => `${n.label} ${n.id}`.toLocaleLowerCase().includes(q));
+        const page = filtered.slice(offset, offset + 24), columns = filtered.slice(column, column + 24);
+        nav.innerHTML = ''; body.innerHTML = '';
+        const prev = btn(nav, '◀', lang === 'es' ? 'Página anterior' : 'Previous page'); prev.disabled = offset === 0; prev.onclick = () => { offset -= 24; draw(); };
+        const count = h('span', null, null, nav); count.textContent = `${lang === 'es' ? 'Filas' : 'Rows'} ${filtered.length ? offset + 1 : 0}–${Math.min(offset + 24, filtered.length)} / ${filtered.length}`;
+        const next = btn(nav, '▶', lang === 'es' ? 'Página siguiente' : 'Next page'); next.disabled = offset + 24 >= filtered.length; next.onclick = () => { offset += 24; draw(); };
+        const left = btn(nav, '←', lang === 'es' ? 'Columnas anteriores' : 'Previous columns'); left.disabled = !column; left.onclick = () => { column -= 24; draw(); };
+        const cols = h('span', null, null, nav); cols.textContent = `${lang === 'es' ? 'Columnas' : 'Columns'} ${filtered.length ? column + 1 : 0}–${Math.min(column + 24, filtered.length)} / ${filtered.length}`;
+        const right = btn(nav, '→', lang === 'es' ? 'Columnas siguientes' : 'Next columns'); right.disabled = column + 24 >= filtered.length; right.onclick = () => { column += 24; draw(); };
+        const table = h('table', null, null, body), caption = h('caption', null, null, table);
+        caption.textContent = lang === 'es' ? 'Filas y columnas paginadas independientemente. Cada celda cuenta relaciones explícitas, no volumen.' : 'Rows and columns paged independently. Each cell counts explicit relationships, not volume.';
+        const tr = h('tr', null, null, h('thead', null, null, table)); h('th', null, null, tr);
+        columns.forEach(n => { const th = h('th', null, null, tr); th.scope = 'col'; th.textContent = n.label; });
+        const tbody = h('tbody', null, null, table);
+        page.forEach(a => {
+          const row = h('tr', null, null, tbody), th = h('th', null, null, row); th.scope = 'row'; th.textContent = a.label;
+          columns.forEach(b => {
+            const cell = h('td', null, null, row), list = pairs.get(JSON.stringify([a.id, b.id]));
+            if (!list) { cell.textContent = '·'; return; }
+            const label = `${a.label} → ${b.label}: ${list.map(e => e.label || e.id).join(', ')}`;
+            const button = btn(cell, String(list.length), label, 'gx-ex-cell'); button.setAttribute('aria-label', label);
+            button.onclick = () => { closeMatrix(); playRoute(list.map(e => e.id), { autoplay: false }); };
+          });
+        });
+      }
+      search.oninput = () => { offset = 0; column = 0; draw(); };
+      fxMatrix.onkeydown = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); closeMatrix(); } };
+      draw(); close.focus(); return true;
+    }
+    function effectVisibility() {
+      if (S.dead) return;
+      if (fxMedia && fxMedia.matches) pauseRoute();
+      if (!fxMoving()) { if (fxFrame) cancelAnimationFrame(fxFrame); fxFrame = 0; clearTimeout(fxTimer); fxTimer = 0; }
+      else { refreshEffects(); scheduleRoute(); }
+    }
+    const fxObserver = global.IntersectionObserver ? new IntersectionObserver(entries => { fxVisible = entries[0].isIntersecting; effectVisibility(); }) : null;
+    if (fxObserver) fxObserver.observe(host);
+    document.addEventListener('visibilitychange', effectVisibility);
+    if (fxMedia && fxMedia.addEventListener) fxMedia.addEventListener('change', effectVisibility);
+
     const initial = spec.initialDepth != null ? spec.initialDepth : Math.min(1, G.maxDepth);
     setDepthSet(initial);
     /* las cuentas de una carpeta (ficheros y subcarpetas), si el JSON no las trae */
@@ -1411,6 +1630,7 @@
       if (!graphTab) { if (o.after) o.after(); return; }
       if (S.dead) return;
       const my = ++S.layoutId;
+      clearEffects();
       hoverSet = null; hideTip();
       clearTimeout(busyTimer); busyTimer = setTimeout(() => busy.classList.add('on'), 180);
       const prevRects = S.rects;
@@ -1622,6 +1842,8 @@
         if (el && el.focus) try { el.focus({ preventScroll: true }); } catch (_) { }
       }
       if (o.after) o.after();
+      if (fxRoute && fxFocus) setFocusSet(fxFocus.nodes, fxFocus.edges);
+      refreshEffects();
     }
     /* lo que una forma necesita saber del estado: si su detalle está abierto y cuántas coincidencias del filtro tiene dentro */
     function syncFlags() {
@@ -1760,7 +1982,7 @@
       if (hoverSet && !(ev.target.closest && ev.target.closest('.gx-node,.gx-ghead,.gx-bandhead,.gx-edge,.gx-elabel,.gx-fpill'))) { hideTip(); hoverLit(null); }
     });
     stage.addEventListener('wheel', ev => {
-      if (ev.target.closest && ev.target.closest('.gx-panel,.gx-legend,.gx-mini,.gx-search-list,.gx-seqctl,.gx-sticky')) return;
+      if (ev.target.closest && ev.target.closest('.gx-panel,.gx-legend,.gx-mini,.gx-search-list,.gx-seqctl,.gx-sticky,.gx-ex-matrix')) return;
       if (!(S.engaged || S.present || ev.ctrlKey || ev.metaKey)) { hint.classList.add('on'); clearTimeout(hint._t); hint._t = setTimeout(() => hint.classList.remove('on'), 1400); return; }
       ev.preventDefault();
       const r = stage.getBoundingClientRect();
@@ -2872,7 +3094,7 @@
 
     function showView(v) {
       if (S.view === v && (v === 'graph' || (S.seq && 'flow:' + S.seq.f.id === v))) { syncTabs(); return; }
-      stopSeq();
+      stopRoute(); closeMatrix(); stopSeq();
       S.view = v; hideTip();
       host.classList.toggle('gx-flowview', v !== 'graph');
       if (v !== 'graph') {
@@ -2880,7 +3102,7 @@
         renderFlow(f); setSeqCam(camFor(S.seq.bbox, 30, seqSvg));
         panel.classList.remove('on');
       }
-      syncTabs();
+      syncTabs(); refreshEffects();
     }
     function syncTabs() { tabBtns.forEach(b => b.classList.toggle('on', b.dataset.view === S.view)); }
 
@@ -2904,9 +3126,11 @@
     async function goStep(i) {
       if (!G.steps.length) return;
       if (i >= G.steps.length) { if (S.present) setPresent(false); return; }
+      stopRoute(); closeMatrix();
       S.tour = clamp(i, 0, G.steps.length - 1);
       const tok = ++S.tourTok;
       const st = G.steps[S.tour];
+      setEffects(fxBase);
       S.trace = null; hoverSet = null; hideTip();
       renderTour();
       const f = st.focus || {};
@@ -2919,6 +3143,8 @@
           const b = { x: Math.min(...xs) - 140, y: Math.min(...ys) - 110, w: Math.max(...xs) - Math.min(...xs) + 330, h: Math.max(...ys) - Math.min(...ys) + 170 };
           animateCam(camFor(b, 20, seqSvg), 'seq');
         } else animateCam(camFor(S.seq.bbox, 30, seqSvg), 'seq');
+        refreshEffects();
+        if (st.route) playRoute(st.route);
         return;
       }
       showView('graph');
@@ -2934,8 +3160,10 @@
       if (tok !== S.tourTok) return;
       const b = bboxOf(f.nodes, f.edges);
       await animateCam(camFor(b || S.bbox, 50));
+      if (tok !== S.tourTok || S.dead) return;
+      refreshEffects(); if (st.route) playRoute(st.route);
     }
-    function endTour() { S.tourTok++; S.tour = -1; stepSet = null; hoverSet = null; applyHighlight(); renderTour(); }
+    function endTour() { stopRoute(); closeMatrix(); S.tourTok++; S.tour = -1; stepSet = null; hoverSet = null; applyHighlight(); renderTour(); setEffects(fxBase); }
     /* Detener: fuera del recorrido y de vuelta al estado con el que se abrió el diagrama */
     function resetView() {
       if (S.present) { S.present = false; host.classList.remove('gx-present'); try { document.fullscreenElement === host && document.exitFullscreen(); } catch (_) { } }
@@ -2965,6 +3193,7 @@
     document.addEventListener('fullscreenchange', onFs);
 
     host.addEventListener('keydown', ev => {
+      if (ev.target.closest && ev.target.closest('.gx-ex-matrix,.gx-ex-route')) return;
       if (ev.target.tagName === 'INPUT') return;
       const k = ev.key;
       /* árbol: las flechas mueven el cursor por las tarjetas, abren y pliegan (fuera del recorrido) */
@@ -3031,6 +3260,7 @@
     /* `focus` del JSON: el diagrama se abre ya filtrado (los cambios de un diff, una búsqueda) */
     const applyInitialFocus = () => { if (spec.focus && typeof spec.focus === 'object') setFocus(resolveFilter(spec.focus), { label: spec.focus.label, key: spec.focus.key || 'initial', prune: spec.focus.prune }); };
     applyInitialFocus();
+    setEffects(fxBase);
     const ready = relayout({ fit: true });
     if (homeView !== 'graph') showView(homeView);
 
@@ -3050,11 +3280,16 @@
       timeline: FX ? FX.timeline : null,
       blast: id => (FX ? FX.blast(id) : null), clearBlast: () => { if (FX) FX.clearBlast(); },
       filterOwners: ids => { if (FX) FX.filterOwners(ids); }, colorOwners: on => { if (FX) FX.colorOwners(on); },
+      setEffects, showMatrix, closeMatrix, playRoute, pauseRoute, seekRoute, stopRoute,
       /* deja el host como estaba: sin contenido, sin las clases de estado (una vista solo de secuencia
          ocultaría el grafo del siguiente montaje) y sin el id y los atributos que puso el motor */
       destroy() {
         if (FX) FX.destroy();
         S.dead = true; S.layoutId++; clearTimeout(S.qT);
+        S.tourTok++; clearTimeout(roT);
+        clearEffects(); clearTimeout(fxTimer); fxObserver && fxObserver.disconnect();
+        document.removeEventListener('visibilitychange', effectVisibility);
+        if (fxMedia && fxMedia.removeEventListener) fxMedia.removeEventListener('change', effectVisibility);
         document.removeEventListener('pointerdown', onDocDown); document.removeEventListener('fullscreenchange', onFs); ro && ro.disconnect();
         host.innerHTML = '';
         [...host.classList].filter(c => c === 'gx' || c.startsWith('gx-') && c !== 'gx-host').forEach(c => host.classList.remove(c));

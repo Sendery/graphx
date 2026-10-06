@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GraphX · Explicar, seguir, descubrir</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f9;color:#1f2328;font:14px/1.5 system-ui,sans-serif}main{max-width:1440px;margin:auto;padding:32px}header{display:flex;align-items:start;justify-content:space-between;gap:24px}.eyebrow{font:600 11px ui-monospace,monospace;letter-spacing:2px;color:#59636e}h1{font-size:clamp(26px,4vw,42px);letter-spacing:-1.5px;line-height:1.15;margin:12px 0}header p{max-width:740px;color:#59636e;margin:0 0 22px}.toolbar,.effects{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:16px 0}button,select{font:inherit;border:1px solid #d8dee4;border-radius:7px;background:white;color:inherit;padding:8px 12px;cursor:pointer}button:hover{border-color:#0969da}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #0969da;outline-offset:3px}.primary{background:#0969da;color:white;border-color:#0969da}.effects{padding:12px 16px;border:1px solid #d8dee4;border-radius:8px;background:white;font-size:12px}.effects label{display:flex;gap:5px;align-items:center}.effects input[type=range]{width:90px}.effects .spacer{flex:1}.workbench{border:1px solid #d8dee4;border-radius:10px;overflow:hidden;background:white}.story{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:24px}.story article{border-top:2px solid #d8dee4;padding:16px 0}.story b{font-size:14px}.story p{color:#59636e;font-size:13px;margin-top:8px}#status{font:12px ui-monospace,monospace;color:#59636e;margin-left:auto}details{margin-top:24px;border-top:1px solid #d8dee4;padding:16px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 ui-monospace,monospace}footer{font-size:12px;color:#59636e;margin-top:16px}[data-theme=dark] body{background:#0d1117;color:#e6edf3}[data-theme=dark] button,[data-theme=dark] select,[data-theme=dark] .effects,[data-theme=dark] .workbench{background:#161b22;color:#e6edf3;border-color:#30363d}[data-theme=dark] .primary{background:#0969da}[data-theme=dark] header p,[data-theme=dark] .story p,[data-theme=dark] #status,[data-theme=dark] footer,[data-theme=dark] .eyebrow{color:#9198a1}@media(max-width:700px){main{padding:16px}header{display:block}.story{grid-template-columns:1fr}.effects .spacer{display:none}#status{margin:0;width:100%}}
+</style>
+<main>
+<header><div><div class="eyebrow">GRAPHX / CAPAS DE EXPLICACIÓN</div><h1>El mismo diagrama.<br>Más formas de entenderlo.</h1><p>Conserva sus formas, colores y significado. Sigue una decisión, reconstruye un intercambio o descubre una relación en la matriz. Los ejemplos parten de Mermaid y utilizan el motor original.</p></div><button id="theme">Claro / oscuro</button></header>
+<div class="toolbar"><label for="example">Diagrama</label><select id="example"><option value="flow">Decisiones · compra</option><option value="state">Estados · publicación</option><option value="sequence">Secuencia · consulta</option><option value="class">Clases · dependencias</option></select><button id="original">Ver original</button><button id="explain" class="primary">▶ Explicar paso a paso</button><button id="route">Seguir relaciones</button><button id="matrix">▦ Matriz de relaciones</button><span id="status" role="status">Preparando…</span></div>
+<div class="effects"><strong>Capas independientes</strong><label><input type="checkbox" id="flow" checked> Flujo</label><label><input type="checkbox" id="halo" checked> Foco</label><label><input type="checkbox" id="numbers" checked> Orden</label><label><input type="checkbox" id="trail" checked> Estela</label><label><input type="checkbox" id="matrix-enabled" checked> Matriz</label><span class="spacer"></span><label>Ámbito <select id="scope"><option value="focus">Solo lo explicado</option><option value="all">Todas las conexiones</option></select></label><label>Velocidad <input id="speed" type="range" min="20" max="200" value="90"></label></div>
+<div class="workbench"><div id="diagram" class="gx-host"></div></div>
+<section class="story"><article><b>01 / Una historia, sobre los datos</b><p>«Explicar» usa el recorrido nativo y enfoca las relaciones de cada paso. «Seguir relaciones» recorre una lista elegida por el autor, con avance manual y pausa. No es una simulación ni inventa tiempos.</p></article><article><b>02 / Otra vista, el mismo modelo</b><p>La matriz revela conexiones, bucles y enlaces paralelos. Filtra por nombre y pulsa una celda para localizar sus relaciones en el diagrama, sin volver a convertir Mermaid.</p></article><article><b>03 / Cada gráfico decide</b><p>Activa cada capa por separado. «Ver original» las desactiva todas. Sin fuentes remotas, imágenes, WebGL ni servicios. El movimiento respeta la preferencia de accesibilidad del sistema.</p></article></section>
+<details><summary>Ver Mermaid y configuración reutilizable</summary><pre id="source"></pre><pre id="config"></pre></details>
+<footer>HTML autónomo · SVG + CSS + JavaScript · ELK incluido para funcionar offline · Los efectos son opcionales; este ejemplo los activa expresamente.</footer>
+</main>
+<script>/* GRAPHX_JS */</script>
+<script>
+GraphX.injectCSS();
+const examples = {
+flow: { source: `flowchart LR
+  A([Solicitud]) -->|validar| B{Stock disponible}
+  B -->|sí| C[Reservar inventario]
+  B -->|no| D[Lista de espera]
+  C -->|cobrar| E{Pago autorizado}
+  E -->|sí| F[Preparar envío]
+  E -->|no| G[Liberar reserva]
+  F --> H([Pedido completado])
+  G --> D`, stories: [
+['La decisión de entrada','La solicitud se valida antes de reservar. El rombo conserva sus dos salidas; el foco explica la rama elegida.',[0,1]],
+['La reserva no es el final','El pago introduce una segunda decisión. Seguimos el camino que termina en envío.',[3,4,6]],
+['La compensación también importa','Si el pago falla, se libera la reserva y el pedido pasa a espera. La estela permite reconstruir esa alternativa.',[5,7]]], route:[0,1,3,4,6]},
+state: { source: `stateDiagram-v2
+  [*] --> Borrador
+  Borrador --> Revision: enviar
+  Revision --> Borrador: corregir
+  Revision --> Aprobado: aprobar
+  Aprobado --> Publicado: publicar
+  Publicado --> Archivado: archivar
+  Archivado --> [*]`, stories:[
+['El ciclo de revisión','Enviar y corregir forman un ciclo. La matriz permite localizar ambas direcciones.',[1,2]],
+['De aprobado a publicado','El cambio de estado conserva las etiquetas originales de Mermaid.',[3,4]],
+['Cerrar el ciclo de vida','Archivar tiene una transición explícita al estado final.',[5,6]]],route:[0,1,2,1,3,4,5,6]},
+sequence:{source:`sequenceDiagram
+  actor U as Persona
+  participant A as API
+  participant C as Caché
+  participant D as Base de datos
+  U->>A: Consultar informe
+  A->>C: Buscar versión
+  C-->>A: Sin resultado
+  A->>D: Leer datos
+  D-->>A: Filas del informe
+  A->>C: Guardar versión
+  A-->>U: Entregar informe`,stories:[
+['Primero se consulta la caché','El flujo sigue la dirección real de cada mensaje, incluidas las respuestas.',[0,1,2]],
+['Una lectura necesaria','Solo tras el fallo de caché se consulta la base de datos.',[3,4]],
+['Preparar la siguiente consulta','Se guarda la versión y se devuelve el informe a la persona.',[5,6]]],route:[0,1,2,3,4,5,6]},
+class:{source:`classDiagram
+  class Pedido {
+    +String id
+    +confirmar()
+  }
+  class Linea {
+    +int cantidad
+  }
+  class Producto {
+    +String nombre
+  }
+  class Pago {
+    +autorizar()
+  }
+  Pedido "1" *-- "many" Linea: contiene
+  Linea --> Producto: referencia
+  Pedido --> Pago: solicita`,stories:[
+['Composición','Un pedido contiene líneas. La marca UML sigue siendo la original; las capas no sustituyen su significado.',[0]],
+['Referencia','Cada línea referencia un producto. El movimiento visual señala una relación, no una llamada ejecutada.',[1]],
+['Dependencia de pago','La matriz ofrece otra forma de encontrar la relación de Pedido con Pago.',[2]]],route:[0,1,2]}
+};
+let gx, revision=0;
+const $=id=>document.getElementById(id);
+function effects(){return {flow:$('flow').checked,halo:$('halo').checked,numbers:$('numbers').checked,trail:$('trail').checked,matrix:$('matrix-enabled').checked,scope:$('scope').value,speed:+$('speed').value,maxParticles:36};}
+function sync(){if(gx)gx.setEffects(effects());$('matrix').disabled=!$('matrix-enabled').checked;$('config').textContent='GraphX.mount(host, spec, { effects: '+JSON.stringify(effects(),null,2)+' });';}
+async function load(){
+ const token=++revision;if(gx)gx.destroy();$('status').textContent='Calculando disposición…';
+ const ex=examples[$('example').value], parsed=GraphX.fromMermaid(ex.source),spec=parsed.spec;
+ const sequence=!!spec.flows?.length,relations=sequence?spec.flows[0].messages.filter(x=>x.from&&x.to):spec.edges;
+ ex.ids=relations.map(e=>e.id);
+ spec.tour={title:'Explicación del diagrama',summary:'Tres pasos sobre el mismo modelo. Abre el recorrido para comenzar.',steps:ex.stories.map(([title,body,indexes])=>{
+   const es=indexes.map(i=>relations[i]).filter(Boolean),ids=es.map(e=>e.id);
+   return {title,body,view:sequence?'flow:'+spec.flows[0].id:'graph',focus:{nodes:[...new Set(es.flatMap(e=>[e.from,e.to]))],edges:ids,messages:ids}};
+ })};
+ gx=GraphX.mount($('diagram'),spec,{height:560,effects:effects()});window.demo=gx;
+ $('source').textContent=ex.source;sync();await gx.ready;if(token!==revision)return;
+ $('status').textContent=relations.length+' relaciones · Mermaid → GraphX';
+}
+$('example').onchange=load;
+document.querySelectorAll('.effects input,.effects select').forEach(el=>el.oninput=sync);
+$('original').onclick=async()=>{document.querySelectorAll('.effects input[type=checkbox]').forEach(el=>el.checked=false);gx.setEffects(false);gx.stopRoute();await gx.resetView();sync();};
+$('explain').onclick=()=>gx.goStep(0);
+$('route').onclick=()=>{const ex=examples[$('example').value];gx.playRoute(ex.route.map(i=>ex.ids[i]));};
+$('matrix').onclick=()=>gx.showMatrix();
+$('theme').onclick=()=>document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
+load();
+</script>
+</html>

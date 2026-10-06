@@ -227,7 +227,32 @@ export interface GraphXShapeProps {
   onClick?: MouseEventHandler<SVGGElement>;
 }
 
+/** Todos los efectos desactivados por defecto; false desactiva incluso los de pasos. */
+export interface GraphXEffects {
+  flow?: boolean;
+  halo?: boolean;
+  numbers?: boolean;
+  trail?: boolean;
+  matrix?: boolean;
+  scope?: 'focus' | 'all';
+  /** Velocidad en unidades SVG/segundo, 10–500. */
+  speed?: number;
+  /** Presupuesto compartido por instancia, 0–120; por defecto 36. */
+  maxParticles?: number;
+  particleSize?: number;
+  haloWidth?: number;
+  haloOpacity?: number;
+  trailWidth?: number;
+  trailOpacity?: number;
+}
 export interface GraphXInstance {
+  setEffects(effects?: GraphXEffects | false): void;
+  showMatrix(): boolean;
+  closeMatrix(): void;
+  playRoute(edgeIds: string[], options?: { autoplay?: boolean; interval?: number }): boolean;
+  pauseRoute(): void;
+  seekRoute(index: number): void;
+  stopRoute(): void;
   ready: Promise<void>;
   destroy(): void;
   expandTo(depth: number): Promise<void>;
@@ -295,6 +320,7 @@ export interface GraphXShapeTree {
 }
 
 export interface GraphXProps {
+  effects?: GraphXEffects | false;
   /** El JSON de GraphX. */
   spec?: unknown;
   /** O el código de un diagrama de Mermaid (necesita graphx-mermaid.js). */

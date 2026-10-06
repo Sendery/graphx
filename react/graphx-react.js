@@ -108,8 +108,10 @@
   /* El diagrama entero: monta el motor en un div y lo destruye al desmontar o al cambiar la
      entrada. Los errores de conversión de Mermaid o de PlantUML llegan por `onError`. */
   function GraphX(p) {
-    const ref = useRef(null);
-    const { spec, mermaid, plantuml, lang, height, fx } = p;
+    const ref = useRef(null), instance = useRef(null);
+    const { spec, mermaid, plantuml, lang, height, fx, effects } = p;
+    const effectsRef = useLatest(effects);
+    const effectsKey = JSON.stringify(effects);
     const cb = useLatest({ onReady: p.onReady, onError: p.onError, onWarnings: p.onWarnings, on: p.on });
     /* un spec escrito en línea es un objeto nuevo en cada render: se compara por contenido para no
        volver a montar el motor si no ha cambiado */
@@ -136,11 +138,13 @@
         }
         if (!s) return undefined;
         /* `on` se lee al llegar cada evento: cambiarlo no vuelve a montar el motor */
-        inst = GX.mount(host, s, { lang, height, fx, on: (name, detail) => { const f = cb.current.on; if (f) f(name, detail); } });
+        inst = GX.mount(host, s, { lang, height, fx, effects: effectsRef.current, on: (name, detail) => { const f = cb.current.on; if (f) f(name, detail); } });
+        instance.current = inst;
         if (onReady) onReady(inst);
       } catch (e) { if (onError) onError(e); else if (typeof console !== 'undefined') console.error(e); }
-      return () => { if (inst) inst.destroy(); };
+      return () => { if (inst) inst.destroy(); instance.current = null; };
     }, [specKey, mermaid, plantuml, lang, height, fxKey]);
+    useEffect(() => { if (instance.current) instance.current.setEffects(effects === undefined ? spec && spec.effects : effects); }, [effectsKey]);
     return h('div', { ref, className: 'gx-host' + (p.className ? ' ' + p.className : ''), style: p.style });
   }
 
