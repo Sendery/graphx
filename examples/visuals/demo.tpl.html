@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>GraphX — Sigue la señal</title>
+<style>__STYLE__</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 6L22 14 5 23M5 6V23" fill="none" stroke="#b9f279" stroke-width="1.4"/><circle cx="5" cy="6" r="3" fill="#b9f279"/><circle cx="22" cy="14" r="3" fill="#b9f279"/><circle cx="5" cy="23" r="3" fill="#b9f279"/></svg>GraphX <span>SIGNAL LAB</span></div>
+    <div class="portable"><i class="status-dot"></i> AUTOCONTENIDO <span class="optional">/ SIN RED</span></div>
+  </header>
+  <main>
+    <section class="hero">
+      <div><div class="eyebrow">Información que puedes explorar</div><h1>Sigue <em>la señal.</em></h1><p>Descubre cómo fluye un sistema, dónde espera y qué cambia bajo presión. Tres perspectivas. La misma historia.</p></div>
+      <div class="hero-note"><strong><b>10</b> / <b>03</b> / <b>01</b></strong><small>servicios · perspectivas · sistema</small></div>
+    </section>
+    <section class="kpis" aria-label="Indicadores del escenario">
+      <div class="kpi"><div class="kpi-label">Tráfico de entrada</div><div class="kpi-value"><span id="traffic">1.000</span><small>solicitudes/s</small></div><div class="kpi-foot" id="traffic-foot">ESCENARIO BASE</div></div>
+      <div class="kpi"><div class="kpi-label">Petición de ejemplo</div><div class="kpi-value"><span id="duration">228</span><small>ms</small></div><div class="kpi-foot" id="duration-foot">TIEMPO DE EXTREMO A EXTREMO</div></div>
+      <div class="kpi"><div class="kpi-label">Peticiones correctas</div><div class="kpi-value"><span id="success">99,94</span><small>%</small></div><div class="kpi-foot" id="success-foot">OPERACIÓN NORMAL</div></div>
+      <div class="kpi"><div class="kpi-label">Servicios conectados</div><div class="kpi-value">10<small>en 4 etapas</small></div><div class="kpi-foot">11 CONEXIONES EXPLORABLES</div></div>
+    </section>
+    <section class="lab" aria-label="Explorador del sistema">
+      <div class="lab-head"><div class="lab-title"><span class="num">01 /</span><strong>Un checkout, por dentro</strong></div><div class="scenarios" role="group" aria-label="Escenario"><button data-scenario="normal" aria-pressed="true">Operación normal</button><button data-scenario="peak" aria-pressed="false">Pico de tráfico</button><button data-scenario="recovery" aria-pressed="false">Recuperación</button></div></div>
+      <div class="lab-body">
+        <div class="visual">
+          <div class="view-bar"><div class="views" role="group" aria-label="Visualización"><button data-view="network" aria-pressed="true"><span>01</span> Sistema</button><button data-view="flow" aria-pressed="false"><span>02</span> Flujo</button><button data-view="trace" aria-pressed="false"><span>03</span> Tiempo</button></div><div class="zoom"><button id="zoom-out" aria-label="Alejar">−</button><output id="zoom-level">100%</output><button id="zoom-in" aria-label="Acercar">+</button><button id="reset" aria-label="Restablecer vista" title="Restablecer vista">↺</button></div></div>
+          <div id="canvas"></div>
+          <p class="view-note" id="view-note">Selecciona un servicio para seguir sus conexiones. Aleja la vista para simplificar el detalle.</p>
+        </div>
+        <aside class="inspector" aria-label="Detalle de selección">
+          <div class="eyebrow" id="inspect-type">EL SISTEMA COMPLETO</div><h2 id="inspect-title">Todo está<br>conectado.</h2>
+          <p id="inspect-description">Cada línea es una relación. Cada color, una señal que puedes seguir. Selecciona una pieza para descubrir su historia.</p>
+          <div class="inspector-metrics"><div><strong id="inspect-value">1.000</strong><span id="inspect-value-label">solicitudes / s</span></div><div><strong id="inspect-latency">228</strong><span id="inspect-latency-label">ms · petición</span></div></div>
+          <div id="relations"></div>
+          <div class="inspector-actions"><button class="small-btn" id="clear-selection">Ver todo</button><button class="small-btn" id="show-trace">Ver ejecución ↗</button></div>
+        </aside>
+      </div>
+      <div class="transport"><button class="play" id="play">▶ Seguir petición</button><label class="timeline-control"><span class="sr-only">Instante de la petición</span><input type="range" id="progress" min="0" max="1000" value="0" step="1"><output class="time-readout" id="time">0 / 228 ms</output></label><button class="icon-btn" id="motion" aria-pressed="true">◌ Movimiento activo</button></div>
+      <div class="story"><div class="story-icon" aria-hidden="true">↗</div><div><strong id="insight-title"></strong><p id="insight-detail"></p></div><button id="bottleneck">Explorar espera →</button></div>
+    </section>
+    <section class="lower" aria-label="Perspectivas complementarias">
+      <article class="tile"><div class="tile-head"><h2>De dónde viene el tráfico</h2><small>02 / COMPOSICIÓN</small></div><div class="ring-wrap"><svg id="ring" viewBox="0 0 180 180" role="group" aria-label="Reparto del tráfico por canal"></svg><div id="ring-legend" class="ring-legend"></div></div><p>Tres canales. Un mismo punto de entrada.</p></article>
+      <article class="tile"><div class="tile-head"><h2>El ritmo del sistema</h2><small>03 / ÚLTIMOS 24 MIN</small></div><div class="trend-summary"><strong id="trend-value">228 ms</strong><span id="trend-label">latencia p95 · datos simulados</span></div><svg id="trend" viewBox="0 0 460 112" role="group" aria-label="Evolución de la latencia simulada"></svg><p id="scenario-note"></p></article>
+      <article class="tile"><div class="tile-head"><h2>Dentro de la petición</h2><small>04 / DURACIÓN</small></div><div id="critical"></div><p>Los spans se solapan. Sus duraciones no se suman; el waterfall muestra la relación temporal.</p></article>
+    </section>
+    <p id="announcement" class="sr-only" aria-live="polite"></p>
+  </main>
+  <footer class="bottom"><span>GRAPHX VISUALS / DATOS SIMULADOS / SVG + JAVASCRIPT / __SIZE__</span><button id="export-svg">↓ Descargar la vista como SVG</button></footer>
+</div>
+<script id="demo-data" type="application/json">__DATA__</script>
+<script>__ENGINE__</script>
+<script>__APP__</script>
+</body>
+</html>

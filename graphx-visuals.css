@@ -1,0 +1,32 @@
+/* GraphX Visuals · no fonts, images, filters, or external assets. */
+.gxv { position: relative; min-width: 0; color: #e5efef; background: #0d171d; border-radius: 0 0 16px 16px; overflow: hidden; }
+.gxv-canvas { display: block; width: 100%; height: auto; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; touch-action: auto; user-select: none; }
+.gxv-canvas:focus-visible { outline: 2px solid #b8f277; outline-offset: -3px; }
+.gxv-node { cursor: pointer; transition: opacity .22s; }
+.gxv-node:focus { outline: none; }
+.gxv-body { transition: fill-opacity .2s, stroke-opacity .2s; }
+.gxv-node:hover .gxv-body, .gxv-node:focus-visible .gxv-body, .gxv-node.is-selected .gxv-body { stroke-opacity: 1; stroke-width: 1.6; }
+.gxv-label { fill: #e8f0f2; font-size: 13px; font-weight: 600; letter-spacing: -.15px; pointer-events: none; }
+.gxv-sub { fill: #8c9fa9; font-size: 10px; pointer-events: none; }
+.gxv-metric { fill: #bdcbd1; font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; pointer-events: none; }
+.gxv-halo { opacity: 0; pointer-events: none; transition: opacity .25s; }
+.gxv-node.is-selected .gxv-halo, .gxv-node:focus-visible .gxv-halo { opacity: .5; }
+.gxv-node.is-active .gxv-body { stroke-opacity: 1; stroke-width: 2.2; }
+.gxv-node.is-active .gxv-halo { opacity: .4; }
+.gxv-line { stroke-width: 1.6; stroke-opacity: .5; }
+.gxv-ribbon { opacity: .04; transition: opacity .35s; pointer-events: none; }
+.gxv-edge { cursor: pointer; transition: opacity .25s; }
+.gxv-edge:focus { outline: none; }
+.gxv-edge:focus-visible .gxv-line, .gxv-edge:hover .gxv-line, .gxv-edge.is-selected .gxv-line { stroke-opacity: 1; stroke-width: 2; }
+.gxv-edge-hit { pointer-events: stroke; }
+.gxv-edge.is-muted, .gxv-node.is-muted { opacity: .2; }
+.gxv-edge.is-outside-trace, .gxv-node.is-outside-trace { opacity: .15; }
+.gxv-status, .gxv-spark { pointer-events: none; }
+.gxv[data-view="flow"] .gxv-ribbon { opacity: .3; pointer-events: fill; }
+.gxv[data-view="flow"] .gxv-edge:hover .gxv-ribbon, .gxv[data-view="flow"] .gxv-edge.is-selected .gxv-ribbon { opacity: .6; }
+.gxv[data-view="flow"] .gxv-line { stroke-width: .8; stroke-opacity: .22; }
+.gxv[data-view="flow"] .gxv-sub, .gxv[data-view="flow"] .gxv-spark, .gxv[data-view="flow"] .gxv-status,
+.gxv[data-view="trace"] .gxv-spark, .gxv[data-view="trace"] .gxv-status { display: none; }
+.gxv-compact .gxv-sub, .gxv-compact .gxv-metric, .gxv-compact .gxv-spark { display: none; }
+@media (prefers-reduced-motion: reduce) { .gxv *, .gxv *::before, .gxv *::after { animation: none !important; transition: none !important; } }
+@media print { .gxv { break-inside: avoid; } .gxv-packet { display: none; } }

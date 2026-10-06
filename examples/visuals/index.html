@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>GraphX — Sigue la señal</title>
+<style>/* GraphX Visuals · no fonts, images, filters, or external assets. */
+.gxv { position: relative; min-width: 0; color: #e5efef; background: #0d171d; border-radius: 0 0 16px 16px; overflow: hidden; }
+.gxv-canvas { display: block; width: 100%; height: auto; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; touch-action: auto; user-select: none; }
+.gxv-canvas:focus-visible { outline: 2px solid #b8f277; outline-offset: -3px; }
+.gxv-node { cursor: pointer; transition: opacity .22s; }
+.gxv-node:focus { outline: none; }
+.gxv-body { transition: fill-opacity .2s, stroke-opacity .2s; }
+.gxv-node:hover .gxv-body, .gxv-node:focus-visible .gxv-body, .gxv-node.is-selected .gxv-body { stroke-opacity: 1; stroke-width: 1.6; }
+.gxv-label { fill: #e8f0f2; font-size: 13px; font-weight: 600; letter-spacing: -.15px; pointer-events: none; }
+.gxv-sub { fill: #8c9fa9; font-size: 10px; pointer-events: none; }
+.gxv-metric { fill: #bdcbd1; font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; pointer-events: none; }
+.gxv-halo { opacity: 0; pointer-events: none; transition: opacity .25s; }
+.gxv-node.is-selected .gxv-halo, .gxv-node:focus-visible .gxv-halo { opacity: .5; }
+.gxv-node.is-active .gxv-body { stroke-opacity: 1; stroke-width: 2.2; }
+.gxv-node.is-active .gxv-halo { opacity: .4; }
+.gxv-line { stroke-width: 1.6; stroke-opacity: .5; }
+.gxv-ribbon { opacity: .04; transition: opacity .35s; pointer-events: none; }
+.gxv-edge { cursor: pointer; transition: opacity .25s; }
+.gxv-edge:focus { outline: none; }
+.gxv-edge:focus-visible .gxv-line, .gxv-edge:hover .gxv-line, .gxv-edge.is-selected .gxv-line { stroke-opacity: 1; stroke-width: 2; }
+.gxv-edge-hit { pointer-events: stroke; }
+.gxv-edge.is-muted, .gxv-node.is-muted { opacity: .2; }
+.gxv-edge.is-outside-trace, .gxv-node.is-outside-trace { opacity: .15; }
+.gxv-status, .gxv-spark { pointer-events: none; }
+.gxv[data-view="flow"] .gxv-ribbon { opacity: .3; pointer-events: fill; }
+.gxv[data-view="flow"] .gxv-edge:hover .gxv-ribbon, .gxv[data-view="flow"] .gxv-edge.is-selected .gxv-ribbon { opacity: .6; }
+.gxv[data-view="flow"] .gxv-line { stroke-width: .8; stroke-opacity: .22; }
+.gxv[data-view="flow"] .gxv-sub, .gxv[data-view="flow"] .gxv-spark, .gxv[data-view="flow"] .gxv-status,
+.gxv[data-view="trace"] .gxv-spark, .gxv[data-view="trace"] .gxv-status { display: none; }
+.gxv-compact .gxv-sub, .gxv-compact .gxv-metric, .gxv-compact .gxv-spark { display: none; }
+@media (prefers-reduced-motion: reduce) { .gxv *, .gxv *::before, .gxv *::after { animation: none !important; transition: none !important; } }
+@media print { .gxv { break-inside: avoid; } .gxv-packet { display: none; } }
+
+* { box-sizing: border-box; }
+:root { color-scheme: dark; --page: #080f14; --panel: #0d171d; --line: #253139; --ink: #e7f0ef; --muted: #90a1aa; --green: #b9f279; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+button, input { font: inherit; }
+button { cursor: pointer; color: inherit; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; }
+button { -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: default; opacity: .4; }
+button:hover:not(:disabled) { border-color: #7f9e8d; }
+.shell { max-width: 1536px; margin: auto; padding: 0 44px; }
+.topbar { height: 76px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; letter-spacing: -.8px; }
+.brand svg { width: 27px; height: 27px; }
+.brand span { color: var(--muted); font: 10px var(--mono); letter-spacing: 1.8px; margin-left: 13px; padding-left: 20px; border-left: 1px solid var(--line); }
+.portable { color: #aebdb8; font: 10px var(--mono); display: flex; align-items: center; gap: 9px; letter-spacing: .7px; }
+.status-dot { width: 6px; height: 6px; display: inline-block; background: var(--green); border-radius: 50%; }
+.hero { display: flex; justify-content: space-between; align-items: end; gap: 32px; padding: 37px 0 28px; }
+.eyebrow { color: var(--green); font: 10px var(--mono); letter-spacing: 2px; text-transform: uppercase; }
+h1 { font-size: clamp(37px, 4.6vw, 66px); line-height: 1.05; margin: 12px 0 15px; letter-spacing: -3px; font-weight: 500; }
+h1 em { color: var(--green); font-style: normal; }
+.hero p { margin: 0; color: var(--muted); font-size: 14px; max-width: 550px; }
+.hero-note { text-align: right; padding-bottom: 4px; flex-shrink: 0; }
+.hero-note strong { display: block; font: 27px var(--mono); color: #73858a; letter-spacing: -1px; }
+.hero-note strong b { color: var(--ink); font-weight: 400; }
+.hero-note small { color: var(--muted); font-size: 11px; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 27px; }
+.kpi { padding: 17px 24px 19px; border-right: 1px solid var(--line); }
+.kpi:first-child { padding-left: 0; }.kpi:last-child { border-right: 0; }
+.kpi-label { color: var(--muted); font-size: 11px; }
+.kpi-value { margin-top: 3px; display: flex; align-items: baseline; gap: 8px; font: 30px var(--mono); letter-spacing: -1.5px; }
+.kpi-value small { color: #7c939a; font-size: 11px; letter-spacing: 0; }
+.kpi-foot { color: var(--green); font: 10px var(--mono); margin-top: 5px; }
+.lab { border: 1px solid #2a3a42; border-radius: 16px; overflow: hidden; background: var(--panel); }
+.lab-head { padding: 17px 22px; display: flex; align-items: center; justify-content: space-between; gap: 15px; border-bottom: 1px solid var(--line); background: #111d24; }
+.lab-title { display: flex; align-items: center; gap: 12px; }
+.num { color: #6f858d; font: 10px var(--mono); }
+.lab-title strong { font-size: 13px; font-weight: 500; }
+.scenarios { display: flex; background: #0b151b; padding: 3px; border: 1px solid #25363f; border-radius: 8px; gap: 2px; }
+.scenarios button { border: 0; background: transparent; padding: 7px 12px; border-radius: 5px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.scenarios button[aria-pressed="true"] { background: #263a2a; color: #c5f392; }
+.scenarios button[data-scenario="peak"][aria-pressed="true"] { background: #3c2c22; color: #ffd0a4; }
+.lab-body { display: grid; grid-template-columns: minmax(0, 1fr) 258px; }
+.visual { min-width: 0; }
+.view-bar { padding: 15px 21px 2px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.views { display: flex; gap: 18px; }
+.views button { background: none; border: 0; padding: 6px 0; border-bottom: 2px solid transparent; color: var(--muted); font-size: 12px; }
+.views button[aria-pressed="true"] { color: #e7f0ef; border-bottom-color: var(--green); }
+.views button span { font: 10px var(--mono); color: #779081; margin-right: 5px; }
+.zoom { display: flex; align-items: center; gap: 3px; }
+.zoom button { width: 27px; height: 27px; border: 1px solid #26363e; border-radius: 5px; background: #14212a; font-size: 15px; }
+.zoom output { font: 10px var(--mono); color: var(--muted); width: 39px; text-align: center; }
+#canvas { border-radius: 0; min-height: 300px; }
+.view-note { margin: 0; padding: 0 22px 15px; color: #82969f; font-size: 11px; }
+.inspector { padding: 22px; border-left: 1px solid var(--line); background: #101b22; }
+.inspector .eyebrow { color: #7d939d; font-size: 9px; letter-spacing: 1.5px; }
+.inspector h2 { margin: 15px 0 8px; font-size: 27px; line-height: 1.18; letter-spacing: -.9px; font-weight: 500; }
+.inspector p { font-size: 12px; line-height: 1.7; color: #91a3ad; }
+.inspector-metrics { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 20px 0; padding: 15px 0; gap: 10px; }
+.inspector-metrics strong { display: block; font: 24px var(--mono); letter-spacing: -1px; }
+.inspector-metrics span { color: #849ba6; font-size: 10px; }
+.relation { width: 100%; display: flex; justify-content: space-between; gap: 8px; background: transparent; border: 0; border-bottom: 1px solid #22313a; padding: 9px 0; font-size: 11px; text-align: left; }
+.relation span { color: #95a8af; font-family: var(--mono); font-size: 10px; }
+.inspector-actions { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+.small-btn { border: 1px solid #32474e; padding: 7px 10px; border-radius: 6px; background: #16262d; font-size: 10px; }
+.transport { padding: 14px 20px; display: flex; align-items: center; gap: 16px; border-top: 1px solid var(--line); background: #101b22; }
+.play { background: var(--green); color: #142014; border: 1px solid var(--green); border-radius: 7px; font-size: 11px; font-weight: 600; padding: 9px 13px; min-width: 130px; }
+.timeline-control { display: flex; align-items: center; gap: 12px; flex: 1; }
+.timeline-control input { width: 100%; accent-color: var(--green); cursor: pointer; height: 3px; }
+.time-readout { white-space: nowrap; font: 10px var(--mono); color: var(--muted); min-width: 94px; }
+.icon-btn { background: transparent; border: 0; color: #98aab2; font-size: 10px; white-space: nowrap; }
+.story { padding: 17px 21px; display: flex; align-items: center; gap: 13px; border-top: 1px solid var(--line); }
+.story-icon { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #45533b; color: var(--green); flex-shrink: 0; }
+.story strong { display: block; font-size: 12px; font-weight: 500; }
+.story p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+.story button { margin-left: auto; border: 0; color: var(--green); background: transparent; white-space: nowrap; font-size: 11px; }
+.lower { display: grid; grid-template-columns: .85fr 1.25fr .9fr; gap: 18px; margin-top: 22px; }
+.tile { border: 1px solid var(--line); border-radius: 13px; background: #0c161d; padding: 20px; min-width: 0; }
+.tile-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 15px; gap: 10px; }
+.tile-head h2 { margin: 0; font-size: 12px; font-weight: 500; }.tile-head small { font: 9px var(--mono); color: #7a919b; white-space: nowrap; }
+.ring-wrap { display: flex; gap: 17px; align-items: center; }.ring-wrap svg { width: 47%; flex-shrink: 0; }
+.ring-legend { flex: 1; }.ring-legend button { display: flex; width: 100%; background: none; border: 0; padding: 7px 0; justify-content: space-between; text-align: left; font-size: 11px; }
+.ring-legend button span { color: var(--muted); font: 10px var(--mono); }.ring-legend button i { width: 5px; height: 5px; display: inline-block; border-radius: 50%; margin-right: 6px; }
+.ring-sector { cursor: pointer; transition: opacity .2s; }.ring-sector:hover, .ring-sector:focus-visible { opacity: .7; outline: none; stroke: white; stroke-width: 2; }
+.trend-summary { display: flex; gap: 10px; align-items: baseline; }.trend-summary strong { font: 25px var(--mono); letter-spacing: -1px; }.trend-summary span { color: var(--muted); font-size: 10px; }
+#trend { width: 100%; display: block; margin-top: 5px; overflow: visible; }
+.tile p { font-size: 11px; color: var(--muted); margin: 10px 0 0; }
+.critical-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.critical-row .bar { flex: 1; height: 4px; background: #1e303a; border-radius: 4px; overflow: hidden; }.critical-row .bar i { display: block; height: 100%; background: #c29aff; border-radius: 4px; transition: width .5s; }
+.critical-row button { padding: 0; width: 67px; font-size: 11px; background: transparent; text-align: left; border: 0; }.critical-row output { width: 42px; text-align: right; color: #aabbc1; font: 10px var(--mono); }
+.bottom { display: flex; justify-content: space-between; padding: 24px 0 30px; color: #657d88; font: 9px var(--mono); gap: 20px; }
+.bottom button { color: #a9bdc5; background: transparent; border: 0; padding: 0; font-size: 10px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+@media (min-width: 1440px) { .lab-body { grid-template-columns: minmax(0, 1fr) 280px; } }
+@media (max-width: 1050px) { .shell { padding: 0 24px; }.lab-body { grid-template-columns: minmax(0, 1fr) 220px; }.inspector { padding: 18px; }.views { gap: 11px; }.lower { grid-template-columns: 1fr 1fr; }.lower .tile:last-child { grid-column: 1 / -1; }.critical-row button { width: 100px; } }
+@media (max-width: 780px) { .lab-body { grid-template-columns: 1fr; }.inspector { border-left: 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; gap: 4px 22px; }.inspector h2 { margin-top: 5px; }.inspector > p { margin: 0; }.inspector-metrics { margin: 4px 0 8px; grid-row: 1 / 4; grid-column: 2; }.inspector #relations, .inspector-actions { grid-column: 1 / -1; }.lab-head { align-items: start; flex-direction: column; }.hero-note { display: none; }.story { align-items: start; }.story button { white-space: normal; min-width: 72px; }.hero { padding-top: 27px; }.kpi { padding: 14px 12px; }.kpi-value { font-size: 24px; }.lab-head { padding: 15px; } }
+@media (max-width: 540px) { .shell { padding: 0 14px; }.topbar { height: 60px; }.brand span { font-size: 8px; margin-left: 2px; padding-left: 10px; }.portable { font-size: 8px; }.portable .optional { display: none; }h1 { letter-spacing: -1.8px; }.hero p { font-size: 12px; }.kpis { grid-template-columns: 1fr 1fr; }.kpi:nth-child(2) { border-right: 0; }.kpi:nth-child(3) { padding-left: 0; border-top: 1px solid var(--line); }.kpi:nth-child(4) { border-top: 1px solid var(--line); }.lower { grid-template-columns: 1fr; }.lower .tile:last-child { grid-column: auto; }.view-bar { padding: 10px 10px 0; gap: 4px; }.views { gap: 9px; }.views button { font-size: 10px; }.views button span { display: none; }.zoom button { width: 23px; height: 25px; }.zoom output { width: 30px; font-size: 9px; }.scenarios { width: 100%; }.scenarios button { flex: 1; padding: 7px 5px; font-size: 10px; }.transport { gap: 10px; padding: 12px; flex-wrap: wrap; }.play { min-width: 117px; font-size: 10px; }.timeline-control { min-width: 120px; }.icon-btn { margin-left: auto; }.time-readout { min-width: auto; font-size: 9px; }#canvas { min-height: 0; }.view-note { padding: 4px 12px 12px; font-size: 10px; }.inspector { padding: 16px; }.inspector h2 { font-size: 23px; }.bottom { flex-direction: column; gap: 9px; }.story { padding: 13px; }.story p { font-size: 10px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* On phones, preserve readable labels and use ordinary native horizontal scrolling. */
+@media (max-width: 540px) { #canvas { overflow-x: auto; } #canvas .gxv-canvas { min-width: 760px; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 6L22 14 5 23M5 6V23" fill="none" stroke="#b9f279" stroke-width="1.4"/><circle cx="5" cy="6" r="3" fill="#b9f279"/><circle cx="22" cy="14" r="3" fill="#b9f279"/><circle cx="5" cy="23" r="3" fill="#b9f279"/></svg>GraphX <span>SIGNAL LAB</span></div>
+    <div class="portable"><i class="status-dot"></i> AUTOCONTENIDO <span class="optional">/ SIN RED</span></div>
+  </header>
+  <main>
+    <section class="hero">
+      <div><div class="eyebrow">Información que puedes explorar</div><h1>Sigue <em>la señal.</em></h1><p>Descubre cómo fluye un sistema, dónde espera y qué cambia bajo presión. Tres perspectivas. La misma historia.</p></div>
+      <div class="hero-note"><strong><b>10</b> / <b>03</b> / <b>01</b></strong><small>servicios · perspectivas · sistema</small></div>
+    </section>
+    <section class="kpis" aria-label="Indicadores del escenario">
+      <div class="kpi"><div class="kpi-label">Tráfico de entrada</div><div class="kpi-value"><span id="traffic">1.000</span><small>solicitudes/s</small></div><div class="kpi-foot" id="traffic-foot">ESCENARIO BASE</div></div>
+      <div class="kpi"><div class="kpi-label">Petición de ejemplo</div><div class="kpi-value"><span id="duration">228</span><small>ms</small></div><div class="kpi-foot" id="duration-foot">TIEMPO DE EXTREMO A EXTREMO</div></div>
+      <div class="kpi"><div class="kpi-label">Peticiones correctas</div><div class="kpi-value"><span id="success">99,94</span><small>%</small></div><div class="kpi-foot" id="success-foot">OPERACIÓN NORMAL</div></div>
+      <div class="kpi"><div class="kpi-label">Servicios conectados</div><div class="kpi-value">10<small>en 4 etapas</small></div><div class="kpi-foot">11 CONEXIONES EXPLORABLES</div></div>
+    </section>
+    <section class="lab" aria-label="Explorador del sistema">
+      <div class="lab-head"><div class="lab-title"><span class="num">01 /</span><strong>Un checkout, por dentro</strong></div><div class="scenarios" role="group" aria-label="Escenario"><button data-scenario="normal" aria-pressed="true">Operación normal</button><button data-scenario="peak" aria-pressed="false">Pico de tráfico</button><button data-scenario="recovery" aria-pressed="false">Recuperación</button></div></div>
+      <div class="lab-body">
+        <div class="visual">
+          <div class="view-bar"><div class="views" role="group" aria-label="Visualización"><button data-view="network" aria-pressed="true"><span>01</span> Sistema</button><button data-view="flow" aria-pressed="false"><span>02</span> Flujo</button><button data-view="trace" aria-pressed="false"><span>03</span> Tiempo</button></div><div class="zoom"><button id="zoom-out" aria-label="Alejar">−</button><output id="zoom-level">100%</output><button id="zoom-in" aria-label="Acercar">+</button><button id="reset" aria-label="Restablecer vista" title="Restablecer vista">↺</button></div></div>
+          <div id="canvas"></div>
+          <p class="view-note" id="view-note">Selecciona un servicio para seguir sus conexiones. Aleja la vista para simplificar el detalle.</p>
+        </div>
+        <aside class="inspector" aria-label="Detalle de selección">
+          <div class="eyebrow" id="inspect-type">EL SISTEMA COMPLETO</div><h2 id="inspect-title">Todo está<br>conectado.</h2>
+          <p id="inspect-description">Cada línea es una relación. Cada color, una señal que puedes seguir. Selecciona una pieza para descubrir su historia.</p>
+          <div class="inspector-metrics"><div><strong id="inspect-value">1.000</strong><span id="inspect-value-label">solicitudes / s</span></div><div><strong id="inspect-latency">228</strong><span id="inspect-latency-label">ms · petición</span></div></div>
+          <div id="relations"></div>
+          <div class="inspector-actions"><button class="small-btn" id="clear-selection">Ver todo</button><button class="small-btn" id="show-trace">Ver ejecución ↗</button></div>
+        </aside>
+      </div>
+      <div class="transport"><button class="play" id="play">▶ Seguir petición</button><label class="timeline-control"><span class="sr-only">Instante de la petición</span><input type="range" id="progress" min="0" max="1000" value="0" step="1"><output class="time-readout" id="time">0 / 228 ms</output></label><button class="icon-btn" id="motion" aria-pressed="true">◌ Movimiento activo</button></div>
+      <div class="story"><div class="story-icon" aria-hidden="true">↗</div><div><strong id="insight-title"></strong><p id="insight-detail"></p></div><button id="bottleneck">Explorar espera →</button></div>
+    </section>
+    <section class="lower" aria-label="Perspectivas complementarias">
+      <article class="tile"><div class="tile-head"><h2>De dónde viene el tráfico</h2><small>02 / COMPOSICIÓN</small></div><div class="ring-wrap"><svg id="ring" viewBox="0 0 180 180" role="group" aria-label="Reparto del tráfico por canal"></svg><div id="ring-legend" class="ring-legend"></div></div><p>Tres canales. Un mismo punto de entrada.</p></article>
+      <article class="tile"><div class="tile-head"><h2>El ritmo del sistema</h2><small>03 / ÚLTIMOS 24 MIN</small></div><div class="trend-summary"><strong id="trend-value">228 ms</strong><span id="trend-label">latencia p95 · datos simulados</span></div><svg id="trend" viewBox="0 0 460 112" role="group" aria-label="Evolución de la latencia simulada"></svg><p id="scenario-note"></p></article>
+      <article class="tile"><div class="tile-head"><h2>Dentro de la petición</h2><small>04 / DURACIÓN</small></div><div id="critical"></div><p>Los spans se solapan. Sus duraciones no se suman; el waterfall muestra la relación temporal.</p></article>
+    </section>
+    <p id="announcement" class="sr-only" aria-live="polite"></p>
+  </main>
+  <footer class="bottom"><span>GRAPHX VISUALS / DATOS SIMULADOS / SVG + JAVASCRIPT / 74 KiB</span><button id="export-svg">↓ Descargar la vista como SVG</button></footer>
+</div>
+<script id="demo-data" type="application/json">[{"id":"normal","label":"Operación normal","tag":"BASELINE","note":"El tráfico fluye. La arquitectura se deja leer.","traffic":[620,290,90],"split":[520,360,120],"errors":0.06,"duration":228,"latency":[8,24,18,38,42,190,18,8,126,24],"spans":[["web",0,228],["gateway",8,212],["checkout",26,190],["payments",64,126],["ledger",196,24]],"trend":[190,182,188,202,195,208,201,197,210,222,214,209,216,228,222,212,207,224,218,226,221,218,224,228],"insight":"Pagos concentra 126 ms de espera.","detail":"El proveedor externo es el tramo hoja más largo de la petición. Selecciónalo para ver sus conexiones y su posición temporal.","spec":{"stages":["Canales","Distribución","Servicios","Dependencias"],"nodes":[{"id":"web","label":"Web","subtitle":"storefront","stage":0,"color":"#73baff","description":"La entrada principal a la tienda. Cada petición atraviesa el gateway antes de llegar a su servicio.","latency":8,"series":[8,8,8,7,7,8,8,8,7,7,8,8]},{"id":"mobile","label":"Mobile","subtitle":"iOS · Android","stage":0,"color":"#72dfd1","description":"El canal móvil comparte contratos y servicios con la web. Su color permite seguir su aportación al tráfico.","latency":24,"series":[24,25,23,21,22,25,24,23,22,23,25,25]},{"id":"partners","label":"Partners","subtitle":"API pública","stage":0,"color":"#c29aff","description":"Las integraciones externas aportan un flujo pequeño pero constante a la API pública.","latency":18,"series":[18,18,16,16,17,19,17,17,17,18,18,17]},{"id":"gateway","label":"Gateway","subtitle":"routing · auth","stage":1,"color":"#b9f279","description":"Distribuye las peticiones entre catálogo, checkout y eventos. Su volumen de entrada coincide con el de salida.","latency":38,"series":[36,36,36,37,36,37,34,37,38,38,37,36]},{"id":"catalog","label":"Catálogo","subtitle":"queries","stage":2,"color":"#72dfd1","description":"Resuelve las consultas de producto. La mayoría terminan en caché; una parte consulta el ledger.","latency":42,"series":[38,40,42,41,39,39,38,43,43,40,39,41]},{"id":"checkout","label":"Checkout","subtitle":"orquestación","stage":2,"color":"#c29aff","description":"Coordina el pago y la escritura del pedido. Su tiempo incluye la espera del proveedor de pagos.","latency":190,"series":[170,190,196,182,165,177,184,200,188,173,178,195]},{"id":"events","label":"Eventos","subtitle":"async pipeline","stage":2,"color":"#ffbc7c","description":"Procesa tareas asíncronas y envía sus resultados al ledger.","latency":18,"series":[17,19,18,16,15,18,18,18,17,16,18,19]},{"id":"cache","label":"Cache","subtitle":"in-memory","stage":3,"color":"#72dfd1","description":"Responde consultas frecuentes sin acceder al almacenamiento persistente.","latency":8,"series":[8,8,8,7,7,8,8,8,7,8,8,8]},{"id":"payments","label":"Pagos","subtitle":"proveedor externo","stage":3,"color":"#c29aff","description":"El proveedor externo es la dependencia más lenta de esta petición. En el pico de tráfico concentra la espera.","latency":126,"series":[126,127,116,113,118,131,120,118,119,126,130,124]},{"id":"ledger","label":"Ledger","subtitle":"persistencia","stage":3,"color":"#ffbc7c","description":"Conserva pedidos y eventos. Recibe escrituras de checkout y eventos, además de consultas del catálogo.","latency":24,"series":[23,23,22,23,23,24,22,23,24,24,24,23]}],"edges":[{"id":"web-gateway","from":"web","to":"gateway","value":620},{"id":"mobile-gateway","from":"mobile","to":"gateway","value":290},{"id":"partners-gateway","from":"partners","to":"gateway","value":90},{"id":"gateway-catalog","from":"gateway","to":"catalog","value":520},{"id":"gateway-checkout","from":"gateway","to":"checkout","value":360},{"id":"gateway-events","from":"gateway","to":"events","value":120},{"id":"catalog-cache","from":"catalog","to":"cache","value":458},{"id":"catalog-ledger","from":"catalog","to":"ledger","value":62},{"id":"checkout-payments","from":"checkout","to":"payments","value":324},{"id":"checkout-ledger","from":"checkout","to":"ledger","value":36},{"id":"events-ledger","from":"events","to":"ledger","value":120}],"spans":[{"id":"web","node":"web","start":0,"duration":228},{"id":"gateway","node":"gateway","start":8,"duration":212},{"id":"checkout","node":"checkout","start":26,"duration":190},{"id":"payments","node":"payments","start":64,"duration":126},{"id":"ledger","node":"ledger","start":196,"duration":24}]}},{"id":"peak","label":"Pico de tráfico","tag":"BAJO PRESIÓN","note":"Más volumen. La espera aparece en el mismo lugar.","traffic":[980,510,150],"split":[800,660,180],"errors":1.8,"duration":456,"latency":[12,38,30,62,71,418,44,14,322,50],"spans":[["web",0,456],["gateway",8,440],["checkout",26,418],["payments",64,322],["ledger",392,50]],"trend":[196,202,210,214,229,244,268,271,284,315,308,332,350,378,362,396,412,440,431,458,470,462,450,456],"insight":"El volumen sube un 64 %. La petición tarda el doble.","detail":"Pagos pasa de 126 a 322 ms. El waterfall muestra que la espera está en una dependencia externa, no repartida entre todos los servicios.","spec":{"stages":["Canales","Distribución","Servicios","Dependencias"],"nodes":[{"id":"web","label":"Web","subtitle":"storefront","stage":0,"color":"#73baff","description":"La entrada principal a la tienda. Cada petición atraviesa el gateway antes de llegar a su servicio.","latency":12,"series":[9,11,10,10,10,12,12,12,12,12,12,13]},{"id":"mobile","label":"Mobile","subtitle":"iOS · Android","stage":0,"color":"#72dfd1","description":"El canal móvil comparte contratos y servicios con la web. Su color permite seguir su aportación al tráfico.","latency":38,"series":[31,33,29,31,34,39,37,37,37,39,40,39]},{"id":"partners","label":"Partners","subtitle":"API pública","stage":0,"color":"#c29aff","description":"Las integraciones externas aportan un flujo pequeño pero constante a la API pública.","latency":30,"series":[24,25,22,25,28,30,28,28,31,32,31,29]},{"id":"gateway","label":"Gateway","subtitle":"routing · auth","stage":1,"color":"#b9f279","description":"Distribuye las peticiones entre catálogo, checkout y eventos. Su volumen de entrada coincide con el de salida.","latency":62,"series":[48,49,47,56,59,60,55,61,67,66,60,58]},{"id":"catalog","label":"Catálogo","subtitle":"queries","stage":2,"color":"#72dfd1","description":"Resuelve las consultas de producto. La mayoría terminan en caché; una parte consulta el ledger.","latency":71,"series":[52,56,57,65,65,65,64,73,77,72,66,69]},{"id":"checkout","label":"Checkout","subtitle":"orquestación","stage":2,"color":"#c29aff","description":"Coordina el pago y la escritura del pedido. Su tiempo incluye la espera del proveedor de pagos.","latency":418,"series":[302,347,351,374,362,382,401,445,439,402,394,429]},{"id":"events","label":"Eventos","subtitle":"async pipeline","stage":2,"color":"#ffbc7c","description":"Procesa tareas asíncronas y envía sus resultados al ledger.","latency":44,"series":[33,38,36,37,37,42,44,46,44,42,44,47]},{"id":"cache","label":"Cache","subtitle":"in-memory","stage":3,"color":"#72dfd1","description":"Responde consultas frecuentes sin acceder al almacenamiento persistente.","latency":14,"series":[11,12,11,11,12,14,14,14,14,14,15,15]},{"id":"payments","label":"Pagos","subtitle":"proveedor externo","stage":3,"color":"#c29aff","description":"El proveedor externo es la dependencia más lenta de esta petición. En el pico de tráfico concentra la espera.","latency":322,"series":[262,269,241,269,301,328,303,304,323,341,334,316]},{"id":"ledger","label":"Ledger","subtitle":"persistencia","stage":3,"color":"#ffbc7c","description":"Conserva pedidos y eventos. Recibe escrituras de checkout y eventos, además de consultas del catálogo.","latency":50,"series":[39,40,38,44,48,49,45,48,53,54,49,47]}],"edges":[{"id":"web-gateway","from":"web","to":"gateway","value":980},{"id":"mobile-gateway","from":"mobile","to":"gateway","value":510},{"id":"partners-gateway","from":"partners","to":"gateway","value":150},{"id":"gateway-catalog","from":"gateway","to":"catalog","value":800},{"id":"gateway-checkout","from":"gateway","to":"checkout","value":660},{"id":"gateway-events","from":"gateway","to":"events","value":180},{"id":"catalog-cache","from":"catalog","to":"cache","value":704},{"id":"catalog-ledger","from":"catalog","to":"ledger","value":96},{"id":"checkout-payments","from":"checkout","to":"payments","value":594},{"id":"checkout-ledger","from":"checkout","to":"ledger","value":66},{"id":"events-ledger","from":"events","to":"ledger","value":180}],"spans":[{"id":"web","node":"web","start":0,"duration":456},{"id":"gateway","node":"gateway","start":8,"duration":440},{"id":"checkout","node":"checkout","start":26,"duration":418},{"id":"payments","node":"payments","start":64,"duration":322},{"id":"ledger","node":"ledger","start":392,"duration":50}]}},{"id":"recovery","label":"Recuperación","tag":"ESTABILIZADO","note":"La espera baja. El sistema recupera su ritmo.","traffic":[760,350,110],"split":[620,450,150],"errors":0.03,"duration":194,"latency":[7,20,17,32,38,155,17,6,96,20],"spans":[["web",0,194],["gateway",7,180],["checkout",22,155],["payments",55,96],["ledger",158,20]],"trend":[450,420,388,350,326,298,280,257,238,224,216,209,202,211,203,197,201,196,198,194,197,190,192,194],"insight":"Más tráfico que al inicio. Menos tiempo de espera.","detail":"La petición baja a 194 ms con 1.220 solicitudes por segundo. La vista proporcional conserva el reparto mientras el waterfall hace visible la recuperación.","spec":{"stages":["Canales","Distribución","Servicios","Dependencias"],"nodes":[{"id":"web","label":"Web","subtitle":"storefront","stage":0,"color":"#73baff","description":"La entrada principal a la tienda. Cada petición atraviesa el gateway antes de llegar a su servicio.","latency":7,"series":[7,8,8,7,7,7,8,7,7,7,7,7]},{"id":"mobile","label":"Mobile","subtitle":"iOS · Android","stage":0,"color":"#72dfd1","description":"El canal móvil comparte contratos y servicios con la web. Su color permite seguir su aportación al tráfico.","latency":20,"series":[22,23,20,19,21,21,21,19,19,20,21,20]},{"id":"partners","label":"Partners","subtitle":"API pública","stage":0,"color":"#c29aff","description":"Las integraciones externas aportan un flujo pequeño pero constante a la API pública.","latency":17,"series":[19,18,17,17,18,18,17,16,17,18,17,16]},{"id":"gateway","label":"Gateway","subtitle":"routing · auth","stage":1,"color":"#b9f279","description":"Distribuye las peticiones entre catálogo, checkout y eventos. Su volumen de entrada coincide con el de salida.","latency":32,"series":[34,33,32,34,35,32,31,31,34,33,31,30]},{"id":"catalog","label":"Catálogo","subtitle":"queries","stage":2,"color":"#72dfd1","description":"Resuelve las consultas de producto. La mayoría terminan en caché; una parte consulta el ledger.","latency":38,"series":[38,39,41,41,40,36,37,39,41,37,35,37]},{"id":"checkout","label":"Checkout","subtitle":"orquestación","stage":2,"color":"#c29aff","description":"Coordina el pago y la escritura del pedido. Su tiempo incluye la espera del proveedor de pagos.","latency":155,"series":[152,169,172,162,154,148,160,164,160,144,146,159]},{"id":"events","label":"Eventos","subtitle":"async pipeline","stage":2,"color":"#ffbc7c","description":"Procesa tareas asíncronas y envía sus resultados al ledger.","latency":17,"series":[17,19,19,17,17,17,18,18,17,16,17,18]},{"id":"cache","label":"Cache","subtitle":"in-memory","stage":3,"color":"#72dfd1","description":"Responde consultas frecuentes sin acceder al almacenamiento persistente.","latency":6,"series":[6,7,6,6,6,6,6,6,6,6,6,6]},{"id":"payments","label":"Pagos","subtitle":"proveedor externo","stage":3,"color":"#c29aff","description":"El proveedor externo es la dependencia más lenta de esta petición. En el pico de tráfico concentra la espera.","latency":96,"series":[106,105,95,94,103,102,97,90,95,98,100,94]},{"id":"ledger","label":"Ledger","subtitle":"persistencia","stage":3,"color":"#ffbc7c","description":"Conserva pedidos y eventos. Recibe escrituras de checkout y eventos, además de consultas del catálogo.","latency":20,"series":[21,21,20,21,22,20,19,19,21,21,20,19]}],"edges":[{"id":"web-gateway","from":"web","to":"gateway","value":760},{"id":"mobile-gateway","from":"mobile","to":"gateway","value":350},{"id":"partners-gateway","from":"partners","to":"gateway","value":110},{"id":"gateway-catalog","from":"gateway","to":"catalog","value":620},{"id":"gateway-checkout","from":"gateway","to":"checkout","value":450},{"id":"gateway-events","from":"gateway","to":"events","value":150},{"id":"catalog-cache","from":"catalog","to":"cache","value":546},{"id":"catalog-ledger","from":"catalog","to":"ledger","value":74},{"id":"checkout-payments","from":"checkout","to":"payments","value":405},{"id":"checkout-ledger","from":"checkout","to":"ledger","value":45},{"id":"events-ledger","from":"events","to":"ledger","value":150}],"spans":[{"id":"web","node":"web","start":0,"duration":194},{"id":"gateway","node":"gateway","start":7,"duration":180},{"id":"checkout","node":"checkout","start":22,"duration":155},{"id":"payments","node":"payments","start":55,"duration":96},{"id":"ledger","node":"ledger","start":158,"duration":20}]}}]</script>
+<script>/* GraphX Visuals · staged flows, proportional ribbons and execution waterfalls.
+ * Optional, dependency-free SVG renderer. Coexists with GraphX; does not load ELK.
+ * GraphX.visuals.mount(host, { nodes, edges, spans?, stages? }, options)
+ * Values are data, never HTML. All clocks and observers belong to the instance.
+ */
+(function (global) {
+  'use strict';
+  const NS = 'http://www.w3.org/2000/svg';
+  const COLORS = ['#b8f277', '#6bbaff', '#c49bff', '#ffbc78', '#67dfce'];
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const number = (v, fallback) => v == null ? fallback : Number(v);
+  const finite = (v, name) => { if (!Number.isFinite(v) || v < 0) throw new Error('GraphX Visuals: invalid ' + name); return v; };
+  const mix = (a, b, t) => a + (b - a) * t;
+  const fmt = v => Math.round(v * 100) / 100;
+  let serial = 0;
+
+  function model(spec) {
+    if (!spec || !Array.isArray(spec.nodes) || !spec.nodes.length) throw new Error('GraphX Visuals: nodes are required');
+    const nodes = spec.nodes.map((n, i) => {
+      if (!n || typeof n.id !== 'string' || !n.id) throw new Error('GraphX Visuals: each node needs an id');
+      const color = /^#[0-9a-f]{6}$/i.test(n.color || '') ? n.color : COLORS[i % COLORS.length];
+      return Object.assign({}, n, { label: String(n.label || n.id), color, latency: finite(number(n.latency, 0), 'latency'), series: (n.series || []).map(v => finite(Number(v), 'series')) });
+    });
+    const byId = new Map(nodes.map(n => [n.id, n]));
+    if (byId.size !== nodes.length) throw new Error('GraphX Visuals: duplicate node id');
+    const incoming = new Map(nodes.map(n => [n.id, []])), outgoing = new Map(nodes.map(n => [n.id, []]));
+    const edgeIds = new Set();
+    const edges = (spec.edges || []).map((e, i) => {
+      const id = e.id == null ? 'edge-' + i : String(e.id);
+      if (edgeIds.has(id)) throw new Error('GraphX Visuals: duplicate edge id');
+      edgeIds.add(id);
+      if (!byId.has(e.from) || !byId.has(e.to)) throw new Error('GraphX Visuals: unknown edge endpoint');
+      const edge = Object.assign({}, e, { id, value: finite(number(e.value, number(e.weight, 1)), 'edge value') });
+      incoming.get(e.to).push(edge); outgoing.get(e.from).push(edge); return edge;
+    });
+    const pending = new Map(nodes.map(n => [n.id, incoming.get(n.id).length]));
+    const levels = new Map(nodes.map(n => [n.id, 0]));
+    const queue = nodes.filter(n => !pending.get(n.id)).map(n => n.id);
+    for (let i = 0; i < queue.length; i++) for (const e of outgoing.get(queue[i])) {
+      levels.set(e.to, Math.max(levels.get(e.to), levels.get(e.from) + 1));
+      pending.set(e.to, pending.get(e.to) - 1); if (!pending.get(e.to)) queue.push(e.to);
+    }
+    if (queue.length !== nodes.length) throw new Error('GraphX Visuals: staged flows must be acyclic; use the GraphX engine for cycles');
+    nodes.forEach(n => {
+      n.stage = n.stage == null ? levels.get(n.id) : finite(Number(n.stage), 'stage');
+      if (!Number.isInteger(n.stage)) throw new Error('GraphX Visuals: stage must be an integer');
+      n.input = finite(incoming.get(n.id).reduce((s, e) => s + e.value, 0), 'total input');
+      n.output = finite(outgoing.get(n.id).reduce((s, e) => s + e.value, 0), 'total output');
+      n.value = Math.max(n.input, n.output);
+    });
+    if (edges.some(e => byId.get(e.from).stage >= byId.get(e.to).stage)) throw new Error('GraphX Visuals: edges must advance through stages');
+    const spanIds = new Set();
+    const spans = (spec.spans || []).map((s, i) => {
+      if (!byId.has(s.node)) throw new Error('GraphX Visuals: unknown span node');
+      const id = s.id == null ? 'span-' + i : String(s.id);
+      if (spanIds.has(id)) throw new Error('GraphX Visuals: duplicate span id');
+      spanIds.add(id);
+      return Object.assign({}, s, { id, start: finite(Number(s.start), 'span start'), duration: finite(Number(s.duration), 'span duration') });
+    }).sort((a, b) => a.start - b.start);
+    return { nodes, edges, byId, incoming, outgoing, spans, stages: spec.stages || [], duration: finite(Math.max(1, ...spans.map(s => s.start + s.duration)), 'total duration') };
+  }
+
+  function layout(m, view) {
+    const stageIds = [...new Set(m.nodes.map(n => n.stage))].sort((a, b) => a - b);
+    const cols = stageIds.map(stage => m.nodes.filter(n => n.stage === stage));
+    const width = Math.max(1040, cols.length * 240 + 70);
+    const height = view === 'trace' ? Math.max(470, m.spans.length * 63 + 135) : Math.max(510, Math.max(...cols.map(c => c.length)) * 112 + 145);
+    const nodes = new Map(), edges = new Map();
+    const xOf = i => 46 + i * (width - 242) / Math.max(1, cols.length - 1);
+    if (view === 'trace') {
+      const startX = 218, track = width - startX - 65;
+      m.spans.forEach((sp, i) => nodes.set('span:' + sp.id, { id: sp.node, x: startX + sp.start / m.duration * track, y: 88 + i * 63, w: Math.max(3, sp.duration / m.duration * track), h: 30, labelX: 28, labelY: 107 + i * 63, duration: sp.duration, start: sp.start }));
+      return { width, height, nodes, edges, cols, stageIds, startX, track };
+    }
+    const sum = c => c.reduce((s, n) => s + n.value, 0);
+    // One scale for every column preserves values, including unbalanced sources/sinks.
+    const scale = Math.min(...cols.map(c => (height - 150 - Math.max(0, c.length - 1) * 38) / Math.max(1, sum(c))));
+    cols.forEach((col, i) => {
+      let y = 78 + (height - 150 - sum(col) * scale - (col.length - 1) * 38) / 2;
+      col.forEach((n, j) => {
+        if (view === 'flow') {
+          const h = n.value * scale;
+          nodes.set(n.id, { id: n.id, x: xOf(i) + 68, y, w: 13, h }); y += h + 38;
+        } else {
+          const center = 78 + (j + .5) * (height - 136) / col.length;
+          nodes.set(n.id, { id: n.id, x: xOf(i), y: center - 41, w: 154, h: 82 });
+        }
+      });
+    });
+    const inOffset = new Map(), outOffset = new Map();
+    m.edges.forEach(e => {
+      const a = nodes.get(e.from), b = nodes.get(e.to);
+      let y1 = a.y + a.h / 2, y2 = b.y + b.h / 2, h = 2;
+      if (view === 'flow') {
+        h = e.value * scale;
+        y1 = a.y + (outOffset.get(e.from) || 0) + h / 2;
+        y2 = b.y + (inOffset.get(e.to) || 0) + h / 2;
+        outOffset.set(e.from, (outOffset.get(e.from) || 0) + h);
+        inOffset.set(e.to, (inOffset.get(e.to) || 0) + h);
+      }
+      edges.set(e.id, { x1: a.x + a.w, y1, x2: b.x, y2, h });
+    });
+    return { width, height, nodes, edges, cols, stageIds };
+  }
+  function point(e, t) {
+    const c = (e.x1 + e.x2) / 2, u = 1 - t;
+    return { x: u * u * u * e.x1 + 3 * u * u * t * c + 3 * u * t * t * c + t * t * t * e.x2, y: u * u * u * e.y1 + 3 * u * u * t * e.y1 + 3 * u * t * t * e.y2 + t * t * t * e.y2 };
+  }
+  const curve = e => `M${e.x1},${e.y1}C${(e.x1 + e.x2) / 2},${e.y1} ${(e.x1 + e.x2) / 2},${e.y2} ${e.x2},${e.y2}`;
+  const ribbon = e => { const c = (e.x1 + e.x2) / 2, h = e.h / 2; return `M${e.x1},${e.y1 - h}C${c},${e.y1 - h} ${c},${e.y2 - h} ${e.x2},${e.y2 - h}L${e.x2},${e.y2 + h}C${c},${e.y2 + h} ${c},${e.y1 + h} ${e.x1},${e.y1 + h}Z`; };
+  function ringPath(cx, cy, outer, inner, start, end) {
+    const p = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+    const a = p(outer, start), b = p(outer, end), c = p(inner, end), d = p(inner, start), large = end - start > Math.PI ? 1 : 0;
+    return `M${a}A${outer},${outer} 0 ${large} 1 ${b}L${c}A${inner},${inner} 0 ${large} 0 ${d}Z`;
+  }
+
+  function mount(host, spec, options) {
+    const opts = options || {}, doc = host.ownerDocument, win = doc.defaultView || global;
+    let m = model(spec);
+    let view = opts.view || 'network';
+    const validView = v => ['network', 'flow', 'trace'].includes(v);
+    if (!validView(view)) throw new Error('GraphX Visuals: unknown view');
+    if (host._gxVisuals) host._gxVisuals.destroy();
+    const prefix = 'gxv-' + (++serial) + '-';
+    const listeners = [], media = win.matchMedia ? win.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const state = { selected: null, view, motion: opts.motion !== false && !(media && media.matches), playing: false, progress: 0, zoom: 1, x: 0, y: 0, dead: false };
+    let scene, transition = null, clock = 0, last = 0, rafId = null, inViewport = true, drag = null, suppressClick = false;
+    let nodeEls = new Map(), edgeEls = new Map();
+    const svgEl = (tag, attrs, parent, text) => {
+      const e = doc.createElementNS(NS, tag);
+      Object.entries(attrs || {}).forEach(([k, v]) => e.setAttribute(k, String(v)));
+      if (text != null) e.textContent = String(text);
+      if (parent) parent.appendChild(e); return e;
+    };
+    const on = (el, event, fn, opt) => { el.addEventListener(event, fn, opt); listeners.push(() => el.removeEventListener(event, fn, opt)); };
+    const attrs = (el, values) => Object.entries(values).forEach(([k, v]) => el.setAttribute(k, String(v)));
+    host.classList.add('gxv');
+    const svg = svgEl('svg', { class: 'gxv-canvas', role: 'group', 'aria-label': opts.label || 'Diagrama interactivo', tabindex: '0' }, host);
+    const defs = svgEl('defs', {}, svg);
+    const grid = svgEl('pattern', { id: prefix + 'grid', width: 24, height: 24, patternUnits: 'userSpaceOnUse' }, defs);
+    svgEl('circle', { cx: 1, cy: 1, r: .7, fill: '#758398', opacity: .18 }, grid);
+    const backdrop = svgEl('rect', { width: '100%', height: '100%', fill: 'url(#' + prefix + 'grid)' }, svg);
+    const camera = svgEl('g', { class: 'gxv-camera' }, svg);
+    const decorations = svgEl('g', { class: 'gxv-decorations', 'aria-hidden': 'true' }, camera);
+    const paths = svgEl('g', { class: 'gxv-paths' }, camera);
+    const cards = svgEl('g', { class: 'gxv-cards' }, camera);
+    const playhead = svgEl('g', { class: 'gxv-playhead', 'aria-hidden': 'true' }, camera);
+    const playline = svgEl('line', { stroke: '#d8fbaa', 'stroke-width': 1.5, 'stroke-dasharray': '4 5' }, playhead);
+    const playdot = svgEl('circle', { r: 4, fill: '#d8fbaa' }, playhead);
+    const playlabel = svgEl('text', { fill: '#d8fbaa', 'font-size': 11, 'font-family': 'monospace' }, playhead);
+
+    function emit(type, value) {
+      if (state.dead) return;
+      host.dispatchEvent(new win.CustomEvent('gxv:' + type, { detail: value, bubbles: true }));
+      const cb = opts['on' + type[0].toUpperCase() + type.slice(1)]; if (cb) cb(value);
+    }
+    function accessibleSelect(el, id) {
+      el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0'); el.dataset.node = id;
+    }
+    function syncElements() {
+      const target = scene;
+      for (const [key, el] of nodeEls) if (!target.nodes.has(key)) { el.group.remove(); nodeEls.delete(key); }
+      for (const [key, r] of target.nodes) {
+        const n = m.byId.get(r.id);
+        let el = nodeEls.get(key);
+        if (!el) {
+          const group = svgEl('g', { class: 'gxv-node' }, cards); accessibleSelect(group, n.id);
+          const halo = svgEl('rect', { class: 'gxv-halo', fill: 'none', 'stroke-width': 1, rx: 16 }, group);
+          const body = svgEl('rect', { class: 'gxv-body', rx: 11 }, group);
+          const dot = svgEl('circle', { r: 3.5, class: 'gxv-status' }, group);
+          const label = svgEl('text', { class: 'gxv-label' }, group);
+          const sub = svgEl('text', { class: 'gxv-sub' }, group);
+          const metric = svgEl('text', { class: 'gxv-metric' }, group);
+          const spark = svgEl('path', { class: 'gxv-spark', fill: 'none', 'stroke-width': 1.6 }, group);
+          const title = svgEl('title', {}, group);
+          el = { group, halo, body, dot, label, sub, metric, spark, title }; nodeEls.set(key, el);
+        }
+        el.group.dataset.node = n.id;
+        el.group.setAttribute('aria-label', n.label + ', ' + (view === 'trace' ? fmt(r.duration) + ' milisegundos' : fmt(n.value) + ' ' + (opts.unit || 'unidades')));
+        el.label.textContent = n.label;
+        el.sub.textContent = view === 'trace' ? 'inicio ' + fmt(r.start) + ' ms' : (n.subtitle || n.kind || 'servicio');
+        el.metric.textContent = view === 'trace' ? fmt(r.duration) + ' ms' : view === 'flow' ? fmt(n.value).toLocaleString('es-ES') + ' ' + (opts.unit || '') : fmt(n.latency) + ' ms';
+        el.title.textContent = n.label + ' · ' + n.value + ' ' + (opts.unit || 'unidades') + ' · ' + n.latency + ' ms';
+        attrs(el.dot, { fill: n.color }); attrs(el.halo, { stroke: n.color }); attrs(el.spark, { stroke: n.color });
+      }
+      for (const [id, el] of edgeEls) if (!target.edges.has(id)) { el.group.remove(); el.gradient.remove(); edgeEls.delete(id); }
+      for (const e of m.edges) {
+        if (!target.edges.has(e.id)) continue;
+        let el = edgeEls.get(e.id);
+        const a = m.byId.get(e.from), b = m.byId.get(e.to);
+        if (!el) {
+          const gradientId = prefix + 'edge-' + edgeEls.size + '-' + (++serial);
+          const gradient = svgEl('linearGradient', { id: gradientId, gradientUnits: 'userSpaceOnUse' }, defs);
+          svgEl('stop', { offset: '0%', 'stop-color': a.color }, gradient);
+          svgEl('stop', { offset: '100%', 'stop-color': b.color }, gradient);
+          const group = svgEl('g', { class: 'gxv-edge' }, paths);
+          const area = svgEl('path', { class: 'gxv-ribbon', fill: 'url(#' + gradientId + ')' }, group);
+          const line = svgEl('path', { class: 'gxv-line', fill: 'none', stroke: 'url(#' + gradientId + ')' }, group);
+          const hit = svgEl('path', { fill: 'none', stroke: 'transparent', 'stroke-width': 18, class: 'gxv-edge-hit' }, group);
+          const dots = Array.from({ length: 3 }, () => svgEl('circle', { r: 2.5, fill: a.color, class: 'gxv-packet', 'pointer-events': 'none' }, group));
+          svgEl('title', {}, group, a.label + ' → ' + b.label);
+          accessibleSelect(group, e.to); group.dataset.edge = e.id;
+          el = { group, area, line, hit, dots, gradient }; edgeEls.set(e.id, el);
+        }
+        el.gradient.children[0].setAttribute('stop-color', a.color); el.gradient.children[1].setAttribute('stop-color', b.color);
+        el.value = e.value;
+        el.from = e.from; el.to = e.to;
+        el.dots.forEach(d => d.setAttribute('fill', a.color));
+        el.group.setAttribute('aria-label', a.label + ' a ' + b.label + ', ' + e.value + ' ' + (opts.unit || 'unidades'));
+      }
+      decorate(); highlight();
+    }
+    function decorate() {
+      decorations.replaceChildren();
+      if (view === 'trace') {
+        for (let i = 0; i <= 5; i++) {
+          const x = scene.startX + scene.track * i / 5;
+          svgEl('line', { x1: x, x2: x, y1: 57, y2: scene.height - 45, stroke: '#27333b', 'stroke-dasharray': i ? '2 6' : '' }, decorations);
+          svgEl('text', { x, y: 37, fill: '#7c8b94', 'font-size': 11, 'text-anchor': 'middle', 'font-family': 'monospace' }, decorations, Math.round(m.duration * i / 5) + ' ms');
+        }
+        if (!m.spans.length) svgEl('text', { x: scene.width / 2, y: 220, fill: '#afbac4', 'text-anchor': 'middle' }, decorations, 'Añade spans para visualizar una ejecución.');
+      } else {
+        scene.cols.forEach((col, i) => {
+          const r = scene.nodes.get(col[0].id), x = r.x + (view === 'flow' ? 6 : 77);
+          svgEl('text', { x, y: 30, 'text-anchor': 'middle', fill: '#7c8b94', 'font-size': 10, 'letter-spacing': 2, 'font-family': 'monospace' }, decorations, String(m.stages[scene.stageIds[i]] || 'ETAPA ' + (i + 1)).toUpperCase());
+          if (view === 'network' && col.length === 1) [66, 89, 113].forEach((radius, j) => svgEl('circle', { cx: x, cy: r.y + 41, r: radius, fill: 'none', stroke: col[0].color, opacity: .1 - j * .02, 'stroke-dasharray': j === 1 ? '2 7' : '' }, decorations));
+        });
+      }
+    }
+    function draw(s) {
+      svg.setAttribute('viewBox', `0 0 ${s.width} ${s.height}`);
+      host.dataset.view = view;
+      host.classList.toggle('gxv-compact', state.zoom < .88 && view === 'network');
+      camera.setAttribute('transform', `translate(${s.width / 2 + state.x},${s.height / 2 + state.y}) scale(${state.zoom}) translate(${-s.width / 2},${-s.height / 2})`);
+      for (const [key, r] of s.nodes) {
+        const el = nodeEls.get(key); if (!el) continue;
+        const n = m.byId.get(r.id), compact = state.zoom < .88 && view === 'network';
+        el.group.setAttribute('transform', `translate(${fmt(r.x)},${fmt(r.y)})`);
+        attrs(el.body, { x: 0, y: compact ? 16 : 0, width: r.w, height: compact ? 50 : r.h, rx: view === 'network' ? 11 : view === 'trace' ? 5 : 3, fill: view === 'network' ? '#142127' : n.color, 'fill-opacity': view === 'trace' ? .22 : 1, stroke: n.color, 'stroke-opacity': view === 'network' ? .36 : .6 });
+        attrs(el.halo, { x: -5, y: (compact ? 16 : 0) - 5, width: r.w + 10, height: (compact ? 50 : r.h) + 10 });
+        if (view === 'network') {
+          attrs(el.dot, { cx: 15, cy: compact ? 42 : 21 });
+          attrs(el.label, { x: 27, y: compact ? 46 : 25, 'font-size': compact ? 13 / state.zoom : 13, 'text-anchor': 'start' });
+          attrs(el.sub, { x: 14, y: 45 }); attrs(el.metric, { x: 14, y: 66, 'text-anchor': 'start' });
+          const values = n.series.length > 1 ? n.series : [1, 1, 1, 1, 1, 1], max = Math.max(1, ...values);
+          el.spark.setAttribute('d', values.map((v, i) => (i ? 'L' : 'M') + (86 + i / (values.length - 1) * 52) + ',' + (68 - v / max * 19)).join(''));
+        } else if (view === 'flow') {
+          const end = n.stage === scene.stageIds[scene.stageIds.length - 1], tx = end ? -12 : r.w + 12;
+          attrs(el.label, { x: tx, y: r.h / 2 - 4, 'font-size': 13, 'text-anchor': end ? 'end' : 'start' });
+          attrs(el.metric, { x: tx, y: r.h / 2 + 15, 'text-anchor': end ? 'end' : 'start' });
+        } else {
+          attrs(el.label, { x: 28 - r.x, y: 19, 'font-size': 13, 'text-anchor': 'start' });
+          attrs(el.sub, { x: 28 - r.x, y: 38 });
+          attrs(el.metric, { x: r.w + 9, y: 19, 'text-anchor': 'start' });
+        }
+      }
+      for (const [id, e] of s.edges) {
+        const el = edgeEls.get(id); if (!el) continue;
+        attrs(el.gradient, { x1: e.x1, x2: e.x2, y1: e.y1, y2: e.y2 });
+        el.area.setAttribute('d', ribbon(e)); el.line.setAttribute('d', curve(e)); el.hit.setAttribute('d', curve(e));
+      }
+      progress(); particles(s);
+    }
+    function particles(s) {
+      let index = 0;
+      const tracing = state.progress > 0 && state.progress < 1;
+      const spans = tracing ? new Map(m.spans.map(s => [s.node, s])) : null;
+      for (const [id, e] of s.edges) {
+        const el = edgeEls.get(id); if (!el) continue;
+        const offset = index++ * .11;
+        el.dots.forEach((d, i) => {
+          let t = (clock * .17 + i / 3 + offset) % 1, visible = state.motion && el.value > 0;
+          if (tracing) {
+            const a = spans.get(el.from), b = spans.get(el.to);
+            visible = visible && i === 0 && a && b && b.start > a.start;
+            if (visible) {
+              const transit = Math.min(32, b.start - a.start);
+              t = (state.progress * m.duration - (b.start - transit)) / transit;
+              visible = t >= 0 && t <= 1;
+            }
+          }
+          const p = point(e, clamp(t, 0, 1));
+          attrs(d, { cx: fmt(p.x), cy: fmt(p.y), r: tracing ? 3.8 : 2.5, opacity: visible ? Math.sin(clamp(t, 0, 1) * Math.PI) * .95 : 0 });
+        });
+      }
+    }
+    function highlight() {
+      const linked = new Set(state.selected ? [state.selected] : []);
+      m.edges.forEach(e => { if (e.from === state.selected || e.to === state.selected) { linked.add(e.from); linked.add(e.to); } });
+      for (const el of nodeEls.values()) {
+        const id = el.group.dataset.node;
+        el.group.classList.toggle('is-selected', id === state.selected);
+        el.group.classList.toggle('is-muted', !!state.selected && !linked.has(id));
+        el.group.setAttribute('aria-pressed', String(id === state.selected));
+      }
+      for (const [id, el] of edgeEls) {
+        const e = m.edges.find(e => e.id === id), lit = !state.selected || e.from === state.selected || e.to === state.selected;
+        el.group.classList.toggle('is-muted', !lit); el.group.classList.toggle('is-selected', !!state.selected && lit);
+      }
+    }
+    function progress() {
+      const time = state.progress * m.duration;
+      const tracing = state.progress > 0 && state.progress < 1;
+      const participants = new Set(m.spans.map(s => s.node));
+      const active = new Set(m.spans.filter(s => time >= s.start && time <= s.start + s.duration).map(s => s.node));
+      for (const el of nodeEls.values()) {
+        el.group.classList.toggle('is-active', tracing && active.has(el.group.dataset.node));
+        el.group.classList.toggle('is-outside-trace', tracing && !participants.has(el.group.dataset.node));
+      }
+      for (const el of edgeEls.values()) el.group.classList.toggle('is-outside-trace', tracing && !(participants.has(el.from) && participants.has(el.to)));
+      playhead.style.display = view === 'trace' && m.spans.length ? '' : 'none';
+      if (view === 'trace') {
+        const x = scene.startX + state.progress * scene.track;
+        attrs(playline, { x1: x, x2: x, y1: 55, y2: scene.height - 43 }); attrs(playdot, { cx: x, cy: 55 }); attrs(playlabel, { x: x + 8, y: scene.height - 23 });
+        playlabel.textContent = Math.round(time) + ' ms';
+      }
+    }
+    function interpolate(t) {
+      const a = transition.from, b = scene, nodes = new Map(), edges = new Map();
+      for (const [key, r] of b.nodes) { const old = a.nodes.get(key) || r, out = Object.assign({}, r); ['x', 'y', 'w', 'h'].forEach(k => out[k] = mix(old[k], r[k], t)); nodes.set(key, out); }
+      for (const [key, r] of b.edges) { const old = a.edges.get(key) || r, out = {}; Object.keys(r).forEach(k => out[k] = mix(old[k], r[k], t)); edges.set(key, out); }
+      return Object.assign({}, b, { nodes, edges });
+    }
+    function rebuild(animate) {
+      const before = transition ? interpolate(clamp(transition.elapsed / .65, 0, 1)) : scene;
+      scene = layout(m, view); syncElements();
+      transition = animate && before && state.motion ? { from: before, elapsed: 0 } : null;
+      draw(transition ? interpolate(0) : scene); schedule();
+    }
+    function frame(time) {
+      rafId = null; if (state.dead) return;
+      const dt = last ? Math.min(.05, (time - last) / 1000) : 0; last = time;
+      clock += dt;
+      if (transition) {
+        transition.elapsed += dt;
+        const t = clamp(transition.elapsed / .65, 0, 1), eased = 1 - Math.pow(1 - t, 3);
+        draw(interpolate(eased)); if (t >= 1) transition = null;
+      } else particles(scene);
+      if (state.playing) {
+        state.progress = Math.min(1, state.progress + dt / 12); progress();
+        emit('progress', { fraction: state.progress, time: state.progress * m.duration, duration: m.duration });
+        if (state.progress >= 1) { state.playing = false; emit('play', false); }
+      }
+      schedule();
+    }
+    function schedule() {
+      if (state.dead || rafId != null || !state.motion || !inViewport || doc.hidden) return;
+      rafId = win.requestAnimationFrame(frame);
+    }
+    function suspend() { if (rafId != null) win.cancelAnimationFrame(rafId); rafId = null; last = 0; }
+    function select(id) {
+      if (state.dead) return;
+      if (id != null && !m.byId.has(id)) throw new Error('GraphX Visuals: unknown selection');
+      state.selected = id; highlight(); emit('select', id == null ? null : m.byId.get(id));
+    }
+    function setProgress(value) {
+      if (state.dead) return;
+      if (!Number.isFinite(Number(value))) throw new Error('GraphX Visuals: invalid progress');
+      state.playing = false; state.progress = clamp(Number(value), 0, 1); progress(); emit('play', false);
+      emit('progress', { fraction: state.progress, time: state.progress * m.duration, duration: m.duration });
+    }
+    function setView(v) {
+      if (state.dead) return;
+      if (!validView(v)) throw new Error('GraphX Visuals: unknown view');
+      if (v === view) return;
+      view = v; state.view = v; state.zoom = 1; state.x = state.y = 0;
+      rebuild(true); emit('view', v); emit('zoom', state.zoom);
+    }
+    function setZoom(value) {
+      if (state.dead) return;
+      if (!Number.isFinite(Number(value))) throw new Error('GraphX Visuals: invalid zoom');
+      transition = null; state.zoom = clamp(Number(value), .65, 2); draw(scene); emit('zoom', state.zoom);
+    }
+    function setMotion(value) {
+      if (state.dead) return;
+      state.motion = !!value && !(media && media.matches);
+      if (!state.motion) { suspend(); state.playing = false; transition = null; draw(scene); emit('play', false); }
+      else schedule();
+      emit('motion', state.motion);
+    }
+    on(svg, 'click', e => {
+      if (suppressClick) { suppressClick = false; return; }
+      const target = e.target.closest('[data-node]'); if (target) select(target.dataset.node); else select(null);
+    });
+    on(svg, 'keydown', e => {
+      const target = e.target.closest('[data-node]');
+      if (target && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(target.dataset.node); }
+      if (e.key === 'Escape') { e.preventDefault(); select(null); }
+      if (e.key === '+' || e.key === '=') { e.preventDefault(); setZoom(state.zoom + .15); }
+      if (e.key === '-') { e.preventDefault(); setZoom(state.zoom - .15); }
+      if (e.key === '0') { state.x = state.y = 0; setZoom(1); }
+    });
+    on(svg, 'wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); setZoom(state.zoom * (e.deltaY < 0 ? 1.08 : .92)); } }, { passive: false });
+    on(svg, 'pointerdown', e => {
+      if (e.button !== 0 || e.pointerType === 'touch' || e.target.closest('[data-node]')) return;
+      drag = { x: e.clientX, y: e.clientY, sx: state.x, sy: state.y, moved: false };
+      if (svg.setPointerCapture) svg.setPointerCapture(e.pointerId);
+    });
+    on(svg, 'pointermove', e => {
+      if (!drag) return;
+      const rect = svg.getBoundingClientRect(), scale = scene.width / Math.max(1, rect.width);
+      if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 4) drag.moved = true;
+      state.x = drag.sx + (e.clientX - drag.x) * scale; state.y = drag.sy + (e.clientY - drag.y) * scale; draw(scene);
+    });
+    on(svg, 'pointerup', () => { suppressClick = !!(drag && drag.moved); drag = null; });
+    on(svg, 'pointercancel', () => { drag = null; suppressClick = false; });
+    on(doc, 'visibilitychange', () => { suspend(); if (!doc.hidden) schedule(); });
+    const mediaChange = () => setMotion(!(media && media.matches) && opts.motion !== false);
+    if (media) {
+      if (media.addEventListener) { media.addEventListener('change', mediaChange); listeners.push(() => media.removeEventListener('change', mediaChange)); }
+      else if (media.addListener) { media.addListener(mediaChange); listeners.push(() => media.removeListener(mediaChange)); }
+    }
+    const observer = win.IntersectionObserver ? new win.IntersectionObserver(entries => { inViewport = entries[0].isIntersecting; suspend(); if (inViewport) schedule(); }) : null;
+    if (observer) observer.observe(host);
+    rebuild(false);
+    const api = {
+      state, select, setView, setZoom, setProgress, setMotion,
+      get model() { return m; },
+      update(next) {
+        if (state.dead) return;
+        const nextModel = model(next); m = nextModel;
+        if (!m.byId.has(state.selected)) state.selected = null;
+        rebuild(true); emit('select', state.selected ? m.byId.get(state.selected) : null);
+        emit('progress', { fraction: state.progress, time: state.progress * m.duration, duration: m.duration });
+      },
+      play() { if (state.dead || !state.motion || !m.spans.length) return; if (state.progress >= 1) state.progress = 0; state.playing = true; emit('play', true); schedule(); },
+      pause() { if (state.dead) return; state.playing = false; emit('play', false); },
+      reset() { if (state.dead) return; state.x = state.y = 0; setZoom(1); select(null); setProgress(0); },
+      exportSVG() {
+        if (state.dead) throw new Error('GraphX Visuals: instance destroyed');
+        const clone = svg.cloneNode(true), original = svg.querySelectorAll('*'), copied = clone.querySelectorAll('*');
+        // Resolve the host stylesheet into presentation styles, so exported SVG is standalone.
+        original.forEach((el, i) => {
+          const css = win.getComputedStyle(el);
+          ['fill', 'stroke', 'stroke-width', 'opacity', 'fill-opacity', 'stroke-opacity', 'font-family', 'font-size', 'font-weight', 'letter-spacing', 'display', 'visibility'].forEach(k => { const v = css.getPropertyValue(k).replace(/url\(["']?[^)]*#([^"')]+)["']?\)/g, 'url(#$1)'); if (v) copied[i].style.setProperty(k, v); });
+          copied[i].style.setProperty('animation', 'none'); copied[i].style.setProperty('transition', 'none');
+        });
+        clone.setAttribute('width', scene.width); clone.setAttribute('height', scene.height); clone.style.background = '#0d171d';
+        clone.setAttribute('font-family', win.getComputedStyle(svg).fontFamily || 'Arial, sans-serif');
+        // A real background rect also survives renderers that ignore root SVG CSS backgrounds.
+        const bg = doc.createElementNS(NS, 'rect'); attrs(bg, { width: scene.width, height: scene.height, fill: '#0d171d' }); clone.insertBefore(bg, clone.firstChild);
+        return new win.XMLSerializer().serializeToString(clone);
+      },
+      destroy() {
+        if (state.dead) return;
+        state.dead = true; state.playing = false; transition = null; suspend(); listeners.forEach(off => off());
+        if (observer) observer.disconnect(); svg.remove(); host.classList.remove('gxv', 'gxv-compact'); delete host.dataset.view;
+        nodeEls.clear(); edgeEls.clear(); if (host._gxVisuals === api) delete host._gxVisuals;
+      }
+    };
+    host._gxVisuals = api; return api;
+  }
+  global.GraphX = Object.assign(global.GraphX || {}, { visuals: { version: '0.1.0', mount, model, layout, point, ringPath } });
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>(function () {
+  'use strict';
+  const scenarios = JSON.parse(document.getElementById('demo-data').textContent);
+  const $ = id => document.getElementById(id), text = (id, value) => { $(id).textContent = value; };
+  const format = n => n.toLocaleString('es-ES', { maximumFractionDigits: 2 });
+  const NS = 'http://www.w3.org/2000/svg';
+  let current = scenarios[0];
+  const el = (tag, attrs, parent, value) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); if (value != null) e.textContent = value; parent.appendChild(e); return e; };
+  const button = (label, action, parent) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.addEventListener('click', action); parent.appendChild(b); return b; };
+  const notes = { network: 'Selecciona un servicio para seguir sus conexiones. Aleja la vista para simplificar el detalle.', flow: 'El grosor de cada cinta representa solicitudes por segundo. El mismo valor ocupa el mismo grosor en todas las etapas.', trace: 'Una petición de checkout: spans anidados y dependencias. Arrastra el tiempo o reproduce su recorrido ampliado a 12 segundos.' };
+  const gx = GraphX.visuals.mount($('canvas'), current.spec, {
+    unit: 'req/s', label: 'Arquitectura de checkout, flujo proporcional y ejecución temporal',
+    onSelect: renderInspector,
+    onView: view => { document.querySelectorAll('.views button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view))); text('view-note', notes[view]); },
+    onProgress: p => { $('progress').value = Math.round(p.fraction * 1000); text('time', Math.round(p.time) + ' / ' + p.duration + ' ms'); },
+    onZoom: value => text('zoom-level', Math.round(value * 100) + '%'),
+    onPlay: playing => text('play', playing ? 'Ⅱ Pausar petición' : gx.state.progress >= 1 ? '↻ Repetir petición' : '▶ Seguir petición'),
+    onMotion: value => { text('motion', value ? '◌ Movimiento activo' : '◌ Movimiento pausado'); $('motion').setAttribute('aria-pressed', String(value)); $('play').disabled = !value; }
+  });
+  // Exposed only to make the example easy to inspect and embed from the console.
+  window.signalDemo = { instance: gx, scenarios, setScenario };
+
+  function renderInspector(n) {
+    const total = current.traffic.reduce((a, b) => a + b, 0);
+    text('inspect-type', n ? 'SERVICIO / ' + n.subtitle : 'EL SISTEMA COMPLETO');
+    text('inspect-title', n ? n.label : 'Todo está conectado.');
+    $('inspect-title').style.color = n ? n.color : '';
+    text('inspect-description', n ? n.description : 'Cada línea es una relación. Cada color, una señal que puedes seguir. Selecciona una pieza para descubrir su historia.');
+    text('inspect-value', format(n ? n.value : total)); text('inspect-latency', n ? n.latency : current.duration);
+    text('inspect-latency-label', n ? 'ms · latencia' : 'ms · petición');
+    const list = $('relations'); list.replaceChildren();
+    const related = n ? gx.model.edges.filter(e => e.from === n.id || e.to === n.id) : gx.model.edges.filter(e => e.to === 'gateway');
+    related.forEach(e => {
+      const other = gx.model.byId.get(e.from === (n && n.id) ? e.to : e.from);
+      const b = button((n && e.from === n.id ? '→ ' : '← ') + other.label, () => gx.select(other.id), list); b.className = 'relation';
+      const count = document.createElement('span'); count.textContent = format(e.value); b.appendChild(count);
+    });
+    document.querySelectorAll('[data-linked-node]').forEach(e => { e.style.opacity = n && e.dataset.linkedNode !== n.id ? '.55' : '1'; });
+    if (n) text('announcement', n.label + ': ' + format(n.value) + ' solicitudes por segundo, latencia ' + n.latency + ' milisegundos.');
+  }
+  function ring() {
+    const svg = $('ring'), legend = $('ring-legend'), total = current.traffic.reduce((a, b) => a + b, 0);
+    svg.replaceChildren(); legend.replaceChildren();
+    el('circle', { cx: 90, cy: 90, r: 70, fill: 'none', stroke: '#23333d', 'stroke-width': 20 }, svg);
+    let angle = -Math.PI / 2;
+    current.traffic.forEach((value, i) => {
+      const n = current.spec.nodes[i], end = angle + value / total * Math.PI * 2;
+      const p = el('path', { d: GraphX.visuals.ringPath(90, 90, 81, 61, angle + .025, end - .025), fill: n.color, class: 'ring-sector', tabindex: 0, role: 'button', 'aria-label': n.label + ': ' + format(value / total * 100) + ' por ciento', 'data-linked-node': n.id }, svg);
+      p.addEventListener('click', () => gx.select(n.id)); p.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); gx.select(n.id); } });
+      angle = end;
+      const b = button('', () => gx.select(n.id), legend); b.dataset.linkedNode = n.id;
+      const name = document.createElement('b'); name.style.fontWeight = '400'; const dot = document.createElement('i'); dot.style.background = n.color; name.append(dot, n.label); b.appendChild(name);
+      const percent = document.createElement('span'); percent.textContent = Math.round(value / total * 100) + '%'; b.appendChild(percent);
+    });
+    el('text', { x: 90, y: 88, fill: '#e4efef', 'font-size': 24, 'text-anchor': 'middle', 'font-family': 'monospace', 'letter-spacing': -1 }, svg, format(total));
+    el('text', { x: 90, y: 107, fill: '#849ba5', 'font-size': 10, 'text-anchor': 'middle' }, svg, 'solicitudes / s');
+  }
+  function trend() {
+    const svg = $('trend'), values = current.trend, max = 500, x = i => 8 + i / 23 * 444, y = v => 91 - v / max * 75;
+    svg.replaceChildren();
+    const defs = el('defs', {}, svg), gradient = el('linearGradient', { id: 'trend-fill', x1: 0, x2: 0, y1: 0, y2: 1 }, defs);
+    el('stop', { offset: '0%', 'stop-color': '#b9f279', 'stop-opacity': .2 }, gradient); el('stop', { offset: '100%', 'stop-color': '#b9f279', 'stop-opacity': 0 }, gradient);
+    [200, 400].forEach(v => { el('line', { x1: 0, x2: 460, y1: y(v), y2: y(v), stroke: '#263740', 'stroke-dasharray': '2 5' }, svg); el('text', { x: 455, y: y(v) - 5, fill: '#77909b', 'text-anchor': 'end', 'font-size': 8, 'font-family': 'monospace' }, svg, v); });
+    const path = values.map((v, i) => (i ? 'L' : 'M') + x(i) + ',' + y(v)).join('');
+    el('path', { d: path + 'L452,96L8,96Z', fill: 'url(#trend-fill)' }, svg);
+    el('path', { d: path, fill: 'none', stroke: '#b9f279', 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg);
+    const cursor = el('circle', { cx: x(23), cy: y(values[23]), r: 3.5, fill: '#d6ffab', stroke: '#13241a', 'stroke-width': 3 }, svg);
+    values.forEach((v, i) => {
+      const target = el('rect', { x: x(i) - 9, y: 0, width: 19, height: 97, fill: 'transparent', tabindex: 0, role: 'button', 'aria-label': (23 - i) + ' minutos antes, ' + v + ' milisegundos' }, svg);
+      const show = () => { cursor.setAttribute('cx', x(i)); cursor.setAttribute('cy', y(v)); text('trend-value', v + ' ms'); text('trend-label', i === 23 ? 'latencia p95 · ahora' : 'latencia p95 · hace ' + (23 - i) + ' min'); };
+      target.addEventListener('mouseenter', show); target.addEventListener('focus', show); target.addEventListener('click', show);
+    });
+    el('text', { x: 8, y: 111, fill: '#78909a', 'font-size': 8, 'font-family': 'monospace' }, svg, '−23 MIN');
+    el('text', { x: 452, y: 111, fill: '#78909a', 'text-anchor': 'end', 'font-size': 8, 'font-family': 'monospace' }, svg, 'AHORA');
+    text('trend-value', values[23] + ' ms'); text('trend-label', 'latencia p95 · datos simulados');
+  }
+  function critical() {
+    const container = $('critical'); container.replaceChildren();
+    ['checkout', 'payments', 'ledger'].forEach(id => {
+      const s = current.spec.spans.find(s => s.node === id), n = gx.model.byId.get(id), row = document.createElement('div'); row.className = 'critical-row'; container.appendChild(row);
+      button(n.label, () => { gx.setView('trace'); gx.select(id); }, row).dataset.linkedNode = id;
+      const bar = document.createElement('div'); bar.className = 'bar'; const fill = document.createElement('i'); fill.style.width = s.duration / current.duration * 100 + '%'; fill.style.background = n.color; bar.appendChild(fill); row.appendChild(bar);
+      const value = document.createElement('output'); value.textContent = s.duration + ' ms'; row.appendChild(value);
+    });
+  }
+  function renderScenario() {
+    const total = current.traffic.reduce((a, b) => a + b, 0);
+    text('traffic', format(total)); text('duration', current.duration); text('success', format(100 - current.errors));
+    text('traffic-foot', current.id === 'normal' ? 'ESCENARIO BASE' : '+' + Math.round((total / 1000 - 1) * 100) + '% FRENTE AL INICIO');
+    text('success-foot', current.tag); $('success-foot').style.color = current.id === 'peak' ? '#ffbc7c' : '';
+    text('insight-title', current.insight); text('insight-detail', current.detail); text('scenario-note', current.note);
+    text('time', Math.round(gx.state.progress * current.duration) + ' / ' + current.duration + ' ms');
+    document.querySelectorAll('[data-scenario]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.scenario === current.id)));
+    ring(); trend(); critical(); renderInspector(gx.model.byId.get(gx.state.selected));
+  }
+  function setScenario(id) {
+    const next = scenarios.find(s => s.id === id); if (!next) throw new Error('Escenario desconocido');
+    current = next; gx.pause(); gx.update(current.spec); gx.setProgress(0); renderScenario();
+    text('announcement', current.label + '. ' + current.insight);
+  }
+  document.querySelectorAll('[data-scenario]').forEach(b => b.addEventListener('click', () => setScenario(b.dataset.scenario)));
+  document.querySelectorAll('.views [data-view]').forEach(b => b.addEventListener('click', () => gx.setView(b.dataset.view)));
+  $('zoom-in').addEventListener('click', () => gx.setZoom(gx.state.zoom + .18)); $('zoom-out').addEventListener('click', () => gx.setZoom(gx.state.zoom - .18));
+  $('reset').addEventListener('click', () => gx.reset()); $('clear-selection').addEventListener('click', () => gx.select(null));
+  $('show-trace').addEventListener('click', () => gx.setView('trace'));
+  $('bottleneck').addEventListener('click', () => { gx.setView('trace'); gx.select('payments'); const span = current.spec.spans.find(s => s.node === 'payments'); gx.setProgress((span.start + span.duration / 2) / current.duration); });
+  $('play').addEventListener('click', () => { if (gx.state.playing) gx.pause(); else { gx.select(null); gx.play(); } });
+  $('progress').addEventListener('input', e => gx.setProgress(e.target.value / 1000));
+  $('motion').addEventListener('click', () => gx.setMotion(!gx.state.motion));
+  $('export-svg').addEventListener('click', () => {
+    const url = URL.createObjectURL(new Blob([gx.exportSVG()], { type: 'image/svg+xml;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'graphx-' + current.id + '-' + gx.state.view + '.svg'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  gx.setMotion(gx.state.motion); renderScenario();
+  window.addEventListener('pagehide', () => gx.setMotion(false));
+})();
+</script>
+</body>
+</html>
