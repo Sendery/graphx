@@ -1,0 +1,29 @@
+@startuml
+title Tienda online · casos de uso
+left to right direction
+actor Cliente as cli
+actor "Cliente registrado" as reg
+actor :Administrador: as admin
+actor "Pasarela de pago" as pg <<sistema>>
+rectangle "Tienda online" {
+  usecase "Buscar productos" as UC1
+  usecase "Añadir al carrito" as UC2
+  usecase "Pagar pedido" as UC3
+  usecase "Iniciar sesión" as UC4
+  usecase "Aplicar cupón" as UC5
+  usecase "Gestionar catálogo" as UC6
+  (Consultar pedidos) as UC7
+}
+reg --|> cli
+cli --> UC1
+cli --> UC2
+reg --> UC3
+reg --> UC7
+UC3 .> UC4 : include
+UC7 .> UC4 : <<include>>
+UC5 .> UC3 : extend
+UC3 --> pg
+admin --> UC6
+UC6 .> UC4 : include
+note right of UC5 : Solo con un cupón\nvigente.
+@enduml

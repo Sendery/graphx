@@ -1,0 +1,30 @@
+@startuml
+title Tienda online · despliegue en producción
+node "Navegador del cliente" as nav <<device>> {
+  artifact "tienda.js" as js
+}
+cloud "CDN" as cdn
+node "Clúster Kubernetes" as k8s <<eu-west-1>> {
+  node "Pod api-pedidos" as pod1 {
+    artifact "api-pedidos.jar" as jar
+  }
+  node "Pod catálogo" as pod2 {
+    artifact "catalogo.jar" as cjar
+  }
+  queue "Kafka" as kafka
+}
+database "RDS PostgreSQL" as rds <<primaria>>
+database "Réplica de lectura" as replica
+storage "S3 · imágenes" as s3
+node "Bastión" as bastion
+
+js --> cdn : HTTPS
+cdn --> jar : HTTPS
+cdn --> cjar : HTTPS
+jar --> rds : JDBC
+cjar --> replica : JDBC
+rds ..> replica : replicación
+jar --> kafka : publica
+cjar --> s3 : lee
+bastion ..> rds : túnel SSH
+@enduml

@@ -1,0 +1,40 @@
+@startuml
+title Order 1042 · object snapshot
+object "order1042 : Order" as o {
+  number = 1042
+  status = CONFIRMED
+  total = €87.50
+}
+object "ana : Customer" as ana {
+  name = "Ana Martín"
+  email = "ana@example.com"
+}
+object "l1 : OrderLine" as l1 {
+  product = "Coffee beans 1 kg"
+  quantity = 2
+}
+object "l2 : OrderLine" as l2 {
+  product = "Hand grinder"
+  quantity = 1
+}
+object "addr : Address" as addr {
+  street = "12 Gran Vía"
+  city = "Madrid"
+}
+object "payment : CardPayment" as payment {
+  amount = €87.50
+  last4 = "4242"
+}
+map "shipment : Shipment" as shipment {
+  carrier => Correos Express
+  tracking => CE-88213
+  leadTime => 48 h
+}
+ana --> o : placed
+o *-- l1
+o *-- l2
+o --> addr : ships to
+o --> payment
+o --> shipment
+note bottom of payment : Charged on 12/03\nat 10:42.
+@enduml

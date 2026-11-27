@@ -32,8 +32,8 @@ const flag = k => args.includes(k);
 /* el fichero de entrada es el primer argumento que no es valor de una opción */
 const VALUED = new Set(['--out', '--title', '--height', '--json-out', '--mode', '--git', '--base', '--head', '--block', '--lang']);
 const src = args.find((a, i) => !a.startsWith('--') && !VALUED.has(args[i - 1]));
-const SRC_RE = /\.(json|mmd|mermaid|md|markdown)$/i;
-if (!src || !SRC_RE.test(src)) { console.error('uso: graphx-build.mjs <graph.json | diagrama.mmd | doc.md> [--out x.html] [--git <repo> --base <ref>] [--fragment]'); process.exit(2); }
+const SRC_RE = /\.(json|mmd|mermaid|md|markdown|puml|plantuml|pu|iuml)$/i;
+if (!src || !SRC_RE.test(src)) { console.error('uso: graphx-build.mjs <graph.json | diagrama.mmd | diagrama.puml | doc.md> [--out x.html] [--git <repo> --base <ref>] [--fragment]'); process.exit(2); }
 
 const input = /\.json$/i.test(src) ? JSON.parse(fs.readFileSync(src, 'utf8')) : null;
 if (input && Object.prototype.hasOwnProperty.call(input, 'agentFlow')) {
@@ -61,6 +61,7 @@ vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-shapes.js'), 'utf8'), sa
 vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-layouts.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-mermaid.js'), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-plantuml.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-tree.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-fx.js'), 'utf8'), sandbox);
 
@@ -68,22 +69,25 @@ const errors = [], warns = [];
 let spec;
 if (/\.json$/i.test(src)) spec = input;
 else {
-  /* --- Mermaid → JSON de GraphX --- */
+  /* --- Mermaid o PlantUML → JSON de GraphX --- */
   let text = fs.readFileSync(src, 'utf8');
+  /* un `.puml` es PlantUML; en un `.md` cuentan, en orden, los bloques ```mermaid y ```plantuml (o ```puml) */
+  let puml = /\.(puml|plantuml|pu|iuml)$/i.test(src);
   if (/\.(md|markdown)$/i.test(src)) {
-    const blocks = [...text.matchAll(/^([ \t]*)(```|~~~)[ \t]*mermaid[^\n]*\n([\s\S]*?)^\1\2[ \t]*$/gm)].map(m => m[3]);
+    const blocks = [...text.matchAll(/^([ \t]*)(```|~~~)[ \t]*(mermaid|plantuml|puml)\b[^\n]*\n([\s\S]*?)^\1\2[ \t]*$/gm)].map(m => ({ lang: m[3], text: m[4] }));
     const k = +opt('--block', 1);
-    if (!blocks.length) { console.error(`✗ ${src}: no hay ningún bloque \`\`\`mermaid`); process.exit(1); }
+    if (!blocks.length) { console.error(`✗ ${src}: no hay ningún bloque \`\`\`mermaid ni \`\`\`plantuml`); process.exit(1); }
     if (!blocks[k - 1]) { console.error(`✗ ${src}: pides el bloque ${k} y solo hay ${blocks.length}`); process.exit(1); }
-    text = blocks[k - 1];
-    if (blocks.length > 1) console.log(`mermaid: bloque ${k} de ${blocks.length} (elige otro con --block N)`);
+    text = blocks[k - 1].text; puml = blocks[k - 1].lang !== 'mermaid';
+    if (blocks.length > 1) console.log(`${puml ? 'plantuml' : 'mermaid'}: bloque ${k} de ${blocks.length} (elige otro con --block N)`);
   }
+  const from = puml ? 'plantuml' : 'mermaid';
   let r;
-  try { r = sandbox.GraphX.fromMermaid(text, { lang: opt('--lang', 'es'), title: opt('--title') }); }
-  catch (e) { console.error(`✗ mermaid, ${e.message}`); process.exit(1); }
+  try { r = sandbox.GraphX[puml ? 'fromPlantUML' : 'fromMermaid'](text, { lang: opt('--lang', 'es'), title: opt('--title') }); }
+  catch (e) { console.error(`✗ ${from}, ${e.message}`); process.exit(1); }
   spec = JSON.parse(JSON.stringify(r.spec));
-  r.warnings.forEach(w => warns.push('mermaid, ' + w));
-  console.log(`mermaid: ${r.type} → ${spec.nodes.length} piezas, ${spec.edges.length} conexiones${(spec.flows || []).length ? `, ${spec.flows.length} flujo` : ''}`);
+  r.warnings.forEach(w => warns.push(from + ', ' + w));
+  console.log(`${from}: ${r.type} → ${spec.nodes.length} piezas, ${spec.edges.length} conexiones${(spec.flows || []).length ? `, ${spec.flows.length} flujo` : ''}`);
 }
 
 /* --- el propio modelo del motor detecta ids duplicados, padres y extremos desconocidos, ciclos --- */
@@ -93,13 +97,15 @@ G.warn.forEach(w => errors.push(w));
 const ids = new Set([...(spec.lanes || []).map(l => l.id), ...(spec.nodes || []).map(n => n.id)]);
 const eids = new Set((spec.edges || []).map(e => e.id).filter(Boolean));
 const KINDS = new Set(['service', 'app', 'module', 'function', 'method', 'class', 'file', 'folder', 'route', 'job', 'queue', 'datastore', 'cache', 'external', 'ui', 'config', 'test', 'package', 'other',
-  'user', 'mobile', 'cloud', 'lock', 'key', 'shield', 'card', 'cart', 'search', 'mail', 'bell', 'cpu', 'bug', 'branch', 'chart', 'gauge']);
+  'user', 'mobile', 'cloud', 'lock', 'key', 'shield', 'card', 'cart', 'search', 'mail', 'bell', 'cpu', 'bug', 'branch', 'chart', 'gauge',
+  'component', 'interface', 'state', 'usecase', 'artifact', 'node', 'enum', 'actor']);
 const DELTAS = new Set(['added', 'modified', 'removed', 'unchanged']);
 const EKINDS = new Set(['call', 'http', 'rpc', 'event', 'queue', 'data', 'dependency', 'render', 'async', 'other']);
 
 /* iconos propios, estados propios y leyenda (1.4) */
 const PATH_RE = /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+$/;
 const SHAPE_NAMES = new Set(sandbox.GraphX.shapes.names);
+const UML = sandbox.GraphX.uml;
 if (spec.layout && spec.layout.mode != null && !sandbox.GraphX.layouts.has(spec.layout.mode)) warns.push(`layout.mode «${spec.layout.mode}» desconocido (válidos: ${sandbox.GraphX.layouts.names.join(', ')}); se usa ELK`);
 if (spec.layout && spec.layout.backEdges != null && spec.layout.backEdges !== 'route') warns.push(`layout.backEdges «${spec.layout.backEdges}» desconocido (válido: route)`);
 if (spec.layout && spec.layout.cards != null && spec.layout.cards !== 'fit') warns.push(`layout.cards «${spec.layout.cards}» desconocido (válido: fit)`);
@@ -147,8 +153,8 @@ for (const [k, v] of Object.entries(STATUSES)) {
   if (!v || typeof v !== 'object' || !v.label) errors.push(`statuses.${k}: necesita label`);
 }
 for (const [i, e] of ((spec.legend && spec.legend.edges) || []).entries()) {
-  if (!e.label) errors.push(`legend.edges[${i}]: sin label`);
-  if (e.style && !['solid', 'dashed', 'hero', 'flow', 'muted'].includes(e.style)) errors.push(`legend.edges[${i}]: style «${e.style}» inválido`);
+  if (!e.label && !(e.rel && UML.ends(e.rel))) errors.push(`legend.edges[${i}]: sin label`);
+  if (e.style && !['solid', 'dashed', 'dotted', 'hero', 'flow', 'muted'].includes(e.style)) errors.push(`legend.edges[${i}]: style «${e.style}» inválido`);
 }
 for (const n of spec.nodes || []) {
   if (!/^[A-Za-z0-9][A-Za-z0-9._:/-]*$/.test(n.id)) errors.push(`nodo ${n.id}: id con caracteres no admitidos`);
@@ -162,7 +168,7 @@ for (const n of spec.nodes || []) {
   if (n.shape != null && !SHAPE_NAMES.has(n.shape)) warns.push(`nodo ${n.id}: shape «${n.shape}» desconocida (se pinta como tarjeta)`);
   if (n.openShape != null && !SHAPE_NAMES.has(n.openShape)) warns.push(`nodo ${n.id}: openShape «${n.openShape}» desconocida`);
   if (n.metrics != null && (!Array.isArray(n.metrics) || n.metrics.some(m => !m || m.label == null || m.value == null))) errors.push(`nodo ${n.id}: metrics debe ser una lista de { label, value }`);
-  if (n.rows != null && (!Array.isArray(n.rows) || n.rows.some(r => !r || typeof r !== 'object' || typeof r.name !== 'string'))) errors.push(`nodo ${n.id}: rows debe ser una lista de { name, type?, keys?, vis?, section? }`);
+  if (n.rows != null && (!Array.isArray(n.rows) || n.rows.some(r => !(typeof r === 'string' && (n.shape === 'state' || n.shape === 'object')) && (!r || typeof r !== 'object' || typeof r.name !== 'string')))) errors.push(`nodo ${n.id}: rows debe ser una lista de { name, type?, keys?, vis?, section? }`);
   if (n.span != null) {
     /* la misma lectura de fechas que el motor: AAAA-MM-DD, con hora y, si la trae, zona */
     const date = v => typeof v === 'number' || !isNaN(Date.parse(String(v).length === 10 ? v + 'T00:00:00Z' : String(v).replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(v) ? '' : 'Z')));
@@ -171,13 +177,20 @@ for (const n of spec.nodes || []) {
   ['score', 'value'].forEach(k => { if (n[k] != null && typeof n[k] !== 'number') errors.push(`nodo ${n.id}: ${k} debe ser un número`); });
   ['badge', 'avatar'].forEach(k => { if (n[k] != null && typeof n[k] !== 'string') errors.push(`nodo ${n.id}: ${k} debe ser texto`); });
   if (n.grid != null && (typeof n.grid !== 'object' || ['r', 'c', 'span'].some(k => n.grid[k] != null && !(Number.isInteger(n.grid[k]) && n.grid[k] >= (k === 'span' ? 1 : 0))))) errors.push(`nodo ${n.id}: grid debe ser { r, c, span } con enteros (r y c desde 0, span desde 1)`);
-  if (n.frame != null && !['dashed', 'dotted', 'solid'].includes(n.frame)) warns.push(`nodo ${n.id}: frame «${n.frame}» desconocido`);
+  if (n.frame != null && !['dashed', 'dotted', 'solid', 'package', 'node'].includes(n.frame)) warns.push(`nodo ${n.id}: frame «${n.frame}» desconocido (válidos: dashed, dotted, package, node)`);
+  if (n.stereotype != null && !(typeof n.stereotype === 'string' || (Array.isArray(n.stereotype) && n.stereotype.every(x => typeof x === 'string')))) errors.push(`nodo ${n.id}: stereotype debe ser un texto o una lista de textos`);
+  if (n.maxRows != null && !(Number.isInteger(n.maxRows) && n.maxRows > 0)) errors.push(`nodo ${n.id}: maxRows debe ser un entero positivo`);
+  (Array.isArray(n.rows) ? n.rows : []).forEach(r => { const b = r && r.badge; if (b != null && typeof b === 'object' && b.tone != null && !['warn', 'crit', 'good', 'info', 'muted'].includes(b.tone)) warns.push(`nodo ${n.id}: badge.tone «${b.tone}» desconocido (válidos: warn, crit, good, info, muted)`); });
 }
 for (const e of spec.edges || []) {
   if (!e.id) warns.push(`arista ${e.from}→${e.to}: sin id — un paso del recorrido no podrá apuntarla`);
   ['head', 'tail'].forEach(k => { if (e[k] != null && !MARKER_NAMES.has(e[k])) warns.push(`arista ${e.id}: ${k} «${e[k]}» desconocido (válidos: ${[...MARKER_NAMES].join(', ')})`); });
   if (e.weight != null && (typeof e.weight !== 'number' || e.weight < 0)) errors.push(`arista ${e.id}: weight debe ser un número positivo`);
+  if (e.width != null && !(typeof e.width === 'number' && e.width > 0)) errors.push(`arista ${e.id}: width debe ser un número positivo (px)`);
   if (e.kind && !EKINDS.has(e.kind)) warns.push(`arista ${e.id}: kind «${e.kind}» desconocido`);
+  if (e.rel != null && !UML.ends(e.rel)) warns.push(`arista ${e.id}: rel «${e.rel}» desconocida (válidas: ${UML.rels.join(', ')})`);
+  if (e.line != null && !['solid', 'dashed', 'dotted'].includes(e.line)) warns.push(`arista ${e.id}: line «${e.line}» desconocido (válidos: solid, dashed, dotted)`);
+  if (e.stereotype != null && !(typeof e.stereotype === 'string' || (Array.isArray(e.stereotype) && e.stereotype.every(x => typeof x === 'string')))) errors.push(`arista ${e.id}: stereotype debe ser un texto o una lista de textos`);
   if (e.delta && !DELTAS.has(e.delta)) errors.push(`arista ${e.id}: delta «${e.delta}» inválido`);
   if (e.polarity != null && !['+', '-', '−', 'same', 'opposite'].includes(e.polarity)) warns.push(`arista ${e.id}: polarity «${e.polarity}» desconocida (válidas: +, -)`);
   if (e.delay != null && !(typeof e.delay === 'boolean' || typeof e.delay === 'string' || (typeof e.delay === 'object' && !Array.isArray(e.delay)))) warns.push(`arista ${e.id}: delay debe ser true, un texto («2 meses») o { duration }`);
@@ -387,7 +400,7 @@ else {
   const mode = opt('--mode', 'full');
   const D = f => path.join(HERE, 'dist', f);
   /* dist/ vale si su huella coincide con la de las fuentes (tools/build-dist.mjs la escribe) */
-  const srcHash = crypto.createHash('sha256').update(fs.readFileSync(path.join(HERE, 'graphx.js'))).update(fs.readFileSync(path.join(HERE, 'graphx.css'))).update(fs.readFileSync(path.join(HERE, 'graphx-mermaid.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-shapes.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-layouts.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-tree.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-fx.js'))).digest('hex');
+  const srcHash = crypto.createHash('sha256').update(fs.readFileSync(path.join(HERE, 'graphx.js'))).update(fs.readFileSync(path.join(HERE, 'graphx.css'))).update(fs.readFileSync(path.join(HERE, 'graphx-mermaid.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-plantuml.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-shapes.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-layouts.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-tree.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-fx.js'))).digest('hex');
   const distOK = fs.existsSync(D('SOURCE_HASH')) && fs.readFileSync(D('SOURCE_HASH'), 'utf8').trim() === srcHash;
   const fresh = f => distOK && fs.existsSync(D(f));
   let engine;
@@ -396,7 +409,7 @@ else {
   }
   if (mode === 'lite' && fresh('graphx.lite.min.js')) engine = `<script>${fs.readFileSync(D('graphx.lite.min.js'), 'utf8')}</script>`;
   else if (mode !== 'dev' && mode !== 'lite' && fresh('graphx.bundle.min.js')) engine = `<script>${fs.readFileSync(D('graphx.bundle.min.js'), 'utf8')}</script>`;
-  else engine = `<style>${fs.readFileSync(path.join(HERE, 'graphx.css'), 'utf8')}</style>\n<script>${fs.readFileSync(path.join(HERE, 'vendor', 'elk.bundled.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-shapes.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-layouts.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-mermaid.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-tree.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-fx.js'), 'utf8')}</script>\n<script>GraphX.mountAll(document);</script>`;
+  else engine = `<style>${fs.readFileSync(path.join(HERE, 'graphx.css'), 'utf8')}</style>\n<script>${fs.readFileSync(path.join(HERE, 'vendor', 'elk.bundled.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-shapes.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-layouts.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-mermaid.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-plantuml.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-tree.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-fx.js'), 'utf8')}</script>\n<script>GraphX.mountAll(document);</script>`;
   out = `<!doctype html>
 <html lang="${spec.lang || 'es'}">
 <head>

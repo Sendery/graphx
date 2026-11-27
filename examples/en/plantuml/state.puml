@@ -1,0 +1,24 @@
+@startuml
+title Order · lifecycle
+[*] --> Draft
+state Draft : entry / createCart()
+Draft --> AwaitingPayment : confirm [cart not empty]
+state "Awaiting payment" as AwaitingPayment
+AwaitingPayment --> Paid : paymentAccepted / issueReceipt()
+AwaitingPayment --> Cancelled : expires [30 min]
+state Paid {
+  [*] --> Preparing
+  Preparing --> Shipped : handToCarrier
+  Shipped --> Delivered : confirmDelivery
+  Delivered --> [*]
+}
+Paid --> decide : requestReturn
+state decide <<choice>>
+decide --> Returned : [within return window]
+decide --> Paid : [outside return window]
+Returned --> [*]
+Cancelled --> [*]
+state Cancelled : do / releaseStock()
+state Paid #E6F4EA
+note right of AwaitingPayment : Stock is reserved\nwhile paying.
+@enduml

@@ -1,0 +1,31 @@
+@startuml
+title Pago de un pedido
+autonumber
+actor Cliente as cli
+box "Tienda" #E8F0FE
+  participant "Web" as web
+  participant "API de pedidos" as api
+  database "PostgreSQL" as db
+end box
+participant "Pasarela de pago" as pg <<externo>>
+queue "Kafka" as kafka
+
+cli -> web : Pulsa «Pagar»
+web -> api ++ : POST /pedidos/42/pago
+api -> db : SELECT … FOR UPDATE
+db --> api : pedido (pendiente)
+== Cobro ==
+api -> pg ++ : cobrar(87,50 €)
+pg --> api -- : resultado
+alt pago aceptado
+  api -> db : UPDATE estado = PAGADO
+  api ->> kafka : PedidoPagado
+else pago rechazado
+  api -> api : registrarIntento()
+  note right of api : Se permiten\n3 intentos.
+end
+return 200 OK
+...
+web --> cli : Muestra el recibo
+ref over cli, web : Seguimiento del envío
+@enduml

@@ -1,0 +1,34 @@
+@startuml
+title Tienda online · componentes
+left to right direction
+
+package "Frontend" {
+  [Web de la tienda] as web
+  [App móvil] as app
+}
+
+package "Backend" {
+  component "API de pedidos" as api <<REST>>
+  component "Catálogo" as cat
+  component "Pagos" as pagos
+  interface "IPagos" as ipagos
+}
+
+database "PostgreSQL" as db
+queue "Eventos de pedido" as bus
+cloud "Pasarela bancaria" as banco
+() "REST /pedidos" as rest
+[Notificaciones] as notif
+
+rest - api
+web --> rest : HTTPS
+app --> rest : HTTPS
+api --> cat : consulta precios
+api ..> ipagos : <<use>>
+pagos - ipagos
+pagos --> banco : cobra
+api --> db : SQL
+api --> bus : publica
+bus --> notif : consume
+note right of bus : Kafka, topic\npedidos.v1
+@enduml

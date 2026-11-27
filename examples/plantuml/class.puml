@@ -1,0 +1,70 @@
+@startuml pedidos
+title Tienda · modelo de pedidos
+' Diagrama de clases del dominio de pedidos
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "tienda.dominio" as dominio {
+  abstract class Entidad {
+    # id : UUID
+    # creadoEn : Instant
+    + {abstract} validar() : void
+  }
+  class Pedido <<aggregate root>> #E8F0FE {
+    - estado : EstadoPedido
+    - total : Dinero
+    --
+    + confirmar() : void
+    + cancelar(motivo : String) : void
+    + {static} nuevo(cliente : Cliente) : Pedido
+  }
+  class LineaPedido {
+    + cantidad : int
+    + precioUnitario : Dinero
+    + subtotal() : Dinero
+  }
+  class Cliente {
+    + nombre : String
+    + email : String
+  }
+  enum EstadoPedido {
+    BORRADOR
+    CONFIRMADO
+    ENVIADO
+    CANCELADO
+  }
+  interface Pagable {
+    + importe() : Dinero
+  }
+  class Dinero <<value object>> {
+    + cantidad : BigDecimal
+    + moneda : String
+  }
+}
+
+package "tienda.infra" as infra {
+  class RepositorioPedidos <<repository>> {
+    + guardar(p : Pedido) : void
+    + buscar(id : UUID) : Pedido
+  }
+  class PasarelaPago {
+    + cobrar(p : Pagable) : Recibo
+  }
+  class Recibo
+}
+
+Entidad <|-- Pedido
+Entidad <|-- Cliente
+Pagable <|.. Pedido
+Pedido "1" *-- "1..*" LineaPedido : líneas >
+Cliente "1" o-- "0..*" Pedido : realiza >
+Pedido --> EstadoPedido : estado
+LineaPedido ..> Dinero
+RepositorioPedidos ..> Pedido
+PasarelaPago ..> Pagable : <<use>>
+PasarelaPago --> Recibo : emite >
+
+note right of Pedido : Solo se modifica\na través de sus métodos.
+note "Las líneas no existen\nsin su pedido." as N1
+N1 .. LineaPedido
+@enduml

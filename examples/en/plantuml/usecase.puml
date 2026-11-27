@@ -1,0 +1,29 @@
+@startuml
+title Online shop · use cases
+left to right direction
+actor Customer as cust
+actor "Registered customer" as reg
+actor :Administrator: as admin
+actor "Payment gateway" as pg <<system>>
+rectangle "Online shop" {
+  usecase "Search products" as UC1
+  usecase "Add to cart" as UC2
+  usecase "Pay for order" as UC3
+  usecase "Log in" as UC4
+  usecase "Apply coupon" as UC5
+  usecase "Manage catalog" as UC6
+  (View orders) as UC7
+}
+reg --|> cust
+cust --> UC1
+cust --> UC2
+reg --> UC3
+reg --> UC7
+UC3 .> UC4 : include
+UC7 .> UC4 : <<include>>
+UC5 .> UC3 : extend
+UC3 --> pg
+admin --> UC6
+UC6 .> UC4 : include
+note right of UC5 : Only with a\nvalid coupon.
+@enduml

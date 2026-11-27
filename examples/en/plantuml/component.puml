@@ -1,0 +1,34 @@
+@startuml
+title Online shop · components
+left to right direction
+
+package "Frontend" {
+  [Shop website] as web
+  [Mobile app] as app
+}
+
+package "Backend" {
+  component "Orders API" as api <<REST>>
+  component "Catalog" as cat
+  component "Payments" as payments
+  interface "IPayments" as ipayments
+}
+
+database "PostgreSQL" as db
+queue "Order events" as bus
+cloud "Bank gateway" as bank
+() "REST /orders" as rest
+[Notifications] as notif
+
+rest - api
+web --> rest : HTTPS
+app --> rest : HTTPS
+api --> cat : looks up prices
+api ..> ipayments : <<use>>
+payments - ipayments
+payments --> bank : charges
+api --> db : SQL
+api --> bus : publishes
+bus --> notif : consumes
+note right of bus : Kafka, topic\norders.v1
+@enduml

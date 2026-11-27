@@ -1,0 +1,30 @@
+@startuml
+title Online shop · production deployment
+node "Customer browser" as browser <<device>> {
+  artifact "shop.js" as js
+}
+cloud "CDN" as cdn
+node "Kubernetes cluster" as k8s <<eu-west-1>> {
+  node "Pod orders-api" as pod1 {
+    artifact "orders-api.jar" as jar
+  }
+  node "Pod catalog" as pod2 {
+    artifact "catalog.jar" as cjar
+  }
+  queue "Kafka" as kafka
+}
+database "RDS PostgreSQL" as rds <<primary>>
+database "Read replica" as replica
+storage "S3 · images" as s3
+node "Bastion" as bastion
+
+js --> cdn : HTTPS
+cdn --> jar : HTTPS
+cdn --> cjar : HTTPS
+jar --> rds : JDBC
+cjar --> replica : JDBC
+rds ..> replica : replication
+jar --> kafka : publishes
+cjar --> s3 : reads
+bastion ..> rds : SSH tunnel
+@enduml

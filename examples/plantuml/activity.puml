@@ -1,0 +1,33 @@
+@startuml
+title Preparar un pedido
+|Tienda|
+start
+:Recibir pedido;
+if (¿Hay stock de todo?) then (sí)
+  while (¿Quedan líneas?) is (sí)
+    :Reservar línea;
+  endwhile (no)
+else (no)
+  :Avisar al cliente;
+  if (¿Acepta esperar?) then (sí)
+    :Pedir al proveedor;
+  else (no)
+    :Cancelar pedido;
+    stop
+  endif
+endif
+|Almacén|
+fork
+  :Preparar paquete;
+fork again
+  :Imprimir etiqueta;
+end fork
+repeat
+  :Pesar paquete;
+repeat while (¿Peso incorrecto?) is (sí) not (no)
+:Entregar al transportista>
+note right: Recogida a las 18:00
+|Tienda|
+:Enviar email de seguimiento;
+stop
+@enduml

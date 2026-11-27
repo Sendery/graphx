@@ -1,0 +1,40 @@
+@startuml
+title Pedido 1042 · instantánea de objetos
+object "pedido1042 : Pedido" as p {
+  numero = 1042
+  estado = CONFIRMADO
+  total = 87,50 €
+}
+object "ana : Cliente" as ana {
+  nombre = "Ana Martín"
+  email = "ana@ejemplo.es"
+}
+object "l1 : LineaPedido" as l1 {
+  producto = "Café en grano 1 kg"
+  cantidad = 2
+}
+object "l2 : LineaPedido" as l2 {
+  producto = "Molinillo manual"
+  cantidad = 1
+}
+object "dir : Direccion" as dir {
+  calle = "Gran Vía 12"
+  ciudad = "Madrid"
+}
+object "pago : PagoTarjeta" as pago {
+  importe = 87,50 €
+  ultimos4 = "4242"
+}
+map "envio : Envio" as envio {
+  transportista => Correos Express
+  seguimiento => CE-88213
+  plazo => 48 h
+}
+ana --> p : realizó
+p *-- l1
+p *-- l2
+p --> dir : se envía a
+p --> pago
+p --> envio
+note bottom of pago : Cobrado el 12/03\na las 10:42.
+@enduml

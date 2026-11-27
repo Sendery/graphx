@@ -1,0 +1,70 @@
+@startuml orders
+title Shop · order model
+' Class diagram of the order domain
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "shop.domain" as domain {
+  abstract class Entity {
+    # id : UUID
+    # createdAt : Instant
+    + {abstract} validate() : void
+  }
+  class Order <<aggregate root>> #E8F0FE {
+    - status : OrderStatus
+    - total : Money
+    --
+    + confirm() : void
+    + cancel(reason : String) : void
+    + {static} create(customer : Customer) : Order
+  }
+  class OrderLine {
+    + quantity : int
+    + unitPrice : Money
+    + subtotal() : Money
+  }
+  class Customer {
+    + name : String
+    + email : String
+  }
+  enum OrderStatus {
+    DRAFT
+    CONFIRMED
+    SHIPPED
+    CANCELLED
+  }
+  interface Payable {
+    + amount() : Money
+  }
+  class Money <<value object>> {
+    + amount : BigDecimal
+    + currency : String
+  }
+}
+
+package "shop.infra" as infra {
+  class OrderRepository <<repository>> {
+    + save(o : Order) : void
+    + find(id : UUID) : Order
+  }
+  class PaymentGateway {
+    + charge(p : Payable) : Receipt
+  }
+  class Receipt
+}
+
+Entity <|-- Order
+Entity <|-- Customer
+Payable <|.. Order
+Order "1" *-- "1..*" OrderLine : lines >
+Customer "1" o-- "0..*" Order : places >
+Order --> OrderStatus : status
+OrderLine ..> Money
+OrderRepository ..> Order
+PaymentGateway ..> Payable : <<use>>
+PaymentGateway --> Receipt : issues >
+
+note right of Order : Only changed\nthrough its methods.
+note "Lines do not exist\nwithout their order." as N1
+N1 .. OrderLine
+@enduml

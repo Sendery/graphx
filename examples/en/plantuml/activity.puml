@@ -1,0 +1,33 @@
+@startuml
+title Prepare an order
+|Shop|
+start
+:Receive order;
+if (Is everything in stock?) then (yes)
+  while (Lines left?) is (yes)
+    :Reserve line;
+  endwhile (no)
+else (no)
+  :Notify the customer;
+  if (Willing to wait?) then (yes)
+    :Order from the supplier;
+  else (no)
+    :Cancel order;
+    stop
+  endif
+endif
+|Warehouse|
+fork
+  :Pack the parcel;
+fork again
+  :Print label;
+end fork
+repeat
+  :Weigh the parcel;
+repeat while (Wrong weight?) is (yes) not (no)
+:Hand over to the carrier>
+note right: Pickup at 18:00
+|Shop|
+:Send tracking email;
+stop
+@enduml

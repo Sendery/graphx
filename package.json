@@ -13,6 +13,8 @@
     "verify:tree": "node tools/verify-tree.mjs",
     "verify:fx": "node tools/verify-fx.mjs",
     "verify:layout": "node tools/verify-layout.mjs",
+    "verify:uml": "node tools/verify-uml.mjs",
+    "verify:plantuml": "node tools/verify-plantuml.mjs",
     "tree": "node tools/tree-spec.mjs",
     "gallery": "node examples/gallery/build.mjs",
     "mod": "node mod/build.mjs",
@@ -37,6 +39,7 @@
     "./engine": "./graphx.js",
     "./shapes": "./graphx-shapes.js",
     "./mermaid": "./graphx-mermaid.js",
+    "./plantuml": "./graphx-plantuml.js",
     "./graphx.css": "./graphx.css",
     "./react": {
       "types": "./react/index.d.ts",

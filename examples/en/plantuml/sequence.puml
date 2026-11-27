@@ -1,0 +1,31 @@
+@startuml
+title Paying for an order
+autonumber
+actor Customer as cust
+box "Shop" #E8F0FE
+  participant "Web" as web
+  participant "Orders API" as api
+  database "PostgreSQL" as db
+end box
+participant "Payment gateway" as pg <<external>>
+queue "Kafka" as kafka
+
+cust -> web : Clicks “Pay”
+web -> api ++ : POST /orders/42/payment
+api -> db : SELECT … FOR UPDATE
+db --> api : order (pending)
+== Charge ==
+api -> pg ++ : charge(€87.50)
+pg --> api -- : result
+alt payment accepted
+  api -> db : UPDATE status = PAID
+  api ->> kafka : OrderPaid
+else payment declined
+  api -> api : recordAttempt()
+  note right of api : Up to\n3 attempts allowed.
+end
+return 200 OK
+...
+web --> cust : Shows the receipt
+ref over cust, web : Shipment tracking
+@enduml
