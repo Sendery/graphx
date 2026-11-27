@@ -135,6 +135,35 @@ flowchart LR
 </details>
 
 <details>
+<summary><h3>📐 UML, written as JSON or as PlantUML</h3></summary>
+
+Class, object, component, deployment, use case, state, activity and sequence diagrams. A node takes a UML shape
+and a `stereotype`; an edge takes one `rel` (`generalization`, `composition`, `realization`, `include`…) and the
+engine draws the arrowheads, the line style and the legend. PlantUML text converts with `GraphX.fromPlantUML`, with
+no PlantUML and no Java.
+
+![PlantUML diagrams drawn by GraphX](docs/gif/en/plantuml.gif)
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/uml-clases.webp" alt="UML class diagram"><br><sub><b>classes</b> with stereotypes, relationships and a figure per method</sub></td>
+<td width="50%"><img src="docs/img/uml-estados.webp" alt="UML state machine"><br><sub><b>states</b> with internal activities, history and a choice</sub></td>
+</tr>
+<tr>
+<td><img src="docs/img/uml-componentes.webp" alt="UML component diagram"><br><sub><b>components</b> with provided and required interfaces</sub></td>
+<td><img src="docs/img/uml-despliegue.webp" alt="UML deployment diagram"><br><sub><b>deployment</b>: nodes and artifacts</sub></td>
+</tr>
+</table>
+
+```json
+{ "id": "Order", "label": "Order", "shape": "class", "stereotype": "aggregate root",
+  "rows": [{ "name": "confirm()", "vis": "+", "section": "method", "badge": { "text": "cc 7", "tone": "warn" } }] }
+{ "from": "Order", "to": "OrderLine", "rel": "composition", "tailLabel": "1", "headLabel": "1..*" }
+```
+
+</details>
+
+<details>
 <summary><h3>✨ Effects and skins, one switch away</h3></summary>
 
 The same diagram with `fx: false` and with the `vivid`, `neon`, `blueprint` and `glass` presets. Every effect
@@ -378,6 +407,7 @@ const g = GraphX.mount(el, spec, { fx: 'neon', lang: 'en' });   // or GraphX.mou
 | `graphx-shapes.js` · `graphx-layouts.js` · `graphx-tree.js` | shapes, built-in layouts (gantt, git, sankey, treemap…) and file trees | |
 | `graphx-fx.js` | effects, live data, timeline, blast radius, teams and rich panel blocks | |
 | `react/` | React components over the same shapes | |
+| `agent-flow/` · `dist/agent-flow/` | the Agent Flow renderer (React + its own layout) and its builds | |
 | `graphx-build.mjs` | validates and emits a self-contained page | |
 | `examples/` · `examples/en/` | every example, in Spanish and in English | |
 | `mod/` | the Claude Code mod `graphx-mod`: terminal, desktop and browser ([mod/README.md](mod/README.md)) | |
@@ -397,6 +427,7 @@ The full documentation is written in Spanish:
 | [docs/catalogo.md](docs/catalogo.md) | every asset by family: cards, shapes, charts, containers, edges, icons, blocks, layouts, color |
 | [docs/efectos.md](docs/efectos.md) | the effects, classified by what they do, with recipes |
 | [docs/demo.md](docs/demo.md) · [docs/ejemplos.md](docs/ejemplos.md) | the showcase tab by tab, and every example |
+| [docs/agent-flow.md](docs/agent-flow.md) | the Agent Flow renderer: the document, the standalone page and the React component |
 | [mod/README.md](mod/README.md) | the Claude Code mod |
 
 </details>
@@ -407,6 +438,8 @@ Use the [Agent Flow renderer](docs/agent-flow.md) to display grouped sessions,
 delegations, shell processes, and their relations. GraphX builds standalone
 Agent Flow pages and provides a React entry point shared with Terax AI.
 
+<img src="docs/img/ej-agent-flow.webp" alt="An agent map drawn by Agent Flow">
+
 <details>
 <summary><h3>🛠 Develop</h3></summary>
 
@@ -415,6 +448,7 @@ npm ci
 npm run dist                                               # rebuild both distributions
 node tools/verify.mjs && node tools/verify-mermaid.mjs      # tests without a browser (jsdom)
 node tools/verify-shapes.mjs && node tools/verify-tree.mjs && node tools/verify-fx.mjs
+node tools/verify-uml.mjs && node tools/verify-plantuml.mjs && npm run verify:agent-flow
 node examples/fx/build.mjs docs/demo/index.html --standalone --lang en   # rebuild the live demo
 node tools/capture-gifs.mjs                                 # re-record the GIFs (Playwright + ffmpeg)
 node mod/tools/capture-media.mjs                            # re-record the Claude Code mod's captures (ffmpeg)

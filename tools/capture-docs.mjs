@@ -37,7 +37,8 @@ const P = {
   sankey: page('examples/mermaid/sankey.mmd', 'sankey'), treemap: page('examples/mermaid/treemap.mmd', 'treemap'), git: page('examples/mermaid/git.mmd', 'git'),
   classd: page('examples/mermaid/class.mmd', 'classd'), er: page('examples/mermaid/er.mmd', 'er'),
   umlClases: page('examples/uml/clases.json', 'uml-clases'), umlComp: page('examples/uml/componentes.json', 'uml-componentes'), umlEstados: page('examples/uml/estados.json', 'uml-estados'),
-  umlCasos: page('examples/uml/casos-de-uso.json', 'uml-casos'), umlDespliegue: page('examples/uml/despliegue.json', 'uml-despliegue')
+  umlCasos: page('examples/uml/casos-de-uso.json', 'uml-casos'), umlDespliegue: page('examples/uml/despliegue.json', 'uml-despliegue'),
+  agentFlow: page('examples/agent-flow.json', 'agent-flow')
 };
 P.neon = variant(P.viva, 'neon', `data-fx='{"preset":"neon","heat":{"label":"Latencia p95","unit":"ms","domain":[0,600]}}'`);
 P.blueprint = variant(P.viva, 'blueprint', `data-fx='{"preset":"blueprint","heat":{"label":"Latencia p95","unit":"ms","domain":[0,600]}}'`);
@@ -104,7 +105,12 @@ const S = [
   { name: 'ej-bucles', url: P.bucles, sel: '.gx-stage' },
   /* UML */
   { name: 'uml-clases', url: P.umlClases, sel: '.gx-stage' }, { name: 'uml-componentes', url: P.umlComp, sel: '.gx-stage' }, { name: 'uml-estados', url: P.umlEstados, sel: '.gx-stage' },
-  { name: 'uml-casos', url: P.umlCasos, sel: '.gx-stage' }, { name: 'uml-despliegue', url: P.umlDespliegue, sel: '.gx-stage' }
+  { name: 'uml-casos', url: P.umlCasos, sel: '.gx-stage' }, { name: 'uml-despliegue', url: P.umlDespliegue, sel: '.gx-stage' },
+  /* la demo con UML y PlantUML */
+  { name: 'demo-plantuml', url: P.demo + '#diagramas', act: async p => { await p.evaluate(() => document.querySelector('#dg-puml .tchip[data-id="puml-class"]').click()); await p.waitForSelector('#dg-mmd.code pre'); }, wait: 1800, sel: '#p-diagramas .console' },
+  { name: 'demo-formas-uml', url: P.demo + '#formas', act: async p => { await p.waitForSelector('#fam-uml .cat-item svg', { timeout: 60000 }); }, wait: 800, sel: '#fam-uml' },
+  /* Agent Flow: su propio visor, sin el motor de grafos */
+  { name: 'ej-agent-flow', url: P.agentFlow, view: [1400, 860], full: true }
 ];
 
 /* ---------- captura ---------- */

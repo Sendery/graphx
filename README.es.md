@@ -135,6 +135,35 @@ flowchart LR
 </details>
 
 <details>
+<summary><h3>📐 UML, escrito en JSON o en PlantUML</h3></summary>
+
+Diagramas de clases, objetos, componentes, despliegue, casos de uso, estados, actividad y secuencia. Una pieza
+lleva una forma de UML y un `stereotype`; una arista, un `rel` (`generalization`, `composition`, `realization`,
+`include`…), y el motor pone las puntas, el trazo y la leyenda. El texto de PlantUML se convierte con
+`GraphX.fromPlantUML`, sin PlantUML ni Java.
+
+![Diagramas de PlantUML dibujados por GraphX](docs/gif/es/plantuml.gif)
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/uml-clases.webp" alt="Diagrama de clases de UML"><br><sub><b>clases</b> con estereotipos, relaciones y una cifra por método</sub></td>
+<td width="50%"><img src="docs/img/uml-estados.webp" alt="Máquina de estados de UML"><br><sub><b>estados</b> con actividades internas, historia y elección</sub></td>
+</tr>
+<tr>
+<td><img src="docs/img/uml-componentes.webp" alt="Diagrama de componentes de UML"><br><sub><b>componentes</b> con interfaces ofrecidas y requeridas</sub></td>
+<td><img src="docs/img/uml-despliegue.webp" alt="Diagrama de despliegue de UML"><br><sub><b>despliegue</b>: nodos y artefactos</sub></td>
+</tr>
+</table>
+
+```json
+{ "id": "Pedido", "label": "Pedido", "shape": "class", "stereotype": "aggregate root",
+  "rows": [{ "name": "confirmar()", "vis": "+", "section": "method", "badge": { "text": "cc 7", "tone": "warn" } }] }
+{ "from": "Pedido", "to": "Linea", "rel": "composition", "tailLabel": "1", "headLabel": "1..*" }
+```
+
+</details>
+
+<details>
 <summary><h3>✨ Efectos y pieles, a un clic</h3></summary>
 
 El mismo diagrama con `fx: false` y con los presets `vivid`, `neon`, `blueprint` y `glass`. Cada efecto se enciende
@@ -379,6 +408,7 @@ const g = GraphX.mount(el, spec, { fx: 'neon', lang: 'es' });   // o GraphX.moun
 | `graphx-shapes.js` · `graphx-layouts.js` · `graphx-tree.js` | formas, layouts propios (gantt, git, sankey, treemap…) y árboles de ficheros | |
 | `graphx-fx.js` | efectos, datos en vivo, línea de tiempo, impacto, equipos y bloques ricos del panel | |
 | `react/` | componentes de React sobre las mismas formas | |
+| `agent-flow/` · `dist/agent-flow/` | el visor Agent Flow (React y su propio layout) y sus builds | |
 | `graphx-build.mjs` | valida y genera una página autocontenida | |
 | `examples/` · `examples/en/` | todos los ejemplos, en castellano y en inglés | |
 | `mod/` | el mod de Claude Code `graphx-mod`: terminal, escritorio y navegador ([mod/README.md](mod/README.md)) | |
@@ -396,17 +426,28 @@ const g = GraphX.mount(el, spec, { fx: 'neon', lang: 'es' });   // o GraphX.moun
 | [docs/catalogo.md](docs/catalogo.md) | cada asset por familia: tarjetas, formas, gráficos, contenedores, aristas, iconos, bloques, layouts y color |
 | [docs/efectos.md](docs/efectos.md) | los efectos, clasificados por lo que hacen, con recetas |
 | [docs/demo.md](docs/demo.md) · [docs/ejemplos.md](docs/ejemplos.md) | el showcase pestaña a pestaña y cada ejemplo |
+| [docs/agent-flow.md](docs/agent-flow.md) | el visor Agent Flow: el documento, la página autocontenida y el componente de React (en inglés) |
 | [mod/README.md](mod/README.md) | el mod de Claude Code |
 
 </details>
+
+### Agent Flow
+
+El [visor Agent Flow](docs/agent-flow.md) enseña sesiones agrupadas, delegaciones, procesos de shell y las
+relaciones entre ellos. GraphX construye páginas autocontenidas de Agent Flow y ofrece una entrada de React
+compartida con Terax AI.
+
+<img src="docs/img/ej-agent-flow.webp" alt="Un mapa de agentes con Agent Flow">
 
 <details>
 <summary><h3>🛠 Desarrollo</h3></summary>
 
 ```bash
-node tools/build-dist.mjs                                   # regenera dist/
+npm ci
+npm run dist                                                # regenera las dos distribuciones (dist/ y dist/agent-flow/)
 node tools/verify.mjs && node tools/verify-mermaid.mjs      # pruebas sin navegador (jsdom)
 node tools/verify-shapes.mjs && node tools/verify-tree.mjs && node tools/verify-fx.mjs
+node tools/verify-uml.mjs && node tools/verify-plantuml.mjs && npm run verify:agent-flow
 node examples/fx/build.mjs docs/demo/es/index.html --standalone --lang es   # regenera la demo
 node tools/capture-gifs.mjs                                 # vuelve a grabar los GIF (Playwright + ffmpeg)
 node mod/tools/capture-media.mjs                            # vuelve a grabar las capturas del mod de Claude Code (ffmpeg)

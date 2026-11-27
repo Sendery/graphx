@@ -7,7 +7,7 @@ campos del JSON la activan y dónde verla. Los efectos (cómo se comporta lo dib
 | Familia | Qué es | Se activa con |
 |---|---|---|
 | [1. Tarjetas](#1-tarjetas) | la pieza por defecto | nada: es lo que sale si no se dice otra cosa |
-| [2. Formas](#2-formas) | 73 formas: las de Mermaid, tablas, UML, C4, marcas, tarjetas con datos y ficheros | `shape` |
+| [2. Formas](#2-formas) | 74 formas: las de Mermaid, tablas, UML, C4, marcas, tarjetas con datos y ficheros | `shape` |
 | [3. Gráficos como piezas](#3-gráficos-como-piezas) | KPI, gauge y donut | `shape: "kpi" \| "gauge" \| "donut"` |
 | [4. Contenedores](#4-contenedores-carriles-grupos-y-niveles) | carriles, grupos plegables y niveles | `lanes`, `parent`, `levels` |
 | [5. Aristas](#5-aristas) | conexiones con tipo, énfasis, caudal y puntas | `edges` |
@@ -49,7 +49,7 @@ se ven igual en el motor y en React.
 | Marcas | `start end junction choice fork commit commit-merge commit-highlight commit-reverse` | estados, uniones, ramas de git |
 | Notas | `note` | aclaraciones dentro del diagrama |
 | Tablas | `table` (entidad de ER), `class` (UML), `requirement` | modelos de datos y de dominio |
-| UML | `component package uml-node artifact state object usecase interface boundary control entity signal-send signal-receive flow-final history history-deep` | componentes, despliegue, estados, casos de uso, actividad, robustez ([referencia §7.4](referencia.md#74--uml)) |
+| UML | `component package uml-node artifact state object usecase interface boundary control entity collections signal-send signal-receive flow-final history history-deep` | componentes, despliegue, estados, casos de uso, actividad, robustez ([referencia §7.4](referencia.md#74--uml)) |
 | Iconos | `tile` (servicio de arquitectura), `actor` | arquitectura y casos de uso |
 | C4 | `person c4 c4-db c4-queue` | contexto, contenedores y componentes |
 | Tarjetas con datos | `bar` (gantt), `score` (journey), `ticket` (kanban), `flowbar` (sankey), `block` (treemap) | planes, tableros, flujos con valor |
@@ -90,7 +90,7 @@ y con datos en vivo (`setData` o la línea de tiempo) se animan de un valor al s
   aparecen los marcos de fondo con cabecera, recuento y una cabecera fija al borde al acercarse.
 - **Grupos** (`parent`): una pieza con hijos se pliega y se despliega en su sitio. `frame: "dashed" | "dotted"`
   dibuja su marco discontinuo (fronteras de C4, grupos de arquitectura); `frame: "package"` le pone la pestaña de
-  un paquete de UML y `frame: "node"`, el canto de un nodo de despliegue. `gridCols` ordena sus hijos en rejilla.
+  un paquete de UML, `frame: "node"`, el canto de un nodo de despliegue, y `frame: "rounded"`, las esquinas de un estado compuesto. `gridCols` ordena sus hijos en rejilla.
 - **Niveles** (`levels`): el selector de profundidad (Capa · Servicio · Clase · Método). Las conexiones se
   escriben al nivel más profundo y suben solas al contenedor visible (`×N` si se agrupan).
 
@@ -106,7 +106,7 @@ y con datos en vivo (`setData` o la línea de tiempo) se animan de un valor al s
 | Valor | `weight`, `curve` | grosor proporcional (sankey); una curva suave (mindmap) |
 | Relación de UML | `rel`: `generalization realization association navigable aggregation composition dependency usage include extend import provides requires containment` | las puntas y el trazo de esa relación, su nombre en el tooltip y su fila en la leyenda |
 | Trazo y grosor | `line: "solid" \| "dashed" \| "dotted"`, `width` (px) | una línea discontinua o punteada sin cambiar su tipo; una relación que pesa más |
-| Extremos | `head`, `tail`: `arrow none triangle diamond odiamond circle cross open lollipop socket contain one zero-one one-many zero-many`; `headLabel`, `tailLabel`; `stereotype` | herencia, composición, interfaces, patas de gallo de ER, cardinalidades, «include» |
+| Extremos | `head`, `tail`: `arrow none triangle diamond odiamond circle cross open lollipop socket contain square one zero-one one-many zero-many many half-top half-bottom`; `headLabel`, `tailLabel`; `stereotype` | herencia, composición, interfaces, patas de gallo de ER, cardinalidades, «include» |
 | Texto | `label`, `summary`, `data`, `trigger` | la etiqueta y lo que sale en el tooltip y el panel |
 
 ## 6. Iconos
@@ -157,6 +157,7 @@ navegable), con la lista completa plegada en una línea:
 | `timeline` · `journey` | `layout.mode` | periodos con eventos; tareas con su emoción |
 | `grid` | `layout.mode` | rejillas (block-beta, la galería de piezas) |
 | `tree` | `GraphX.tree.from…` | árboles de ficheros con su diff |
+| Agent Flow | un JSON con `agentFlow` (otro visor, sin el motor de grafos) | mapas de agentes, delegaciones y procesos, en vivo o grabados ([agent-flow.md](agent-flow.md)) |
 
 El conversor de Mermaid elige la vista sola.
 

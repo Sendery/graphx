@@ -7,6 +7,7 @@
 | [demo.md](demo.md) | la página de demostración, pestaña a pestaña |
 | [ejemplos.md](ejemplos.md) | los ejemplos del repositorio, qué demuestra cada uno y cómo se regenera |
 | [referencia.md](referencia.md) | la referencia del JSON campo a campo, la API y las herramientas |
+| [agent-flow.md](agent-flow.md) | el visor Agent Flow (mapas de agentes en vivo o grabados): el documento, la página autocontenida y el componente de React. En inglés: se distribuye tal cual con el paquete de Agent Flow |
 
 Las capturas (`img/*.webp`) se regeneran con:
 

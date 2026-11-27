@@ -33,7 +33,7 @@ GraphX · la skill (graphx): pídele a Claude diagramas en lenguaje normal
   /graphx <lo que quieres>   «la arquitectura de este repo», «explícame el login paso a paso»,
                               «el árbol del último commit», «el incidente de ayer, hora a hora»
   /graphx help               esta ayuda
-Qué sabe hacer: grafos con carriles y niveles plegables, 18 tipos de Mermaid, árboles de ficheros y diffs,
+Qué sabe hacer: grafos con carriles y niveles plegables, 18 tipos de Mermaid, UML y PlantUML, árboles de ficheros y diffs,
 recorridos guiados y presentación, carteles, datos en vivo (calor, series, alertas, caudal, indicadores),
 línea de tiempo, radio de impacto, equipos y efectos para presentar. Y Mermaid enriquecido que sigue siendo Mermaid.
 El lienzo es del mod graphx-mod: /graphx-mod abre el panel, /graphx-mod open el navegador,
@@ -45,7 +45,7 @@ GraphX · the skill (graphx): ask Claude for diagrams in plain language
   /graphx <what you want>    "this repo's architecture", "walk me through the login step by step",
                               "the tree of the last commit", "yesterday's incident, hour by hour"
   /graphx help               this help
-What it can do: graphs with lanes and collapsible levels, 18 Mermaid types, file trees and diffs,
+What it can do: graphs with lanes and collapsible levels, 18 Mermaid types, UML and PlantUML, file trees and diffs,
 guided tours and presentations, signs, live data (heat, series, alerts, flow rate, indicators),
 a timeline, blast radius, teams and presentation effects. And enriched Mermaid that is still Mermaid.
 The canvas belongs to the graphx-mod mod: /graphx-mod opens the panel, /graphx-mod open the browser,

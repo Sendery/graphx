@@ -147,6 +147,15 @@ artefactos), los **estados** de un pedido (actividades internas, historia, elecc
 `examples/plantuml/` (en inglés, `examples/en/plantuml/`) · los mismos tipos escritos en PlantUML, uno por fichero
 `.puml`: `node graphx-build.mjs examples/plantuml/class.puml --out /tmp/clases.html` los convierte y los dibuja.
 
+## Agent Flow
+
+`examples/agent-flow.json` · no es un grafo de GraphX sino un mapa de agentes: un coordinador, una rama con su
+agente principal, una revisión delegada que ya ha vuelto, un monitor a la escucha y otra rama de shell enlazada
+por un fichero compartido. El builder reconoce el objeto `agentFlow` y emite una página con su propio visor, sin
+ELK ni el motor de grafos ([agent-flow.md](agent-flow.md)).
+
+![Un mapa de agentes con Agent Flow](img/ej-agent-flow.webp)
+
 ## Bucles de la tienda
 
 `examples/systems/tienda.json` (en inglés, `examples/en/systems/`) · por qué vender más no basta: la publicidad

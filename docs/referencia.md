@@ -70,6 +70,10 @@ error aborta; un aviso (piezas sin `summary`, pasos sin foco, demasiadas aristas
 
 Para publicarlo en claude.ai: la tool `Artifact` con el `.html` generado (mismo fichero = misma URL).
 
+Un JSON con un objeto `agentFlow` en la raíz no es un grafo: es un mapa de agentes y el ensamblador lo valida y lo
+emite con su propio visor, sin ELK ni este motor ([agent-flow.md](agent-flow.md)). La entrada también puede ser
+Mermaid (§7) o PlantUML (§7.5).
+
 ### 1.1 · Versión compacta para artifacts y otras webs
 
 `node tools/build-dist.mjs` genera:
@@ -183,7 +187,7 @@ Sirven para enlazar vistas: abrir otro diagrama al entrar en una pieza, o guarda
 | | `shape` | una forma de §7.1 en vez de la tarjeta (`decision`, `table`, `bar`…) |
 | | `rows` · `span` · `score` · `value` · `badge` · `avatar` · `head` | los datos que usa su forma (§7.1) |
 | | `maxRows` | en una tabla o una clase: cuántas filas se dibujan antes del «+N» (14 por defecto) |
-| | `frame` | en un contenedor: `dashed` · `dotted` — marco discontinuo (fronteras de C4, grupos de arquitectura) · `package` — la pestaña de un paquete de UML · `node` — el canto de un nodo de despliegue |
+| | `frame` | en un contenedor: `dashed` · `dotted` — marco discontinuo (fronteras de C4, grupos de arquitectura) · `package` — la pestaña de un paquete de UML · `node` — el canto de un nodo de despliegue · `rounded` — esquinas muy redondeadas (un estado compuesto) |
 | | `heat` · `spark` · `unit` · `progress` · `alert` | datos que dibujan los efectos (§8): un valor para el mapa de calor, una serie, su unidad, el avance (0–1) y una alerta (`crit` `warn` `info` `ok`) |
 | | `change` · `good` · `min` · `max` · `thresholds` · `decimals` · `parts` | los de las formas de gráfico `kpi`, `gauge` y `donut` (§7.1) |
 | | `fill` · `textColor` | relleno y color de texto propios (como `color`, un color o `{ light, dark }`); el de un `classDef` de Mermaid |
@@ -196,7 +200,7 @@ Sirven para enlazar vistas: abrir otro diagrama al entrar en una pieza, o guarda
 | | `rel` | una relación de UML, que pone las puntas y el trazo (§7.4): `generalization realization association navigable aggregation composition dependency usage include extend import provides requires containment` |
 | | `line` | el trazo: `solid` · `dashed` · `dotted` (por defecto, el de su `kind` o el de su `rel`) |
 | | `stereotype` | «include», «use», «HTTPS»… delante de la etiqueta |
-| | `head` · `tail` | la punta de cada extremo: `arrow` (defecto en `head`), `none`, `triangle`, `diamond`, `odiamond`, `circle`, `cross`, `open`, `lollipop`, `socket`, `contain`, `one`, `zero-one`, `one-many`, `zero-many` |
+| | `head` · `tail` | la punta de cada extremo: `arrow` (defecto en `head`), `none`, `triangle`, `diamond`, `odiamond`, `circle`, `cross`, `open`, `lollipop`, `socket`, `contain`, `square`, `one`, `zero-one`, `one-many`, `zero-many`, `many`, `half-top`, `half-bottom` |
 | | `headLabel` · `tailLabel` | texto junto a cada extremo (cardinalidades: `1`, `0..*`) |
 | | `weight` | un número: el grosor de la arista crece con él (sankey) |
 | | `width` | el grosor de la línea en px (0,5–12), sin el aspecto de caudal de `weight`: cuánto pesa una relación |
@@ -204,7 +208,8 @@ Sirven para enlazar vistas: abrir otro diagrama al entrar en una pieza, o guarda
 | | `rate` · `speed` | el caudal (partículas más densas y rápidas, §8) y la velocidad de la animación: `fast`, `slow` o un factor |
 | flujo | `id` `title` `summary` `participants[]` `messages[]` | una secuencia, en su propia pestaña con «Reproducir» |
 | mensaje | `id` `from` `to` `label` `kind` | `sync async return self` (`self` exige `from === to`) · `phase`: una banda con `label` que agrupa lo que sigue, sin `from`/`to` ni número |
-| | `head` · `tail` · `activate` · `deactivate` | punta (`line` sin punta, `open`, `cross`), doble sentido, y el participante que se activa o se desactiva |
+| | `head` · `tail` · `activate` · `deactivate` | punta (`line` sin punta, `open`, `cross`, `half-top`, `half-bottom`: media punta), doble sentido, y el participante que se activa o se desactiva |
+| | `found` · `lost` · `side` | un mensaje encontrado (`from: null, found: true`) llega desde un punto junto a la línea de vida; uno perdido (`to: null, lost: true`) acaba en un punto. `side`: `left` · `right` (por defecto, el encontrado viene de la izquierda y el perdido sale a la derecha) |
 | fila de secuencia | `kind`: `block` `else` `end` | un marco (`block`: `block` = `loop`/`alt`/`par`…, `title`, `label`) partido por `else` y cerrado por `end` |
 | | `kind`: `note` | `over: [ids]`, `side`: `over` · `left` · `right`, `label` — una nota como caja |
 | | `kind`: `activate` · `deactivate` | `node` — abre o cierra una barra de activación |
@@ -477,8 +482,8 @@ la clase `gx-card`: hover, iluminado, selección, color de pieza y deltas funcio
 | marcas | `start end junction choice fork commit commit-merge commit-highlight commit-reverse` | `badge` (tag de un commit), `head: true` (late) |
 | notas | `note` | `label` (hasta 6 líneas) |
 | tablas | `table` (entidad de ER), `class` (UML), `requirement` | `rows: [{ name, type, keys, vis, section, static, abstract, badge }]`, `stereotype`, `maxRows`; `badge` es una cifra del miembro a la derecha de su fila: `"cc 3"` o `{ text, tone: warn \| crit \| good \| info \| muted }` |
-| UML | `component package uml-node artifact state object usecase interface boundary control entity signal-send signal-receive flow-final history history-deep` | `stereotype`; `rows` en `state` (`"entry / abrir"`) y `object` (`{ name, type }` → `nombre = valor`) — ver §7.4 |
-| iconos | `tile` (servicio de arquitectura), `actor` | el icono sale de `kind` |
+| UML | `component package uml-node artifact state object usecase interface boundary control entity collections signal-send signal-receive flow-final history history-deep` | `stereotype`; `rows` en `state` (`"entry / abrir"`) y `object` (`{ name, type }` → `nombre = valor`) — ver §7.4 |
+| iconos | `tile` (servicio de arquitectura), `actor` | el icono sale de `kind`; el `actor` dibuja su `stereotype` sobre el nombre |
 | C4 | `person c4 c4-db c4-queue` | `subtitle` ([tipo]), `summary` (descripción dentro), `color` (relleno) |
 | tarjetas con datos | `bar` (gantt), `score` (journey), `ticket` (kanban), `flowbar` (sankey), `block` (treemap) | `span: { start, end, milestone, live }`, `score` 1–5, `badge` + `avatar`, `value` |
 | gráficos | `kpi` (cifra, variación y serie), `gauge` (indicador sobre un rango), `donut` (reparto) | `value`, `unit`, `decimals`, `change` (%) + `good: "down"`, `spark`; `min`, `max`, `thresholds: [aviso, crítico]` + `good: "high"`; `parts: [{ label, value, color }]` |
@@ -493,13 +498,14 @@ En React (`react/index.mjs` con un bundler, o `react/graphx-react.js` tras carga
 ```js
 import { GraphX, GraphXShape, GraphXScope, Shapes } from 'graphx/react';
 <GraphX mermaid={texto} height={640} onError={e => …} />          // monta el motor
+<GraphX plantuml={texto} on={(nombre, detalle) => …} />            // PlantUML, y los eventos del diagrama
 <GraphXScope>                                                      // tokens de color, claro y oscuro
   <Shapes.Decision node={{ label: '¿Stock?' }} state="lit" color="#cf222e" />
   <GraphXShape node={{ label: 'CLIENTE', shape: 'table', rows: [{ name: 'id', keys: 'PK' }] }} />
 </GraphXScope>
 ```
 
-`GraphX` necesita además `graphx.js` (y `graphx-mermaid.js` para `mermaid`); las formas sueltas, solo
+`GraphX` necesita además `graphx.js` (y `graphx-mermaid.js` para `mermaid`, `graphx-plantuml.js` para `plantuml`); las formas sueltas, solo
 `graphx-shapes.js`. Los tipos están en `react/index.d.ts`. La galería (`node examples/gallery/build.mjs
 <salida.html>`) enseña cada tipo de Mermaid lado a lado con GraphX y el catálogo de formas en React.
 
@@ -582,9 +588,9 @@ pone la notación.
 | **Componentes** | `shape: "component"`, `interface` (la bola), subsistemas como contenedores | `provides` (interfaz ofrecida), `requires` (el enchufe), `dependency`, `usage` |
 | **Despliegue** | `shape: "uml-node"` o un contenedor con `frame: "node"`, `artifact`, `datastore`, `cloud` | `association` con `stereotype` («HTTPS»), `dependency` («manifest», «deploy») |
 | **Casos de uso** | `actor`, `usecase` (elipse), la frontera del sistema como contenedor (`frame: "dashed"`) | `association`, `include`, `extend`, `generalization` |
-| **Estados** | `state` (con `rows`: `"entry / reservar"`), `start`, `end`, `choice`, `fork`, `history`, `history-deep`, `flow-final`; estados compuestos como contenedores | aristas normales con `label` (`evento [guarda] / acción`) |
+| **Estados** | `state` (con `rows`: `"entry / reservar"`), `start`, `end`, `choice`, `fork`, `history`, `history-deep`, `flow-final`; estados compuestos como contenedores con `frame: "rounded"` | aristas normales con `label` (`evento [guarda] / acción`) |
 | **Actividad** | `rounded` (acción), `decision`, `fork`, `start`, `end`, `flow-final`, `signal-send`, `signal-receive`, `hourglass` (evento de tiempo); carriles con `lanes` | aristas normales |
-| **Secuencia** | `flows` (§2): participantes con forma (`actor`, `boundary`, `control`, `entity`, `datastore`), marcos `alt`/`loop`/`opt`/`par`/`critical`/`ref`, notas, activaciones, `create`/`destroy` | mensajes `sync`, `async`, `return`, `self` |
+| **Secuencia** | `flows` (§2): participantes con forma (`actor`, `boundary`, `control`, `entity`, `datastore`, `collections`), marcos `alt`/`loop`/`opt`/`par`/`critical`/`ref`, notas, activaciones, `create`/`destroy` | mensajes `sync`, `async`, `return`, `self`; encontrados y perdidos (`found`, `lost`); medias puntas |
 | **Robustez** | `boundary`, `control`, `entity`, `actor` | `association` |
 
 **Relaciones.** `rel` pone las puntas y el trazo; lo que la arista declare a mano (`head`, `tail`, `line`) manda.
@@ -614,6 +620,9 @@ complejidad de un método, su cobertura, sus llamadas.
 Ejemplos: `examples/uml/` (`clases`, `componentes`, `despliegue`, `estados`, `casos-de-uso`).
 `node tools/verify-uml.mjs` comprueba las formas, las relaciones, los marcos, la leyenda y los eventos.
 
+Lo que no tiene equivalente: los carriles de un diagrama de actividad son bandas que cruzan el flujo (no columnas
+con el flujo hacia abajo, como en PlantUML).
+
 ### 7.5 · Desde PlantUML
 
 UML no tiene un formato de texto oficial (el estándar de intercambio, XMI, es XML pensado para herramientas),
@@ -637,17 +646,19 @@ Pedido *-- "1..*" LineaPedido : líneas
 ```
 
 Desde JS: `GraphX.fromPlantUML(texto, { lang, title }) → { spec, type, warnings }`,
-`GraphX.mountPlantUML(host, texto, opts)` y `GraphX.plantuml.detect(texto)`. El builder acepta `.puml`,
+`GraphX.mountPlantUML(host, texto, opts)`, `GraphX.plantuml.detect(texto)` y `GraphX.replacePlantUML(document)`, que
+sustituye los `pre.plantuml`, `div.plantuml`, `code.language-plantuml` y `code.language-puml` de una página (el que no
+se puede convertir se queda como estaba). El builder acepta `.puml`,
 `.plantuml`, `.pu` e `.iuml`, y los dos bundles de `dist/` llevan el conversor dentro.
 
 | PlantUML | En GraphX |
 |---|---|
-| **Clases y objetos** (`class`, `abstract`, `interface`, `enum`, `object`, `package`/`namespace`) | clases con sus miembros (visibilidad, `{static}`, `{abstract}`), genéricos, estereotipos `<<…>>`; paquetes como contenedores con pestaña; `<\|--`, `..\|>`, `*--`, `o--`, `-->`, `..>`, `+--` con sus multiplicidades y su texto; notas |
+| **Clases y objetos** (`class`, `abstract`, `interface`, `enum`, `object`, `package`/`namespace`) | clases con sus miembros (visibilidad, `{static}`, `{abstract}`), genéricos, estereotipos `<<…>>`; paquetes como contenedores con pestaña; `<\|--`, `..\|>`, `*--`, `o--`, `-->`, `..>`, `+--`, `#--` (cuadrado), `}--` (pata de gallo) con sus multiplicidades y su texto; notas |
 | **Componentes y despliegue** (`[Componente]`, `component`, `interface`, `()`, `node`, `artifact`, `database`, `queue`, `cloud`, `folder`, `frame`…) | componentes, la bola de la interfaz, el enchufe (`-(`), nodos con su canto, artefactos y bases de datos, anidados |
 | **Casos de uso** (`actor`, `:Actor:`, `(Caso)`, `usecase`, `rectangle`) | actores, elipses, la frontera del sistema, «include» y «extend» |
 | **Estados** (`[*]`, `state`, `<<choice>>`, `<<fork>>`, `[H]`, `A : entry / x`) | inicio y fin por ámbito, estados compuestos como contenedores, actividades internas, elección, bifurcación, historia |
 | **Actividad** (sintaxis nueva: `start`, `:acción;`, `if`/`else`, `while`, `repeat`, `fork`, `\|Carril\|`) | acciones, rombos con sus ramas rotuladas, barras de bifurcación, carriles, señales (`:x<`, `:x>`) |
-| **Secuencia** (`participant`, `actor`, `boundary`, `control`, `entity`, `database`, `->`, `-->`, `activate`, `alt`/`loop`/`opt`/`par`/`group`, `ref`, `note`, `== sección ==`, `box`) | una secuencia con sus participantes con forma, marcos, notas, activaciones, creación y destrucción, y «Reproducir» |
+| **Secuencia** (`participant`, `actor`, `boundary`, `control`, `entity`, `database`, `->`, `-->`, `activate`, `alt`/`loop`/`opt`/`par`/`group`, `ref`, `note`, `== sección ==`, `box`) | una secuencia con sus participantes con forma (`collections` es una pila), marcos, notas, activaciones, creación y destrucción, mensajes encontrados y perdidos (`[->`, `->]`), medias puntas (`-\\`, `-/`) y «Reproducir» |
 
 `title`, `left to right direction`, los comentarios (`'` y `/' … '/`) y los colores `#RRGGBB` se respetan;
 `skinparam`, `hide`, `show` y el resto de directivas de estilo se ignoran sin ruido. Una línea que no se entiende
@@ -817,7 +828,7 @@ npm i                                       # instala jsdom (solo para verificar
 node tools/verify.mjs examples/pr-review-stack-202.html      # 67 comprobaciones
 node tools/verify-fx.mjs                                     # los efectos (§8)
 node tools/verify-layout.mjs                                 # el layout del grafo y los ejes
-node tools/snap-depth.mjs <página.html> 1 /tmp/d.svg [down]  # vuelca el SVG de un nivel
+node tools/snap-depth.mjs <página.html> 1 /tmp/d.svg [down]  # vuelca el SVG de un nivel (o la secuencia, si no hay grafo)
 node tools/snapshot-svg.mjs /tmp/d.svg /tmp/d.png light|dark # lo rasteriza con rsvg-convert
 ```
 

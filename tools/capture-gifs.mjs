@@ -34,6 +34,11 @@ const tap = (p, sel) => p.evaluate(s => { const el = document.querySelector(s); 
 /* Cada escena: la pestaña, el elemento que se recorta, qué se hace mientras se graba (`act`, que marca con
    `mark()` el momento desde el que interesa el vídeo) y el ancho del GIF. */
 const S = [
+  { name: 'plantuml', tab: 'diagramas', sel: '#p-diagramas .console', view: [1360, 1100], width: 800, act: async (p, mark) => {
+    await tap(p, '.tchip[data-id="puml-class"]'); await pause(p, 1500);
+    mark(); await pause(p, 1600);
+    for (const id of ['component', 'usecase', 'state', 'activity', 'sequence']) { await tap(p, `.tchip[data-id="puml-${id}"]`); await pause(p, 1900); }
+  } },
   { name: 'software', tab: 'software', sel: '#g-soft', view: [1280, 1000], width: 800, act: async (p, mark) => {
     await tap(p, '#g-soft .gx-tml-sp [data-k="4"]');
     mark(); await tap(p, '#s-play'); await pause(p, 8500);
@@ -72,7 +77,7 @@ const S = [
   } }
 ];
 
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 let n = 0, bytes = 0;
 for (const lang of LANGS) for (const sc of S) {
   if (only.size && !only.has(sc.name)) continue;
