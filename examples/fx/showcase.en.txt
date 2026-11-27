@@ -7,10 +7,12 @@
 => <title>GraphX in motion</title>
 @@ <h1>Diagramas que se mueven <em>con sus datos</em></h1>
 => <h1>Diagrams that move <em>with their data</em></h1>
-@@ Todo lo que dibuja GraphX en una página: casos de uso reales, los 19 tipos de Mermaid frente a Mermaid, cada forma y cada pieza, árboles de ficheros y efectos en vivo. Todo sale del mismo JSON y cada efecto se enciende o se apaga con
-=> Everything GraphX draws, on one page: real use cases, all 19 Mermaid diagram types next to Mermaid itself, every shape and node, file trees and live effects. It all comes from the same JSON, and every effect is switched on or off with
+@@ Todo lo que dibuja GraphX en una página: casos de uso reales, los __NMMD__ tipos de Mermaid frente a Mermaid, UML desde PlantUML, cada forma y cada pieza, árboles de ficheros y efectos en vivo. Todo sale del mismo JSON y cada efecto se enciende o se apaga con
+=> Everything GraphX draws, on one page: real use cases, all __NMMD__ Mermaid diagram types next to Mermaid itself, UML from PlantUML, every shape and node, file trees and live effects. It all comes from the same JSON, and every effect is switched on or off with
 @@ <span>tipos de diagrama Mermaid</span>
 => <span>Mermaid diagram types</span>
+@@ <span>diagramas de UML en PlantUML</span>
+=> <span>UML diagrams in PlantUML</span>
 @@ <span>formas y piezas</span>
 => <span>shapes and nodes</span>
 @@ <span>bloques para el panel</span>
@@ -125,16 +127,16 @@
 ## casos de uso
 @@ <span class="kicker">Casos de uso</span><h2 id="h-ex">Problemas reales, un diagrama cada uno</h2>
 => <span class="kicker">Use cases</span><h2 id="h-ex">Real problems, one diagram each</h2>
-@@ <p>Un postmortem, un pipeline de datos, un clúster, un despliegue, un almacén, un proceso de RR. HH., la revisión de una PR… Cada ejemplo está en <code>examples/</code> y se construye con <code>node graphx-build.mjs &lt;fichero&gt;</code>. Elige uno: se monta aquí al lado, con sus datos, su recorrido y sus efectos.</p>
-=> <p>A postmortem, a data pipeline, a cluster, a deployment, a warehouse, an HR process, a PR review… Every example lives in <code>examples/</code> and builds with <code>node graphx-build.mjs &lt;file&gt;</code>. Pick one: it mounts right here, with its data, its guided tour and its effects.</p>
+@@ <p>Un postmortem, un pipeline de datos, un clúster, un despliegue, un almacén, un proceso de RR. HH., la revisión de una PR, la misma tienda en cinco diagramas de UML… Cada ejemplo está en <code>examples/</code> y se construye con <code>node graphx-build.mjs &lt;fichero&gt;</code>. Elige uno: se monta aquí al lado, con sus datos, su recorrido y sus efectos.</p>
+=> <p>A postmortem, a data pipeline, a cluster, a deployment, a warehouse, an HR process, a PR review, the same store in five UML diagrams… Every example lives in <code>examples/</code> and builds with <code>node graphx-build.mjs &lt;file&gt;</code>. Pick one: it mounts right here, with its data, its guided tour and its effects.</p>
 @@ aria-label="Ejemplos"
 => aria-label="Examples"
 
 ## diagramas
-@@ <span class="kicker">Desde Mermaid</span><h2 id="h-dg">Los 19 tipos de Mermaid, dibujados por GraphX</h2>
-=> <span class="kicker">From Mermaid</span><h2 id="h-dg">All 19 Mermaid types, drawn by GraphX</h2>
-@@ <p>El mismo código, por GraphX y por Mermaid. Elige un tipo, compáralos lado a lado o con y sin efectos, cambia los colores en vivo o pega tu propio diagrama y conviértelo con <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. Los de «Con datos» llevan calor, series, equipos y paneles en <code>@{…}</code> y <code>%% @gx</code>, y siguen siendo Mermaid válido.</p>
-=> <p>The same code, drawn by GraphX and by Mermaid. Pick a type, compare them side by side or with and without effects, recolor live, or paste your own diagram and convert it with <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. The “With data” ones carry heat, series, teams and panels in <code>@{…}</code> and <code>%% @gx</code>, and are still valid Mermaid.</p>
+@@ <span class="kicker">Desde Mermaid y PlantUML</span><h2 id="h-dg">Los __NMMD__ tipos de Mermaid y __NPUML__ de UML, dibujados por GraphX</h2>
+=> <span class="kicker">From Mermaid and PlantUML</span><h2 id="h-dg">All __NMMD__ Mermaid types and __NPUML__ UML ones, drawn by GraphX</h2>
+@@ <p>El mismo código, por GraphX y por Mermaid. Elige un tipo, compáralos lado a lado o con y sin efectos, cambia los colores en vivo o pega tu propio diagrama y conviértelo con <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. Los de «Con datos» llevan calor, series, equipos y paneles en <code>@{…}</code> y <code>%% @gx</code>, y siguen siendo Mermaid válido. Los de «PlantUML» son UML (clases, objetos, componentes, despliegue, casos de uso, estados, actividad y secuencia): GraphX los convierte sin Java ni red y, como no hay un PlantUML que dibuje dentro de la página, se ven junto a su código.</p>
+=> <p>The same code, drawn by GraphX and by Mermaid. Pick a type, compare them side by side or with and without effects, recolor live, or paste your own diagram and convert it with <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. The “With data” ones carry heat, series, teams and panels in <code>@{…}</code> and <code>%% @gx</code>, and are still valid Mermaid. The “PlantUML” ones are UML (class, object, component, deployment, use case, state, activity and sequence): GraphX converts them with no Java and no network and, since there is no PlantUML that draws inside the page, they are shown next to their code.</p>
 @@ <span class="lab">Tipos</span>
 => <span class="lab">Types</span>
 @@ aria-label="Tipos de diagrama"
@@ -143,10 +145,12 @@
 => <span class="lab">With data</span>
 @@ aria-label="Diagramas con datos de GraphX"
 => aria-label="Diagrams with GraphX data"
+@@ aria-label="Diagramas de UML escritos en PlantUML"
+=> aria-label="UML diagrams written in PlantUML"
 @@ id="l-dgv">Vista<
 => id="l-dgv">View<
-@@ >GraphX y Mermaid<
-=> >GraphX and Mermaid<
+@@ >GraphX y <span class="dg-lang">Mermaid</span><
+=> >GraphX and <span class="dg-lang">Mermaid</span><
 @@ >Con y sin efectos<
 => >With and without effects<
 @@ id="l-dgp">Efectos de GraphX<
@@ -169,8 +173,8 @@
 => <span class="lab">Node kinds in this diagram</span>
 @@ <p id="dg-kinds-help">Tiñen la barra, el icono y el borde de cada pieza de ese tipo.</p>
 => <p id="dg-kinds-help">They tint the bar, the icon and the border of every node of that kind.</p>
-@@ for="dg-code">Código Mermaid<
-=> for="dg-code">Mermaid code<
+@@ for="dg-code">Código <span class="dg-lang">Mermaid</span><
+=> for="dg-code"><span class="dg-lang">Mermaid</span> code<
 @@ id="dg-run">Convertir<
 => id="dg-run">Convert<
 @@ ['off', 'Apagados'], ['calm', 'Por defecto']
@@ -201,12 +205,16 @@
 => 'Drawing with Mermaid…'
 @@ 'Mermaid no puede dibujar este código: '
 => 'Mermaid cannot draw this code: '
+@@ 'el código' : '11.17.0'
+=> 'the code' : '11.17.0'
+@@ aria-label="Código PlantUML"
+=> aria-label="PlantUML code"
 
 ## formas
 @@ <span class="kicker">Catálogo de formas</span><h2 id="h-fm">Cada forma, suelta y en React</h2>
 => <span class="kicker">Shape catalog</span><h2 id="h-fm">Every shape, on its own and in React</h2>
-@@ <p>Las __NSHAPES__ formas de GraphX dibujadas con <code>GraphXShape</code> (<code>react/graphx-react.js</code>) a partir del mismo árbol SVG que usa el motor: se ven igual dentro y fuera de un diagrama. Debajo de cada una, cómo se pide desde Mermaid o desde el JSON. React se carga de cdnjs al abrir esta pestaña.</p>
-=> <p>GraphX's __NSHAPES__ shapes drawn with <code>GraphXShape</code> (<code>react/graphx-react.js</code>) from the same SVG tree the engine uses: they look the same inside and outside a diagram. Under each one, how to ask for it from Mermaid or from the JSON. React loads from cdnjs when you open this tab.</p>
+@@ <p>Las __NSHAPES__ formas de GraphX dibujadas con <code>GraphXShape</code> (<code>react/graphx-react.js</code>) a partir del mismo árbol SVG que usa el motor: se ven igual dentro y fuera de un diagrama. Debajo de cada una, cómo se pide desde Mermaid, PlantUML o el JSON. React se carga de cdnjs al abrir esta pestaña.</p>
+=> <p>GraphX's __NSHAPES__ shapes drawn with <code>GraphXShape</code> (<code>react/graphx-react.js</code>) from the same SVG tree the engine uses: they look the same inside and outside a diagram. Under each one, how to ask for it from Mermaid, PlantUML or the JSON. React loads from cdnjs when you open this tab.</p>
 @@ id="l-fst">Estado<
 => id="l-fst">State<
 @@ data-v="lit">Iluminada<
@@ -233,14 +241,18 @@
 => ['chart', 'Charts', 'Charts as nodes', 'A figure with its trend, a value against its thresholds and a breakdown (a Mermaid pie becomes a donut). With live data they count from one value to the next.'],
 @@ ['card', 'Con datos', 'Tarjetas con datos: gantt, journey, kanban, sankey y treemap', 'La tarjeta de GraphX con algo más: la barra de fechas, la puntuación, el ticket, el nivel o un área que crece con el valor.'],
 => ['card', 'Data cards', 'Data cards: gantt, journey, kanban, sankey and treemap', 'The GraphX card with something extra: the date bar, the score, the ticket, the level or an area that grows with the value.'],
-@@ ['table', 'Tablas', 'Tablas: ER, clases y requisitos', 'Filas con claves (PK, FK, UK), visibilidad UML y compartimentos.'],
-=> ['table', 'Tables', 'Tables: ER, classes and requirements', 'Rows with keys (PK, FK, UK), UML visibility and compartments.'],
+@@ ['table', 'Tablas', 'Tablas: ER, clases y requisitos', 'Filas con claves (PK, FK, UK), visibilidad UML y compartimentos. Una clase lleva su estereotipo encima del nombre y una cifra por miembro a la derecha (badge); maxRows corta las filas con un «+N».'],
+=> ['table', 'Tables', 'Tables: ER, classes and requirements', 'Rows with keys (PK, FK, UK), UML visibility and compartments. A class carries its stereotype above its name and a figure per member on the right (badge); maxRows cuts the rows off with a “+N”.'],
+@@ ['uml', 'UML', 'UML: componentes, despliegue, estados, objetos y casos de uso', 'Las cajas de UML: el componente con su icono, el paquete con su pestaña, el nodo con su canto, el artefacto, el estado y el objeto con su compartimento, el caso de uso, la colección de participantes y las señales de una actividad. El estereotipo va encima del nombre.'],
+=> ['uml', 'UML', 'UML: components, deployment, states, objects and use cases', 'The UML boxes: the component with its icon, the package with its tab, the node with its 3D edge, the artifact, the state and the object with their compartment, the use case, the participant collection and an activity\'s signals. The stereotype sits above the name.'],
+@@ ['umli', 'Interfaces', 'Interfaces y robustez', 'Un símbolo con el nombre debajo: la bola de una interfaz y la frontera, el control y la entidad de un diagrama de robustez o de una secuencia.'],
+=> ['umli', 'Interfaces', 'Interfaces and robustness', 'A symbol with the name underneath: an interface\'s ball and the boundary, control and entity of a robustness or sequence diagram.'],
 @@ ['c4', 'C4', 'C4', 'Cajas rellenas del color de la notación, con tipo y descripción.'],
 => ['c4', 'C4', 'C4', 'Boxes filled with the notation\'s colors, with type and description.'],
 @@ ['tile', 'Iconos', 'Iconos: arquitectura y actores', 'Una baldosa con el icono grande y la etiqueta debajo.'],
 => ['tile', 'Icons', 'Icons: architecture and actors', 'A tile with a large icon and the label underneath.'],
-@@ ['dot', 'Marcas', 'Marcas: estados, uniones y commits', 'Piezas pequeñas: inicio y fin de un estado, elección, bifurcación, uniones de arquitectura y commits de git (el HEAD late).'],
-=> ['dot', 'Marks', 'Marks: states, junctions and commits', 'Small nodes: state start and end, choice, fork, architecture junctions and git commits (HEAD pulses).'],
+@@ ['dot', 'Marcas', 'Marcas: estados, uniones y commits', 'Piezas pequeñas: inicio y fin de un estado, fin de flujo, historia (superficial y profunda), elección, bifurcación, uniones de arquitectura y commits de git (el HEAD late).'],
+=> ['dot', 'Marks', 'Marks: states, junctions and commits', 'Small nodes: state start and end, flow final, history (shallow and deep), choice, fork, architecture junctions and git commits (HEAD pulses).'],
 @@ ['note', 'Notas', 'Notas', 'Las notas de clases, estados y flowcharts son piezas propias, unidas por una línea sin flecha.'],
 => ['note', 'Notes', 'Notes', 'Notes on classes, states and flowcharts are nodes of their own, attached by a line without an arrowhead.'],
 @@ ['bar', 'Barras', 'Barras de los layouts propios', 'En un gantt, la barra mide lo que dura la tarea; en un sankey, lo alto que es su valor. Aquí, a su tamaño por defecto.'],
@@ -259,12 +271,28 @@
 => var LABELS = { flow: 'Review order', dot: 'v1.0', note: 'Kept for 30 days, then deleted', table: 'CUSTOMER', tile: 'Database', c4: 'Online banking', card: 'Prepare shipment' };
 @@ '¿Stock?'
 => 'In stock?'
-@@ n.label = 'Pedido'; n.subtitle = '«entity»'; n.rows = [{ name: 'String id', vis: '+', section: 'attr' }, { name: 'List<Linea> lineas', vis: '-', section: 'attr' }, { name: 'total()', type: 'Money', vis: '+', section: 'method' }, { name: 'validar()', type: 'bool', vis: '#', section: 'method', abstract: true }];
-=> n.label = 'Order'; n.subtitle = '«entity»'; n.rows = [{ name: 'String id', vis: '+', section: 'attr' }, { name: 'List<Line> lines', vis: '-', section: 'attr' }, { name: 'total()', type: 'Money', vis: '+', section: 'method' }, { name: 'validate()', type: 'bool', vis: '#', section: 'method', abstract: true }];
+@@ n.label = 'Pedido'; n.stereotype = 'entity'; n.rows = [{ name: 'String id', vis: '+', section: 'attr' }, { name: 'List<Linea> lineas', vis: '-', section: 'attr' }, { name: 'total()', type: 'Money', vis: '+', section: 'method' }, { name: 'validar()', type: 'bool', vis: '#', section: 'method', abstract: true }];
+=> n.label = 'Order'; n.stereotype = 'entity'; n.rows = [{ name: 'String id', vis: '+', section: 'attr' }, { name: 'List<Line> lines', vis: '-', section: 'attr' }, { name: 'total()', type: 'Money', vis: '+', section: 'method' }, { name: 'validate()', type: 'bool', vis: '#', section: 'method', abstract: true }];
 @@ n.rows = [{ name: 'Id', type: '1.2' }, { name: 'Responde en menos de 200 ms' }, { name: 'Riesgo', type: 'high' }];
 => n.rows = [{ name: 'Id', type: '1.2' }, { name: 'Responds in under 200 ms' }, { name: 'Risk', type: 'high' }];
 @@ { name: 'empresa_id', type: 'uuid', keys: 'FK' }, { name: 'email', type: 'string', keys: 'UK' }, { name: 'alta', type: 'date' }
 => { name: 'company_id', type: 'uuid', keys: 'FK' }, { name: 'email', type: 'string', keys: 'UK' }, { name: 'signed_up', type: 'date' }
+@@ { name: 'baja', type: 'date' }, { name: 'pais', type: 'char(2)' }
+=> { name: 'left', type: 'date' }, { name: 'country', type: 'char(2)' }
+@@ state: 'PlantUML: state Pagando : do / cobrar', object: 'PlantUML: object p { total = 87 }', usecase: 'PlantUML: (Hacer un pedido)',
+=> state: 'PlantUML: state Paying : do / charge', object: 'PlantUML: object p { total = 87 }', usecase: 'PlantUML: (Place an order)',
+@@ 'signal-send': 'PlantUML activity: :Avisar>', 'signal-receive': 'PlantUML activity: :Pago recibido<'
+=> 'signal-send': 'PlantUML activity: :Notify>', 'signal-receive': 'PlantUML activity: :Payment received<'
+@@ entity: 'PlantUML sequence: entity Pedido'
+=> entity: 'PlantUML sequence: entity Order'
+@@ package: ['tienda.dominio', 'layer']
+=> package: ['shop.domain', 'layer']
+@@ state: ['Pagando', null, ['entry / reservar stock', 'do / cobrar']], object: ['pedido1042 : Pedido', null, [{ name: 'numero', type: '1042' }, { name: 'estado', type: 'CONFIRMADO' }, { name: 'total', type: '87,50 €' }]],
+=> state: ['Paying', null, ['entry / reserve stock', 'do / charge']], object: ['order1042 : Order', null, [{ name: 'number', type: '1042' }, { name: 'status', type: 'CONFIRMED' }, { name: 'total', type: '€87.50' }]],
+@@ usecase: ['Hacer un pedido'], collections: ['workers'], 'signal-send': ['Avisar al cliente'], 'signal-receive': ['Pago recibido'],
+=> usecase: ['Place an order'], collections: ['workers'], 'signal-send': ['Notify the customer'], 'signal-receive': ['Payment received'],
+@@ entity: ['Pedido']
+=> entity: ['Order']
 @@ if (name === 'actor') n.label = 'Usuaria';
 => if (name === 'actor') n.label = 'User';
 @@ n.label = name === 'person' ? 'Cliente' : name === 'c4-db' ? 'Mainframe' : name === 'c4-queue' ? 'Eventos' : 'Banca online'; n.subtitle = name === 'person' ? '[Persona]' : '[Sistema]'; n.summary = 'Consulta cuentas y hace pagos desde la web.';
@@ -395,6 +423,24 @@
 => <h3>Mermaid with data</h3>
 @@ <h3>En vivo</h3>
 => <h3>Live</h3>
+@@ <h3>Desde PlantUML</h3>
+=> <h3>From PlantUML</h3>
+@@ <h3>Eventos</h3>
+=> <h3>Events</h3>
+@@ "label": "tienda.dominio"
+=> "label": "shop.domain"
+@@ GraphX.fromPlantUML(texto, { lang: "es" });
+=> GraphX.fromPlantUML(text, { lang: "en" });
+@@ GraphX.mountPlantUML(el, texto);
+=> GraphX.mountPlantUML(el, text);
+@@ // { id }, o null al soltar
+=> // { id }, or null when cleared
+@@ // { id }: doble clic o Intro
+=> // { id }: double click or Enter
+@@ // { id, flow }: un mensaje
+=> // { id, flow }: a message
+@@ { on(nombre, detalle) { … } }
+=> { on(name, detail) { … } }
 @@ <footer>GraphX 1.9 · motor de diagramas navegables. El motor, ELK y los datos van dentro de esta página; solo la comparación con Mermaid (jsDelivr) y el catálogo de React (cdnjs) se cargan de la red al abrir sus pestañas.</footer>
 => <footer>GraphX 1.9 · a navigable diagram engine. The engine, ELK and the data are inside this page; only the Mermaid comparison (jsDelivr) and the React catalog (cdnjs) load from the network when you open their tabs.</footer>
 
@@ -445,24 +491,30 @@
 => ['Cards', 'The default node: icon from <code>kind</code>, title, subtitle, change chip, links, files, notes and <code>+N</code> when it has children.', 'Services, modules, tasks: almost everything.', 'galeria#h-gal'],
 @@ ['Formas de flujo', '28 formas: rectángulo, rombo, cilindro, círculo, hexágono, documento, nube, flechas… (las de Mermaid).', 'Procesos y diagramas de flujo.', 'formas#h-fm'],
 => ['Flow shapes', '28 shapes: rectangle, diamond, cylinder, circle, hexagon, document, cloud, arrows… (Mermaid\'s).', 'Processes and flowcharts.', 'formas#h-fm'],
-@@ ['Marcas y commits', 'Inicio, fin, uniones, elección, bifurcación y cuatro clases de commit.', 'Máquinas de estados, ramas de git.', 'formas#h-fm'],
-=> ['Marks and commits', 'Start, end, junctions, choice, fork and four kinds of commit.', 'State machines, git branches.', 'formas#h-fm'],
+@@ ['Marcas y commits', 'Inicio, fin, fin de flujo, historia, uniones, elección, bifurcación y cuatro clases de commit.', 'Máquinas de estados, actividades, ramas de git.', 'formas#fam-dot'],
+=> ['Marks and commits', 'Start, end, flow final, history, junctions, choice, fork and four kinds of commit.', 'State machines, activities, git branches.', 'formas#fam-dot'],
 @@ ['Tablas, notas y C4', 'Entidad de ER, clase UML, requisito; notas; persona, sistema, base de datos y cola de C4; baldosas de arquitectura y actores.', 'Modelos de datos y arquitectura.', 'formas#h-fm'],
 => ['Tables, notes and C4', 'ER entity, UML class, requirement; notes; C4 person, system, database and queue; architecture tiles and actors.', 'Data models and architecture.', 'formas#h-fm'],
+@@ ['UML', '<code>class</code> y <code>object</code> con sus filas (una cifra por miembro con <code>badge</code>, <code>maxRows</code> para cortar), <code>component</code>, <code>interface</code>, <code>package</code>, <code>uml-node</code>, <code>artifact</code>, <code>state</code>, <code>usecase</code>, señales y robustez; <code>stereotype</code> en piezas, aristas y contenedores; contenedores con <code>frame: "package"</code> o <code>frame: "node"</code>.', 'Clases, componentes, despliegue, estados y casos de uso.', 'formas#fam-uml'],
+=> ['UML', '<code>class</code> and <code>object</code> with their rows (a figure per member with <code>badge</code>, <code>maxRows</code> to cut them off), <code>component</code>, <code>interface</code>, <code>package</code>, <code>uml-node</code>, <code>artifact</code>, <code>state</code>, <code>usecase</code>, signals and robustness; <code>stereotype</code> on nodes, edges and containers; containers with <code>frame: "package"</code> or <code>frame: "node"</code>.', 'Classes, components, deployment, states and use cases.', 'formas#fam-uml'],
 @@ ['Tarjetas con datos', 'Barra de gantt, tarea de journey, ticket de kanban, barra de sankey, hoja de treemap, ficheros y carpetas.', 'Planes, tableros y repositorios.', 'arbol#h-tr'],
 => ['Data cards', 'Gantt bar, journey task, kanban ticket, sankey bar, treemap leaf, files and folders.', 'Plans, boards and repositories.', 'arbol#h-tr'],
 @@ ['Gráficos como piezas', '<code>kpi</code> (cifra, variación y serie), <code>gauge</code> (rango y umbrales) y <code>donut</code> (reparto; también desde un <code>pie</code> de Mermaid).', 'Indicadores dentro del diagrama.', 'galeria#h-gal'],
 => ['Charts as nodes', '<code>kpi</code> (figure, change and series), <code>gauge</code> (range and thresholds) and <code>donut</code> (breakdown; also from a Mermaid <code>pie</code>).', 'Indicators inside the diagram.', 'galeria#h-gal'],
-@@ ['Contenedores', 'Carriles con marco y cabecera fija, grupos plegables (marco continuo, discontinuo o punteado) y niveles con nombre.', 'Fronteras: equipos, sistemas, capas.', 'software#h-soft'],
-=> ['Containers', 'Lanes with a frame and sticky header, collapsible groups (solid, dashed or dotted frame) and named levels.', 'Boundaries: teams, systems, layers.', 'software#h-soft'],
-@@ ['Aristas', 'Llamada o evento, principal o discreta, animada, grosor por valor, curva, 13 puntas, cardinalidades, etiquetas y caudal (<code>rate</code>).', 'Quién depende de quién y cuánto viaja.', 'formas#h-fm'],
-=> ['Edges', 'Call or event, hero or muted, animated, width by value, curved, 13 arrowheads, cardinalities, labels and throughput (<code>rate</code>).', 'Who depends on whom, and how much flows.', 'formas#h-fm'],
-@@ ['Iconos de tipo', '35 tipos (<code>service</code>, <code>datastore</code>, <code>queue</code>, <code>user</code>, <code>lock</code>, <code>cart</code>…) y los tuyos con <code>icons</code>.', 'Reconocer cada pieza de un vistazo.', 'galeria#h-ic'],
-=> ['Kind icons', '35 kinds (<code>service</code>, <code>datastore</code>, <code>queue</code>, <code>user</code>, <code>lock</code>, <code>cart</code>…) plus your own with <code>icons</code>.', 'Recognize every node at a glance.', 'galeria#h-ic'],
+@@ ['Contenedores', 'Carriles con marco y cabecera fija, grupos plegables (marco continuo, discontinuo o punteado; <code>package</code> con su pestaña y <code>node</code> con su canto, de UML) y niveles con nombre.', 'Fronteras: equipos, sistemas, capas, paquetes y nodos.', 'software#h-soft'],
+=> ['Containers', 'Lanes with a frame and sticky header, collapsible groups (solid, dashed or dotted frame; UML\'s <code>package</code> with its tab and <code>node</code> with its 3D edge) and named levels.', 'Boundaries: teams, systems, layers, packages and nodes.', 'software#h-soft'],
+@@ ['Aristas', 'Llamada o evento, principal o discreta, animada, grosor por valor, curva, ' + NMK + ' puntas, cardinalidades, etiquetas y caudal (<code>rate</code>).', 'Quién depende de quién y cuánto viaja.', 'formas#fam-markers'],
+=> ['Edges', 'Call or event, hero or muted, animated, width by value, curved, ' + NMK + ' arrowheads, cardinalities, labels and throughput (<code>rate</code>).', 'Who depends on whom, and how much flows.', 'formas#fam-markers'],
+@@ ['Relaciones de UML', RELS.length + ' valores de <code>rel</code>: ' + RELC + '. Cada una pone sus puntas y su trazo; <code>head</code>, <code>tail</code> y <code>line</code> (<code>solid</code>, <code>dashed</code>, <code>dotted</code>) mandan sobre ella, <code>stereotype</code> va delante de la etiqueta y <code>width</code> fija el grosor en px.', 'Herencia, composición, dependencias, interfaces ofrecidas y requeridas, «include» y «extend».', 'ejemplos#h-ex'],
+=> ['UML relationships', RELS.length + ' values of <code>rel</code>: ' + RELC + '. Each one sets its arrowheads and its stroke; <code>head</code>, <code>tail</code> and <code>line</code> (<code>solid</code>, <code>dashed</code>, <code>dotted</code>) override it, <code>stereotype</code> goes before the label and <code>width</code> sets the stroke width in px.', 'Inheritance, composition, dependencies, provided and required interfaces, «include» and «extend».', 'ejemplos#h-ex'],
+@@ ['Iconos de tipo', NKIND + ' tipos (<code>service</code>, <code>datastore</code>, <code>queue</code>, <code>user</code>, <code>lock</code>, <code>cart</code>…) y los tuyos con <code>icons</code>.', 'Reconocer cada pieza de un vistazo.', 'galeria#h-ic'],
+=> ['Kind icons', NKIND + ' kinds (<code>service</code>, <code>datastore</code>, <code>queue</code>, <code>user</code>, <code>lock</code>, <code>cart</code>…) plus your own with <code>icons</code>.', 'Recognize every node at a glance.', 'galeria#h-ic'],
 @@ ['Bloques del panel', '24 tipos: texto, avisos, citas, código, tablas, cifras, gráficos, barras, gauge, donut, checklist, pasos, eventos, actividad, insignias, imágenes.', 'Explicar una pieza con detalle.', 'galeria#h-blk'],
 => ['Panel blocks', '24 types: text, callouts, quotes, code, tables, figures, charts, bars, gauge, donut, checklist, steps, events, activity, badges, images.', 'Explain a node in detail.', 'galeria#h-blk'],
 @@ ['Vistas y layouts', 'Grafo jerárquico (ELK), secuencia por flujo, y layouts propios: gantt, git, sankey, treemap, timeline, journey, rejilla y árbol de ficheros.', 'Cada tipo de diagrama con su forma natural.', 'diagramas#h-dg'],
 => ['Views and layouts', 'Layered graph (ELK), sequence per flow, and built-in layouts: gantt, git, sankey, treemap, timeline, journey, grid and file tree.', 'Each diagram type in its natural shape.', 'diagramas#h-dg'],
+@@ ['Desde PlantUML', '<code>GraphX.fromPlantUML(texto)</code> y <code>GraphX.mountPlantUML(host, texto)</code>: clases, objetos, componentes, despliegue, casos de uso, estados, actividad y secuencia, sin Java ni red. También <code>&lt;script class="gx-plantuml"&gt;</code> y ficheros <code>.puml</code> en el builder.', 'El UML que ya está escrito.', 'diagramas#dg-puml'],
+=> ['From PlantUML', '<code>GraphX.fromPlantUML(text)</code> and <code>GraphX.mountPlantUML(host, text)</code>: class, object, component, deployment, use case, state, activity and sequence, with no Java and no network. Also <code>&lt;script class="gx-plantuml"&gt;</code> and <code>.puml</code> files in the builder.', 'The UML that is already written.', 'diagramas#dg-puml'],
 @@ ['Árbol de ficheros', '<code>file</code>, <code>folder</code> y <code>folder-open</code> con el layout <code>tree</code>: desde un directorio, la salida de <code>tree</code> o un <code>git diff</code>, con sus líneas cambiadas.', 'Repositorios, PRs y diffs.', 'arbol#h-tr'],
 => ['File tree', '<code>file</code>, <code>folder</code> and <code>folder-open</code> with the <code>tree</code> layout: from a directory, the output of <code>tree</code> or a <code>git diff</code>, with changed lines.', 'Repositories, PRs and diffs.', 'arbol#h-tr'],
 @@ ['Color y temas', 'Tokens de claro y oscuro, colores por pieza, estados con leyenda, paleta categórica, 5 escalas de calor y 3 pieles (neon, blueprint, glass).', 'Que el diagrama hable el idioma visual del equipo.', 'vivo#h-vivo']

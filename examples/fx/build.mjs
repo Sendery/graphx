@@ -1,6 +1,7 @@
 /* El showcase de GraphX, en pestañas: software (servicios, línea de tiempo, impacto, equipos, paneles ricos y
- * Mermaid con datos), casos de uso, los 19 tipos de Mermaid frente a Mermaid (con y sin efectos, colores),
- * piezas (tarjetas, bloques, iconos), el catálogo de formas en React, el árbol de ficheros de este repo, efectos
+ * Mermaid con datos), casos de uso, los 19 tipos de Mermaid frente a Mermaid (con y sin efectos, colores) y los
+ * 8 de UML en PlantUML junto a su código, piezas (tarjetas, bloques, iconos), el catálogo de formas en React
+ * (también las de UML), el árbol de ficheros de este repo, efectos
  * en vivo, un atlas (varias perspectivas del mismo sistema, examples/fx/atlas.js) y la guía de assets y efectos.
  *   node examples/fx/build.mjs <salida.html> [--standalone] [--base <ref>] [--lang es|en]
  * Usa dist/graphx.bundle.min.js (ELK dentro). React (cdnjs) y Mermaid (jsDelivr) se cargan solo en las
@@ -31,6 +32,8 @@ if (R('dist/SOURCE_HASH').trim() !== hash) { console.error('✗ dist/ no corresp
 const json = f => JSON.parse(R(local(f)));
 const mmd = f => R(local(f));
 const ORDER = ['flowchart', 'shapes', 'sequence', 'class', 'state', 'er', 'mindmap', 'gantt', 'journey', 'timeline', 'git', 'c4', 'architecture', 'block', 'requirement', 'sankey', 'kanban', 'treemap', 'pie'];
+/* los diagramas de UML en PlantUML (examples/plantuml/<tipo>.puml), en el orden de GraphX.plantuml.types */
+const PUML = ['class', 'object', 'component', 'deployment', 'usecase', 'state', 'activity', 'sequence'];
 /* el árbol de este repo (solo lo que sigue git) con los cambios confirmados de la rama respecto a --base */
 const BASE = opt('--base', 'main');
 function repoTree() {
@@ -90,7 +93,13 @@ const data = {
     ex('examples/warehouses-pr-radar.json', { title: L('Radar de PRs', 'PR radar'), what: L('Las PRs de un proyecto, sus dependencias y su estado, generado desde datos.', 'A project\'s PRs, their dependencies and status, generated from data.'), shows: ['statuses', 'links', 'tour'] }),
     ex('examples/pr-review-stack-202.json', { title: L('Revisión de una PR grande', 'Reviewing a large PR'), what: L('73 piezas en capas para revisar un cambio por partes, con el preset vivid y zoom semántico.', '73 nodes in layers to review a change piece by piece, with the vivid preset and semantic zoom.'), shows: [L('niveles', 'levels'), 'lod', 'vivid'], fx: 'vivid' }),
     ex('examples/mermaid/c4.mmd', { title: L('Banca online en C4', 'Online banking in C4'), what: L('El contexto de un sistema en notación C4, convertido desde Mermaid.', 'A system context in C4 notation, converted from Mermaid.'), shows: ['Mermaid', 'C4', L('fronteras', 'boundaries')] }),
-    ex('examples/mermaid/gantt.mmd', { title: L('Plan de un lanzamiento', 'A launch plan'), what: L('Un gantt con secciones, dependencias y hitos en el eje de fechas.', 'A gantt with sections, dependencies and milestones on a date axis.'), shows: ['Mermaid', 'gantt', 'layout'] })
+    ex('examples/mermaid/gantt.mmd', { title: L('Plan de un lanzamiento', 'A launch plan'), what: L('Un gantt con secciones, dependencias y hitos en el eje de fechas.', 'A gantt with sections, dependencies and milestones on a date axis.'), shows: ['Mermaid', 'gantt', 'layout'] }),
+    /* UML: el mismo JSON, con formas de UML y aristas con `rel` */
+    ex('examples/uml/clases.json', { title: L('Pedidos en UML: clases', 'Orders in UML: classes'), what: L('Dos paquetes con herencia, realización, composición y multiplicidades; estereotipos y la complejidad de cada método como una cifra al final de su fila.', 'Two packages with inheritance, realization, composition and multiplicities; stereotypes and each method\'s complexity as a figure at the end of its row.'), shows: ['UML', 'rel', 'stereotype', 'badge', 'frame: package'] }),
+    ex('examples/uml/componentes.json', { title: L('La tienda en componentes', 'The store as components'), what: L('Subsistemas como paquetes, interfaces ofrecidas y requeridas (la bola y el enchufe), dependencias con estereotipo y un evento punteado.', 'Subsystems as packages, provided and required interfaces (ball and socket), stereotyped dependencies and a dotted event.'), shows: ['UML', 'provides', 'requires', 'line'] }),
+    ex('examples/uml/despliegue.json', { title: L('Dónde corre la tienda', 'Where the store runs'), what: L('Un despliegue: nodos anidados con su canto (dispositivo, clúster, pod), artefactos y conexiones «HTTPS», «JDBC» y «manifest».', 'A deployment: nested nodes with their 3D edge (device, cluster, pod), artifacts and «HTTPS», «JDBC» and «manifest» connections.'), shows: ['UML', 'frame: node', 'artifact', 'stereotype'] }),
+    ex('examples/uml/estados.json', { title: L('El ciclo de vida de un pedido', 'An order\'s lifecycle'), what: L('Una máquina de estados con actividades internas, una elección, un estado compuesto con historia y un fin de flujo.', 'A state machine with internal activities, a choice, a composite state with history and a flow final.'), shows: ['UML', 'state', 'history', 'flow-final'] }),
+    ex('examples/uml/casos-de-uso.json', { title: L('Casos de uso de la tienda', 'The store\'s use cases'), what: L('Actores fuera, casos de uso dentro de la frontera del sistema, «include» y «extend».', 'Actors outside, use cases inside the system boundary, «include» and «extend».'), shows: ['UML', 'usecase', 'include', 'extend'] })
   ],
   viva: json('examples/fx/plataforma-viva.json'),
   almacen: json('examples/fx/almacen.json'),
@@ -101,7 +110,9 @@ const data = {
       { id: 'x-arquitectura', name: L('Búsqueda con calor y equipos', 'Search with heat and teams'), file: local('examples/fx/arquitectura.mmd'), code: mmd('examples/fx/arquitectura.mmd') },
       { id: 'x-cicd', name: L('CI/CD con duraciones', 'CI/CD with durations'), file: local('examples/fx/ci-cd.mmd'), code: mmd('examples/fx/ci-cd.mmd') },
       { id: 'x-despliegue', name: L('Despliegue: forest y a mano', 'Deploy: forest, hand-drawn'), file: local('examples/fx/despliegue.mmd'), code: mmd('examples/fx/despliegue.mmd') }
-    ]
+    ],
+    /* UML escrito en PlantUML: no hay un PlantUML que dibuje en la página, así que se ve junto a su código */
+    plantuml: PUML.map(id => ({ id: 'puml-' + id, name: id, file: local(`examples/plantuml/${id}.puml`), code: mmd(`examples/plantuml/${id}.puml`) }))
   },
   atlas: json('examples/fx/atlas.json'),
   treeBase: BASE,
@@ -134,6 +145,7 @@ if (EN) {
 let page = tpl
   .replace(/__LANG__/g, LANG)
   .replace(/__NSHAPES__/g, String(nShapes)).replace('__NEX__', String(data.ejemplos.length))
+  .replace(/__NMMD__/g, String(ORDER.length)).replace(/__NPUML__/g, String(PUML.length)).replace(/__NDIAG__/g, String(ORDER.length + PUML.length))
   .replace('__REACT_BRIDGE__', () => noClose(R('react/graphx-react.js')))
   .replace('__ATLAS_JS__', () => noClose(R('examples/fx/atlas.js')))
   .replace('__NATLAS__', String(data.atlas.perspectives.length))

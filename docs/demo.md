@@ -2,7 +2,8 @@
 
 El showcase de GraphX 1.9: una página autocontenida (motor, ELK, datos y estilos dentro) que enseña todo lo
 que dibuja el motor en nueve pestañas, en castellano y en inglés. Solo dos pestañas tiran de la red: Diagramas
-carga Mermaid de jsDelivr para compararlo y Formas carga React de cdnjs. Se genera con:
+carga Mermaid de jsDelivr para compararlo (los de PlantUML no la necesitan) y Formas carga React de cdnjs. Se
+genera con:
 
 ```bash
 node tools/build-dist.mjs                                              # dist/ al día
@@ -14,7 +15,7 @@ node examples/fx/build.mjs /tmp/graphx-demo.html                       # sin esq
 Las dos versiones construidas están en el repositorio como demo en vivo: [`docs/demo/es/`](demo/es/index.html)
 y [`docs/demo/`](demo/index.html) (con GitHub Pages sobre `/docs`, quedan en `/demo/es/` y `/demo/`).
 
-Pesa unos 2,2 MB. Cada pestaña se monta la primera vez que se abre; la dirección recuerda la pestaña
+Pesa unos 2,5 MB. Cada pestaña se monta la primera vez que se abre; la dirección recuerda la pestaña
 (`#software`, `#ejemplos`, `#diagramas`, `#galeria`, `#formas`, `#arbol`, `#atlas`, `#vivo`, `#referencia`; `#mermaid`
 lleva a Diagramas). Las capturas de este documento se regeneran con `node tools/capture-docs.mjs` y los GIF de
 los README con `node tools/capture-gifs.mjs` (ver [README](README.md)).
@@ -27,14 +28,14 @@ cambiar un texto de la página, añade su traducción al diccionario; al cambiar
 | Pestaña | Qué enseña |
 |---|---|
 | Software | el checkout de una tienda con su día de tráfico, impacto, equipos, paneles ricos y Mermaid con datos |
-| Casos de uso | diez ejemplos del repositorio, de un postmortem a un plan de lanzamiento |
-| Diagramas | los 19 tipos de Mermaid dibujados por GraphX y por Mermaid, con y sin efectos, colores y editor |
+| Casos de uso | quince ejemplos del repositorio, de un postmortem a la misma tienda en cinco diagramas de UML |
+| Diagramas | los 19 tipos de Mermaid dibujados por GraphX y por Mermaid, y los 8 de UML en PlantUML junto a su código; con y sin efectos, colores y editor |
 | Piezas | cada clase de pieza con datos en vivo, los 24 bloques del panel y los iconos |
-| Formas | el catálogo de formas en React (`GraphXShape`) con estados, cambios, colores y puntas de arista |
+| Formas | el catálogo de formas en React (`GraphXShape`), también las de UML, con estados, cambios, colores y puntas de arista |
 | Árbol | este repositorio como árbol de ficheros con los cambios de la rama, o un árbol pegado |
 | Atlas | la misma tienda vista desde cinco perspectivas y dos interiores, con las piezas compartidas |
 | En vivo | datos que cambian cada segundo y medio, presets y efectos uno a uno |
-| Guía | la clasificación de assets y efectos y la referencia de configuración |
+| Guía | la clasificación de assets y efectos (UML y PlantUML incluidos) y la referencia de configuración |
 
 ![La portada](img/demo-portada.webp)
 
@@ -71,8 +72,8 @@ en `@{…}` y en comentarios `%% @gx` (resaltados en el código).
 
 Las 28 clases de pieza en una rejilla (`examples/fx/galeria.json`, layout `grid`), con datos que cambian
 cada dos segundos. Cada pieza lleva en su panel un tipo de bloque distinto. Después, todos los bloques del
-panel uno a uno (`examples/fx/bloques.json`, pintados con `GraphX.fx.renderBlocks`) y los 35 iconos de tipo,
-que se dibujan al pasar por encima.
+panel uno a uno (`examples/fx/bloques.json`, pintados con `GraphX.fx.renderBlocks`) y los iconos de `GraphX.icons`
+(los de tipo, con los de UML, y los de enlace), que se dibujan al pasar por encima.
 
 ![La galería de piezas](img/demo-galeria.webp)
 
@@ -89,8 +90,12 @@ una PR de 73 piezas con el preset `vivid` (zoom semántico, marcha al pasar, min
 
 ## Casos de uso
 
-Diez ejemplos del repositorio, cada uno con lo que demuestra y su fichero; al elegirlo se monta al lado (el
-visor se queda fijo al bajar por la lista). Ver [ejemplos.md](ejemplos.md).
+Quince ejemplos del repositorio, cada uno con lo que demuestra y su fichero; al elegirlo se monta al lado (el
+visor se queda fijo al bajar por la lista). Ver [ejemplos.md](ejemplos.md). Los cinco últimos son la misma tienda en
+UML (`examples/uml/`, registrados en `examples/fx/build.mjs` como el resto): las clases de los pedidos (dos paquetes,
+herencia, composición, estereotipos y la complejidad de cada método como `badge`), sus componentes (la bola y el
+enchufe de `provides` y `requires`), dónde se despliega (nodos anidados con `frame: "node"` y artefactos), el ciclo
+de vida de un pedido (estado compuesto con historia y fin de flujo) y sus casos de uso («include» y «extend»).
 
 ![La pestaña de casos de uso](img/demo-ejemplos.webp)
 
@@ -102,16 +107,28 @@ frente al preset elegido) y solo Mermaid. Los efectos se eligen arriba (apagados
 blueprint, glass); «Colores» cambia los tokens del tema y el color de cada tipo de pieza en vivo; «Editar el
 código» abre el editor (Ctrl + Enter convierte). Un `pie` se dibuja como una pieza `donut`.
 
+La fila **PlantUML** trae los ocho diagramas de `examples/plantuml/*.puml` (clases, objetos, componentes,
+despliegue, casos de uso, estados, actividad y secuencia), convertidos con `GraphX.fromPlantUML`. No hay un
+PlantUML que dibuje dentro de la página, así que la comparación es código ↔ GraphX: la vista «GraphX y PlantUML»
+pone el código resaltado al lado del dibujo y «PlantUML» deja solo el código; efectos, colores y «Con y sin
+efectos» funcionan igual. El editor decide el conversor por el código: con `@startuml` es PlantUML, sin él, Mermaid.
+
 ![Diagramas: GraphX y Mermaid](img/demo-mermaid.webp)
+
+![La fila de PlantUML: el código junto a GraphX](img/demo-plantuml.webp)
 
 ## Formas
 
 Cada forma de `graphx-shapes.js` dibujada suelta con el componente `GraphXShape` de React, agrupada por familia
-(flujo, gráficos, tarjetas con datos, tablas, C4, iconos, marcas, notas, barras y ficheros) y con cómo se pide
-desde Mermaid o el JSON. Arriba se cambia el estado (normal, iluminada, seleccionada), el cambio (nueva,
+(flujo, gráficos, tarjetas con datos, tablas, UML, interfaces y robustez, C4, iconos, marcas, notas, barras y
+ficheros) y con cómo se pide desde Mermaid, PlantUML o el JSON. Las de UML llevan datos de muestra: estereotipos
+(«service», «device», «layer»), las actividades de un estado (`entry / reservar stock`), los valores de un objeto y,
+en la clase, una cifra por método (`badge`); la tabla de ER corta sus filas con `maxRows`. Arriba se cambia el estado (normal, iluminada, seleccionada), el cambio (nueva,
 eliminada), el color y el sentido; al final, las puntas de arista.
 
 ![El catálogo de formas](img/demo-formas.webp)
+
+![Las formas de UML en el catálogo](img/demo-formas-uml.webp)
 
 ## Árbol
 
@@ -136,6 +153,10 @@ riesgos y pendientes. «Por dentro ▸» entra con un zoom desde la pieza; `1`�
 ## Guía
 
 La clasificación de lo que se puede dibujar y de los efectos, con «Ver →» hacia la pestaña donde se ve cada
-cosa, y la referencia de configuración (presets, equipos y bloques, línea de tiempo, Mermaid con datos, API).
+cosa, y la referencia de configuración (presets, equipos y bloques, línea de tiempo, Mermaid con datos, UML,
+PlantUML, eventos, API). Las filas de UML: las formas (con `stereotype`, `badge` por miembro, `maxRows` y los marcos
+`package` y `node`), las relaciones (los valores de `rel`, que la tabla lee de `GraphX.uml.rels`, con `line` y
+`width`) y la entrada desde PlantUML. Los eventos `gx:select`, `gx:edge`, `gx:open` y `gx:message` van con su
+detalle en el bloque de código. Las cifras de la guía (puntas, iconos de tipo, relaciones) se cuentan del motor.
 
 ![La guía de efectos](img/demo-guia.webp)

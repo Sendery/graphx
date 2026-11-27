@@ -108,6 +108,13 @@ section { display: flex; flex-direction: column; gap: 18px; }
 .mmd-body svg { max-width: 100%; height: auto; }
 .mmd-note { max-width: 46ch; text-align: center; font-size: 14px; color: var(--muted); }
 .mmd-note.err { color: var(--signal); text-align: left; font: 12px/1.5 var(--f-mono); white-space: pre-wrap; }
+/* PlantUML: no hay un renderizador en la página; el panel enseña el código, resaltado, al lado de GraphX */
+.mmd-body.code { display: block; place-items: normal; padding: 0; background: var(--code); }
+.mmd-body.code pre { border: 0; border-radius: 0; background: none; min-height: 100%; box-sizing: border-box; padding: 14px 16px; font-size: 12px; line-height: 1.6; white-space: pre; tab-size: 2; }
+.mmd-body.code .k { color: var(--accent-ink); font-weight: 600; }
+.mmd-body.code .a { color: var(--accent-ink); }
+.mmd-body.code .s { color: var(--signal); }
+.mmd-body.code .c { color: var(--muted); font-style: italic; }
 .gx-empty { height: var(--dg-h); box-sizing: border-box; display: grid; place-items: center; text-align: center; padding: 24px; border: 1px dashed var(--hairline); border-radius: 14px; color: var(--muted); font-size: 14px; }
 .err { color: var(--signal); font: 13px var(--f-mono); }
 .colors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; background: var(--surface-2); border-radius: 12px; padding: 14px; }
@@ -254,9 +261,10 @@ footer { color: var(--muted); font-size: 13.5px; border-top: 1px solid var(--hai
       <h1>Diagramas que se mueven <em>con sus datos</em></h1>
     </div>
     <div>
-      <p class="lede">Todo lo que dibuja GraphX en una página: casos de uso reales, los 19 tipos de Mermaid frente a Mermaid, cada forma y cada pieza, árboles de ficheros y efectos en vivo. Todo sale del mismo JSON y cada efecto se enciende o se apaga con <code>fx</code>.</p>
+      <p class="lede">Todo lo que dibuja GraphX en una página: casos de uso reales, los __NMMD__ tipos de Mermaid frente a Mermaid, UML desde PlantUML, cada forma y cada pieza, árboles de ficheros y efectos en vivo. Todo sale del mismo JSON y cada efecto se enciende o se apaga con <code>fx</code>.</p>
       <ul class="facts">
-        <li><b>19</b><span>tipos de diagrama Mermaid</span></li>
+        <li><b>__NMMD__</b><span>tipos de diagrama Mermaid</span></li>
+        <li><b>__NPUML__</b><span>diagramas de UML en PlantUML</span></li>
         <li><b>__NSHAPES__</b><span>formas y piezas</span></li>
         <li><b>24</b><span>bloques para el panel</span></li>
         <li><b>__FXKB__ KB</b><span>los efectos · __FXGZ__ KB con gzip</span></li>
@@ -267,7 +275,7 @@ footer { color: var(--muted); font-size: 13.5px; border-top: 1px solid var(--hai
   <nav class="tabs" role="tablist" aria-label="Secciones">
     <button type="button" role="tab" id="t-software" aria-controls="p-software" aria-selected="true">Software <small>mapa</small></button>
     <button type="button" role="tab" id="t-ejemplos" aria-controls="p-ejemplos" aria-selected="false">Casos de uso <small>__NEX__</small></button>
-    <button type="button" role="tab" id="t-diagramas" aria-controls="p-diagramas" aria-selected="false">Diagramas <small>19</small></button>
+    <button type="button" role="tab" id="t-diagramas" aria-controls="p-diagramas" aria-selected="false">Diagramas <small>__NDIAG__</small></button>
     <button type="button" role="tab" id="t-galeria" aria-controls="p-galeria" aria-selected="false">Piezas <small>24</small></button>
     <button type="button" role="tab" id="t-formas" aria-controls="p-formas" aria-selected="false">Formas <small>__NSHAPES__</small></button>
     <button type="button" role="tab" id="t-arbol" aria-controls="p-arbol" aria-selected="false">Árbol <small>repo</small></button>
@@ -375,7 +383,7 @@ footer { color: var(--muted); font-size: 13.5px; border-top: 1px solid var(--hai
     <section aria-labelledby="h-ex">
       <div class="sh">
         <div><span class="kicker">Casos de uso</span><h2 id="h-ex">Problemas reales, un diagrama cada uno</h2></div>
-        <p>Un postmortem, un pipeline de datos, un clúster, un despliegue, un almacén, un proceso de RR. HH., la revisión de una PR… Cada ejemplo está en <code>examples/</code> y se construye con <code>node graphx-build.mjs &lt;fichero&gt;</code>. Elige uno: se monta aquí al lado, con sus datos, su recorrido y sus efectos.</p>
+        <p>Un postmortem, un pipeline de datos, un clúster, un despliegue, un almacén, un proceso de RR. HH., la revisión de una PR, la misma tienda en cinco diagramas de UML… Cada ejemplo está en <code>examples/</code> y se construye con <code>node graphx-build.mjs &lt;fichero&gt;</code>. Elige uno: se monta aquí al lado, con sus datos, su recorrido y sus efectos.</p>
       </div>
       <div class="exs">
         <div class="exlist" id="ex-list" role="group" aria-label="Ejemplos"></div>
@@ -388,17 +396,18 @@ footer { color: var(--muted); font-size: 13.5px; border-top: 1px solid var(--hai
   <div class="tabpanel" role="tabpanel" id="p-diagramas" aria-labelledby="t-diagramas" hidden>
     <section aria-labelledby="h-dg">
       <div class="sh">
-        <div><span class="kicker">Desde Mermaid</span><h2 id="h-dg">Los 19 tipos de Mermaid, dibujados por GraphX</h2></div>
-        <p>El mismo código, por GraphX y por Mermaid. Elige un tipo, compáralos lado a lado o con y sin efectos, cambia los colores en vivo o pega tu propio diagrama y conviértelo con <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. Los de «Con datos» llevan calor, series, equipos y paneles en <code>@{…}</code> y <code>%% @gx</code>, y siguen siendo Mermaid válido.</p>
+        <div><span class="kicker">Desde Mermaid y PlantUML</span><h2 id="h-dg">Los __NMMD__ tipos de Mermaid y __NPUML__ de UML, dibujados por GraphX</h2></div>
+        <p>El mismo código, por GraphX y por Mermaid. Elige un tipo, compáralos lado a lado o con y sin efectos, cambia los colores en vivo o pega tu propio diagrama y conviértelo con <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. Los de «Con datos» llevan calor, series, equipos y paneles en <code>@{…}</code> y <code>%% @gx</code>, y siguen siendo Mermaid válido. Los de «PlantUML» son UML (clases, objetos, componentes, despliegue, casos de uso, estados, actividad y secuencia): GraphX los convierte sin Java ni red y, como no hay un PlantUML que dibuje dentro de la página, se ven junto a su código.</p>
       </div>
       <div class="console">
         <div class="dg-pick">
           <span class="lab">Tipos</span><div class="tchips" id="dg-types" role="group" aria-label="Tipos de diagrama"></div>
           <span class="lab">Con datos</span><div class="tchips" id="dg-rich" role="group" aria-label="Diagramas con datos de GraphX"></div>
+          <span class="lab">PlantUML</span><div class="tchips" id="dg-puml" role="group" aria-label="Diagramas de UML escritos en PlantUML"></div>
         </div>
         <div class="ctl">
           <div class="grp"><span class="lab" id="l-dgv">Vista</span><div class="seg" role="group" aria-labelledby="l-dgv" id="dg-view">
-            <button type="button" data-v="graphx">GraphX</button><button type="button" data-v="both">GraphX y Mermaid</button><button type="button" data-v="fx">Con y sin efectos</button><button type="button" data-v="mermaid">Mermaid</button>
+            <button type="button" data-v="graphx">GraphX</button><button type="button" data-v="both">GraphX y <span class="dg-lang">Mermaid</span></button><button type="button" data-v="fx">Con y sin efectos</button><button type="button" data-v="mermaid"><span class="dg-lang">Mermaid</span></button>
           </div></div>
           <div class="grp"><span class="lab" id="l-dgp">Efectos de GraphX</span><div class="seg" role="group" aria-labelledby="l-dgp" id="dg-presets"></div></div>
           <div class="grp"><span class="lab">Paneles</span><div class="row">
@@ -421,7 +430,7 @@ footer { color: var(--muted); font-size: 13.5px; border-top: 1px solid var(--hai
         </div>
         <div class="dg-work nocode" id="dg-work">
           <div class="src" id="dg-src" hidden>
-            <div class="src-h"><label class="lab" for="dg-code">Código Mermaid</label><button type="button" class="btn run" id="dg-run">Convertir</button></div>
+            <div class="src-h"><label class="lab" for="dg-code">Código <span class="dg-lang">Mermaid</span></label><button type="button" class="btn run" id="dg-run">Convertir</button></div>
             <textarea id="dg-code" spellcheck="false"></textarea>
             <div class="msgs" id="dg-msgs" role="status"></div>
           </div>
@@ -429,7 +438,7 @@ footer { color: var(--muted); font-size: 13.5px; border-top: 1px solid var(--hai
             <div class="dg-panes">
               <div class="pane pane-off"><h3>GraphX <small>fx: false</small></h3><div class="gx-host" id="g-dg-off"></div></div>
               <div class="pane pane-gx"><h3>GraphX <small id="dg-fxlab"></small></h3><div class="gx-host" id="g-dg"></div></div>
-              <div class="pane pane-mmd"><h3>Mermaid <small>11.17.0</small></h3><div class="mmd-body" id="dg-mmd"></div></div>
+              <div class="pane pane-mmd"><h3><span class="dg-lang">Mermaid</span> <small id="dg-srcv">11.17.0</small></h3><div class="mmd-body" id="dg-mmd"></div></div>
             </div>
           </div>
         </div>
@@ -442,7 +451,7 @@ footer { color: var(--muted); font-size: 13.5px; border-top: 1px solid var(--hai
     <section aria-labelledby="h-fm">
       <div class="sh">
         <div><span class="kicker">Catálogo de formas</span><h2 id="h-fm">Cada forma, suelta y en React</h2></div>
-        <p>Las __NSHAPES__ formas de GraphX dibujadas con <code>GraphXShape</code> (<code>react/graphx-react.js</code>) a partir del mismo árbol SVG que usa el motor: se ven igual dentro y fuera de un diagrama. Debajo de cada una, cómo se pide desde Mermaid o desde el JSON. React se carga de cdnjs al abrir esta pestaña.</p>
+        <p>Las __NSHAPES__ formas de GraphX dibujadas con <code>GraphXShape</code> (<code>react/graphx-react.js</code>) a partir del mismo árbol SVG que usa el motor: se ven igual dentro y fuera de un diagrama. Debajo de cada una, cómo se pide desde Mermaid, PlantUML o el JSON. React se carga de cdnjs al abrir esta pestaña.</p>
       </div>
       <div class="console">
         <div class="ctl">
@@ -559,6 +568,22 @@ footer { color: var(--muted); font-size: 13.5px; border-top: 1px solid var(--hai
 <pre>api@{ shape: hex, heat: 85, spark: "40 52 61", owner: busqueda }
 e1@{ rate: 900, speed: fast }
 %% @gx api { "blocks": [ { "type": "text", "text": "…" } ] }</pre></div>
+          <div><h3>UML</h3>
+<pre>{ "id": "Pedido", "shape": "class", "stereotype": "entity", "maxRows": 8,
+  "rows": [{ "name": "total()", "section": "method", "badge": { "text": "cc 7", "tone": "warn" } }] },
+{ "id": "dominio", "label": "tienda.dominio", "frame": "package" }
+"edges": [{ "from": "Pedido", "to": "Entidad", "rel": "generalization" },
+  { "from": "Repo", "to": "Pedido", "rel": "dependency", "stereotype": "use", "line": "dotted", "width": 2 }]</pre></div>
+          <div><h3>Desde PlantUML</h3>
+<pre>const { spec, type, warnings } = GraphX.fromPlantUML(texto, { lang: "es" });
+GraphX.mountPlantUML(el, texto);
+&lt;script type="text/plain" class="gx-plantuml"&gt;@startuml … @enduml&lt;/script&gt;</pre></div>
+          <div><h3>Eventos</h3>
+<pre>el.addEventListener('gx:select', e =&gt; …);   // { id }, o null al soltar
+el.addEventListener('gx:edge', e =&gt; …);     // { id, from, to, edges }
+el.addEventListener('gx:open', e =&gt; …);     // { id }: doble clic o Intro
+el.addEventListener('gx:message', e =&gt; …);  // { id, flow }: un mensaje
+GraphX.mount(el, spec, { on(nombre, detalle) { … } });</pre></div>
           <div><h3>En vivo</h3>
 <pre>const g = GraphX.mount(el, spec, { fx: 'vivid' });
 g.setData({ nodes: { pagos: { heat: 180 } }, edges: { e1: { rate: 240 } } });
@@ -602,7 +627,8 @@ g.timeline.seek('13:00'); g.blast('antifraude'); g.filterOwners(['pagos']);</pre
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('[data-goto]'); if (!b) return;
     var t = b.getAttribute('data-goto').split('#'); show(t[0]);
-    setTimeout(function () { var el = t[1] && $(t[1]); if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); }, 60);
+    var tries = 0;
+    (function go() { var el = t[1] && $(t[1]); if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); else if (t[1] && tries++ < 50) setTimeout(go, 120); })();
   });
   function show(name, focus) {
     if (ALIAS[name]) name = ALIAS[name];
@@ -784,11 +810,12 @@ g.timeline.seek('13:00'); g.blast('antifraude'); g.filterOwners(['pagos']);</pre
     open(0);
   }
 
-  /* ---------- DIAGRAMAS: cada tipo de Mermaid, por GraphX y por Mermaid ---------- */
+  /* ---------- DIAGRAMAS: cada tipo de Mermaid, por GraphX y por Mermaid; UML en PlantUML, por GraphX y su código ---------- */
   function initDiagramas() {
-    var DG = DATA.diagramas, CODE = {};
-    DG.types.forEach(function (t) { CODE[t.id] = t.code; });
-    DG.rich.forEach(function (t) { CODE[t.id] = t.code; });
+    var DG = DATA.diagramas, CODE = {}, ALL = DG.types.concat(DG.rich, DG.plantuml);
+    ALL.forEach(function (t) { CODE[t.id] = t.code; });
+    /* el lenguaje del código que se ve: Mermaid o PlantUML (cambia las etiquetas y el panel de la derecha) */
+    var srcLang = 'mermaid';
     var PRESETS = [['off', 'Apagados'], ['calm', 'Por defecto'], ['vivid', 'Vivid'], ['neon', 'Neon'], ['blueprint', 'Blueprint'], ['glass', 'Glass']];
     var st = { cur: null, view: store.get('dg-view', 'both'), preset: store.get('dg-preset', 'calm') };
     var spec = null, type = '', convErr = null, gMain = null, gOff = null;
@@ -798,6 +825,7 @@ g.timeline.seek('13:00'); g.blast('antifraude'); g.filterOwners(['pagos']);</pre
     var chip = function (t, rich) { return '<button type="button" class="tchip' + (rich ? ' rich' : '') + '" data-id="' + esc(t.id) + '" aria-pressed="false" title="' + esc(t.file) + '">' + esc(t.name) + '</button>'; };
     $('dg-types').innerHTML = DG.types.map(function (t) { return chip(t); }).join('');
     $('dg-rich').innerHTML = DG.rich.map(function (t) { return chip(t, true); }).join('');
+    $('dg-puml').innerHTML = DG.plantuml.map(function (t) { return chip(t); }).join('');
     $('dg-presets').innerHTML = PRESETS.map(function (p) { return '<button type="button" data-v="' + p[0] + '">' + p[1] + '</button>'; }).join('');
 
     /* colores: tokens del tema y color por tipo de pieza */
@@ -846,13 +874,20 @@ g.timeline.seek('13:00'); g.blast('antifraude'); g.filterOwners(['pagos']);</pre
 
     /* GraphX: uno o dos lienzos (con y sin efectos) */
     function msg(text) { var d = document.createElement('div'); d.className = 'msg'; d.textContent = text; $('dg-msgs').appendChild(d); }
+    /* el código es PlantUML si lleva @startuml (o otro @start…); si no, Mermaid */
     function convert() {
       $('dg-msgs').innerHTML = ''; spec = null; convErr = null; type = '';
-      try {
-        var r = GX.fromMermaid($('dg-code').value, { lang: LANG });
-        r.warnings.forEach(msg); spec = r.spec; type = r.type;
-        $('dg-stat').textContent = 'GraphX.fromMermaid(code) → ' + r.type + ' · ' + spec.nodes.length + ' piezas · ' + spec.edges.length + ' conexiones' + ((spec.flows || []).length ? ' · ' + spec.flows.length + ' flujo' : '');
-      } catch (e) { convErr = e.message; msg(e.message); $('dg-stat').textContent = 'GraphX.fromMermaid(code) → error'; }
+      var code = $('dg-code').value, puml = /^\s*@start\w*/m.test(code), r = null, fn = puml ? 'fromPlantUML' : 'fromMermaid';
+      try { r = puml ? GX.fromPlantUML(code, { lang: LANG }) : GX.fromMermaid(code, { lang: LANG }); } catch (e) { convErr = e.message; }
+      setLang(puml ? 'plantuml' : 'mermaid');
+      if (!r) { msg(convErr); $('dg-stat').textContent = 'GraphX.' + fn + '(code) → error'; return; }
+      r.warnings.forEach(msg); spec = r.spec; type = r.type;
+      $('dg-stat').textContent = 'GraphX.' + fn + '(code) → ' + r.type + ' · ' + spec.nodes.length + ' piezas · ' + spec.edges.length + ' conexiones' + ((spec.flows || []).length ? ' · ' + spec.flows.length + ' flujo' : '');
+    }
+    function setLang(l) {
+      srcLang = l;
+      [].forEach.call(document.querySelectorAll('#p-diagramas .dg-lang'), function (s) { s.textContent = l === 'plantuml' ? 'PlantUML' : 'Mermaid'; });
+      $('dg-srcv').textContent = l === 'plantuml' ? 'el código' : '11.17.0';
     }
     function fresh(id, old) {
       if (old) { try { old.destroy(); } catch (_) { } }
@@ -888,6 +923,25 @@ g.timeline.seek('13:00'); g.blast('antifraude'); g.filterOwners(['pagos']);</pre
     }
     var isDark = function () { var t = document.documentElement.getAttribute('data-theme'); return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
     function note(text, err) { var b = $('dg-mmd'); b.innerHTML = ''; var p = document.createElement('p'); p.className = 'mmd-note' + (err ? ' err' : ''); p.textContent = text; b.appendChild(p); }
+    /* PlantUML resaltado a mano: comentarios, palabras clave al principio de la línea, estereotipos y flechas */
+    var PU_KW = /^(\s*)(@start\w*|@end\w*|title|abstract class|abstract|class|interface|enum|package|namespace|object|map|component|node|artifact|database|queue|collections|storage|cloud|folder|frame|card|file|stack|agent|person|actor|usecase|rectangle|state|participant|boundary|control|entity|note|start|stop|end fork|end|if|else|elseif|endif|while|endwhile|repeat while|repeat|fork again|fork|activate|deactivate|alt|loop|opt|par|group|ref|box|skinparam|hide|left to right direction)\b/;
+    function hlPlantUML(code) {
+      return code.split('\n').map(function (l) {
+        if (/^\s*'/.test(l)) return '<span class="c">' + esc(l) + '</span>';
+        var m = PU_KW.exec(l), head = '', rest = l;
+        if (m) { head = esc(m[1]) + '<span class="k">' + esc(m[2]) + '</span>'; rest = l.slice(m[0].length); }
+        return head + rest.split(/(<<[^>]*>>|(?:<\|?|(?<=\s)[o*+])?(?:-+(?:\|?>>?|[o*(])?|\.{2,}(?:\|?>)?)(?=[\s"(\[\w]|$))/).map(function (t, i) {
+          if (!t) return '';
+          if (!(i % 2) || t.length < 2) return esc(t);
+          return '<span class="' + (t.slice(0, 2) === '<<' ? 's' : 'a') + '">' + esc(t) + '</span>';
+        }).join('');
+      }).join('\n');
+    }
+    function showSource() {
+      var b = $('dg-mmd');
+      if (srcLang === 'plantuml') { seq++; b.className = 'mmd-body code'; b.innerHTML = '<pre aria-label="Código PlantUML">' + hlPlantUML($('dg-code').value) + '</pre>'; b.scrollTop = 0; return; }
+      b.className = 'mmd-body'; showMermaid();
+    }
     function showMermaid() {
       var code = $('dg-code').value, theme = isDark() ? 'dark' : 'default', key = theme + '|' + code, my = ++seq;
       if (cache[key]) { $('dg-mmd').innerHTML = cache[key]; return; }
@@ -901,7 +955,7 @@ g.timeline.seek('13:00'); g.blast('antifraude'); g.filterOwners(['pagos']);</pre
           if (my === seq) note('Mermaid no puede dibujar este código: ' + String((e && e.message) || e).split(/\n/).slice(0, 4).join(' · '), true);
         });
     }
-    var redraw = function () { if (st.cur && (st.view === 'both' || st.view === 'mermaid') && inited.diagramas) showMermaid(); };
+    var redraw = function () { if (st.cur && srcLang === 'mermaid' && (st.view === 'both' || st.view === 'mermaid') && inited.diagramas) showMermaid(); };
     try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw); } catch (_) { }
     new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
@@ -909,18 +963,18 @@ g.timeline.seek('13:00'); g.blast('antifraude'); g.filterOwners(['pagos']);</pre
       $('dg-stage').dataset.view = st.view;
       [].forEach.call($('dg-view').children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === st.view)); });
       [].forEach.call($('dg-presets').children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === st.preset)); b.disabled = st.view === 'mermaid'; });
-      [].forEach.call(document.querySelectorAll('#dg-types .tchip, #dg-rich .tchip'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.id === st.cur)); });
+      [].forEach.call(document.querySelectorAll('#dg-types .tchip, #dg-rich .tchip, #dg-puml .tchip'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.id === st.cur)); });
     }
     function render() {
       sync();
       if (st.view !== 'mermaid') mountGX();
-      if (st.view === 'both' || st.view === 'mermaid') showMermaid();
+      if (st.view === 'both' || st.view === 'mermaid') showSource();
       if (!$('dg-colors').hidden) kindSwatches();
     }
     function refresh() { convert(); render(); }
     function pick(id) {
       st.cur = id; $('dg-code').value = CODE[id]; store.set('dg-cur', id);
-      var t = DG.types.concat(DG.rich).filter(function (x) { return x.id === id; })[0];
+      var t = ALL.filter(function (x) { return x.id === id; })[0];
       $('dg-kind').textContent = t ? t.file : '';
       refresh();
     }
@@ -953,10 +1007,12 @@ g.timeline.seek('13:00'); g.blast('antifraude'); g.filterOwners(['pagos']);</pre
       ['flow', 'Flujo', 'Flowchart, mindmap y bloques', 'El texto va dentro de la forma. Con color, el contorno y un relleno suave toman el de la pieza; las aristas acaban en su contorno, no en su caja.'],
       ['chart', 'Gráficos', 'Gráficos como piezas', 'Una cifra con su tendencia, un valor contra sus umbrales y un reparto (un pie de Mermaid se convierte en donut). Con datos en vivo cuentan de un valor al siguiente.'],
       ['card', 'Con datos', 'Tarjetas con datos: gantt, journey, kanban, sankey y treemap', 'La tarjeta de GraphX con algo más: la barra de fechas, la puntuación, el ticket, el nivel o un área que crece con el valor.'],
-      ['table', 'Tablas', 'Tablas: ER, clases y requisitos', 'Filas con claves (PK, FK, UK), visibilidad UML y compartimentos.'],
+      ['table', 'Tablas', 'Tablas: ER, clases y requisitos', 'Filas con claves (PK, FK, UK), visibilidad UML y compartimentos. Una clase lleva su estereotipo encima del nombre y una cifra por miembro a la derecha (badge); maxRows corta las filas con un «+N».'],
+      ['uml', 'UML', 'UML: componentes, despliegue, estados, objetos y casos de uso', 'Las cajas de UML: el componente con su icono, el paquete con su pestaña, el nodo con su canto, el artefacto, el estado y el objeto con su compartimento, el caso de uso, la colección de participantes y las señales de una actividad. El estereotipo va encima del nombre.'],
+      ['umli', 'Interfaces', 'Interfaces y robustez', 'Un símbolo con el nombre debajo: la bola de una interfaz y la frontera, el control y la entidad de un diagrama de robustez o de una secuencia.'],
       ['c4', 'C4', 'C4', 'Cajas rellenas del color de la notación, con tipo y descripción.'],
       ['tile', 'Iconos', 'Iconos: arquitectura y actores', 'Una baldosa con el icono grande y la etiqueta debajo.'],
-      ['dot', 'Marcas', 'Marcas: estados, uniones y commits', 'Piezas pequeñas: inicio y fin de un estado, elección, bifurcación, uniones de arquitectura y commits de git (el HEAD late).'],
+      ['dot', 'Marcas', 'Marcas: estados, uniones y commits', 'Piezas pequeñas: inicio y fin de un estado, fin de flujo, historia (superficial y profunda), elección, bifurcación, uniones de arquitectura y commits de git (el HEAD late).'],
       ['note', 'Notas', 'Notas', 'Las notas de clases, estados y flowcharts son piezas propias, unidas por una línea sin flecha.'],
       ['bar', 'Barras', 'Barras de los layouts propios', 'En un gantt, la barra mide lo que dura la tarea; en un sankey, lo alto que es su valor. Aquí, a su tamaño por defecto.'],
       ['tree', 'Ficheros', 'Árbol de ficheros', 'El fichero con su extensión, sus líneas cambiadas y la letra de git; la carpeta plegada, que agrupa; y la abierta, una cabecera de la que cuelgan sus hijos.']
@@ -974,13 +1030,28 @@ g.timeline.seek('13:00'); g.blast('antifraude'); g.filterOwners(['pagos']);</pre
       bar: 'gantt: tarea :a1, 2026-09-08, 6d', gbar: 'gantt (layout): la sección', sbar: 'sankey-beta: A,B,10', score: 'journey: Tarea: 4: Yo', ticket: 'kanban: t1[…]@{ ticket, assigned }', flowbar: 'sankey-beta', block: 'treemap-beta: "Hoja": 7',
       kpi: '"shape": "kpi", value, change, spark', gauge: '"shape": "gauge", value, thresholds', donut: 'pie · "shape": "donut", parts'
     };
+    /* UML: cómo se pide desde PlantUML (o desde el JSON) */
+    Object.assign(HINTS, {
+      component: 'PlantUML: [Checkout] <<service>>', package: 'PlantUML: package x { } · "frame": "package"', 'uml-node': 'PlantUML: node db-1 · "frame": "node"',
+      artifact: 'PlantUML: artifact api.jar', state: 'PlantUML: state Pagando : do / cobrar', object: 'PlantUML: object p { total = 87 }', usecase: 'PlantUML: (Hacer un pedido)',
+      'signal-send': 'PlantUML activity: :Avisar>', 'signal-receive': 'PlantUML activity: :Pago recibido<', interface: 'PlantUML: () IPagos',
+      boundary: 'PlantUML sequence: boundary Web', control: 'PlantUML sequence: control Checkout', entity: 'PlantUML sequence: entity Pedido',
+      collections: 'PlantUML sequence: collections workers', 'flow-final': 'PlantUML activity: end', history: 'PlantUML state: [H]', 'history-deep': 'PlantUML state: [H*]',
+      table: 'erDiagram: CLIENTE { … } · "maxRows": 4', class: 'classDiagram: class A { … } · "stereotype"'
+    });
+    var UML = {
+      component: ['Checkout', 'service'], package: ['tienda.dominio', 'layer'], 'uml-node': ['db-1', 'device'], artifact: ['api.jar', 'deployment spec'],
+      state: ['Pagando', null, ['entry / reservar stock', 'do / cobrar']], object: ['pedido1042 : Pedido', null, [{ name: 'numero', type: '1042' }, { name: 'estado', type: 'CONFIRMADO' }, { name: 'total', type: '87,50 €' }]],
+      usecase: ['Hacer un pedido'], collections: ['workers'], 'signal-send': ['Avisar al cliente'], 'signal-receive': ['Pago recibido'],
+      interface: ['IPagos'], boundary: ['Web'], control: ['Checkout'], entity: ['Pedido']
+    };
     var LABELS = { flow: 'Revisar pedido', dot: 'v1.0', note: 'Se guarda 30 días y luego se borra', table: 'CLIENTE', tile: 'Base de datos', c4: 'Banca online', card: 'Preparar envío' };
     function sampleNode(name, fam) {
       var n = { id: name, shape: name, label: name === 'decision' ? '¿Stock?' : name.indexOf('commit') === 0 ? 'feat-login' : LABELS[fam] || name, kind: 'other' };
       if (fam === 'table') {
-        if (name === 'class') { n.label = 'Pedido'; n.subtitle = '«entity»'; n.rows = [{ name: 'String id', vis: '+', section: 'attr' }, { name: 'List<Linea> lineas', vis: '-', section: 'attr' }, { name: 'total()', type: 'Money', vis: '+', section: 'method' }, { name: 'validar()', type: 'bool', vis: '#', section: 'method', abstract: true }]; }
-        else if (name === 'requirement') { n.label = 'tiempo_respuesta'; n.subtitle = '«performanceRequirement»'; n.rows = [{ name: 'Id', type: '1.2' }, { name: 'Responde en menos de 200 ms' }, { name: 'Riesgo', type: 'high' }]; }
-        else { n.kind = 'table'; n.rows = [{ name: 'id', type: 'uuid', keys: 'PK' }, { name: 'empresa_id', type: 'uuid', keys: 'FK' }, { name: 'email', type: 'string', keys: 'UK' }, { name: 'alta', type: 'date' }]; }
+        if (name === 'class') { n.label = 'Pedido'; n.stereotype = 'entity'; n.rows = [{ name: 'String id', vis: '+', section: 'attr' }, { name: 'List<Linea> lineas', vis: '-', section: 'attr' }, { name: 'total()', type: 'Money', vis: '+', section: 'method' }, { name: 'validar()', type: 'bool', vis: '#', section: 'method', abstract: true }]; n.rows[2].badge = 'cc 3'; n.rows[3].badge = { text: 'cc 12', tone: 'crit' }; }
+        else if (name === 'requirement') { n.label = 'tiempo_respuesta'; n.stereotype = 'performanceRequirement'; n.rows = [{ name: 'Id', type: '1.2' }, { name: 'Responde en menos de 200 ms' }, { name: 'Riesgo', type: 'high' }]; }
+        else { n.kind = 'table'; n.rows = [{ name: 'id', type: 'uuid', keys: 'PK' }, { name: 'empresa_id', type: 'uuid', keys: 'FK' }, { name: 'email', type: 'string', keys: 'UK' }, { name: 'alta', type: 'date' }]; n.rows.push({ name: 'baja', type: 'date' }, { name: 'pais', type: 'char(2)' }); n.maxRows = 4; }
       }
       if (name.indexOf('commit') === 0) n.badge = name === 'commit' ? 'v1.0' : '';
       if (name === 'commit') n.head = true;
@@ -1001,7 +1072,8 @@ g.timeline.seek('13:00'); g.blast('antifraude'); g.filterOwners(['pagos']);</pre
         if (name === 'file') Object.assign(n, { label: 'Carrito.tsx', ext: 'tsx', badge: 'TSX', extColor: '#3178c6', subtitle: '4,2 KB · 128 líneas', additions: 42, deletions: 7, delta: 'modified', path: 'src/components/Carrito.tsx' });
         else Object.assign(n, { label: 'components', path: 'src/components', tree: { files: 14, dirs: 2, exts: exts }, additions: 120, deletions: 31, _hits: name === 'folder' ? 3 : 0 });
       }
-      if (/^(start|end|junction|choice|fork)$/.test(name)) n.label = name;
+      if (/^(start|end|junction|choice|fork|flow-final|history|history-deep)$/.test(name)) n.label = name;
+      if (UML[name]) { n.label = UML[name][0]; var uk = name === 'uml-node' ? 'node' : name; n.kind = (GX.icons || {})[uk] ? uk : 'other'; if (UML[name][1]) n.stereotype = UML[name][1]; if (UML[name][2]) n.rows = UML[name][2]; }
       return n;
     }
     var cat = { state: '', delta: 'unchanged', color: '', dir: 'right' }, RX = null, root = null;
@@ -1108,18 +1180,25 @@ g.timeline.seek('13:00'); g.blast('antifraude'); g.filterOwners(['pagos']);</pre
     ];
     $('ref-rows').innerHTML = REF.map(function (r) { return '<tr><td><code>' + r[0] + '</code></td><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>'; }).join('');
     var go = function (t) { return t ? '<button type="button" class="goto" data-goto="' + t + '">Ver →</button>' : ''; };
+    /* las cifras salen del motor: puntas, iconos de tipo (sin los de enlace) y relaciones de UML */
+    var NMK = Object.keys(GX.shapes.markers).length, LINKI = ['link', 'jira', 'pr', 'notion', 'doc', 'url', 'claude'];
+    var NKIND = Object.keys(GX.icons || {}).filter(function (k) { return LINKI.indexOf(k) < 0; }).length;
+    var RELS = (GX.uml && GX.uml.rels) || [], RELC = '<code>' + RELS.join('</code> <code>') + '</code>';
     var ASSETS = [
       ['Tarjetas', 'La pieza por defecto: icono según <code>kind</code>, título, subtítulo, chip de cambio, enlaces, ficheros, notas y <code>+N</code> si tiene hijos.', 'Servicios, módulos, tareas: casi todo.', 'galeria#h-gal'],
       ['Formas de flujo', '28 formas: rectángulo, rombo, cilindro, círculo, hexágono, documento, nube, flechas… (las de Mermaid).', 'Procesos y diagramas de flujo.', 'formas#h-fm'],
-      ['Marcas y commits', 'Inicio, fin, uniones, elección, bifurcación y cuatro clases de commit.', 'Máquinas de estados, ramas de git.', 'formas#h-fm'],
+      ['Marcas y commits', 'Inicio, fin, fin de flujo, historia, uniones, elección, bifurcación y cuatro clases de commit.', 'Máquinas de estados, actividades, ramas de git.', 'formas#fam-dot'],
       ['Tablas, notas y C4', 'Entidad de ER, clase UML, requisito; notas; persona, sistema, base de datos y cola de C4; baldosas de arquitectura y actores.', 'Modelos de datos y arquitectura.', 'formas#h-fm'],
+      ['UML', '<code>class</code> y <code>object</code> con sus filas (una cifra por miembro con <code>badge</code>, <code>maxRows</code> para cortar), <code>component</code>, <code>interface</code>, <code>package</code>, <code>uml-node</code>, <code>artifact</code>, <code>state</code>, <code>usecase</code>, señales y robustez; <code>stereotype</code> en piezas, aristas y contenedores; contenedores con <code>frame: "package"</code> o <code>frame: "node"</code>.', 'Clases, componentes, despliegue, estados y casos de uso.', 'formas#fam-uml'],
       ['Tarjetas con datos', 'Barra de gantt, tarea de journey, ticket de kanban, barra de sankey, hoja de treemap, ficheros y carpetas.', 'Planes, tableros y repositorios.', 'arbol#h-tr'],
       ['Gráficos como piezas', '<code>kpi</code> (cifra, variación y serie), <code>gauge</code> (rango y umbrales) y <code>donut</code> (reparto; también desde un <code>pie</code> de Mermaid).', 'Indicadores dentro del diagrama.', 'galeria#h-gal'],
-      ['Contenedores', 'Carriles con marco y cabecera fija, grupos plegables (marco continuo, discontinuo o punteado) y niveles con nombre.', 'Fronteras: equipos, sistemas, capas.', 'software#h-soft'],
-      ['Aristas', 'Llamada o evento, principal o discreta, animada, grosor por valor, curva, 13 puntas, cardinalidades, etiquetas y caudal (<code>rate</code>).', 'Quién depende de quién y cuánto viaja.', 'formas#h-fm'],
-      ['Iconos de tipo', '35 tipos (<code>service</code>, <code>datastore</code>, <code>queue</code>, <code>user</code>, <code>lock</code>, <code>cart</code>…) y los tuyos con <code>icons</code>.', 'Reconocer cada pieza de un vistazo.', 'galeria#h-ic'],
+      ['Contenedores', 'Carriles con marco y cabecera fija, grupos plegables (marco continuo, discontinuo o punteado; <code>package</code> con su pestaña y <code>node</code> con su canto, de UML) y niveles con nombre.', 'Fronteras: equipos, sistemas, capas, paquetes y nodos.', 'software#h-soft'],
+      ['Aristas', 'Llamada o evento, principal o discreta, animada, grosor por valor, curva, ' + NMK + ' puntas, cardinalidades, etiquetas y caudal (<code>rate</code>).', 'Quién depende de quién y cuánto viaja.', 'formas#fam-markers'],
+      ['Relaciones de UML', RELS.length + ' valores de <code>rel</code>: ' + RELC + '. Cada una pone sus puntas y su trazo; <code>head</code>, <code>tail</code> y <code>line</code> (<code>solid</code>, <code>dashed</code>, <code>dotted</code>) mandan sobre ella, <code>stereotype</code> va delante de la etiqueta y <code>width</code> fija el grosor en px.', 'Herencia, composición, dependencias, interfaces ofrecidas y requeridas, «include» y «extend».', 'ejemplos#h-ex'],
+      ['Iconos de tipo', NKIND + ' tipos (<code>service</code>, <code>datastore</code>, <code>queue</code>, <code>user</code>, <code>lock</code>, <code>cart</code>…) y los tuyos con <code>icons</code>.', 'Reconocer cada pieza de un vistazo.', 'galeria#h-ic'],
       ['Bloques del panel', '24 tipos: texto, avisos, citas, código, tablas, cifras, gráficos, barras, gauge, donut, checklist, pasos, eventos, actividad, insignias, imágenes.', 'Explicar una pieza con detalle.', 'galeria#h-blk'],
       ['Vistas y layouts', 'Grafo jerárquico (ELK), secuencia por flujo, y layouts propios: gantt, git, sankey, treemap, timeline, journey, rejilla y árbol de ficheros.', 'Cada tipo de diagrama con su forma natural.', 'diagramas#h-dg'],
+      ['Desde PlantUML', '<code>GraphX.fromPlantUML(texto)</code> y <code>GraphX.mountPlantUML(host, texto)</code>: clases, objetos, componentes, despliegue, casos de uso, estados, actividad y secuencia, sin Java ni red. También <code>&lt;script class="gx-plantuml"&gt;</code> y ficheros <code>.puml</code> en el builder.', 'El UML que ya está escrito.', 'diagramas#dg-puml'],
       ['Árbol de ficheros', '<code>file</code>, <code>folder</code> y <code>folder-open</code> con el layout <code>tree</code>: desde un directorio, la salida de <code>tree</code> o un <code>git diff</code>, con sus líneas cambiadas.', 'Repositorios, PRs y diffs.', 'arbol#h-tr'],
       ['Color y temas', 'Tokens de claro y oscuro, colores por pieza, estados con leyenda, paleta categórica, 5 escalas de calor y 3 pieles (neon, blueprint, glass).', 'Que el diagrama hable el idioma visual del equipo.', 'vivo#h-vivo']
     ];
