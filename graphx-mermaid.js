@@ -883,7 +883,7 @@
         const label = clean(m[8] || '') || null;
         const sentence = rk === 'link' ? T.linked(A.label, B.label) : rk === 'compose' || rk === 'aggregate' ? `${marked.label} ${T.rel[rk]} ${other.label}.` : `${other.label} ${T.rel[rk]} ${marked.label}.`;
         const sum = [sentence, card ? card + '.' : ''].filter(Boolean).join(' ');
-        b.edge(from.id, to.id, { kind: dotted ? 'async' : (rk === 'inherit' || rk === 'realize' ? 'dependency' : 'call'), label, summary: sum, _rk: rk, head, tail, headLabel, tailLabel });
+        b.edge(from.id, to.id, { kind: dotted ? 'async' : (rk === 'inherit' || rk === 'realize' ? 'dependency' : 'call'), label, summary: sum, _rk: rk, head, tail, headLabel, tailLabel, line: dotted ? 'dashed' : undefined });
         continue;
       }
       if ((m = new RegExp(`^${CLASS_NAME}\\s*:\\s*(.+)$`).exec(t))) { addMember(cls(m[1]), m[2]); continue; }
@@ -933,7 +933,9 @@
     }
     const rks = new Set(b.edges.map(e => e._rk).filter(Boolean)); b.edges.forEach(e => delete e._rk);
     const LE = { inherit: 'solid', realize: 'dashed', compose: 'solid', aggregate: 'solid', assoc: 'solid', depend: 'dashed', link: 'solid', lollipop: 'solid' };
-    b.legendEdges = [...rks].map(k => ({ label: T.rel[k], style: LE[k] }));
+    /* cada fila de la leyenda lleva la punta de su relación, en el extremo donde la pinta el diagrama */
+    const LM = { inherit: { tail: 'triangle', head: 'none' }, realize: { tail: 'triangle', head: 'none' }, compose: { tail: 'diamond', head: 'none' }, aggregate: { tail: 'odiamond', head: 'none' }, assoc: { head: 'arrow' }, depend: { head: 'arrow' }, lollipop: { head: 'lollipop' }, link: { head: 'none' } };
+    b.legendEdges = [...rks].map(k => Object.assign({ label: T.rel[k], style: LE[k] }, LM[k]));
     if (b.edges.some(e => e.kind === 'async') && !b.legendEdges.some(x => x.style === 'dashed')) b.legendEdges.push({ label: T.dotted.replace(/\.$/, ''), style: 'dashed' });
   }
 

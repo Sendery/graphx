@@ -14,6 +14,26 @@
   const DUR = 460;
   const DELTA_RANK = { added: 3, removed: 3, modified: 2, unchanged: 0 };
   const DASHED_KINDS = { event: 1, queue: 1, async: 1 };
+  /* Relaciones de UML. `rel` en una arista pone las puntas y el trazo de esa relación; lo que la arista
+     declare a mano (`head`, `tail`, `line`) manda. En una agregación, una composición o una contención,
+     `from` es el todo: el rombo (o el aspa) va en su extremo. */
+  const UML_REL = {
+    generalization: { head: 'triangle' }, realization: { head: 'triangle', line: 'dashed' },
+    association: { head: 'none' }, navigable: { head: 'open' },
+    aggregation: { head: 'none', tail: 'odiamond' }, composition: { head: 'none', tail: 'diamond' },
+    dependency: { head: 'open', line: 'dashed' }, usage: { head: 'open', line: 'dashed', stereotype: 'use' },
+    include: { head: 'open', line: 'dashed', stereotype: 'include' }, extend: { head: 'open', line: 'dashed', stereotype: 'extend' },
+    import: { head: 'open', line: 'dashed', stereotype: 'import' },
+    provides: { head: 'lollipop' }, requires: { head: 'socket' }, containment: { head: 'none', tail: 'contain' }
+  };
+  const REL_ALIAS = { inherits: 'generalization', inheritance: 'generalization', extends: 'generalization', implements: 'realization', realizes: 'realization', realises: 'realization',
+    associates: 'association', directed: 'navigable', aggregates: 'aggregation', composes: 'composition', depends: 'dependency', uses: 'usage', use: 'usage',
+    includes: 'include', imports: 'import', provided: 'provides', required: 'requires', contains: 'containment' };
+  const relOf = e => { const r = e && e.rel != null ? String(e.rel).toLowerCase() : ''; const k = REL_ALIAS[r] || r; return UML_REL[k] ? k : null; };
+  /* el trazo de una arista: el que declara (`line`) o el de su tipo */
+  const lineOf = e => (e.line === 'dashed' || e.line === 'dotted' || e.line === 'solid' ? e.line : DASHED_KINDS[e.kind] ? 'dashed' : 'solid');
+  /* estereotipo de UML entre comillas angulares: "interface" o ["entity", "root"] → «entity, root» */
+  const guil = o => { const a = [].concat(o && o.stereotype != null ? o.stereotype : []).map(x => String(x).replace(/^[«<\s]+|[»>\s]+$/g, '')).filter(Boolean); return a.length ? '«' + a.join(', ') + '»' : ''; };
   /* filas de una secuencia que no son mensajes: marcos, notas, activaciones y fases */
   const SEQ_META = { phase: 1, block: 1, else: 1, end: 1, note: 1, activate: 1, deactivate: 1, create: 1, destroy: 1 };
 
@@ -34,6 +54,8 @@
       delta: { added: 'nuevo', modified: 'modificado', removed: 'eliminado', unchanged: 'sin cambios' },
       deltaShort: { added: 'NUEVO', modified: 'MOD', removed: 'ELIM', unchanged: '' },
       edgeKinds: { sync: 'llamada', async: 'asíncrono / evento', hero: 'la conexión que importa', animated: 'flujo principal', agg: 'conexiones agrupadas' },
+      rel: { generalization: 'herencia', realization: 'realización (implementa)', association: 'asociación', navigable: 'asociación dirigida', aggregation: 'agregación', composition: 'composición',
+        dependency: 'dependencia', usage: 'uso', include: 'incluye', extend: 'extiende', import: 'importa', provides: 'interfaz ofrecida', requires: 'interfaz requerida', containment: 'contención' },
       kbd: '← → pasos · Esc salir · + − zoom · 0 ajustar · m minimapa', lane: 'Carril', diffOpen: 'Ver diff', frames: 'Marcos',
       bandAdd: 'nuevas', bandMod: 'modificadas', orient: 'Orientación', explore: 'Explorar', exitExplore: 'Cerrar',
       touchHint: 'Dos dedos para mover el diagrama · o pulsa ⤢ Explorar', changedFiles: 'Ficheros cambiados', allChanges: 'Todos los cambios en GitHub',
@@ -59,6 +81,8 @@
       delta: { added: 'new', modified: 'modified', removed: 'removed', unchanged: 'unchanged' },
       deltaShort: { added: 'NEW', modified: 'MOD', removed: 'DEL', unchanged: '' },
       edgeKinds: { sync: 'call', async: 'async / event', hero: 'the connection that matters', animated: 'main flow', agg: 'grouped connections' },
+      rel: { generalization: 'generalization (inherits)', realization: 'realization (implements)', association: 'association', navigable: 'directed association', aggregation: 'aggregation', composition: 'composition',
+        dependency: 'dependency', usage: 'usage', include: 'include', extend: 'extend', import: 'import', provides: 'provided interface', requires: 'required interface', containment: 'containment' },
       kbd: '← → steps · Esc exit · + − zoom · 0 fit · m minimap', lane: 'Lane', diffOpen: 'Open diff', frames: 'Frames',
       bandAdd: 'new', bandMod: 'modified', orient: 'Orientation', explore: 'Explore', exitExplore: 'Close',
       touchHint: 'Two fingers to move the diagram · or tap ⤢ Explore', changedFiles: 'Changed files', allChanges: 'All changes on GitHub',
@@ -89,6 +113,15 @@
     lane: 'M2.5 4h11M2.5 8h11M2.5 12h11',
     method: 'M5 4L2 8l3 4M11 4l3 4-3 4',
     class: 'M3 3h10v10H3zM3 6.5h10M6 3v10',
+    /* UML: componente, interfaz, estado, caso de uso, artefacto, nodo de despliegue, enumeración, actor */
+    component: 'M5 2.5h8.5v11H5zM2.5 5h5v2h-5zM2.5 9h5v2h-5z',
+    interface: 'M8 3a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM8 10v3.5',
+    state: 'M5 3.5h6A2.5 2.5 0 0 1 13.5 6v4A2.5 2.5 0 0 1 11 12.5H5A2.5 2.5 0 0 1 2.5 10V6A2.5 2.5 0 0 1 5 3.5zM2.5 7h11',
+    usecase: 'M8 4c3.3 0 6 1.8 6 4s-2.7 4-6 4-6-1.8-6-4 2.7-4 6-4z',
+    artifact: 'M4 2.5h5.5L12.5 5.5v8H4zM9.5 2.5v3h3M6 8.5h4.5M6 11h4.5',
+    node: 'M2.5 5.5h8.5v8H2.5zM2.5 5.5l2.5-3h8.5l-2.5 3M13.5 2.5v8l-2.5 3',
+    enum: 'M3 3h10v10H3zM3 6.5h10M5.5 9h.01M5.5 11h.01M7.5 9h3.5M7.5 11h3.5',
+    actor: 'M8 2.2a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zM8 6v4.5M4.5 7.5h7M8 10.5l-2.8 3.3M8 10.5l2.8 3.3',
     file: 'M4 2h5l3 3v9H4zM9 2v3h3',
     folder: 'M2 4.5a1 1 0 0 1 1-1h3.2l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1zM2 7h12',
     other: 'M8 3a5 5 0 1 0 0 10A5 5 0 0 0 8 3z',
@@ -235,7 +268,11 @@
     (spec.lanes || []).forEach((l, i) => M.set(l.id, Object.assign({}, l, { kind: 'lane', isLane: true, parent: null, order: i, children: [] })));
     (spec.nodes || []).forEach((n, i) => {
       if (M.has(n.id)) { warn.push('id duplicado: ' + n.id); return; }
-      M.set(n.id, Object.assign({ kind: 'other', delta: 'unchanged' }, n, { order: 1000 + i, children: [] }));
+      const o = Object.assign({ kind: 'other', delta: 'unchanged' }, n, { order: 1000 + i, children: [] });
+      /* el estereotipo lo dibuja la forma si sabe (clases, formas de flujo y de UML); si no, encabeza el subtítulo */
+      const st = guil(o), SH = global.GraphX && global.GraphX.shapes;
+      if (st) { o.st = st; if (o.shape && SH && SH.stereoNative && SH.stereoNative(o.shape)) o.stNative = true; else o.subtitle = o.subtitle ? st + ' · ' + o.subtitle : st; }
+      M.set(n.id, o);
     });
     for (const n of M.values()) {
       if (n.isLane) continue;
@@ -276,7 +313,20 @@
     };
     roots.forEach(post);
 
-    const edges = (spec.edges || []).map((e, i) => Object.assign({ id: 'e' + i, kind: 'call', delta: 'unchanged' }, e))
+    const edges = (spec.edges || []).map((e, i) => {
+      const o = Object.assign({ id: 'e' + i, kind: 'call', delta: 'unchanged' }, e), k = relOf(o);
+      if (k) {
+        const d = UML_REL[k]; o.rel = k;
+        if (e.kind == null) o.kind = 'dependency';
+        /* una interfaz ofrecida que ya es una pieza (la bola) no repite la bola en la punta */
+        if (o.head == null) o.head = k === 'provides' && M.has(o.to) && M.get(o.to).shape === 'interface' ? 'none' : d.head;
+        if (o.tail == null && d.tail) o.tail = d.tail;
+        if (o.line == null && d.line) o.line = d.line;
+        if (o.stereotype == null && d.stereotype) o.stereotype = d.stereotype;
+      } else delete o.rel;
+      const st = guil(o); if (st) o.label = o.label ? st + ' ' + o.label : st;
+      return o;
+    })
       .filter(e => { const ok = M.has(e.from) && M.has(e.to); if (!ok) warn.push(`arista ${e.id}: extremo desconocido`); return ok; });
     const flows = (spec.flows || []).map(f => Object.assign({}, f, {
       participants: (f.participants || []).map(p => typeof p === 'string' ? { node: p } : p),
@@ -361,6 +411,8 @@
     const searchList = h('div', 'gx-search-list', null, searchWrap);
     const filterPill = h('div', 'gx-filter gx-graphonly', null, tools);
     const bOnly = btn(tools, T.onlyChanges, T.onlyChanges, 'gx-toggle gx-graphonly');
+    /* sin ningún `delta` en el JSON no hay cambios que filtrar */
+    if (!HAS_DELTA) bOnly.style.display = 'none';
     const filterSeg = h('div', 'gx-seg gx-filters gx-graphonly', null, tools);
     const bFrames = btn(tools, T.frames, T.frames, 'gx-toggle gx-graphonly');
     const bLegend = btn(tools, T.legend, T.legend, 'gx-toggle');
@@ -528,8 +580,11 @@
         const a = rep(e.from), b = rep(e.to);
         if (a == null || b == null) continue;
         if (a === b || isAncestor(M, a, b) || isAncestor(M, b, a)) continue;
-        const k = a + '\u0000' + b;
-        if (!agg.has(k)) agg.set(k, { id: 'v:' + a + '>' + b, from: a, to: b, list: [] });
+        /* dos relaciones de UML distintas entre las mismas piezas (hereda y además se asocia) son dos líneas,
+           cada una con sus puntas; al plegar, lo que sube a un contenedor se agrupa como siempre */
+        const sig = e.rel && e.from === a && e.to === b ? e.rel : '';
+        const k = a + '\u0000' + b + '\u0000' + sig;
+        if (!agg.has(k)) agg.set(k, { id: 'v:' + a + '>' + b + (sig ? '~' + sig : ''), from: a, to: b, list: [] });
         agg.get(k).list.push(e);
       }
       const vedges = [...agg.values()].map(v => {
@@ -540,6 +595,8 @@
           kind: lead.kind, animated: v.list.some(e => e.animated), hero: v.list.some(e => e.emphasis === 'hero'),
           muted: v.list.every(e => e.emphasis === 'muted'),
           lifted: v.list.some(e => e.from !== v.from || e.to !== v.to),
+          line: (ls => (ls.size === 1 ? [...ls][0] : 'solid'))(new Set(v.list.map(lineOf))),
+          rel: (rs => (rs.size === 1 ? [...rs][0] : null))(new Set(v.list.map(e => e.rel || null))),
           label: v.list.length > 1 ? (lead.label ? `${lead.label} +${v.list.length - 1}` : `×${v.list.length}`) : (lead.label || '')
         });
       });
@@ -1035,7 +1092,10 @@
       const g = s('g', { class: `gx-group ${n.isLane ? 'gx-lane' : ''} d-${n.delta} depth-${Math.min(n.depth, 4)}${n.frame ? ' fr-' + String(n.frame).replace(/[^\w-]/g, '') : ''}`, 'data-id': n.id });
       paint(g, n.cvar);
       const parts = {};
-      parts.box = s('rect', { class: 'gx-gbox', rx: n.isLane ? 16 : 13 }, g);
+      /* marcos de UML: `package` lleva la pestaña del paquete; `node`, el canto de un nodo de despliegue */
+      const uml = !n.isLane && (n.frame === 'package' || n.frame === 'node');
+      if (uml) parts.deco = s('path', { class: 'gx-gdeco' }, g);
+      parts.box = s('rect', { class: 'gx-gbox', rx: n.isLane ? 16 : uml ? 4 : 13 }, g);
       parts.head = s('g', { class: 'gx-ghead', tabindex: 0, role: 'button', 'aria-label': n.label }, g);
       parts.hit = s('rect', { class: 'gx-ghit', height: 40, rx: 12 }, parts.head);
       if (n.isLane) {
@@ -1059,6 +1119,10 @@
       g.setAttribute('transform', `translate(${r.x},${r.y})`);
       p.box.setAttribute('width', r.w); p.box.setAttribute('height', r.h);
       p.hit.setAttribute('width', r.w);
+      if (p.deco) {
+        const tab = Math.round(clamp(r.w * .3, 64, 150));
+        p.deco.setAttribute('d', n.frame === 'package' ? `M0,1V-9a5,5 0 0 1 5,-5H${tab - 5}a5,5 0 0 1 5,5V1Z` : `M0,0l10,-10H${r.w + 10}V${r.h - 10}l-10,10V0ZM${r.w},0l10,-10`);
+      }
       if (g._w !== Math.round(r.w)) {
         g._w = Math.round(r.w);
         const label = n.isLane ? String(n.label).toUpperCase() : n.label;
@@ -1067,7 +1131,7 @@
         const room = r.w - tx - 42 - (chipW ? chipW + 8 : 0);
         p.title.textContent = fitText(label, room - (n.isLane ? label.length * 1.32 : 0), n.isLane ? 11 : 12.5, 700);
         const tw = textW(p.title.textContent, n.isLane ? 11 : 12.5, 700) + (n.isLane ? p.title.textContent.length * 11 * .12 : 0);
-        const sub = n.isLane ? (n.subtitle || '') : (n.subtitle || nItems(n.children.length));
+        const sub = n.isLane ? (n.subtitle || '') : ((n.stNative ? [n.st, n.subtitle].filter(Boolean).join(' · ') : n.subtitle) || nItems(n.children.length));
         const subRoom = room - tw - 12;
         p.sub.textContent = subRoom > 40 ? fitText(sub, subRoom, 11, 400, !n.isLane) : '';
         p.sub.setAttribute('x', tx + tw + 10);
@@ -1133,7 +1197,7 @@
       } };
     }
     function makeEdge(v, path) {
-      const g = s('g', { class: `gx-edge d-${v.delta} k-${v.kind}${v.back ? ' back' : ''}${v.hero ? ' hero' : ''}${v.muted ? ' muted' : ''}${v.lifted ? ' lifted' : ''}${DASHED_KINDS[v.kind] ? ' dashed' : ''}`, 'data-id': v.id });
+      const g = s('g', { class: `gx-edge d-${v.delta} k-${v.kind}${v.back ? ' back' : ''}${v.hero ? ' hero' : ''}${v.muted ? ' muted' : ''}${v.lifted ? ' lifted' : ''}${(ln => (ln === 'solid' ? '' : ' ' + ln))(v.line || lineOf(v))}`, 'data-id': v.id });
       const curve = v.list.every(e => e.curve);
       const d = path.d || (curve ? smoothPath(path.pts) : roundedPath(path.pts, path.radius || 9));
       if (curve) g.classList.add('curved');
@@ -1147,6 +1211,9 @@
       const wsum = v.list.reduce((a, e) => a + (typeof e.weight === 'number' ? e.weight : 0), 0);
       v._weighted = !!(maxWeight && wsum) || path.width != null;
       if (v._weighted) { g.classList.add('weighted'); line.style.strokeWidth = (path.width != null ? path.width : 1.6 + 13 * Math.min(wsum / maxWeight, 1)).toFixed(1) + 'px'; }
+      /* grosor propio (`width`, en px): cuánto pesa una relación, sin el aspecto de caudal de `weight` */
+      const ownW = Math.max(0, ...v.list.map(e => (typeof e.width === 'number' ? e.width : 0)));
+      if (ownW && !v._weighted) { g.classList.add('sized'); line.style.strokeWidth = clamp(ownW, .5, 12).toFixed(1) + 'px'; }
       markEdge(line, v, false);
       if (v.animated) s('path', { class: 'gx-eflow', d }, g);
       /* cardinalidades en los extremos (1, 0..*, …) */
@@ -1702,7 +1769,7 @@
       const lines = v.list.slice(0, 5).map(e => `<li><b>${esc(M.get(e.from).label)}</b> → <b>${esc(M.get(e.to).label)}</b>${e.label ? ` · ${esc(e.label)}` : ''}</li>`).join('');
       const e0 = v.list[0];
       return `<div class="gx-tip-h"><b>${esc(M.get(v.from).label)} → ${esc(M.get(v.to).label)}</b></div>
-        <div class="gx-tip-m">${deltaPill(v.delta)}<span>${esc(v.kind)}</span>${v.list.length > 1 ? `<span>${v.list.length} ${esc(T.connections)}</span>` : ''}</div>
+        <div class="gx-tip-m">${deltaPill(v.delta)}<span>${esc(v.rel && T.rel[v.rel] ? T.rel[v.rel] : v.kind)}</span>${v.list.length > 1 ? `<span>${v.list.length} ${esc(T.connections)}</span>` : ''}</div>
         ${v.list.length === 1 ? `${e0.summary ? `<p>${esc(e0.summary)}</p>` : ''}${e0.data ? `<p><i>${esc(T.data)}:</i> ${esc(e0.data)}</p>` : ''}${e0.trigger ? `<p><i>${esc(T.trigger)}:</i> <code>${esc(e0.trigger)}</code></p>` : ''}`
           : `<ul>${lines}</ul>${v.list.length > 5 ? `<p>… +${v.list.length - 5}</p>` : ''}`}
         ${v.lifted ? `<div class="gx-tip-k">${esc(T.viaChildren)}</div>` : ''}`;
@@ -1845,9 +1912,10 @@
       if (S.view !== 'graph') showView('graph');
       S.selected = id; S.trace = null; hideTip(); renderPanel(); applyHighlight();
       if (FX) FX.select(id);
+      emit('select', { id });
     }
-    function selectEdge(v) { S.selected = v.id; S.selEdge = v; S.trace = null; hideTip(); renderPanel(); applyHighlight(); }
-    function clearSelection() { if (!S.selected && !S.trace) return; S.selected = null; S.selEdge = null; S.trace = null; panel.classList.remove('on'); applyHighlight(); }
+    function selectEdge(v) { S.selected = v.id; S.selEdge = v; S.trace = null; hideTip(); renderPanel(); applyHighlight(); emit('edge', { id: v.id, from: v.from, to: v.to, edges: v.list.map(e => e.id) }); }
+    function clearSelection() { if (!S.selected && !S.trace) return; S.selected = null; S.selEdge = null; S.trace = null; panel.classList.remove('on'); applyHighlight(); emit('select', { id: null }); }
     const prFilesURL = spec.links && spec.links.repo && spec.links.pr ? `https://github.com/${spec.links.repo}/pull/${spec.links.pr}/files` : null;
     const churn = f => (f.additions || 0) + (f.deletions || 0);
     function filesUnder(id) {
@@ -1924,7 +1992,7 @@
         const x = left ? 0 : W - 116;
         const chips = shown.map(([oid, es], i) => {
           const o = M.get(oid), y = y0 + i * RH, tip = es.map(e => e.label || e.kind).filter(Boolean).join(' · ');
-          const dashed = es.every(e => DASHED_KINDS[e.kind]), d = left ? `M${x + 116},${y + 10} C${x + 140},${y + 10} ${W / 2 - 40},${cy} ${W / 2 - 27},${cy}` : `M${W / 2 + 27},${cy} C${W / 2 + 40},${cy} ${x - 24},${y + 10} ${x},${y + 10}`;
+          const dashed = es.every(e => lineOf(e) !== 'solid'), d = left ? `M${x + 116},${y + 10} C${x + 140},${y + 10} ${W / 2 - 40},${cy} ${W / 2 - 27},${cy}` : `M${W / 2 + 27},${cy} C${W / 2 + 40},${cy} ${x - 24},${y + 10} ${x},${y + 10}`;
           return `<path class="gx-ego-e${dashed ? ' dashed' : ''}${es.some(e => e.delta !== 'unchanged') ? ' d-' + es[0].delta : ''}" d="${d}"/>`
             + `<g class="gx-ego-c" data-go="${esc(oid)}" role="button" tabindex="0" transform="translate(${x},${y})"><title>${esc(o.label)}${tip ? ' — ' + esc(tip) : ''}</title><rect width="116" height="20" rx="6"/>`
             + `<path class="gx-ego-i" transform="translate(5,3) scale(.84)" d="${IC[o.kind] || IC.other}"/><text x="24" y="14">${esc(fitText(o.label, 86, 11.5, 500))}</text>${es.length > 1 ? `<text class="gx-ego-n" x="110" y="14">×${es.length}</text>` : ''}</g>`;
@@ -1957,8 +2025,9 @@
         const v = S.selEdge;
         html = `<header><div class="gx-ph">${esc(M.get(v.from).label)} <span>→</span> ${esc(M.get(v.to).label)}</div>${deltaPill(v.delta)}</header>`
           + v.list.map(e => `<section class="gx-pe"><div class="gx-pe-h"><button type="button" class="gx-link" data-go="${esc(e.from)}">${esc(M.get(e.from).label)}</button> → <button type="button" class="gx-link" data-go="${esc(e.to)}">${esc(M.get(e.to).label)}</button></div>
-              ${e.label ? `<div class="gx-pe-l">${esc(e.label)} · <i>${esc(e.kind)}</i></div>` : ''}
+              ${e.label || e.rel ? `<div class="gx-pe-l">${e.label ? esc(e.label) + ' · ' : ''}<i>${esc(e.rel && T.rel[e.rel] ? T.rel[e.rel] : e.kind)}</i>${e.tailLabel || e.headLabel ? ` · <code>${esc(e.tailLabel || '')} → ${esc(e.headLabel || '')}</code>` : ''}</div>` : ''}
               ${e.summary ? `<p>${esc(e.summary)}</p>` : ''}${e.data ? `<p><b>${esc(T.data)}.</b> ${esc(e.data)}</p>` : ''}${e.trigger ? `<p><b>${esc(T.trigger)}.</b> <code>${esc(e.trigger)}</code></p>` : ''}
+              ${FX && FX.edgeBlocks ? FX.edgeBlocks(e) : ''}${e.details_html || ''}${e.metrics && e.metrics.length ? `<dl class="gx-metrics">${e.metrics.map(m => `<div><dt>${esc(m.label)}</dt><dd>${esc(m.value)}</dd></div>`).join('')}</dl>` : ''}
               ${linksHTML(e.links)}${stepsHTML(G.edgeSteps.get(e.id))}</section>`).join('');
       } else {
         const n = M.get(id); if (!n) return;
@@ -1969,7 +2038,7 @@
         const tr = S.trace && S.trace.id === id;
         html = `<header>${crumbs ? `<nav class="gx-crumbs">${crumbs}</nav>` : ''}<div class="gx-ph">${iconHTML(n.kind)}${esc(n.label)}</div>
             <div class="gx-tip-m">${n.isLane ? `<span>${esc(T.lane)}</span>` : nodePill(n) + `<span>${esc(kindLabel(n.kind))}</span>`}${statTxt(n.stat) ? `<span>${statTxt(n.stat)}</span>` : ''}</div>
-            ${n.subtitle ? `<code class="gx-psub">${esc(n.subtitle)}</code>` : ''}</header>
+            ${n.stNative || n.subtitle ? `<code class="gx-psub">${esc(n.stNative ? [n.st, n.subtitle].filter(Boolean).join(' · ') : n.subtitle)}</code>` : ''}</header>
           <div class="gx-pact">
             ${n.children.length ? `<button type="button" class="gx-btn" data-act="toggle" title="${esc(S.expanded.has(id) ? T.collapse : T.expand)}">${S.expanded.has(id) ? '⊖' : '⊕'}</button>` : ''}
             <button type="button" class="gx-btn" data-act="center" title="${esc(T.center)}">◎ ${esc(T.center)}</button>
@@ -2003,7 +2072,16 @@
     }
 
     /* --- navegación --- */
+    /* Lo que pasa en el diagrama, para la página que lo aloja: `gx:select` ({ id } o null), `gx:edge`
+       ({ id, from, to, edges }), `gx:open` ({ id }, el doble clic o Intro) y `gx:message` ({ id, flow },
+       un mensaje de una secuencia). Burbujean desde el elemento
+       del diagrama; `mount(el, spec, { on(nombre, detalle) {} })` los recibe sin escuchar el DOM. */
+    function emit(name, detail) {
+      if (typeof opts.on === 'function') { try { opts.on(name, detail); } catch (err) { if (global.console) console.error('[GraphX]', err); } }
+      if (typeof global.CustomEvent === 'function') host.dispatchEvent(new global.CustomEvent('gx:' + name, { detail, bubbles: true }));
+    }
     function focusNode(id) {
+      emit('open', { id });
       if (S.selected !== id) select(id);
       const b = bboxOf([id]); if (!b) return;
       const r = S.rects.get(repOf(id));
@@ -2129,7 +2207,7 @@
     }
 
     /* --- búsqueda --- */
-    const index = [...M.values()].map(n => ({ id: n.id, key: fold([n.label, n.id, n.subtitle, n.path, (n.tags || []).join(' ')].join(' ')), name: fold([n.label, n.subtitle, (n.tags || []).join(' ')].join(' ')), path: fold(n.path || ''), n }));
+    const index = [...M.values()].map(n => ({ id: n.id, key: fold([n.label, n.id, n.st, n.subtitle, n.path, (n.tags || []).join(' ')].join(' ')), name: fold([n.label, n.subtitle, (n.tags || []).join(' ')].join(' ')), path: fold(n.path || ''), n }));
     /* el filtro del árbol busca en el nombre; en la ruta, solo si la consulta lleva «/» (si no, «s» casaría con todo src/) */
     const MAX_HITS = 400;
     const matchQ = q => index.filter(x => !x.n.isLane && (q.includes('/') ? x.path.includes(q) || x.name.includes(q) : x.name.includes(q))).slice(0, MAX_HITS).map(x => x.id);
@@ -2210,10 +2288,23 @@
     const swatches = Object.keys(STATUSES).length
       ? Object.entries(STATUSES).map(([k, v]) => `<li><i class="gx-lg-sw on" style="--gx-pc:${statusCvar(k) || 'var(--gx-neu)'}"></i>${esc(v.label || k)}</li>`).join('')
       : (LG.delta === false || (!HAS_DELTA && LG.delta !== true)) ? '' : ['added', 'modified', 'removed', 'unchanged'].map(d => `<li><i class="gx-lg-sw d-${d}"></i>${esc(T.delta[d])}</li>`).join('');
-    const EST = { solid: '', dashed: ' dashed', hero: ' hero', flow: ' flow', muted: ' muted' };
+    const EST = { solid: '', dashed: ' dashed', dotted: ' dotted', hero: ' hero', flow: ' flow', muted: ' muted' };
+    /* una fila de la leyenda: la línea con su trazo y, si las declara (o las trae su `rel`), sus puntas */
+    const lgEdge = e => {
+      const k = relOf(e), d = k ? UML_REL[k] : {}, cv = colorVar(e.color), MK = SHP && SHP.markers;
+      const head = e.head != null ? e.head : d.head, tail = e.tail != null ? e.tail : d.tail, line = e.line || d.line;
+      const end = (type, flip) => {
+        const m = MK && MK[type]; if (!m) return '';
+        return `<path class="gx-lg-m ${m.fill === 'solid' ? 'solid' : m.fill === 'line' ? 'line' : 'hollow'}" transform="${flip ? 'translate(12,0) scale(-.5,.5)' : 'translate(24,0) scale(.5)'}" d="${m.d}"${cv ? ` style="--gx-lgc:${cv}"` : ''}/>`;
+      };
+      const h = end(head), t = end(tail, true);
+      return `<li><svg viewBox="0 0 36 10"><path class="gx-lg-e${EST[e.style] || ''}${EST[line] && !e.style ? EST[line] : ''}" d="M${t ? 11 : 2} 5H${h ? 25 : 34}"${cv ? ` style="stroke:${cv}"` : ''}/>${t}${h}</svg>${esc(e.label || (k ? T.rel[k] : ''))}</li>`;
+    };
+    const relsUsed = [...new Set(G.edges.map(e => e.rel).filter(Boolean))];
     const edgeRows = Array.isArray(LG.edges) && LG.edges.length
-      ? LG.edges.map(e => { const cv = colorVar(e.color); return `<li><svg viewBox="0 0 36 10"><path class="gx-lg-e${EST[e.style] || ''}" d="M2 5h32"${cv ? ` style="stroke:${cv}"` : ''}/></svg>${esc(e.label || '')}</li>`; }).join('')
-      : `<li><svg viewBox="0 0 36 10"><path class="gx-lg-e" d="M2 5h32"/></svg>${esc(T.edgeKinds.sync)}</li>
+      ? LG.edges.map(lgEdge).join('')
+      : relsUsed.length && G.edges.every(e => e.rel) ? relsUsed.map(k => lgEdge({ rel: k })).join('')
+      : `${relsUsed.map(k => lgEdge({ rel: k })).join('')}<li><svg viewBox="0 0 36 10"><path class="gx-lg-e" d="M2 5h32"/></svg>${esc(T.edgeKinds.sync)}</li>
       <li><svg viewBox="0 0 36 10"><path class="gx-lg-e dashed" d="M2 5h32"/></svg>${esc(T.edgeKinds.async)}</li>
       <li><svg viewBox="0 0 36 10"><path class="gx-lg-e hero" d="M2 5h32"/></svg>${esc(T.edgeKinds.hero)}</li>
       <li><svg viewBox="0 0 36 10"><path class="gx-lg-e flow" d="M2 5h32"/></svg>${esc(T.edgeKinds.animated)}</li>`;
@@ -2462,7 +2553,7 @@
         g._pts = { x1, x2, y: yy };
         g.addEventListener('pointerenter', ev => showTip(`<div class="gx-tip-h"><b>${i + 1}. ${esc(m.label)}</b></div><div class="gx-tip-m"><span>${esc(M.get(m.from).label)} → ${esc(M.get(m.to).label)}</span><span>${esc(m.kind)}</span></div>${m.note ? `<p>${esc(m.note)}</p>` : ''}${m.summary ? `<p>${esc(m.summary)}</p>` : ''}${m.data ? `<p><i>${esc(T.data)}:</i> ${esc(m.data)}</p>` : ''}`, ev));
         g.addEventListener('pointermove', moveTip); g.addEventListener('pointerleave', hideTip);
-        g.addEventListener('click', ev => { ev.stopPropagation(); litSeq([m.id]); });
+        g.addEventListener('click', ev => { ev.stopPropagation(); litSeq([m.id]); emit('message', { id: m.id, flow: f.id }); });
         msgEls.push(g);
       });
       if (boxPad) {
@@ -2739,15 +2830,20 @@
   }
 
   /* Monta todos los `[data-gx]` de un contenedor: el spec va en un <script type="application/json"> dentro,
-     o el código de Mermaid en un <script type="text/plain" class="gx-mermaid"> (necesita graphx-mermaid.js). */
+     o el código de Mermaid en un <script type="text/plain" class="gx-mermaid"> (necesita graphx-mermaid.js),
+     o el de PlantUML en uno con la clase `gx-plantuml` (necesita graphx-plantuml.js). */
   function mountAll(root) {
     const out = [];
     (root || document).querySelectorAll('[data-gx]').forEach(el => {
       if (el._gx) return;
-      const src = el.querySelector('script.gx-spec'), mmd = src ? null : el.querySelector('script.gx-mermaid');
-      if (!src && !mmd) return;
+      const src = el.querySelector('script.gx-spec'), mmd = src ? null : el.querySelector('script.gx-mermaid'), puml = src || mmd ? null : el.querySelector('script.gx-plantuml');
+      if (!src && !mmd && !puml) return;
       let spec;
-      if (mmd) {
+      if (puml) {
+        if (!global.GraphX.fromPlantUML) { el.textContent = 'GraphX: falta graphx-plantuml.js para convertir PlantUML'; return; }
+        try { const r = global.GraphX.fromPlantUML(puml.textContent, { lang: el.dataset.lang }); spec = r.spec; if (r.warnings.length) console.warn('GraphX · PlantUML:\n  ' + r.warnings.join('\n  ')); }
+        catch (e) { el.textContent = 'GraphX: PlantUML no válido — ' + e.message; return; }
+      } else if (mmd) {
         if (!global.GraphX.fromMermaid) { el.textContent = 'GraphX: falta graphx-mermaid.js para convertir Mermaid'; return; }
         try { const r = global.GraphX.fromMermaid(mmd.textContent, { lang: el.dataset.lang }); spec = r.spec; if (r.warnings.length) console.warn('GraphX · Mermaid:\n  ' + r.warnings.join('\n  ')); }
         catch (e) { el.textContent = 'GraphX: Mermaid no válido — ' + e.message; return; }
@@ -2761,5 +2857,5 @@
     return out;
   }
 
-  global.GraphX = Object.assign(global.GraphX || {}, { mount, mountAll, buildModel, resolveLink, safeColor, THEME_KEYS, loadELK, ELK_URL, icons: ICON, version: '1.9.0' });
+  global.GraphX = Object.assign(global.GraphX || {}, { uml: { rels: Object.keys(UML_REL), aliases: Object.assign({}, REL_ALIAS), ends: k => { const r = relOf({ rel: k }); return r ? Object.assign({ rel: r }, UML_REL[r]) : null; } }, mount, mountAll, buildModel, resolveLink, safeColor, THEME_KEYS, loadELK, ELK_URL, icons: ICON, version: '1.9.0' });
 })(typeof window !== 'undefined' ? window : globalThis);

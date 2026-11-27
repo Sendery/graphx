@@ -1,0 +1,33 @@
+{
+  "title": "Pedido · máquina de estados",
+  "lang": "es",
+  "direction": "down",
+  "initialDepth": 2,
+  "layout": { "cards": "fit", "trunks": false, "cycles": "order" },
+  "nodes": [
+    { "id": "ini", "label": "inicio", "shape": "start", "summary": "Nace el pedido." },
+    { "id": "borrador", "label": "Borrador", "shape": "state", "kind": "state", "summary": "El cliente aún puede cambiarlo.", "rows": ["entry / reservar stock", "exit / fijar precios"] },
+    { "id": "pagando", "label": "Pagando", "shape": "state", "kind": "state", "summary": "Esperando a la pasarela.", "rows": ["do / cobrar"] },
+    { "id": "ok", "label": "¿cobrado?", "shape": "choice", "summary": "La pasarela responde." },
+    { "id": "activo", "label": "Activo", "kind": "state", "frame": "dashed", "summary": "El pedido cobrado, hasta que se entrega." },
+    { "id": "h", "parent": "activo", "label": "historia", "shape": "history", "summary": "Vuelve al subestado en el que estaba." },
+    { "id": "preparando", "parent": "activo", "label": "Preparando", "shape": "state", "kind": "state", "summary": "En el almacén." },
+    { "id": "enviado", "parent": "activo", "label": "Enviado", "shape": "state", "kind": "state", "summary": "En reparto.", "rows": ["entry / avisar al cliente"] },
+    { "id": "pausado", "label": "En incidencia", "shape": "state", "kind": "state", "summary": "Soporte lo ha parado." },
+    { "id": "cancelado", "label": "Cancelado", "shape": "state", "kind": "state", "summary": "No se cobró o el cliente lo anuló.", "rows": ["entry / liberar stock"] },
+    { "id": "fin", "label": "fin", "shape": "end", "summary": "Entregado." },
+    { "id": "x", "label": "abandonado", "shape": "flow-final", "summary": "Se abandona sin cerrar el pedido." }
+  ],
+  "edges": [
+    { "id": "t0", "from": "ini", "to": "borrador" },
+    { "id": "t1", "from": "borrador", "to": "pagando", "label": "confirmar", "summary": "El cliente confirma." },
+    { "id": "t2", "from": "pagando", "to": "ok" },
+    { "id": "t3", "from": "ok", "to": "preparando", "label": "[sí]" },
+    { "id": "t4", "from": "ok", "to": "cancelado", "label": "[no]" },
+    { "id": "t5", "from": "preparando", "to": "enviado", "label": "recogido" },
+    { "id": "t6", "from": "activo", "to": "pausado", "label": "incidencia", "summary": "Desde cualquier subestado." },
+    { "id": "t7", "from": "pausado", "to": "h", "label": "resuelta", "line": "dashed", "summary": "Vuelve a donde estaba." },
+    { "id": "t8", "from": "enviado", "to": "fin", "label": "entregado" },
+    { "id": "t9", "from": "borrador", "to": "x", "label": "30 días sin tocar", "line": "dotted" }
+  ]
+}

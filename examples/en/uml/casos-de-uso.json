@@ -1,0 +1,27 @@
+{
+  "title": "Shop · use cases",
+  "lang": "en",
+  "direction": "right",
+  "initialDepth": 2,
+  "layout": { "cards": "fit", "trunks": false },
+  "nodes": [
+    { "id": "cliente", "label": "Customer", "shape": "actor", "kind": "actor", "summary": "Whoever buys." },
+    { "id": "soporte", "label": "Support", "shape": "actor", "kind": "actor", "summary": "Whoever handles incidents." },
+    { "id": "banco", "label": "Bank", "shape": "actor", "kind": "actor", "stereotype": "system", "summary": "The system that authorises the charge." },
+    { "id": "tienda", "label": "Shop", "kind": "usecase", "stereotype": "system", "frame": "dashed", "summary": "The system boundary." },
+    { "id": "buscar", "parent": "tienda", "label": "Search products", "shape": "usecase", "kind": "usecase", "summary": "Find what to buy." },
+    { "id": "comprar", "parent": "tienda", "label": "Place an order", "shape": "usecase", "kind": "usecase", "summary": "From the cart to a paid order." },
+    { "id": "pagar", "parent": "tienda", "label": "Pay", "shape": "usecase", "kind": "usecase", "summary": "Charge the order." },
+    { "id": "cupon", "parent": "tienda", "label": "Apply a coupon", "shape": "usecase", "kind": "usecase", "summary": "Optional when placing an order." },
+    { "id": "devolver", "parent": "tienda", "label": "Return an order", "shape": "usecase", "kind": "usecase", "summary": "The customer requests it; support approves it." }
+  ],
+  "edges": [
+    { "id": "a1", "from": "cliente", "to": "buscar", "rel": "association" },
+    { "id": "a2", "from": "cliente", "to": "comprar", "rel": "association" },
+    { "id": "a3", "from": "cliente", "to": "devolver", "rel": "association" },
+    { "id": "a4", "from": "soporte", "to": "devolver", "rel": "association" },
+    { "id": "a5", "from": "pagar", "to": "banco", "rel": "association" },
+    { "id": "i1", "from": "comprar", "to": "pagar", "rel": "include", "summary": "Placing an order always includes paying." },
+    { "id": "x1", "from": "cupon", "to": "comprar", "rel": "extend", "summary": "Applying a coupon sometimes extends placing an order." }
+  ]
+}

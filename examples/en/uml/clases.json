@@ -1,0 +1,42 @@
+{
+  "title": "Orders · class diagram",
+  "lang": "en",
+  "direction": "down",
+  "initialDepth": 2,
+  "layout": { "cards": "fit", "trunks": false },
+  "nodes": [
+    { "id": "dominio", "label": "shop.domain", "kind": "package", "frame": "package", "stereotype": "layer", "summary": "The domain model: what the shop knows about an order." },
+    { "id": "infra", "label": "shop.infra", "kind": "package", "frame": "package", "summary": "Adapters: persistence and payment gateway." },
+    { "id": "Pedido", "parent": "dominio", "label": "Order", "kind": "class", "shape": "class", "stereotype": "aggregate root", "summary": "An order with its lines; it is only changed through it.",
+      "rows": [
+        { "name": "id", "type": "UUID", "vis": "+", "section": "attr" },
+        { "name": "status", "type": "OrderStatus", "vis": "-", "section": "attr" },
+        { "name": "total()", "type": "Money", "vis": "+", "section": "method", "badge": { "text": "cc 3" } },
+        { "name": "confirm()", "type": "void", "vis": "+", "section": "method", "badge": { "text": "cc 7", "tone": "warn" } },
+        { "name": "recalculate()", "type": "void", "vis": "-", "section": "method", "badge": { "text": "cc 12", "tone": "crit" } }
+      ] },
+    { "id": "Linea", "parent": "dominio", "label": "OrderLine", "kind": "class", "shape": "class", "summary": "A product and its quantity within an order.",
+      "rows": [ { "name": "quantity", "type": "int", "vis": "+", "section": "attr" }, { "name": "subtotal()", "type": "Money", "vis": "+", "section": "method" } ] },
+    { "id": "Cliente", "parent": "dominio", "label": "Customer", "kind": "class", "shape": "class", "summary": "Whoever buys.",
+      "rows": [ { "name": "email", "type": "String", "vis": "+", "section": "attr" } ] },
+    { "id": "Estado", "parent": "dominio", "label": "OrderStatus", "kind": "enum", "shape": "class", "stereotype": "enumeration", "summary": "The states an order goes through.",
+      "rows": [ { "name": "DRAFT" }, { "name": "CONFIRMED" }, { "name": "SHIPPED" } ] },
+    { "id": "Pagable", "parent": "dominio", "label": "Payable", "kind": "interface", "shape": "class", "stereotype": "interface", "summary": "What can be charged.",
+      "rows": [ { "name": "amount()", "type": "Money", "vis": "+", "section": "method", "abstract": true } ] },
+    { "id": "Entidad", "parent": "dominio", "label": "Entity", "kind": "class", "shape": "class", "abstract": true, "stereotype": "abstract", "summary": "Base of everything that has an identity.",
+      "rows": [ { "name": "id", "type": "UUID", "vis": "#", "section": "attr" } ] },
+    { "id": "Repo", "parent": "infra", "label": "OrderRepository", "kind": "class", "shape": "class", "stereotype": "repository", "summary": "Stores and retrieves orders.",
+      "rows": [ { "name": "save(o)", "type": "void", "vis": "+", "section": "method" } ] },
+    { "id": "Pasarela", "parent": "infra", "label": "PaymentGateway", "kind": "component", "shape": "component", "stereotype": "service", "summary": "Charges anything that is Payable." }
+  ],
+  "edges": [
+    { "id": "g1", "from": "Pedido", "to": "Entidad", "rel": "generalization", "summary": "An order is an entity." },
+    { "id": "g2", "from": "Cliente", "to": "Entidad", "rel": "generalization" },
+    { "id": "r1", "from": "Pedido", "to": "Pagable", "rel": "realization", "summary": "An order can be charged." },
+    { "id": "c1", "from": "Pedido", "to": "Linea", "rel": "composition", "tailLabel": "1", "headLabel": "1..*", "label": "lines", "summary": "Lines do not exist without their order." },
+    { "id": "a1", "from": "Cliente", "to": "Pedido", "rel": "aggregation", "tailLabel": "1", "headLabel": "0..*", "label": "orders" },
+    { "id": "n1", "from": "Pedido", "to": "Estado", "rel": "navigable", "label": "status" },
+    { "id": "d1", "from": "Repo", "to": "Pedido", "rel": "dependency", "summary": "The repository knows the aggregate, not the other way round." },
+    { "id": "u1", "from": "Pasarela", "to": "Pagable", "rel": "usage" }
+  ]
+}

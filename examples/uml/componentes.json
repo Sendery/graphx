@@ -1,0 +1,32 @@
+{
+  "title": "Tienda · diagrama de componentes",
+  "lang": "es",
+  "direction": "right",
+  "initialDepth": 2,
+  "layout": { "cards": "fit", "trunks": false, "backEdges": "route" },
+  "levels": [ { "depth": 0, "label": "Subsistema" }, { "depth": 1, "label": "Componente" } ],
+  "nodes": [
+    { "id": "web", "label": "Tienda web", "kind": "component", "stereotype": "subsystem", "frame": "package", "summary": "Lo que usa el cliente desde el navegador." },
+    { "id": "catalogo", "parent": "web", "label": "Catálogo", "shape": "component", "kind": "component", "summary": "Lista productos y precios." },
+    { "id": "carrito", "parent": "web", "label": "Carrito", "shape": "component", "kind": "component", "summary": "Guarda lo que el cliente va a comprar." },
+    { "id": "pedidos", "label": "Pedidos", "kind": "component", "stereotype": "subsystem", "frame": "package", "summary": "Convierte un carrito en un pedido cobrado." },
+    { "id": "checkout", "parent": "pedidos", "label": "Checkout", "shape": "component", "kind": "component", "stereotype": "service", "summary": "Orquesta el cobro y la reserva de stock." },
+    { "id": "IPagos", "parent": "pedidos", "label": "IPagos", "shape": "interface", "kind": "interface", "summary": "Lo que Checkout necesita de quien cobre." },
+    { "id": "IStock", "parent": "pedidos", "label": "IStock", "shape": "interface", "kind": "interface", "summary": "Reservar y liberar unidades." },
+    { "id": "pasarela", "label": "Pasarela de pago", "shape": "component", "kind": "component", "stereotype": "external", "summary": "El proveedor que cobra las tarjetas." },
+    { "id": "almacen", "label": "Almacén", "shape": "component", "kind": "component", "summary": "Sabe cuántas unidades quedan." },
+    { "id": "bd", "label": "pedidos_db", "shape": "datastore", "kind": "datastore", "stereotype": "database", "summary": "Donde se guardan los pedidos." },
+    { "id": "eventos", "label": "pedidos.v1", "shape": "cylinder-h", "kind": "queue", "stereotype": "topic", "summary": "Los eventos de pedido que leen otros sistemas." }
+  ],
+  "edges": [
+    { "id": "u1", "from": "carrito", "to": "catalogo", "rel": "usage", "summary": "El carrito consulta precios." },
+    { "id": "u2", "from": "carrito", "to": "checkout", "rel": "dependency", "label": "confirma", "summary": "Al confirmar, el carrito pasa a Checkout." },
+    { "id": "q1", "from": "checkout", "to": "IPagos", "rel": "requires", "summary": "Checkout requiere un cobrador." },
+    { "id": "q2", "from": "checkout", "to": "IStock", "rel": "requires", "summary": "Checkout requiere reservar stock." },
+    { "id": "p1", "from": "pasarela", "to": "IPagos", "rel": "provides", "summary": "La pasarela ofrece IPagos." },
+    { "id": "p2", "from": "almacen", "to": "IStock", "rel": "provides", "summary": "El almacén ofrece IStock." },
+    { "id": "d1", "from": "checkout", "to": "bd", "rel": "dependency", "stereotype": "write", "summary": "Cada pedido confirmado se guarda." },
+    { "id": "e1", "from": "checkout", "to": "eventos", "kind": "event", "label": "PedidoConfirmado", "summary": "Se publica al confirmar." },
+    { "id": "e2", "from": "eventos", "to": "almacen", "kind": "event", "line": "dotted", "label": "lee", "summary": "El almacén descuenta el stock al leer el evento." }
+  ]
+}

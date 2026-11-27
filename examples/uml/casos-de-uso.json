@@ -1,0 +1,27 @@
+{
+  "title": "Tienda · casos de uso",
+  "lang": "es",
+  "direction": "right",
+  "initialDepth": 2,
+  "layout": { "cards": "fit", "trunks": false },
+  "nodes": [
+    { "id": "cliente", "label": "Cliente", "shape": "actor", "kind": "actor", "summary": "Quien compra." },
+    { "id": "soporte", "label": "Soporte", "shape": "actor", "kind": "actor", "summary": "Quien atiende incidencias." },
+    { "id": "banco", "label": "Banco", "shape": "actor", "kind": "actor", "stereotype": "system", "summary": "El sistema que autoriza el cobro." },
+    { "id": "tienda", "label": "Tienda", "kind": "usecase", "stereotype": "system", "frame": "dashed", "summary": "La frontera del sistema." },
+    { "id": "buscar", "parent": "tienda", "label": "Buscar productos", "shape": "usecase", "kind": "usecase", "summary": "Encontrar qué comprar." },
+    { "id": "comprar", "parent": "tienda", "label": "Hacer un pedido", "shape": "usecase", "kind": "usecase", "summary": "Del carrito al pedido cobrado." },
+    { "id": "pagar", "parent": "tienda", "label": "Pagar", "shape": "usecase", "kind": "usecase", "summary": "Cobrar el pedido." },
+    { "id": "cupon", "parent": "tienda", "label": "Aplicar un cupón", "shape": "usecase", "kind": "usecase", "summary": "Opcional al hacer un pedido." },
+    { "id": "devolver", "parent": "tienda", "label": "Devolver un pedido", "shape": "usecase", "kind": "usecase", "summary": "El cliente lo pide; soporte lo aprueba." }
+  ],
+  "edges": [
+    { "id": "a1", "from": "cliente", "to": "buscar", "rel": "association" },
+    { "id": "a2", "from": "cliente", "to": "comprar", "rel": "association" },
+    { "id": "a3", "from": "cliente", "to": "devolver", "rel": "association" },
+    { "id": "a4", "from": "soporte", "to": "devolver", "rel": "association" },
+    { "id": "a5", "from": "pagar", "to": "banco", "rel": "association" },
+    { "id": "i1", "from": "comprar", "to": "pagar", "rel": "include", "summary": "Hacer un pedido siempre incluye pagar." },
+    { "id": "x1", "from": "cupon", "to": "comprar", "rel": "extend", "summary": "Aplicar un cupón extiende, a veces, hacer un pedido." }
+  ]
+}

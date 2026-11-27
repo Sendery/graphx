@@ -1,0 +1,24 @@
+{
+  "title": "Tienda · diagrama de despliegue",
+  "lang": "es",
+  "direction": "right",
+  "initialDepth": 3,
+  "layout": { "cards": "fit", "trunks": false },
+  "levels": [ { "depth": 0, "label": "Nodo" }, { "depth": 1, "label": "Entorno" }, { "depth": 2, "label": "Artefacto" } ],
+  "nodes": [
+    { "id": "movil", "label": "Móvil del cliente", "kind": "node", "stereotype": "device", "frame": "node", "summary": "Donde corre la app." },
+    { "id": "app", "parent": "movil", "label": "tienda.apk", "shape": "artifact", "kind": "artifact", "summary": "La app publicada." },
+    { "id": "cluster", "label": "Clúster", "kind": "node", "stereotype": "executionEnvironment", "frame": "node", "summary": "Kubernetes, en dos zonas." },
+    { "id": "pod", "parent": "cluster", "label": "pod api", "kind": "node", "stereotype": "container", "frame": "node", "summary": "Tres réplicas." },
+    { "id": "api", "parent": "pod", "label": "api.jar", "shape": "artifact", "kind": "artifact", "summary": "El servicio de pedidos." },
+    { "id": "cfg", "parent": "pod", "label": "api.yml", "shape": "artifact", "kind": "artifact", "stereotype": "deployment spec", "summary": "Su configuración." },
+    { "id": "db", "label": "db-1", "shape": "uml-node", "kind": "node", "stereotype": "device", "summary": "El servidor de base de datos." },
+    { "id": "cdn", "label": "CDN", "shape": "cloud", "kind": "cloud", "summary": "Sirve las imágenes." }
+  ],
+  "edges": [
+    { "id": "c1", "from": "app", "to": "api", "rel": "association", "stereotype": "HTTPS", "summary": "La app habla con la API." },
+    { "id": "c2", "from": "api", "to": "db", "rel": "association", "stereotype": "JDBC", "summary": "La API lee y escribe pedidos." },
+    { "id": "c3", "from": "app", "to": "cdn", "rel": "dependency", "summary": "Las imágenes se piden a la CDN." },
+    { "id": "m1", "from": "cfg", "to": "api", "rel": "dependency", "stereotype": "manifest", "summary": "La configuración describe el despliegue del servicio." }
+  ]
+}

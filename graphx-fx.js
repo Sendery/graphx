@@ -1692,7 +1692,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
 
     const config = Object.assign({}, cfg);
     return { config, cardExtra, shapeExtra, leaf, edge, beforeTween, afterLayout, cam, highlight, trace, select, step, tip, mini, setData, play, stop, destroy,
-      panelActs, panelTop, panelAct, panelMount, timeline, blast: toggleBlast, clearBlast, filterOwners: ids => { ownSel = new Set([].concat(ids || [])); applyOwners(); }, colorOwners: on => { ownColor = !!on; applyOwners(); },
+      panelActs, panelTop, panelAct, panelMount, edgeBlocks: e => (cfg.blocks && e && Array.isArray(e.blocks) && e.blocks.length ? renderBlocks(e.blocks, { lang }) : ''), timeline, blast: toggleBlast, clearBlast, filterOwners: ids => { ownSel = new Set([].concat(ids || [])); applyOwners(); }, colorOwners: on => { ownColor = !!on; applyOwners(); },
       wave: (ids, dir, o) => wave([].concat(ids).map(A.repOf), dir || 'out', o) };
   }
 

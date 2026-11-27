@@ -653,6 +653,30 @@ html.gx-noscroll, html.gx-noscroll body { overflow: hidden; }
 /* contenedores con marco (fronteras de C4, grupos de arquitectura) */
 .gx-group.fr-dashed > .gx-gbox { stroke-dasharray: 7 5; stroke-width: 1.3; }
 .gx-group.fr-dotted > .gx-gbox { stroke-dasharray: 2 4; stroke-linecap: round; }
+/* UML: la pestaña de un paquete y el canto de un nodo de despliegue, detrás de la caja del contenedor */
+.gx-gdeco { fill: var(--gx-group); stroke: var(--gx-group-line); stroke-width: 1; stroke-linejoin: round; pointer-events: none; }
+.gx-group.fr-node > .gx-gdeco { fill: color-mix(in srgb, var(--gx-group-line) 38%, var(--gx-group)); }
+.gx-group.has-c:not(.gx-lane) > .gx-gdeco { stroke: color-mix(in srgb, var(--gx-c) 50%, var(--gx-group-line)); fill: color-mix(in srgb, var(--gx-c) 14%, var(--gx-group)); }
+.gx-group.sel > .gx-gdeco { stroke: var(--gx-accent); }
+.gx-dim .gx-group:not(.lit) .gx-gdeco { opacity: .45; }
+/* UML: trazo punteado, adornos de las formas, insignias de fila y puntas en la leyenda */
+.gx-edge.dotted .gx-eline, .gx-edge.back.dotted .gx-eline { stroke-dasharray: 1.5 4.5; stroke-linecap: round; }
+.gx-in.dotted .gx-eline { animation: none; }
+.gx-lg-e.dotted { stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
+.gx-lg-m { --gx-lgc: var(--gx-neu); stroke: var(--gx-lgc); stroke-width: 2.4; fill: var(--gx-bg); stroke-linejoin: round; }
+.gx-lg-m.solid { fill: var(--gx-lgc); stroke: none; } .gx-lg-m.line { fill: none; }
+.gx-shape .gx-umli { stroke: var(--gx-muted); fill: var(--gx-card); stroke-width: 1.2; stroke-linejoin: round; }
+.gx-shape.has-c .gx-umli { stroke: var(--gx-c); }
+.gx-umlr { fill: var(--gx-muted); }
+.gx-umlh { font: 700 11px var(--gx-font, inherit); fill: var(--gx-ink); text-anchor: middle; pointer-events: none; }
+.gx-shape > .gx-shxi { stroke: var(--gx-ink); stroke-width: 1.8; }
+.gx-shape.has-c > .gx-shxi { stroke: var(--gx-c); }
+.gx-rb { font-size: 10px; font-weight: 600; text-anchor: middle; fill: var(--gx-muted); font-variant-numeric: tabular-nums; }
+.gx-rbg { fill: color-mix(in srgb, var(--gx-muted) 12%, transparent); }
+.gx-rb.t-warn { fill: var(--gx-warn); } .gx-rbg.t-warn { fill: color-mix(in srgb, var(--gx-warn) 16%, transparent); }
+.gx-rb.t-crit { fill: var(--gx-del); } .gx-rbg.t-crit { fill: color-mix(in srgb, var(--gx-del) 15%, transparent); }
+.gx-rb.t-good { fill: var(--gx-add); } .gx-rbg.t-good { fill: color-mix(in srgb, var(--gx-add) 15%, transparent); }
+.gx-rb.t-info { fill: var(--gx-accent); } .gx-rbg.t-info { fill: color-mix(in srgb, var(--gx-accent) 14%, transparent); }
 
 /* aristas: cardinalidades y caudales */
 .gx-eend { font: 600 10.5px var(--gx-mono); fill: var(--gx-muted); text-anchor: middle; pointer-events: none; }

@@ -1,0 +1,32 @@
+{
+  "title": "Shop · component diagram",
+  "lang": "en",
+  "direction": "right",
+  "initialDepth": 2,
+  "layout": { "cards": "fit", "trunks": false, "backEdges": "route" },
+  "levels": [ { "depth": 0, "label": "Subsystem" }, { "depth": 1, "label": "Component" } ],
+  "nodes": [
+    { "id": "web", "label": "Web shop", "kind": "component", "stereotype": "subsystem", "frame": "package", "summary": "What the customer uses from the browser." },
+    { "id": "catalogo", "parent": "web", "label": "Catalogue", "shape": "component", "kind": "component", "summary": "Lists products and prices." },
+    { "id": "carrito", "parent": "web", "label": "Cart", "shape": "component", "kind": "component", "summary": "Holds what the customer is going to buy." },
+    { "id": "pedidos", "label": "Orders", "kind": "component", "stereotype": "subsystem", "frame": "package", "summary": "Turns a cart into a paid order." },
+    { "id": "checkout", "parent": "pedidos", "label": "Checkout", "shape": "component", "kind": "component", "stereotype": "service", "summary": "Orchestrates the charge and the stock reservation." },
+    { "id": "IPagos", "parent": "pedidos", "label": "IPayments", "shape": "interface", "kind": "interface", "summary": "What Checkout needs from whoever charges." },
+    { "id": "IStock", "parent": "pedidos", "label": "IStock", "shape": "interface", "kind": "interface", "summary": "Reserve and release units." },
+    { "id": "pasarela", "label": "Payment gateway", "shape": "component", "kind": "component", "stereotype": "external", "summary": "The provider that charges the cards." },
+    { "id": "almacen", "label": "Warehouse", "shape": "component", "kind": "component", "summary": "Knows how many units are left." },
+    { "id": "bd", "label": "orders_db", "shape": "datastore", "kind": "datastore", "stereotype": "database", "summary": "Where orders are stored." },
+    { "id": "eventos", "label": "orders.v1", "shape": "cylinder-h", "kind": "queue", "stereotype": "topic", "summary": "The order events that other systems read." }
+  ],
+  "edges": [
+    { "id": "u1", "from": "carrito", "to": "catalogo", "rel": "usage", "summary": "The cart looks up prices." },
+    { "id": "u2", "from": "carrito", "to": "checkout", "rel": "dependency", "label": "confirms", "summary": "On confirmation, the cart hands over to Checkout." },
+    { "id": "q1", "from": "checkout", "to": "IPagos", "rel": "requires", "summary": "Checkout requires something that charges." },
+    { "id": "q2", "from": "checkout", "to": "IStock", "rel": "requires", "summary": "Checkout requires reserving stock." },
+    { "id": "p1", "from": "pasarela", "to": "IPagos", "rel": "provides", "summary": "The gateway provides IPayments." },
+    { "id": "p2", "from": "almacen", "to": "IStock", "rel": "provides", "summary": "The warehouse provides IStock." },
+    { "id": "d1", "from": "checkout", "to": "bd", "rel": "dependency", "stereotype": "write", "summary": "Every confirmed order is stored." },
+    { "id": "e1", "from": "checkout", "to": "eventos", "kind": "event", "label": "OrderConfirmed", "summary": "Published on confirmation." },
+    { "id": "e2", "from": "eventos", "to": "almacen", "kind": "event", "line": "dotted", "label": "reads", "summary": "The warehouse deducts the stock when it reads the event." }
+  ]
+}

@@ -65,11 +65,20 @@
   /* un bloque de líneas centrado en (cx, cy): título en negrita y, debajo, el subtítulo */
   function textBlock(cx, cy, lines, sub, opt) {
     opt = opt || {};
-    const lh = opt.lh || 17, total = lines.length * lh + (sub ? 15 : 0);
+    const lh = opt.lh || 17, total = lines.length * lh + (sub ? 15 : 0) + (opt.pre ? 14 : 0);
     let y = cy - total / 2 + 12.5;
-    const out = lines.map(l => { const t = T(cx, y, l, opt.cls || 'gx-t', opt.anchor); y += lh; return t; });
+    const out = [];
+    /* el estereotipo («interface», «service»…) va encima del nombre, como en UML */
+    if (opt.pre) { out.push(T(cx, y - 2, opt.pre, 'gx-tha', opt.anchor)); y += 14; }
+    lines.forEach(l => { out.push(T(cx, y, l, opt.cls || 'gx-t', opt.anchor)); y += lh; });
     if (sub) out.push(T(cx, y - 2, sub, opt.subCls || 'gx-st', opt.anchor));
     return out;
+  }
+
+  /* estereotipo de UML: `stereotype: "interface"` o `["entity", "aggregate"]` → «entity, aggregate» */
+  function guil(n) {
+    const a = [].concat(n && n.stereotype != null ? n.stereotype : []).map(x => String(x).replace(/^[«<\s]+|[»>\s]+$/g, '')).filter(Boolean);
+    return a.length ? '«' + a.join(', ') + '»' : '';
   }
 
   /* ---------- geometría ---------- */
@@ -100,21 +109,22 @@
      donde va el texto; `lines` las líneas secundarias del dibujo (los lados de una subrutina…). */
   function flow(o) {
     return {
-      family: 'flow',
+      family: o.family || 'flow', stereo: true,
       measure(n, ctx) {
         const maxW = Math.max(o.maxW || 170, n.maxWidth || 0);
         const lines = wrap(ctx, n.label, maxW, 13, 600, Math.max(o.maxLines || 2, String(n.label || '').split('\n').length));
         const sub = n.subtitle ? fit(ctx, n.subtitle, maxW, 11, 400, true) : '';
-        const w0 = Math.max(widest(ctx, lines, 13, 600), sub ? tw(ctx, sub, 11, 400, true) : 0, 24);
-        const h0 = lines.length * 17 + (sub ? 15 : 0);
+        const st = fit(ctx, guil(n), maxW, 10.5, 500);
+        const w0 = Math.max(widest(ctx, lines, 13, 600), sub ? tw(ctx, sub, 11, 400, true) : 0, st ? tw(ctx, st, 10.5, 500) : 0, 24);
+        const h0 = lines.length * 17 + (sub ? 15 : 0) + (st ? 14 : 0);
         const z = o.fit(w0, h0, ctx);
-        return { w: Math.round(z.w), h: Math.round(z.h), lines, sub };
+        return { w: Math.round(z.w), h: Math.round(z.h), lines, sub, st };
       },
       render(n, w, h, ctx, lay) {
         const b = o.box ? o.box(w, h) : { x: 0, y: 0, w, h };
         const kids = [P(o.outline(w, h, ctx), 'gx-card' + (o.ghost ? ' ghost' : ''))];
         if (o.lines) kids.push(P(o.lines(w, h), 'gx-shl'));
-        kids.push(...textBlock(b.x + b.w / 2, b.y + b.h / 2, lay.lines, lay.sub));
+        kids.push(...textBlock(b.x + b.w / 2, b.y + b.h / 2, lay.lines, lay.sub, { pre: lay.st }));
         return { children: kids, chrome: { x: b.x + b.w / 2 + 34, y: b.y + b.h - 8 } };
       }
     };
@@ -134,7 +144,10 @@
     'arrow-left': (w, h) => [[w, h * .2], [h * .5, h * .2], [h * .5, 0], [0, h / 2], [h * .5, h], [h * .5, h * .8], [w, h * .8]],
     'arrow-up': (w, h) => [[w * .2, h], [w * .2, w * .5], [0, w * .5], [w / 2, 0], [w, w * .5], [w * .8, w * .5], [w * .8, h]],
     'arrow-down': (w, h) => [[w * .2, 0], [w * .2, h - w * .5], [0, h - w * .5], [w / 2, h], [w, h - w * .5], [w * .8, h - w * .5], [w * .8, 0]],
-    choice: (w, h) => [[w / 2, 1], [w - 1, h / 2], [w / 2, h - 1], [1, h / 2]]
+    choice: (w, h) => [[w / 2, 1], [w - 1, h / 2], [w / 2, h - 1], [1, h / 2]],
+    'signal-send': (w, h) => [[0, 0], [w - 17, 0], [w, h / 2], [w - 17, h], [0, h]],
+    'signal-receive': (w, h) => [[0, 0], [w, 0], [w, h], [0, h], [17, h / 2]],
+    'uml-node': (w, h) => [[0, 9], [9, 0], [w, 0], [w, h - 9], [w - 9, h], [0, h]]
   };
   const pad = (w0, h0, px, py, minW, maxW, minH) => ({ w: clamp(w0 + px, minW || 96, maxW || 260), h: Math.max(minH || 46, h0 + py) });
 
@@ -247,19 +260,22 @@
   /* ---------- tablas: entidades de ER, clases UML y requisitos ---------- */
   const MAX_ROWS = 14, ROW = 21;
   const VIS = { '+': 'pub', '-': 'priv', '#': 'prot', '~': 'pkg' };
+  const TONES = { warn: 1, crit: 1, good: 1, info: 1, muted: 1 };
+  const badgeOf = r => { const b = r && r.badge; if (b == null || b === '') return null; const o = typeof b === 'object' ? b : { text: b }; return o.text == null || o.text === '' ? null : { text: String(o.text), tone: TONES[o.tone] ? o.tone : 'muted' }; };
   function tableShape(kind) {
     return {
-      family: 'table',
+      family: 'table', stereo: kind !== 'table',
       measure(n, ctx) {
-        const rows = (n.rows || []).slice(0, MAX_ROWS);
-        const more = Math.max(0, (n.rows || []).length - MAX_ROWS);
-        const anno = kind === 'class' || kind === 'requirement' ? (n.subtitle || '') : '';
+        const cap = n.maxRows > 0 ? Math.min(n.maxRows, 60) : MAX_ROWS;
+        const rows = (n.rows || []).slice(0, cap);
+        const more = Math.max(0, (n.rows || []).length - cap);
+        const anno = kind === 'class' || kind === 'requirement' ? (guil(n) || n.subtitle || '') : '';
         const headH = anno ? 44 : 36;
         const keyW = kind === 'table' && rows.some(r => r.keys) ? 34 : 0;
         const visW = kind === 'class' && rows.some(r => r.vis) ? 14 : 0;
         const mono = kind === 'class';
         let rowW = 0;
-        rows.forEach(r => { rowW = Math.max(rowW, keyW + visW + tw(ctx, r.name, 12, 500, mono) + (r.comment ? tw(ctx, r.comment, 11, 400) + 12 : 0) + (r.type ? tw(ctx, r.type, 11, 400, true) + 22 : 0)); });
+        rows.forEach(r => { rowW = Math.max(rowW, keyW + visW + tw(ctx, r.name, 12, 500, mono) + (r.comment ? tw(ctx, r.comment, 11, 400) + 12 : 0) + (r.type ? tw(ctx, r.type, 11, 400, true) + 22 : 0) + (badgeOf(r) ? tw(ctx, badgeOf(r).text, 10, 600) + 20 : 0)); });
         const headW = tw(ctx, n.label, 13, 700) + (kind === 'table' ? 52 : 28);
         const w = clamp(Math.max(rowW + 28, headW, anno ? tw(ctx, anno, 10.5, 500) + 24 : 0), kind === 'table' && !rows.length ? 120 : 170, 380);
         const sections = kind === 'class' ? 2 : 1;
@@ -286,7 +302,10 @@
           if (lay.keyW) { if (r.keys) { const kw = tw(ctx, r.keys, 9, 700) + 8; row.push(E('rect', { class: 'gx-key k-' + String(r.keys).split(/[\s,]+/)[0].toLowerCase(), x, y: y + 4, width: kw, height: 13, rx: 3 }), T(x + kw / 2, y + 14, r.keys, 'gx-keyt')); } x += lay.keyW; }
           if (lay.visW) { if (r.vis) row.push(T(x + 3, y + 15, r.vis, 'gx-vis v-' + (VIS[r.vis] || 'pkg'))); x += lay.visW; }
           const typeW = r.type ? Math.min(tw(ctx, r.type, 11, 400, true), (w - x) * .45) : 0;
-          const room = w - x - 14 - (typeW ? typeW + 10 : 0), nameTxt = fit(ctx, r.name, room, 12, 500, lay.mono);
+          /* insignia de la fila (una métrica del miembro: complejidad, cobertura…), a la derecha, con su tono */
+          const bd = badgeOf(r), bw = bd ? tw(ctx, bd.text, 10, 600) + 10 : 0;
+          if (bd) { const bx = w - 10 - (typeW ? typeW + 8 : 0) - bw; row.push(E('rect', { class: 'gx-rbg t-' + bd.tone, x: r1(bx), y: y + 4, width: r1(bw), height: 13, rx: 3 }), T(bx + bw / 2, y + 14, bd.text, 'gx-rb t-' + bd.tone)); }
+          const room = w - x - 14 - (typeW ? typeW + 10 : 0) - (bw ? bw + 6 : 0), nameTxt = fit(ctx, r.name, room, 12, 500, lay.mono);
           row.push(T(x, y + 15, nameTxt, 'gx-rn' + (r.static ? ' gx-static' : '') + (r.abstract ? ' gx-abs' : '') + (lay.mono ? ' mono' : ''), 'start'));
           if (r.comment) { const nx = x + tw(ctx, nameTxt, 12, 500, lay.mono) + 8, left = room - (nx - x); if (left > 24) row.push(T(nx, y + 15, fit(ctx, r.comment, left, 11, 400), 'gx-rc', 'start')); }
           if (r.type) row.push(T(w - 12, y + 15, fit(ctx, r.type, typeW, 11, 400, true), 'gx-rt', 'end'));
@@ -365,6 +384,90 @@
   SHAPES.c4 = c4Shape('box');
   SHAPES['c4-db'] = c4Shape('db');
   SHAPES['c4-queue'] = c4Shape('queue');
+
+  /* ---------- UML: componentes, paquetes, nodos, artefactos, estados, objetos, casos de uso ---------- */
+  /* Cajas con el nombre centrado, su estereotipo encima y el adorno de su tipo. `rows` (en `state` y
+     `object`) abre un compartimento debajo: las actividades internas de un estado (`entry / abrir`) o
+     los valores de un objeto (`nombre = "Ana"`). */
+  const ellD = (w, h) => `M0,${r1(h / 2)}A${r1(w / 2)},${r1(h / 2)} 0 1 1 ${w},${r1(h / 2)}A${r1(w / 2)},${r1(h / 2)} 0 1 1 0,${r1(h / 2)}Z`;
+  function umlBox(variant) {
+    const top = variant === 'package' ? 13 : variant === 'uml-node' ? 9 : 0, side = variant === 'uml-node' ? 9 : 0;
+    const icon = variant === 'component' || variant === 'artifact' ? 22 : 0, withRows = variant === 'state' || variant === 'object';
+    return {
+      family: 'uml', stereo: true,
+      measure(n, ctx) {
+        const st = fit(ctx, guil(n), 220, 10.5, 500);
+        const lines = wrap(ctx, n.label, 200, 13, 600, 2);
+        const sub = n.subtitle ? fit(ctx, n.subtitle, 210, 11, 400, true) : '';
+        const rows = withRows ? (n.rows || []).slice(0, 8).map(r => typeof r === 'string' ? r : [r.name, r.type].filter(v => v != null && v !== '').join(variant === 'object' ? ' = ' : ' / ')) : [];
+        const headH = (st ? 14 : 0) + lines.length * 17 + (sub ? 15 : 0) + 22;
+        const w0 = Math.max(widest(ctx, lines, 13, 600), st ? tw(ctx, st, 10.5, 500) : 0, sub ? tw(ctx, sub, 11, 400, true) : 0, ...rows.map(r => tw(ctx, r, 11.5, 400, true) - 8));
+        const w = clamp(w0 + 36 + icon + side, variant === 'package' ? 132 : 120, 320);
+        return { w: Math.round(w), h: top + Math.max(headH, 44) + (rows.length ? rows.length * 17 + 12 : 0), st, lines, sub, rows: rows.map(r => fit(ctx, r, w - 24 - side, 11.5, 400, true)), headH: Math.max(headH, 44), top, side };
+      },
+      render(n, w, h, ctx, lay) {
+        const t = lay.top, fw = w - lay.side, kids = [];
+        if (variant === 'package') {
+          const tab = clamp(w * .42, 46, 96);
+          kids.push(P(`M0,13V4A4,4 0 0 1 4,0H${r1(tab - 4)}A4,4 0 0 1 ${r1(tab)},4V13H${w - 5}A5,5 0 0 1 ${w},18V${h - 5}A5,5 0 0 1 ${w - 5},${h}H5A5,5 0 0 1 0,${h - 5}Z`, 'gx-card'), P(`M0,13H${r1(tab)}`, 'gx-shl'));
+        } else if (variant === 'uml-node') {
+          kids.push(P(poly(PTS['uml-node'](w, h)), 'gx-card'), P(`M0,9H${fw}V${h}M${fw},9L${w},0`, 'gx-shl'));
+        } else kids.push(P(rectD(w, h, variant === 'state' ? 14 : 5), 'gx-card'));
+        if (variant === 'component') { const x = w - 21, y = 9; kids.push(P(`M${x},${y}h11v15h-11zM${x - 4},${y + 3}h7v3.4h-7zM${x - 4},${y + 8.6}h7v3.4h-7z`, 'gx-shl gx-umli')); }
+        if (variant === 'artifact') { const x = w - 20, y = 8; kids.push(P(`M${x},${y}h7l4,4v11h-11zM${x + 7},${y}v4h4`, 'gx-shl gx-umli')); }
+        const cx = (fw - icon * .5) / 2;
+        kids.push(...textBlock(cx, t + lay.headH / 2, lay.lines, lay.sub, { pre: lay.st, cls: 'gx-t' + (variant === 'object' ? ' gx-static' : '') + (n.abstract ? ' gx-abs' : '') }));
+        if (lay.rows.length) {
+          let y = t + lay.headH;
+          kids.push(P(`M0,${y}H${fw}`, 'gx-shl'));
+          lay.rows.forEach((r, i) => kids.push(T(12, y + 18 + i * 17, r, 'gx-rn mono gx-umlr', 'start')));
+        }
+        return { children: kids, chrome: { x: fw - 10, y: h - 9 } };
+      }
+    };
+  }
+  SHAPES.component = umlBox('component');
+  SHAPES.package = umlBox('package');
+  SHAPES['uml-node'] = umlBox('uml-node');
+  SHAPES.artifact = umlBox('artifact');
+  SHAPES.state = umlBox('state');
+  SHAPES.object = umlBox('object');
+  SHAPES.usecase = flow({ family: 'uml', maxW: 150, maxLines: 3, fit: (w, h) => ({ w: clamp(w * 1.3 + 44, 124, 300), h: Math.max(56, h * 1.25 + 30) }), outline: (w, h) => ellD(w, h), box: (w, h) => ({ x: w * .12, y: h * .12, w: w * .76, h: h * .76 }) });
+  SHAPES['signal-send'] = flow({ family: 'uml', fit: (w, h) => pad(w, h, 58, 26, 110, 290), outline: (w, h) => poly(PTS['signal-send'](w, h)), box: (w, h) => ({ x: 0, y: 0, w: w - 14, h }) });
+  SHAPES['signal-receive'] = flow({ family: 'uml', fit: (w, h) => pad(w, h, 58, 26, 110, 290), outline: (w, h) => poly(PTS['signal-receive'](w, h)), box: (w, h) => ({ x: 14, y: 0, w: w - 14, h }) });
+  /* Iconos de UML con la etiqueta debajo: la bola de una interfaz y los tres de un diagrama de robustez
+     (frontera, control, entidad). El dibujo va centrado arriba; ahí llegan las aristas. */
+  function umlIcon(variant) {
+    const R = variant === 'interface' ? 10 : 13;
+    return {
+      family: 'umli', stereo: true,
+      measure(n, ctx) {
+        const st = fit(ctx, guil(n), 170, 10.5, 500), label = fit(ctx, n.label, 170, 12, 600);
+        return { w: Math.round(Math.max(64, tw(ctx, label, 12, 600) + 14, st ? tw(ctx, st, 10.5, 500) + 14 : 0)), h: R * 2 + 26 + (st ? 13 : 0), label, st };
+      },
+      render(n, w, h, ctx, lay) {
+        const c = w / 2, cy = R + 4;
+        let d = circleD(c, cy, R);
+        if (variant === 'boundary') d += `M${c - R - 11},${cy - R}V${cy + R}M${c - R - 11},${cy}H${c - R}`;
+        if (variant === 'control') d += `M${c + 1},${cy - R}l6,-4.5M${c + 1},${cy - R}l6,4.5`;
+        if (variant === 'entity') d += `M${c - R},${cy + R}H${c + R}`;
+        const kids = [E('rect', { class: 'gx-shhit', width: w, height: h }), P(d, 'gx-card gx-fig')];
+        let y = cy + R + 16;
+        if (lay.st) { kids.push(T(c, y - 2, lay.st, 'gx-tha')); y += 13; }
+        kids.push(T(c, y, lay.label, 'gx-tl gx-halo'));
+        return { children: kids, chrome: null };
+      }
+    };
+  }
+  SHAPES.interface = umlIcon('interface');
+  SHAPES.boundary = umlIcon('boundary');
+  SHAPES.control = umlIcon('control');
+  SHAPES.entity = umlIcon('entity');
+  /* fin de un flujo (un aspa en un círculo) y pseudoestados de historia (H, H*) */
+  SHAPES['flow-final'] = { family: 'dot', measure: () => ({ w: 28, h: 28 }), render: (n, w, h) => dotBox(w, h, [P(circleD(w / 2, h / 2, 12), 'gx-card gx-shring'), P(`M${w / 2 - 6},${h / 2 - 6}L${w / 2 + 6},${h / 2 + 6}M${w / 2 + 6},${h / 2 - 6}L${w / 2 - 6},${h / 2 + 6}`, 'gx-shx gx-shxi')]) };
+  const history = deep => ({ family: 'dot', measure: () => ({ w: 30, h: 30 }), render: (n, w, h) => dotBox(w, h, [P(circleD(w / 2, h / 2, 13), 'gx-card gx-shring'), T(w / 2, h / 2 + 4, deep ? 'H*' : 'H', 'gx-umlh')]) });
+  SHAPES.history = history(false);
+  SHAPES['history-deep'] = history(true);
 
   /* ---------- tarjetas con extras: gantt, journey, kanban, sankey, treemap ---------- */
   /* la misma tarjeta del motor (barra de acento, icono, título y subtítulo) con algo debajo */
@@ -797,7 +900,10 @@
     commit: (w, h) => ell(w / 2, h / 2, 10, 10), 'commit-merge': (w, h) => ell(w / 2, h / 2, 12, 12), 'commit-highlight': (w, h) => ({ poly: [[w / 2 - 10, h / 2 - 10], [w / 2 + 10, h / 2 - 10], [w / 2 + 10, h / 2 + 10], [w / 2 - 10, h / 2 + 10]] }), 'commit-reverse': (w, h) => ell(w / 2, h / 2, 10, 10),
     tile: w => ({ poly: [[w / 2 - 30, 4], [w / 2 + 30, 4], [w / 2 + 30, 64], [w / 2 - 30, 64]] }),
     hourglass: (w, h) => ({ poly: [[w / 2 - 1, h / 2 - 1], [w / 2 + 1, h / 2 - 1], [w / 2 + 1, h / 2 + 1], [w / 2 - 1, h / 2 + 1]] }),
-    actor: w => ({ poly: [[w / 2 - 19, 3], [w / 2 + 19, 3], [w / 2 + 19, 70], [w / 2 - 19, 70]] })
+    actor: w => ({ poly: [[w / 2 - 19, 3], [w / 2 + 19, 3], [w / 2 + 19, 70], [w / 2 - 19, 70]] }),
+    usecase: (w, h) => ell(w / 2, h / 2, w / 2, h / 2),
+    interface: w => ell(w / 2, 14, 10, 10), boundary: w => ell(w / 2 - 5, 17, 19, 13), control: w => ell(w / 2, 17, 13, 13), entity: w => ell(w / 2, 17, 13, 13),
+    'flow-final': (w, h) => ell(w / 2, h / 2, 12, 12), history: (w, h) => ell(w / 2, h / 2, 13, 13), 'history-deep': (w, h) => ell(w / 2, h / 2, 13, 13)
   };
   Object.keys(PTS).forEach(k => { if (!HULLS[k]) HULLS[k] = (w, h) => ({ poly: PTS[k](w, h) }); });
   function hull(n, w, h) { const f = HULLS[n && n.shape]; return f ? f(w, h) : null; }
@@ -847,8 +953,12 @@
     'one-many': { d: 'M9,3 V17 M11,10 L20,3 M11,10 L20,17 M0,10 H20', fill: 'line', w: 20 },
     'zero-many': { d: 'M1,10 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 M9,10 L20,3 M9,10 L20,17 M9,10 H20', fill: 'line-hollow', w: 20 },
     lollipop: { d: 'M4,10 a6,6 0 1 0 12,0 a6,6 0 1 0 -12,0', fill: 'hollow', w: 16 },
-    open: { d: 'M4,4 L19,10 L4,16', fill: 'line', w: 20 }
+    open: { d: 'M4,4 L19,10 L4,16', fill: 'line', w: 20 },
+    /* interfaz requerida (el «enchufe» de UML): medio círculo abierto hacia el extremo */
+    socket: { d: 'M19,3 A7,7 0 0 0 19,17 M0,10 H12', fill: 'line', w: 20 },
+    /* contención (el aspa en un círculo): lo que cuelga pertenece a quien lleva la marca */
+    contain: { d: 'M6,10 a7,7 0 1 0 14,0 a7,7 0 1 0 -14,0 M13,3 V17 M6,10 H20 M0,10 H6', fill: 'line-hollow', w: 20 }
   };
 
-  return { has: n => !!SHAPES[n], names, measure, render, outlineOf, headOf, safeColor, hull, hit, markers: MARKERS, wrap, fit, estW, fmt: fmtNum, sparkPts, sparkD, families: names.reduce((o, k) => (o[k] = SHAPES[k].family, o), {}) };
+  return { has: n => !!SHAPES[n], names, stereotype: guil, stereoNative: k => !!(SHAPES[k] && SHAPES[k].stereo), measure, render, outlineOf, headOf, safeColor, hull, hit, markers: MARKERS, wrap, fit, estW, fmt: fmtNum, sparkPts, sparkD, families: names.reduce((o, k) => (o[k] = SHAPES[k].family, o), {}) };
 });

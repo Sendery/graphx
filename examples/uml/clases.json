@@ -1,0 +1,42 @@
+{
+  "title": "Pedidos · diagrama de clases",
+  "lang": "es",
+  "direction": "down",
+  "initialDepth": 2,
+  "layout": { "cards": "fit", "trunks": false },
+  "nodes": [
+    { "id": "dominio", "label": "tienda.dominio", "kind": "package", "frame": "package", "stereotype": "layer", "summary": "El modelo de dominio: lo que la tienda sabe de un pedido." },
+    { "id": "infra", "label": "tienda.infra", "kind": "package", "frame": "package", "summary": "Adaptadores: persistencia y pasarela de pago." },
+    { "id": "Pedido", "parent": "dominio", "label": "Pedido", "kind": "class", "shape": "class", "stereotype": "aggregate root", "summary": "Un pedido con sus líneas; solo se cambia a través de él.",
+      "rows": [
+        { "name": "id", "type": "UUID", "vis": "+", "section": "attr" },
+        { "name": "estado", "type": "EstadoPedido", "vis": "-", "section": "attr" },
+        { "name": "total()", "type": "Dinero", "vis": "+", "section": "method", "badge": { "text": "cc 3" } },
+        { "name": "confirmar()", "type": "void", "vis": "+", "section": "method", "badge": { "text": "cc 7", "tone": "warn" } },
+        { "name": "recalcular()", "type": "void", "vis": "-", "section": "method", "badge": { "text": "cc 12", "tone": "crit" } }
+      ] },
+    { "id": "Linea", "parent": "dominio", "label": "LineaPedido", "kind": "class", "shape": "class", "summary": "Un producto y su cantidad dentro de un pedido.",
+      "rows": [ { "name": "cantidad", "type": "int", "vis": "+", "section": "attr" }, { "name": "subtotal()", "type": "Dinero", "vis": "+", "section": "method" } ] },
+    { "id": "Cliente", "parent": "dominio", "label": "Cliente", "kind": "class", "shape": "class", "summary": "Quien compra.",
+      "rows": [ { "name": "email", "type": "String", "vis": "+", "section": "attr" } ] },
+    { "id": "Estado", "parent": "dominio", "label": "EstadoPedido", "kind": "enum", "shape": "class", "stereotype": "enumeration", "summary": "Los estados por los que pasa un pedido.",
+      "rows": [ { "name": "BORRADOR" }, { "name": "CONFIRMADO" }, { "name": "ENVIADO" } ] },
+    { "id": "Pagable", "parent": "dominio", "label": "Pagable", "kind": "interface", "shape": "class", "stereotype": "interface", "summary": "Lo que se puede cobrar.",
+      "rows": [ { "name": "importe()", "type": "Dinero", "vis": "+", "section": "method", "abstract": true } ] },
+    { "id": "Entidad", "parent": "dominio", "label": "Entidad", "kind": "class", "shape": "class", "abstract": true, "stereotype": "abstract", "summary": "Base de todo lo que tiene identidad.",
+      "rows": [ { "name": "id", "type": "UUID", "vis": "#", "section": "attr" } ] },
+    { "id": "Repo", "parent": "infra", "label": "RepositorioPedidos", "kind": "class", "shape": "class", "stereotype": "repository", "summary": "Guarda y recupera pedidos.",
+      "rows": [ { "name": "guardar(p)", "type": "void", "vis": "+", "section": "method" } ] },
+    { "id": "Pasarela", "parent": "infra", "label": "PasarelaPago", "kind": "component", "shape": "component", "stereotype": "service", "summary": "Cobra lo que sea Pagable." }
+  ],
+  "edges": [
+    { "id": "g1", "from": "Pedido", "to": "Entidad", "rel": "generalization", "summary": "Un pedido es una entidad." },
+    { "id": "g2", "from": "Cliente", "to": "Entidad", "rel": "generalization" },
+    { "id": "r1", "from": "Pedido", "to": "Pagable", "rel": "realization", "summary": "Un pedido se puede cobrar." },
+    { "id": "c1", "from": "Pedido", "to": "Linea", "rel": "composition", "tailLabel": "1", "headLabel": "1..*", "label": "líneas", "summary": "Las líneas no existen sin su pedido." },
+    { "id": "a1", "from": "Cliente", "to": "Pedido", "rel": "aggregation", "tailLabel": "1", "headLabel": "0..*", "label": "pedidos" },
+    { "id": "n1", "from": "Pedido", "to": "Estado", "rel": "navigable", "label": "estado" },
+    { "id": "d1", "from": "Repo", "to": "Pedido", "rel": "dependency", "summary": "El repositorio conoce el agregado, no al revés." },
+    { "id": "u1", "from": "Pasarela", "to": "Pagable", "rel": "usage" }
+  ]
+}

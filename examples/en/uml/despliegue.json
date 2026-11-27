@@ -1,0 +1,24 @@
+{
+  "title": "Shop · deployment diagram",
+  "lang": "en",
+  "direction": "right",
+  "initialDepth": 3,
+  "layout": { "cards": "fit", "trunks": false },
+  "levels": [ { "depth": 0, "label": "Node" }, { "depth": 1, "label": "Environment" }, { "depth": 2, "label": "Artifact" } ],
+  "nodes": [
+    { "id": "movil", "label": "Customer's phone", "kind": "node", "stereotype": "device", "frame": "node", "summary": "Where the app runs." },
+    { "id": "app", "parent": "movil", "label": "shop.apk", "shape": "artifact", "kind": "artifact", "summary": "The published app." },
+    { "id": "cluster", "label": "Cluster", "kind": "node", "stereotype": "executionEnvironment", "frame": "node", "summary": "Kubernetes, across two zones." },
+    { "id": "pod", "parent": "cluster", "label": "api pod", "kind": "node", "stereotype": "container", "frame": "node", "summary": "Three replicas." },
+    { "id": "api", "parent": "pod", "label": "api.jar", "shape": "artifact", "kind": "artifact", "summary": "The orders service." },
+    { "id": "cfg", "parent": "pod", "label": "api.yml", "shape": "artifact", "kind": "artifact", "stereotype": "deployment spec", "summary": "Its configuration." },
+    { "id": "db", "label": "db-1", "shape": "uml-node", "kind": "node", "stereotype": "device", "summary": "The database server." },
+    { "id": "cdn", "label": "CDN", "shape": "cloud", "kind": "cloud", "summary": "Serves the images." }
+  ],
+  "edges": [
+    { "id": "c1", "from": "app", "to": "api", "rel": "association", "stereotype": "HTTPS", "summary": "The app talks to the API." },
+    { "id": "c2", "from": "api", "to": "db", "rel": "association", "stereotype": "JDBC", "summary": "The API reads and writes orders." },
+    { "id": "c3", "from": "app", "to": "cdn", "rel": "dependency", "summary": "Images are requested from the CDN." },
+    { "id": "m1", "from": "cfg", "to": "api", "rel": "dependency", "stereotype": "manifest", "summary": "The configuration describes how the service is deployed." }
+  ]
+}
