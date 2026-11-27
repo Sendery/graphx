@@ -114,6 +114,26 @@ adorno: añádelo solo si hay datos reales o si lo piden.
   `phase` para agrupar, `note` para lo que no es un mensaje, `alt`/`loop` como en Mermaid.
 - **Recorrer**: `guide.flow` la abre; «▶ Reproducir» (`f`) la cuenta mensaje a mensaje.
 
+## UML
+
+Cuando la pregunta es de diseño («qué hereda de qué», «qué interfaz ofrece», «por qué estados pasa», «qué corre
+dónde») y quien lo va a leer conoce la notación. Piezas con forma y aristas con `rel`; el motor pone las puntas,
+el trazo y la leyenda. Ejemplos en `examples/uml/`.
+
+- **Clases**: `shape: "class"` con `rows` (solo los miembros que cuentan la historia, no todos) y `stereotype`;
+  paquetes como contenedores con `frame: "package"`. `rel`: `generalization`, `realization`, `composition`,
+  `aggregation`, `navigable`, `dependency`; multiplicidades en `headLabel`/`tailLabel`.
+- **Código real**: una insignia por fila (`badge: { text: "cc 12", tone: "crit" }`) lleva una métrica de cada método;
+  no inventes cifras.
+- **Componentes**: `component` + `interface`, con `provides` y `requires`. **Despliegue**: contenedores con
+  `frame: "node"` y `artifact` dentro. **Casos de uso**: `actor`, `usecase`, `include`, `extend`.
+- **Estados**: `state` con `rows` (`entry / …`), `start`, `end`, `choice`, `history`; los compuestos son contenedores.
+- **Secuencia**: `flows`, con `actor`, `boundary`, `control`, `entity` o `datastore` como forma del participante.
+- Si lo que hay es un texto de PlantUML, conviértelo en vez de reescribirlo (`GraphX.fromPlantUML`, o un `.puml`
+  con `graphx-build.mjs`).
+- Para un sistema grande, un diagrama por pregunta y las vistas enlazadas (`gx:open` abre la siguiente): contexto →
+  componentes → clases de una capa → una clase con sus vecinas.
+
 ## Árbol de ficheros
 
 - **Forma**: `show.paths` (del diff: `git diff --numstat`) o `tree_text` (de `tree`); `tree_options.root`, `compact`.

@@ -81,6 +81,7 @@ node graphx-build.mjs examples/onboarding-proceso.json --out /tmp/onboarding.htm
 | ⏱ **Con tiempo** | una línea de tiempo desde cualquier tabla TSV/CSV: recorre un día de tráfico y mira cómo ocurre el incidente |
 | 💥 **Con impacto** | radio de impacto: qué deja de funcionar si esta pieza falla, salto a salto |
 | 🧜 **Compatible con Mermaid** | los 19 tipos de diagrama de Mermaid, convertidos sin Mermaid, con datos ricos opcionales en `@{…}` y `%% @gx` |
+| 📐 **Sabe UML** | diagramas de clases, objetos, componentes, despliegue, casos de uso, estados, actividad y secuencia: formas de UML, estereotipos y un `rel` por relación; el texto de PlantUML también se convierte |
 | ⚛️ **Listo para React** | cada forma es una función pura, con componentes de React que dibujan exactamente lo mismo que el motor |
 | 🎛 **Configurable** | cada efecto se enciende o se apaga con `fx`; `fx: false` es el diagrama de siempre, tal cual |
 | 📦 **Portable** | un solo `<script>`; no pide al navegador más que SVG; funciona sin red con el bundle completo |
@@ -374,6 +375,7 @@ const g = GraphX.mount(el, spec, { fx: 'neon', lang: 'es' });   // o GraphX.moun
 | `dist/graphx-fx.min.js` | el módulo de efectos suelto (los bundles ya lo llevan) | 87 KB (29 KB) |
 | `graphx.js` · `graphx.css` | el motor y su tema por tokens (claro y oscuro) | |
 | `graphx-mermaid.js` | conversor de Mermaid → JSON de GraphX, sin depender de Mermaid | |
+| `graphx-plantuml.js` | conversor de PlantUML → JSON de GraphX (clases, objetos, componentes, despliegue, casos de uso, estados, actividad, secuencia), sin depender de PlantUML | |
 | `graphx-shapes.js` · `graphx-layouts.js` · `graphx-tree.js` | formas, layouts propios (gantt, git, sankey, treemap…) y árboles de ficheros | |
 | `graphx-fx.js` | efectos, datos en vivo, línea de tiempo, impacto, equipos y bloques ricos del panel | |
 | `react/` | componentes de React sobre las mismas formas | |

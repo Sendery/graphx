@@ -13,6 +13,7 @@ la documentación larga, en `docs/referencia.md` del repositorio.
 | Dirección | `direction: right \| down` | también `show.direction`, `guide.direction` |
 | Secuencias | `flows: [{id, title, participants, messages}]`; mensajes `sync async return self`, `phase`, filas `block/else/end`, `note` (`over`, `side`), `activate`, `create`, `destroy` | `guide.flow` abre una; `initialView: "flow:<id>"` arranca en ella; `graphTab: false` solo secuencia |
 | Mermaid | 18 tipos: flowchart, sequence, class, state, er, mindmap, gantt, journey, timeline, gitGraph, C4, architecture, block, requirement, sankey, kanban, treemap, pie | cada uno con su forma y su layout; datos: [reglas](mermaid.md) |
+| PlantUML | 8 tipos de UML: class, object, component, deployment, usecase, state, activity, sequence (`GraphX.fromPlantUML`, `.puml` con `graphx-build.mjs`, `<script class="gx-plantuml">`) | si ya hay un `.puml`, conviértelo en vez de reescribirlo; avisa línea a línea de lo que no entiende |
 | Layouts propios | `layout.mode: gantt git sankey treemap timeline journey grid tree axes`; `layout.lanes: strict \| flow`, `frames`, `cycles`, `backEdges`, `cards: fit` (cada tarjeta a su texto), `trunks: false` (sin troncos compartidos) | `grid` + `gridCols` para tableros de indicadores |
 | Ejes | `axes: {preset: blueprint \| wardley \| stakeholders, x, y}` (bandas `bands`/`lines` o números `range`/`ranges`/`ends`; `bands: "lanes"`), `at: {x, y}` en cada pieza | solo cuando la posición significa algo; ejemplos en `examples/axes/` |
 | Árbol de ficheros | `show.paths` (`"src/a.ts"` o `{path, additions, deletions, status, size, lines}`), `show.tree_text` (salida de `tree`) | `tree_options: {root, compact, focus: "changes", direction}` |
@@ -23,11 +24,12 @@ la documentación larga, en `docs/referencia.md` del repositorio.
 |---|---|
 | Tarjeta | `label` (≤ 24), `summary` (siempre), `subtitle`, `kind` (icono: `service app module function class file route job queue datastore cache external ui config test package user mobile cloud lock key shield card cart search mail bell cpu bug branch chart gauge other`), `tags` (búsqueda) |
 | En la tarjeta y el panel | `notes: [{tone: warn\|info\|good, text}]` (un punto), `metrics: [{label, value}]`, `files: [{path, lines, additions, deletions, url}]`, `links: [{kind: jira (key) \| pr (number, repo) \| notion \| artifact \| doc \| url (url, label) \| node (target), status, note}]` (raíz: `links: {repo, jira, related}`), `delta: added\|modified\|removed` |
-| 61 formas | `shape`: las de Mermaid (rombo, cilindro, hexágono, nota, nube…) y de GraphX: `table`/`class`/`requirement` (`rows`), `bar` (`span`), `score`, `ticket` (`badge`, `avatar`), `flowbar`, `block` (`value`), `commit` |
+| 77 formas | `shape`: las de Mermaid (rombo, cilindro, hexágono, nota, nube…) y de GraphX: `table`/`class`/`requirement` (`rows`), `bar` (`span`), `score`, `ticket` (`badge`, `avatar`), `flowbar`, `block` (`value`), `commit` |
+| UML | `shape`: `class` (`rows: [{name, type, vis: + - # ~, section: attr\|method, static, abstract, badge: "cc 3" \| {text, tone}}]`, `abstract`, `maxRows`), `object`, `component`, `interface` (la bola), `package`, `uml-node`, `artifact`, `state` (`rows: ["entry / abrir"]`), `usecase`, `actor`, `boundary`/`control`/`entity`, `signal-send`/`signal-receive`, `flow-final`, `history`/`history-deep`; `stereotype: "interface" \| ["entity", "root"]` en cualquier pieza (el motor pone «…»); `kind`: `component interface state usecase artifact node enum actor` |
 | Indicadores como pieza | `shape: kpi` (`value`, `unit`, `decimals`, `change` %, `good: "down"`, `spark`) · `gauge` (`value`, `min`, `max`, `thresholds: [aviso, crítico]`, `good: "high"`) · `donut` (`parts: [{label, value, color}]`) — un carril «panel» con 3–4 indicadores resume el sistema |
 | Color | `color`, `fill`, `textColor` (CSS o `{light, dark}`); `fx.autoColor: lanes \| groups \| kinds`; `theme` (tokens) |
-| Estados propios | raíz `statuses: {clave: {label, color, pulse, alert}}` + `status` en la pieza; `legend: {kinds, edges: [{label, style, color}]}`; `icons: {kind: path}` |
-| Marco | `frame: dashed \| dotted` en un contenedor (fronteras C4, grupos) |
+| Estados propios | raíz `statuses: {clave: {label, color, pulse, alert}}` + `status` en la pieza; `legend: {kinds, edges: [{label, style, color, rel \| head, tail, line}]}`; `icons: {kind: path}` |
+| Marco | `frame: dashed \| dotted` en un contenedor (fronteras C4, grupos) · `package` (la pestaña de un paquete UML) · `node` (el canto de un nodo de despliegue) |
 
 ## Aristas
 
@@ -36,7 +38,9 @@ la documentación larga, en `docs/referencia.md` del repositorio.
 | Tipo | `kind: call http rpc event queue data dependency render async other` — `event`/`queue`/`async` son discontinuas y deciden el sentido del radio de impacto (el fallo baja hacia quien consume; en las demás sube hacia quien llama) |
 | Texto | `label` (corto), `summary`, `data` (qué viaja), `trigger` (qué la dispara) |
 | Énfasis y movimiento | `emphasis: hero` (una o dos) · `muted`; `animated` (solo las que cuentan la historia); `rate` (caudal → partículas), `speed`, `weight` (grosor) |
-| Extremos | `head`/`tail` (`arrow none triangle diamond odiamond circle cross open lollipop one zero-one one-many zero-many`), `headLabel`/`tailLabel`, `curve: true` |
+| Relación de UML | `rel: generalization realization association navigable aggregation composition dependency usage include extend import provides requires containment` → pone puntas y trazo solo. Herencia/realización: `from` hereda, triángulo en `to`. Agregación/composición: `from` es el todo. Dos `rel` distintas entre las mismas piezas son dos líneas; la leyenda lista las que se usan |
+| Trazo y grosor | `line: solid \| dashed \| dotted`, `width` (px), `stereotype` («include» delante de la etiqueta) |
+| Extremos | `head`/`tail` (`arrow none triangle diamond odiamond circle cross open lollipop socket contain one zero-one one-many zero-many`), `headLabel`/`tailLabel` (multiplicidades), `curve: true` |
 
 ## El panel de una pieza: `blocks`
 

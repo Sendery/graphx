@@ -81,6 +81,7 @@ node graphx-build.mjs examples/onboarding-proceso.json --out /tmp/onboarding.htm
 | ⏱ **Time-aware** | a timeline from any TSV/CSV table: scrub through a day of traffic and watch the incident happen |
 | 💥 **Impact-aware** | blast radius: what stops working if this node fails, hop by hop |
 | 🧜 **Mermaid-compatible** | all 19 Mermaid diagram types, converted without Mermaid, with optional rich data in `@{…}` and `%% @gx` |
+| 📐 **UML-aware** | class, object, component, deployment, use case, state, activity and sequence diagrams: UML shapes, stereotypes and one `rel` per relationship; PlantUML text converts too |
 | ⚛️ **React-ready** | every shape as a pure function, with React components that draw exactly what the engine draws |
 | 🎛 **Configurable** | every effect switches on or off with `fx`; `fx: false` is the plain diagram, byte for byte |
 | 📦 **Portable** | one `<script>`; no browser requirements beyond SVG; works offline with the full bundle |
@@ -326,7 +327,7 @@ open /tmp/onboarding.html
 ```
 
 The builder validates before it writes (duplicate ids, missing endpoints, invalid colors, unsafe links…) and
-accepts `.json`, `.mmd` and Markdown with a ` ```mermaid ` block. Use `--strict` to fail on warnings,
+accepts `.json`, `.mmd`, `.puml` and Markdown with a ` ```mermaid ` or ` ```plantuml ` block. Use `--strict` to fail on warnings,
 `--mode lite` to load ELK from a CDN (≈135 KB gzipped) and `--lang en` for English text.
 
 **The smallest diagram**
@@ -373,6 +374,7 @@ const g = GraphX.mount(el, spec, { fx: 'neon', lang: 'en' });   // or GraphX.mou
 | `dist/graphx-fx.min.js` | the effects module alone (the bundles already include it) | 87 KB (29 KB) |
 | `graphx.js` · `graphx.css` | the engine and its token-based theme (light and dark) | |
 | `graphx-mermaid.js` | Mermaid → GraphX JSON converter, no Mermaid dependency | |
+| `graphx-plantuml.js` | PlantUML → GraphX JSON converter (class, object, component, deployment, use case, state, activity, sequence), no PlantUML dependency | |
 | `graphx-shapes.js` · `graphx-layouts.js` · `graphx-tree.js` | shapes, built-in layouts (gantt, git, sankey, treemap…) and file trees | |
 | `graphx-fx.js` | effects, live data, timeline, blast radius, teams and rich panel blocks | |
 | `react/` | React components over the same shapes | |

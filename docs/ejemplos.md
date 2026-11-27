@@ -126,6 +126,27 @@ matriz de interesados de un cambio de pasarela de pagos.
 
 ![Mapa de Wardley de la tienda](img/ej-wardley.webp)
 
+## UML
+
+`examples/uml/` (en inglés, `examples/en/uml/`) · cinco diagramas de la misma tienda con notación de UML: las
+**clases** del dominio de pedidos (estereotipos, herencia, composición, multiplicidades y la complejidad de cada
+método como insignia), sus **componentes** (interfaces ofrecidas y requeridas), el **despliegue** (nodos y
+artefactos), los **estados** de un pedido (actividades internas, historia, elección) y los **casos de uso**
+(«include» y «extend»). Cada relación es un `rel`; las puntas, el trazo y la leyenda los pone el motor.
+
+| | |
+|---|---|
+| ![Diagrama de clases](img/uml-clases.webp) | ![Máquina de estados](img/uml-estados.webp) |
+
+![Diagrama de componentes](img/uml-componentes.webp)
+
+![Diagrama de despliegue](img/uml-despliegue.webp)
+
+![Casos de uso](img/uml-casos.webp)
+
+`examples/plantuml/` (en inglés, `examples/en/plantuml/`) · los mismos tipos escritos en PlantUML, uno por fichero
+`.puml`: `node graphx-build.mjs examples/plantuml/class.puml --out /tmp/clases.html` los convierte y los dibuja.
+
 ## Bucles de la tienda
 
 `examples/systems/tienda.json` (en inglés, `examples/en/systems/`) · por qué vender más no basta: la publicidad

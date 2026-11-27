@@ -61,7 +61,8 @@ Si no hay herramientas `mcp__graphx-mod__*`, añade una línea: el mod no está 
    qué orden pasa, qué falla, quién es dueño, qué cambió). Eso elige el tipo y lo que merece enriquecerse; lo demás
    sobra. Si la persona ya pidió una forma concreta, esa manda.
 2. **Elige la forma.** Grafo de GraphX para arquitectura y dependencias (carriles, niveles plegables, datos);
-   `sequenceDiagram` o `flows` para «quién llama a quién y en qué orden»; `stateDiagram` para ciclos de vida; `gantt`
+   `sequenceDiagram` o `flows` para «quién llama a quién y en qué orden»; `stateDiagram` para ciclos de vida; **UML** (clases, componentes, despliegue, casos de uso: `shape` + `rel`, o un `.puml`
+   convertido) para diseño; `gantt`
    para planes; `paths` para un repo o un diff; el resto de Mermaid para lo suyo. `capabilities` lo resume con lo que
    sabe pintar este terminal. Para ideas: [patrones](references/patrones.md) (recetas, no obligatorias).
 3. **Dibuja** con `show` (`spec`, `mermaid`, `paths`, `tree_text` o `file`). Etiquetas de ≤ 24 caracteres y un

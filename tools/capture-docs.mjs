@@ -3,7 +3,7 @@
  * catálogo de piezas y layouts y cada ejemplo del repositorio.
  *   node tools/capture-docs.mjs [nombre…]        (sin nombres, todas)
  * Necesita Playwright con Chromium (`npm i -D playwright && npx playwright install chromium`) o la ruta a
- * su módulo en PLAYWRIGHT=/…/playwright/index.mjs. Construye las páginas en un directorio temporal con las
+ * su módulo en PLAYWRIGHT=/…/playwright/index.mjs (y, si hace falta, CHROMIUM=/ruta/al/ejecutable). Construye las páginas en un directorio temporal con las
  * fuentes (y la demostración con dist/, que debe estar al día) y convierte cada PNG a WebP en el propio
  * navegador, sin más dependencias.                                                                   */
 import fs from 'fs';
@@ -35,7 +35,9 @@ const P = {
   blueprint: page('examples/axes/blueprint.json', 'blueprint'), wardley: page('examples/axes/wardley.json', 'wardley'), bucles: page('examples/systems/tienda.json', 'bucles'),
   shapes: page('examples/mermaid/shapes.mmd', 'shapes'), sequence: page('examples/mermaid/sequence.mmd', 'sequence'), gantt: page('examples/mermaid/gantt.mmd', 'gantt'),
   sankey: page('examples/mermaid/sankey.mmd', 'sankey'), treemap: page('examples/mermaid/treemap.mmd', 'treemap'), git: page('examples/mermaid/git.mmd', 'git'),
-  classd: page('examples/mermaid/class.mmd', 'classd'), er: page('examples/mermaid/er.mmd', 'er')
+  classd: page('examples/mermaid/class.mmd', 'classd'), er: page('examples/mermaid/er.mmd', 'er'),
+  umlClases: page('examples/uml/clases.json', 'uml-clases'), umlComp: page('examples/uml/componentes.json', 'uml-componentes'), umlEstados: page('examples/uml/estados.json', 'uml-estados'),
+  umlCasos: page('examples/uml/casos-de-uso.json', 'uml-casos'), umlDespliegue: page('examples/uml/despliegue.json', 'uml-despliegue')
 };
 P.neon = variant(P.viva, 'neon', `data-fx='{"preset":"neon","heat":{"label":"Latencia p95","unit":"ms","domain":[0,600]}}'`);
 P.blueprint = variant(P.viva, 'blueprint', `data-fx='{"preset":"blueprint","heat":{"label":"Latencia p95","unit":"ms","domain":[0,600]}}'`);
@@ -99,11 +101,15 @@ const S = [
   { name: 'ej-pr-review', url: P.stack, sel: '.gx-stage' },
   { name: 'ej-blueprint', url: P.blueprint, sel: '.gx-stage' },
   { name: 'ej-wardley', url: P.wardley, sel: '.gx-stage' },
-  { name: 'ej-bucles', url: P.bucles, sel: '.gx-stage' }
+  { name: 'ej-bucles', url: P.bucles, sel: '.gx-stage' },
+  /* UML */
+  { name: 'uml-clases', url: P.umlClases, sel: '.gx-stage' }, { name: 'uml-componentes', url: P.umlComp, sel: '.gx-stage' }, { name: 'uml-estados', url: P.umlEstados, sel: '.gx-stage' },
+  { name: 'uml-casos', url: P.umlCasos, sel: '.gx-stage' }, { name: 'uml-despliegue', url: P.umlDespliegue, sel: '.gx-stage' }
 ];
 
 /* ---------- captura ---------- */
-const browser = await chromium.launch();
+/* CHROMIUM=/ruta/al/ejecutable usa un Chromium ya instalado en vez del que descarga Playwright */
+const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const conv = await (await browser.newContext()).newPage();
 await conv.setContent('<!doctype html><html><body></body></html>');
 const toWebp = png => conv.evaluate(async b64 => {
