@@ -1,9 +1,9 @@
 /* El tablero del mod graphx convertido en un JSON de GraphX. Lo comparten el visor del navegador y el
  * servidor (que lo monta sin navegador, en jsdom, para el terminal, el escritorio y las capturas): todos
- * tienen que pintar exactamente lo mismo. Necesita `GraphX` (con el conversor de Mermaid y el de árboles).
+ * tienen que pintar exactamente lo mismo. Necesita `GraphX` (con los conversores de Mermaid y PlantUML y el de árboles).
  *
  * El tablero: { source, patches, title, lang, direction, fx, data, signs, banner, guide, view }.
- *   source  { kind: 'spec' | 'mermaid' | 'paths' | 'tree-text', … }
+ *   source  { kind: 'spec' | 'mermaid' | 'plantuml' | 'paths' | 'tree-text', … }
  *   patches [{ add, update, remove, set }]  cambios acumulados sobre la fuente
  *   fx      un preset, un objeto o false: manda sobre el `fx` del JSON
  *   data    { nodes: { id: {…} }, edges: { id: {…} } }  datos en vivo acumulados (setData) */
@@ -70,6 +70,10 @@
       if (!root.GraphX.fromMermaid) throw new Error(tr('El bundle de GraphX no trae el conversor de Mermaid', 'The GraphX bundle has no Mermaid converter'));
       const r = root.GraphX.fromMermaid(src.text, { lang });
       spec = r.spec; type = 'mermaid:' + r.type; (r.warnings || []).forEach(w => warnings.push('mermaid: ' + w));
+    } else if (src.kind === 'plantuml') {
+      if (!root.GraphX.fromPlantUML) throw new Error(tr('El bundle de GraphX no trae el conversor de PlantUML', 'The GraphX bundle has no PlantUML converter'));
+      const r = root.GraphX.fromPlantUML(src.text, { lang });
+      spec = r.spec; type = 'plantuml:' + r.type; (r.warnings || []).forEach(w => warnings.push('plantuml: ' + w));
     } else if (src.kind === 'paths') {
       spec = root.GraphX.tree.fromPaths(src.entries || [], Object.assign({ lang }, src.options || {})); type = 'tree';
     } else if (src.kind === 'tree-text') {

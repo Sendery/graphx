@@ -6,6 +6,7 @@
 Claude lo dibuja con herramientas; tú lo navegas con el teclado y el ratón.
 
 ![mermaid](https://img.shields.io/badge/Mermaid-18%20tipos-ff3670)
+![uml](https://img.shields.io/badge/UML-PlantUML-7b61ff)
 ![terminal](https://img.shields.io/badge/terminal-truecolor%20·%20256%20·%2016%20·%20mono-142120)
 ![superficies](https://img.shields.io/badge/superficies-terminal%20·%20escritorio%20·%20navegador-0b7480)
 ![versión](https://img.shields.io/badge/versión-0.1.0-d97757)
@@ -158,13 +159,13 @@ y tú con `/graphx-mod present`.
 
 | Herramienta | Para qué |
 |---|---|
-| `show` | Dibuja: `spec` (JSON de GraphX), `mermaid` (18 tipos, con datos en `@{…}` y `%% @gx`), `paths`, `tree_text` o `file`. `fx` elige los efectos. |
+| `show` | Dibuja: `spec` (JSON de GraphX, también UML), `mermaid` (18 tipos, con datos en `@{…}` y `%% @gx`), `plantuml`, `paths`, `tree_text` o `file` (`.json`, `.mmd`, `.puml`, o un `.md` con un bloque ` ```mermaid ` o ` ```plantuml `). `fx` elige los efectos. |
 | `patch` | Lo cambia sin rehacerlo: `add`, `update`, `remove`, `set`. |
 | `data` | Datos en vivo sin recolocar (el `setData` del motor): calor, series, progreso, alertas, caudal… |
 | `signs` | Carteles anclados, sueltos o de un paso, y un banner. |
 | `guide` | Recorrido (`steps`, `go`) y vista: `focus`, `select`, `trace`, `depth`, `direction`, `flow`, `blast`, `owners`, `timeline`. |
 | `view` | Qué hay pintado, la captura PNG del motor y, con `text: true`, el panel del terminal tal como lo ve la persona. |
-| `convert` | Mermaid → GraphX con el inventario de sus anotaciones; GraphX → Mermaid con las suyas. |
+| `convert` | Mermaid → GraphX con el inventario de sus anotaciones; PlantUML → GraphX con sus avisos línea a línea; GraphX → Mermaid con las suyas (un diagrama de clases sale como `classDiagram`). |
 | `export` | El diagrama del lienzo como Mermaid con todo lo añadido (parches, datos) en `%% @gx`. |
 | `capabilities` | Qué se puede dibujar y cómo se verá en cada superficie, con lo detectado de este terminal. |
 | `reference` | La chuleta del formato. |
@@ -207,6 +208,29 @@ arquitectura.
 </details>
 
 <details>
+<summary><h3>🧩 UML y PlantUML</h3></summary>
+
+UML es el JSON de siempre: piezas con forma de UML y aristas con relación. Claude lo escribe a mano o pasa PlantUML tal
+cual (`show` con `plantuml`, un `.puml` en `file` o un bloque ` ```plantuml ` de un `.md`); `convert` con `plantuml`
+enseña el JSON que sale y cada línea que no entiende, con su número.
+
+![Cuatro diagramas de UML en el terminal: clases con estereotipos y cifras por miembro, componentes con sus interfaces, una máquina de estados y un PlantUML de estados](docs/img/uml.png)
+
+| | En el terminal |
+|---|---|
+| Formas | clase y objeto (miembros con visibilidad; estático subrayado, abstracto en cursiva; `badge` de cada miembro a la derecha, en su tono), componente `╞ ◫`, paquete con pestaña, nodo de despliegue con canto, artefacto `◹`, estado redondeado con sus actividades, caso de uso `( )`, señales, colecciones; interfaz `○`, frontera `⊢`, control `↻`, entidad `⊖`, historia `Ⓗ`, fin de flujo `⊗` como marcas |
+| `stereotype` | `«…»` encima del nombre si hay sitio y, si no, a su lado; en un contenedor, junto a su título; en ASCII, `<<…>>` |
+| `rel` | herencia y realización `▷`, navegable y dependencias `›`, agregación `◇` y composición `◆` en el todo, contención `⊕`, la bola `○` y el enchufe `(`; `headLabel`/`tailLabel` (las multiplicidades) junto a su extremo |
+| `line` · `width` | discontinua `┄`, punteada `┈`; con `width` de 3 px o más, gruesa |
+| `frame` | `package` (pestaña), `node` (canto), `rounded` (estado compuesto), `dashed` (frontera del sistema) |
+
+`export` y `convert` con `spec` escriben un diagrama de clases como `classDiagram` (miembros, `<<estereotipos>>`,
+paquetes como `namespace`, cada relación con su flecha); el resto de UML, como `flowchart` con la forma y la flecha más
+parecidas, y lo que se pierde lo dicen. `/graphx-mod demo uml` y `/graphx-mod demo plantuml` lo enseñan.
+
+</details>
+
+<details>
 <summary><h3>🏗 Cómo está hecho</h3></summary>
 
 ```
@@ -214,7 +238,7 @@ Claude ──herramientas──▶ hooks (register.tsx, $.state) ──HTTP─�
                                    │                                    │  ├─ la escena (geometría + datos de efectos)
    terminal ◀── Client (canvas.tsx: caracteres, efectos animados) ◀─────┤  ├─ ELK otra vez, en unidades de celda
    escritorio ◀── Svg del motor (animaciones CSS y SMIL) + controles ◀──┤  ├─ SVG autocontenido · PNG (rsvg-convert)
-   kitty/Ghostty ◀── Image (PNG) · otros 24 bits ◀── Raster (medios ▀) ◀┤  └─ Mermaid ⇄ GraphX con anotaciones
+   kitty/Ghostty ◀── Image (PNG) · otros 24 bits ◀── Raster (medios ▀) ◀┤  └─ Mermaid ⇄ GraphX · PlantUML → GraphX
    navegador ◀── viewer/ (el motor de verdad, interactivo) ◀── SSE ─────┘
 ```
 
@@ -227,7 +251,7 @@ Claude ──herramientas──▶ hooks (register.tsx, $.state) ──HTTP─�
 | `graphx-mod/hooks/i18n.ts` | el idioma de la interfaz: `tr('español', 'English')` y cómo se elige |
 | `graphx-mod/server/engine.mjs` | el motor en jsdom: la escena, los layouts en celdas (ELK), el detalle, la conversión, los diagramas en línea |
 | `graphx-mod/server/svgout.mjs` | tokens por tema y piel (cascada CSS), SVG autocontenido, PNG, foto en medios bloques |
-| `graphx-mod/server/mermaid-out.mjs` | anotaciones de Mermaid y GraphX → Mermaid |
+| `graphx-mod/server/mermaid-out.mjs` | anotaciones de Mermaid y GraphX → Mermaid (`flowchart`, `sequenceDiagram` o `classDiagram`) |
 | `graphx-mod/server/live.mjs` | el servidor HTTP local (token por sesión; se va con su proceso padre) |
 | `graphx-mod/viewer/` | el visor del navegador |
 
@@ -240,6 +264,7 @@ Claude ──herramientas──▶ hooks (register.tsx, $.state) ──HTTP─�
 npm run mod:test                                            # claude plugin validate + claude plugin test
 node mod/tools/term-preview.mjs examples/fx/software.json --cols 140 --rows 40 --keys "+,tab,b" --png /tmp/f.png
 node mod/tools/term-preview.mjs examples/mermaid/gantt.mmd --cols 80 --rows 24 --color 16 --glyphs ascii
+node mod/tools/term-preview.mjs examples/plantuml/class.puml --cols 120 --rows 40 --keys z   # PlantUML (.puml, .plantuml, .pu, .iuml)
 node mod/tools/gen-fixtures.mjs                             # las escenas de verdad que usan las pruebas
 node mod/tools/capture-media.mjs [nombre…]                  # las capturas y los GIF de este README (rsvg-convert + ffmpeg)
 ```

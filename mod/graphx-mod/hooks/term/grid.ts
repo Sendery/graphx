@@ -2,7 +2,7 @@
  *
  * Cada celda: un carácter, color de tinta y de fondo, y atributos (negrita, atenuado, cursiva, subrayado,
  * inverso). Las aristas se trazan como bits de dirección por celda que al final se resuelven en el carácter
- * que toca (esquinas y cruces incluidos), con su estilo (fino, grueso, discontinuo, doble). Encima hay una
+ * que toca (esquinas y cruces incluidos), con su estilo (fino, grueso, discontinuo, punteado, doble). Encima hay una
  * capa braille opcional (2×4 puntos por celda) para curvas, anillos y series finas.
  *
  * Al final la rejilla sale como filas de tramos { texto, estilo } que el lienzo convierte en <Text>. */
@@ -10,10 +10,11 @@ import { cw, type Glyphs } from './glyphs'
 
 export const BOLD = 1, DIM = 2, ITALIC = 4, UNDER = 8, INV = 16
 export const U = 1, D = 2, L = 4, R = 8
-export type LineStyle = 'thin' | 'heavy' | 'dashed' | 'double'
+export type LineStyle = 'thin' | 'heavy' | 'dashed' | 'double' | 'dotted'
 export type Span = { t: string; fg?: string; bg?: string; a: number }
 
-const STYLE_RANK: Record<LineStyle, number> = { thin: 0, dashed: 1, double: 2, heavy: 3 }
+/* en un cruce gana el estilo de más rango (el punteado de UML, justo por encima del fino) */
+const STYLE_RANK: Record<LineStyle, number> = { thin: 0, dotted: 1, dashed: 2, double: 3, heavy: 4 }
 
 export class Grid {
   w: number
@@ -127,7 +128,7 @@ export class Grid {
     else { this.seg(x0, y0, x1, y0, style, fg, pri, a); this.seg(x1, y0, x1, y1, style, fg, pri, a) }
   }
   flushLines() {
-    const names: LineStyle[] = ['thin', 'thin', 'dashed', 'double', 'heavy']
+    const names: LineStyle[] = ['thin', 'thin', 'dotted', 'dashed', 'double', 'heavy']
     for (let i = 0; i < this.bits.length; i++) {
       const b = this.bits[i]!
       if (!b) continue

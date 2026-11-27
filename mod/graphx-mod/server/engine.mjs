@@ -216,9 +216,29 @@ export function createEngine(root, { log = () => { } } = {}) {
     if (n.score != null) o.sc = +n.score;
     if (n.badge != null) o.b = clip(n.badge, 12);
     if (n.avatar) o.av = clip(n.avatar, 6);
-    if (Array.isArray(n.rows)) o.rw = n.rows.slice(0, 24).map(r => ({ n: clip(r.name, 28), t: r.type ? clip(r.type, 16) : undefined, k: r.keys ? clip(r.keys, 6) : undefined, s: r.section || undefined, vi: r.vis || undefined }));
+    if (Array.isArray(n.rows)) o.rw = n.rows.slice(0, 24).map(rowOf);
     if (n.head === true) o.hd = 1;
+    /* UML: el estereotipo (sin comillas angulares: las pone quien pinta) y si la clase es abstracta */
+    const st = stereo(n); if (st) o.sty = clip(st, 40);
+    if (n.abstract === true) o.ab = 1;
     return o;
+  }
+  /* una fila de una tabla, una clase, un estado («entry / x», texto suelto) o un objeto; con su cifra (`badge`) */
+  function rowOf(r) {
+    if (r == null || typeof r !== 'object') return { n: clip(String(r == null ? '' : r), 40) };
+    const o = { n: clip(r.name, 28), t: r.type ? clip(r.type, 16) : undefined, k: r.keys ? clip(r.keys, 6) : undefined, s: r.section || undefined, vi: r.vis || undefined };
+    if (r.static === true) o.ss = 1;
+    if (r.abstract === true) o.ab = 1;
+    if (r.badge != null && r.badge !== '') {
+      const b = typeof r.badge === 'object' ? r.badge : { text: r.badge };
+      if (b.text != null && b.text !== '') { o.b = clip(b.text, 10); if (b.tone) o.bt = String(b.tone); }
+    }
+    return o;
+  }
+  /* "interface" o ["entity", "root"] → "entity, root" */
+  function stereo(x) {
+    const a = [].concat(x && x.stereotype != null ? x.stereotype : []).map(s => String(s).replace(/^[«<\s]+|[»>\s]+$/g, '')).filter(Boolean);
+    return a.join(', ');
   }
 
   function graphScene() {
@@ -298,6 +318,13 @@ export function createEngine(root, { log = () => { } } = {}) {
       if (list.length > 1) o.n = list.length;
       if (v.kind) o.k = v.kind;
       if (el.classList.contains('dashed') || /^(event|queue|async)$/.test(v.kind || '')) o.ds = 1;
+      else if (el.classList.contains('dotted')) o.dt = 1;
+      /* la arista del modelo: con las puntas, el trazo y el estereotipo que pone su relación de UML */
+      const me = edgeById.get(list[0]) || first;
+      if (list.length <= 1 && me.rel) o.rl = me.rel;
+      else if (v.rel) o.rl = v.rel;
+      const wd = Math.max(0, ...list.map(eid => { const e = edgeById.get(eid) || specEdge.get(eid) || {}; return typeof e.width === 'number' ? e.width : 0; }));
+      if (wd) o.wd = r1(wd);
       if (v.delta && v.delta !== 'unchanged') o.dl = v.delta;
       if (v.animated || first.animated) o.an = 1;
       if (v.hero || first.emphasis === 'hero') o.he = 1;
@@ -309,8 +336,8 @@ export function createEngine(root, { log = () => { } } = {}) {
       if (first.curve) o.cv = 1;
       const c = colorOf(first.color); if (c) o.c = c;
       const head = line && line.getAttribute('marker-end'), tail = line && line.getAttribute('marker-start');
-      o.hd = head ? (first.head || 'arrow') : 'none';
-      if (tail) o.tl = first.tail || 'arrow';
+      o.hd = head ? (me.head || first.head || 'arrow') : 'none';
+      if (tail) o.tl = me.tail || first.tail || 'arrow';
       if (first.headLabel) o.hl = clip(first.headLabel, 8);
       if (first.tailLabel) o.tll = clip(first.tailLabel, 8);
       if (lab) { o.l = clip(lab.textContent, 48); if (m) { o.lx = Math.round(+m[1] + (rect ? +rect.getAttribute('width') / 2 : 0)); o.ly = Math.round(+m[2] + (rect ? +rect.getAttribute('height') / 2 : 0)); } }
@@ -519,17 +546,22 @@ export function createEngine(root, { log = () => { } } = {}) {
      Dos densidades: `cards` (tarjetas de 3–6 filas con sus datos) y `chips` (una fila por pieza). */
   let elk = null;
   const cw = s => { let n = 0; for (const ch of String(s || '')) { const c = ch.codePointAt(0); n += (c >= 0x1100 && c <= 0x115f) || (c >= 0x2e80 && c <= 0xa4cf) || (c >= 0xac00 && c <= 0xd7a3) || (c >= 0xf900 && c <= 0xfaff) || (c >= 0xff00 && c <= 0xff60) || (c >= 0x1f300 && c <= 0x1faff) ? 2 : c >= 0x300 && c <= 0x36f ? 0 : 1; } return n; };
-  const MARK = /^(start|end|junction|choice|fork|commit|commit-merge|commit-highlight|commit-reverse)$/;
+  const MARK = /^(start|end|junction|choice|fork|commit|commit-merge|commit-highlight|commit-reverse|interface|boundary|control|entity|history|history-deep|flow-final)$/;
+  /* lo que ocupa una fila de una tabla, una clase, un estado o un objeto (con su cifra a la derecha) */
+  const rowCells = (n, r) => cw(n.sh === 'object' && r.t ? `${r.n} = ${r.t}` : `${r.vi || ''}${r.n}${r.t ? ': ' + r.t : ''}${r.k ? '  ' + r.k : ''}`) + (r.b ? cw(r.b) + 2 : 0) + 4;
   function leafCells(n, density) {
     const lw = cw(n.l) + 2 + (n.k && !n.o ? String(n.k).length + 3 : 0);
     /* una marca mide dos celdas: la arista entra por su centro, que es donde se pinta el glifo (la etiqueta va a su derecha) */
     if (MARK.test(n.sh || '')) return { w: 2, h: 1 };
     if (density === 'chips') return { w: Math.max(6, Math.min(28, lw + 3 + (n.hv != null ? cw(String(Math.round(n.hv))) + 1 : 0))), h: 1 };
     if (density === 'mini') return { w: Math.max(5, Math.min(14, lw + 1)), h: 1 };
-    if (n.sh === 'table' || n.sh === 'class' || n.sh === 'requirement') {
+    /* el estereotipo va encima del nombre: una fila más y, si es más largo que el nombre, más ancho */
+    const sty = n.sty ? cw(n.sty) + 6 : 0;
+    if (n.sh === 'table' || n.sh === 'class' || n.sh === 'requirement' || ((n.sh === 'state' || n.sh === 'object') && (n.rw || []).length)) {
       const rows = (n.rw || []).slice(0, 8);
-      return { w: Math.max(14, Math.min(40, Math.max(lw + 4, ...rows.map(r => cw(`${r.vi || ''}${r.n}${r.t ? ': ' + r.t : ''}${r.k ? '  ' + r.k : ''}`) + 4)))), h: Math.min(12, rows.length + 4 + (n.s ? 1 : 0)) };
+      return { w: Math.max(14, Math.min(40, Math.max(lw + 4, sty, ...rows.map(r => rowCells(n, r))))), h: Math.min(12, rows.length + 4 + (n.s ? 1 : 0) + (n.sty ? 1 : 0)) };
     }
+    if (n.sty) { const z = leafCells(Object.assign({}, n, { sty: undefined }), density); return { w: Math.max(z.w, Math.min(40, sty)), h: Math.min(7, z.h + 1) }; }
     if (n.sh === 'donut') return { w: 30, h: Math.max(6, Math.min(8, (n.pt || []).length + 2)) };
     if (n.sh === 'kpi' || n.sh === 'gauge') return { w: Math.max(18, Math.min(30, lw + 4)), h: 4 + (n.sh === 'kpi' && n.sp ? 1 : 0) };
     if (n.sh === 'person' || n.sh === 'c4' || n.sh === 'c4-db' || n.sh === 'c4-queue') return { w: Math.max(18, Math.min(34, lw + 4)), h: 3 + (n.s ? 1 : 0) + (n.sm ? Math.min(3, Math.ceil(cw(n.sm) / 28)) : 0) };
@@ -537,7 +569,7 @@ export function createEngine(root, { log = () => { } } = {}) {
     /* sitio para la serie y su última cifra */
     if (n.sp && n.sp.length > 1) return { w: Math.max(24, Math.min(36, lw + 5)), h: Math.min(6, h) };
     if (n.sh === 'score' || n.sh === 'ticket') h = Math.max(h, 4);
-    return { w: Math.max(12, Math.min(36, lw + 5 + (n.sh && /decision|hexagon|io|trapezoid|cloud|terminal|rounded/.test(n.sh) ? 2 : 0))), h: Math.min(6, h) };
+    return { w: Math.max(12, Math.min(36, lw + 5 + (n.sh && /decision|hexagon|io|trapezoid|cloud|terminal|rounded|usecase|signal/.test(n.sh) ? 2 : 0))), h: Math.min(6, h) };
   }
   async function cellLayout(g, density, dirName) {
     const nodes = g.nodes, ids = new Set(nodes.map(n => n.i));
@@ -563,7 +595,7 @@ export function createEngine(root, { log = () => { } } = {}) {
       const kids = byParent.get(n.i) || [];
       if (n.g && kids.length) {
         /* el título entero: « ▾ nombre · N »  */
-        const head = cw(n.l) + 10 + String(kids.length).length;
+        const head = cw(n.l) + 10 + String(kids.length).length + (n.sty ? cw(n.sty) + 4 : 0);
         const pad = n.ln ? (mini ? '[top=1,left=1,bottom=0,right=1]' : chips ? '[top=2,left=1,bottom=1,right=1]' : '[top=3,left=2,bottom=1,right=2]') : (chips ? '[top=1,left=1,bottom=1,right=1]' : '[top=2,left=2,bottom=1,right=2]');
         const el = { id: n.i, children: kids.map(make), layoutOptions: { ...SPACING, 'elk.padding': pad, 'elk.nodeSize.constraints': 'MINIMUM_SIZE', 'elk.nodeSize.minimum': `(${head},${chips ? 3 : 4})` } };
         if (n.ln) el.layoutOptions['elk.partitioning.partition'] = String(lanes.indexOf(n));
@@ -687,7 +719,7 @@ export function createEngine(root, { log = () => { } } = {}) {
     const st = n.status && spec.statuses && spec.statuses[n.status];
     const steps = (inst.model.nodeSteps && inst.model.nodeSteps.get && inst.model.nodeSteps.get(id)) || [];
     return {
-      i: id, l: n.label, s: n.subtitle, kd: n.kind, sh: n.shape, sm: plainMd(n.summary || ''), html: n.details_html ? clip(plainMd(n.details_html), 2000) : undefined,
+      i: id, l: n.label, s: n.subtitle, kd: n.kind, sh: n.shape, sty: stereo(n) || undefined, sm: plainMd(n.summary || ''), html: n.details_html ? clip(plainMd(n.details_html), 2000) : undefined,
       st: st ? (st.label || n.status) : n.status, dl: n.delta, path, ins: ins.slice(0, 40), outs: outs.slice(0, 40),
       metrics: n.metrics, notes: n.notes, links: (n.links || []).slice(0, 20).map(l => { try { const r = GraphX.resolveLink(l, spec.links || {}); return { k: l.kind, l: r && r.label || l.label || l.key || l.url, u: r && r.url || l.url, st: l.status, nt: l.note }; } catch (_) { return { k: l.kind, l: l.label || l.url, u: l.url }; } }),
       files: (n.files || []).slice(0, 30), blocks: n.blocks || null, tags: n.tags, rows: n.rows,
@@ -715,10 +747,12 @@ export function createEngine(root, { log = () => { } } = {}) {
     spec: () => spec,
     /* el JSON de un tablero con todo lo acumulado (parches, datos en vivo, efectos), sin montar nada */
     specOf(board) { try { return JSON.parse(w.JSON.stringify(GXBoard.buildSpec(board).spec)); } catch (_) { return null; } },
-    /* Mermaid → JSON de GraphX con el conversor del bundle, sin tocar el lienzo */
-    convert(text, lang) {
+    /* Mermaid (o PlantUML, con from: 'plantuml') → JSON de GraphX con el conversor del bundle, sin tocar el lienzo */
+    convert(text, lang, from = 'mermaid') {
       try {
-        const r = GraphX.fromMermaid(String(text || ''), { lang: lang === 'es' ? 'es' : 'en' });
+        const puml = from === 'plantuml';
+        if (puml && !GraphX.fromPlantUML) return { error: lang === 'es' ? 'el bundle de GraphX no trae el conversor de PlantUML: ejecuta `node mod/build.mjs`' : 'the GraphX bundle has no PlantUML converter: run `node mod/build.mjs`' };
+        const r = (puml ? GraphX.fromPlantUML : GraphX.fromMermaid)(String(text || ''), { lang: lang === 'es' ? 'es' : 'en' });
         const s = r.spec;
         const count = {
           nodes: (s.nodes || []).length, edges: (s.edges || []).length, lanes: (s.lanes || []).length, flows: (s.flows || []).length,
@@ -726,6 +760,9 @@ export function createEngine(root, { log = () => { } } = {}) {
           rich: (s.nodes || []).filter(n => ['heat', 'spark', 'progress', 'alert', 'owner', 'blocks', 'value', 'parts'].some(k => n[k] != null)).length,
           fx: s.fx === false ? 'off' : s.fx ? Object.keys(s.fx) : []
         };
+        /* las relaciones de UML que usa (PlantUML las trae siempre) */
+        const rels = [...new Set((s.edges || []).map(e => e.rel).filter(Boolean))];
+        if (rels.length) count.rels = rels;
         return { spec: JSON.parse(JSON.stringify(s)), type: r.type, warnings: r.warnings || [], count };
       } catch (err) { return { error: String(err && err.message || err), line: err && err.line }; }
     },

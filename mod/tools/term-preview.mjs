@@ -3,7 +3,7 @@
  * superficie simulada y pinta sus fotogramas en ANSI, para ver cómo queda cada diagrama a cada tamaño y con cada
  * capacidad de terminal.
  *
- *   node mod/tools/term-preview.mjs <spec.json | diagrama.mmd> [opciones]
+ *   node mod/tools/term-preview.mjs <spec.json | diagrama.mmd | diagrama.puml> [opciones]
  *     --cols 120 --rows 36           tamaño del lienzo
  *     --color truecolor|256|16|mono  profundidad de color
  *     --glyphs unicode|basic|ascii   juego de caracteres
@@ -32,7 +32,8 @@ const MOD = path.join(HERE, '..', 'graphx-mod');
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const flag = k => args.includes(k);
-const file = args.find(a => !a.startsWith('--') && (a.endsWith('.json') || a.endsWith('.mmd') || a.endsWith('.md') || a.endsWith('.txt')));
+const PUML = /\.(puml|plantuml|pu|iuml)$/i;
+const file = args.find(a => !a.startsWith('--') && (a.endsWith('.json') || a.endsWith('.mmd') || a.endsWith('.md') || a.endsWith('.txt') || PUML.test(a)));
 const cols = +opt('--cols', 120), rows = +opt('--rows', 36);
 const lang = opt('--lang', 'en');
 if (lang !== 'es' && lang !== 'en') { console.error('--lang: es o en'); process.exit(2); }
@@ -56,6 +57,8 @@ if (!file) { console.error('falta el diagrama'); process.exit(2); }
 const text = fs.readFileSync(file, 'utf8');
 if (file.endsWith('.json')) source = { kind: 'spec', spec: JSON.parse(text) };
 else if (file.endsWith('.txt')) source = { kind: 'paths', entries: text.split('\n').filter(Boolean) };
+else if (PUML.test(file)) source = { kind: 'plantuml', text };
+else if (file.endsWith('.md') && !/```mermaid\n/.test(text) && /```(plantuml|puml)\n/.test(text)) source = { kind: 'plantuml', text: /```(?:plantuml|puml)\n([\s\S]*?)```/.exec(text)[1] };
 else source = { kind: 'mermaid', text: file.endsWith('.md') ? (/```mermaid\n([\s\S]*?)```/.exec(text) || [, text])[1] : text };
 const board = { source, lang, patches: [], signs: [], banner: null, guide: { steps: [], at: -1, seq: 0 }, view: { seq: 0 }, fx: opt('--fx') ? (opt('--fx') === 'false' ? false : opt('--fx')) : undefined };
 const ui = { open: new Set(), close: new Set() };

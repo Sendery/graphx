@@ -433,7 +433,7 @@ const Canvas: ClientModule<JsonValue, Local> = (raw, surface) => {
   if (!P_) {
     let x = frameG.text(0, 0, fit(s.title || 'GraphX', Math.max(10, Math.floor(cols * 0.45))), ink, canvasBg, BOLD)
     const bits: string[] = []
-    if (s.diagram) bits.push(s.diagram.replace(/^mermaid:/, ''))
+    if (s.diagram) bits.push(s.diagram.replace(/^mermaid:/, '').replace(/^plantuml:/, 'PlantUML '))
     if (mode === 'graph' && s.maxDepth) bits.push(`${tr('nivel', 'level')} ${(s.depth ?? 1)}/${s.maxDepth}`)
     if (mode === 'graph') { const lvl = st.lv ?? autoLevel(s, mainW, bodyRows); bits.push(lvl.k === 'cards' ? tr('tarjetas', 'cards') : lvl.k === 'chips' ? tr('fichas', 'chips') : lvl.k === 'mini' ? tr('compacto', 'compact') : tr('vista general', 'overview')) }
     if (mode !== 'graph') bits.push(mode === 'outline' ? tr('esquema', 'outline') : mode === 'seq' ? tr('secuencia', 'sequence') : tr('árbol', 'tree'))

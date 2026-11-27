@@ -36,6 +36,8 @@ export const DIAGRAMS: Capability[] = [
   { id: 'treemap', family: 'mermaid', what: 'jerarquía por tamaño', how: 'mermaid: treemap-beta', support: S('teselas rellenas de color con su valor') },
   { id: 'pie', family: 'mermaid', what: 'reparto (se convierte en un donut)', how: 'mermaid: pie', support: S('donut con medios bloques ▀▄ (barra apilada en 16 colores o ASCII)') },
   { id: 'axes', family: 'diagrama', what: 'posición con significado: service blueprint, mapa de Wardley, poder × interés', how: 'axes { preset, x, y } + at { x, y } en cada pieza', support: S('bandas, líneas con nombre y ejes en caracteres; cada pieza en su sitio') },
+  { id: 'uml', family: 'UML', what: 'UML en el JSON: clases, objetos, componentes, despliegue, casos de uso, estados, actividad, robustez', how: 'shape class|object|component|interface|package|uml-node|artifact|state|usecase|actor… + stereotype; aristas con rel (generalization, realization, composition, aggregation, dependency, provides, requires…); frame package|node en contenedores', support: S('cada forma con su contorno (◫ componente, pestaña de paquete, canto de nodo, ○ interfaz, ⊢ ↻ ⊖ robustez, Ⓗ historia, ⊗ fin de flujo), «estereotipo» encima del nombre, cifras por miembro; puntas ▷ › ◆ ◇ ⊕ ○ ( y multiplicidades en los extremos') },
+  { id: 'plantuml', family: 'PlantUML', what: 'PlantUML tal cual: clases, objetos, componentes, despliegue, casos de uso, estados, actividad (sintaxis nueva) y secuencia', how: 'show { plantuml } · file .puml/.plantuml/.pu/.iuml o un ```plantuml de un .md · convert { plantuml }', support: S('lo mismo que el UML del JSON (sale como tal); la secuencia, con columnas y marcos como sequenceDiagram') },
   { id: 'tree', family: 'árbol', what: 'árbol de ficheros de un repo, con su diff', how: 'paths: ["src/a.ts", {path, additions, deletions, status}] · tree_text', support: S('como `tree`, con insignias de extensión, +/− y carpetas plegables') },
 ]
 
@@ -101,7 +103,8 @@ export const REFERENCE = `# GraphX · referencia rápida
 - mermaid: texto Mermaid de cualquiera de los 18 tipos (flowchart, sequenceDiagram, classDiagram, stateDiagram, erDiagram, mindmap, gantt, journey, timeline, gitGraph, C4*, architecture-beta, block-beta, requirementDiagram, sankey-beta, kanban, treemap-beta, pie). Los ids son los de Mermaid.
 - paths: rutas de ficheros ["src/a.ts", {"path":"src/b.ts","additions":3,"deletions":1,"status":"M"}] → árbol plegable. tree_options: { root, compact, focus: "changes" }.
 - tree_text: la salida del comando \`tree\`.
-- file: una ruta a .json, .mmd o .md (el primer bloque \`\`\`mermaid).
+- plantuml: texto de PlantUML (@startuml … @enduml): clases, objetos, componentes, despliegue, casos de uso, estados, actividad (sintaxis nueva) y secuencia. Lo que no entiende se salta con un aviso con su línea (convert { plantuml } los enseña); skinparam, hide y demás estilo se ignoran.
+- file: una ruta a .json, .mmd, .puml (.plantuml, .pu, .iuml) o .md (el primer bloque \`\`\`mermaid o \`\`\`plantuml).
 
 ## Mermaid con datos de GraphX (sigue siendo Mermaid válido)
 - Claves que Mermaid no conoce en \`id@{ … }\` (SOLO en flowchart/graph y block; valores planos): heat, spark: "1 2 3", unit, progress, alert, owner, value, change, good, min, max, thresholds, decimals, summary, subtitle, status, color, kind, tags, delta. Si la misma línea lleva shape, el kind lo pone la forma.
@@ -114,8 +117,9 @@ export const REFERENCE = `# GraphX · referencia rápida
   "lanes": [{ "id", "label", "subtitle", "color", "owner" }],
   "levels": [{ "depth": 0, "label": "Área" }],
   "nodes": [{ "id", "label", "summary", "kind", "parent", "lane", "subtitle", "shape", "color", "delta", "status", "notes", "metrics", "tags", "links",
-              "heat", "spark", "unit", "progress", "alert", "owner", "value", "change", "good", "min", "max", "thresholds", "parts", "blocks" }],
-  "edges": [{ "id", "from", "to", "label", "kind", "summary", "data", "trigger", "animated", "emphasis", "head", "tail", "headLabel", "tailLabel", "rate", "speed", "weight", "curve", "polarity": "+|-", "delay": "6 semanas" }],
+              "heat", "spark", "unit", "progress", "alert", "owner", "value", "change", "good", "min", "max", "thresholds", "parts", "blocks",
+              "stereotype", "abstract", "rows", "frame" }],
+  "edges": [{ "id", "from", "to", "label", "kind", "summary", "data", "trigger", "animated", "emphasis", "head", "tail", "headLabel", "tailLabel", "rate", "speed", "weight", "curve", "polarity": "+|-", "delay": "6 semanas", "rel", "line": "solid|dashed|dotted", "width", "stereotype" }],
   "loops": [{ "edges": ["e1", "e2"], "label", "goal" }],
   "flows": [{ "id", "title", "participants": ["a","b"], "messages": [{ "from", "to", "label", "kind": "sync|async|return|self" }, { "kind": "block", "block": "loop|alt|opt|par", "label" }, { "kind": "else" }, { "kind": "end" }, { "kind": "note", "over": ["a"], "label" }] }],
   "owners": { "pagos": { "label", "short", "color", "contact" } },
@@ -130,12 +134,19 @@ export const REFERENCE = `# GraphX · referencia rápida
 - kind de pieza (icono): service app module function method class file route job queue datastore cache external ui config test package user mobile cloud lock key shield card cart search mail bell cpu bug branch chart gauge other.
 - kind de arista: call http rpc event queue data dependency render async other (event/queue/async discontinuas; el impacto baja por ellas y sube por las llamadas).
 - emphasis: "hero" (1–2) · "muted". animated: la que cuenta la historia. rate: caudal (partículas).
-- shape: rect rounded terminal subroutine datastore cylinder-h circle dcircle hexagon decision io io-l trapezoid trapezoid-t flag document cloud bang triangle triangle-down hourglass delay card text arrow-right/left/up/down note start end junction choice fork commit commit-merge commit-highlight commit-reverse table class requirement tile actor person c4 c4-db c4-queue bar score ticket flowbar block kpi gauge donut file folder.
+- shape: rect rounded terminal subroutine datastore cylinder-h circle dcircle hexagon decision io io-l trapezoid trapezoid-t flag document cloud bang triangle triangle-down hourglass delay card text arrow-right/left/up/down note start end junction choice fork commit commit-merge commit-highlight commit-reverse table class requirement tile actor person c4 c4-db c4-queue bar score ticket flowbar block kpi gauge donut file folder; de UML: component package uml-node artifact state object usecase interface boundary control entity signal-send signal-receive flow-final history history-deep collections.
 - fx: false · "calm" · "vivid" · "neon" · "blueprint" · "glass" · "present" · { particles, heat: {label, unit, domain, scheme}, spark, progress, alerts, waves, play, spotlight, entrance: "cascade", glow, gradient, autoColor, owners, blast, timeline, sketch }.
 - blocks (panel): text heading divider quote callout code kv list checklist steps badges table stats spark chart bars progress gauge donut kpi timeline heatstrip image.
 
+## UML
+- Piezas: "shape" de UML (arriba) y "stereotype": "interface" o ["entity", "root"] (el motor pone «»; va encima del nombre). Clase: "rows": [{ "name", "type", "vis": "+|-|#|~", "section": "attr|method", "static", "abstract", "badge": "cc 3" | { "text", "tone": "warn|crit|good|info|muted" } }], "abstract": true. Estado: "rows": ["entry / abrir"]. Objeto: rows { name, type } → nombre = valor.
+- Contenedores: "frame": "package" (pestaña) · "node" (canto de despliegue) · "rounded" (estado compuesto) · "dashed" (frontera del sistema).
+- Aristas: "rel" pone puntas y trazo; lo que declare la arista (head, tail, line) manda. from es quien hereda o implementa; en agregación y composición, from es el todo.
+  generalization ▷ (inherits, extends) · realization ▷ discontinua (implements) · association sin punta · navigable › · aggregation ◇ en from · composition ◆ en from · dependency › discontinua · usage «use» · include «include» · extend «extend» · import «import» · provides ○ (la bola) · requires ( (el enchufe) · containment ⊕ en from.
+- "headLabel"/"tailLabel": multiplicidades (1, 0..*). "line": solid | dashed | dotted. "width": grosor en px (0,5–12). "stereotype" en una arista: «HTTPS» delante de la etiqueta.
+
 ## En el terminal
-Las piezas son cajas de caracteres: etiquetas cortas (≤ 24) y un subtitle breve se leen mejor. Cada pieza ocupa lo que su texto; un grafo ancho se ve como fichas o en vista general y se navega con el teclado. Las formas especiales llevan su contorno aproximado y un icono.
+Las piezas son cajas de caracteres: etiquetas cortas (≤ 24) y un subtitle breve se leen mejor. Cada pieza ocupa lo que su texto; un grafo ancho se ve como fichas o en vista general y se navega con el teclado. Las formas especiales llevan su contorno aproximado y un icono. UML: el estereotipo va encima del nombre (o al lado si no hay sitio), las puntas de cada relación y las multiplicidades junto a sus extremos.
 
 ## Cartelería (signs)
 - { "at": "<id>", "title", "text", "tone": "info|tip|ok|warn|danger|note", "step": N } · banner: { "title", "text", "tone" }.

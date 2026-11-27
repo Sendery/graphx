@@ -35,13 +35,13 @@ export function drawDetail(s: Scene, n: SNode | null, d: Detail | null, w: numbe
     const nodes = (s.nodes ?? []).filter(x => !x.g)
     gap()
     { const ne = (s.edges ?? []).length, nl = (s.lanes ?? []).length; text(tr(`${nodes.length} piezas visibles · ${ne} aristas${nl ? ` · ${nl} carriles` : ''}`, `${nodes.length} visible nodes · ${ne} edge${ne === 1 ? '' : 's'}${nl ? ` · ${nl} lane${nl === 1 ? '' : 's'}` : ''}`), muted) }
-    if (s.diagram) text(tr(`Tipo: ${s.diagram}`, `Type: ${s.diagram}`), faint)
+    if (s.diagram) { const dg = s.diagram.replace(/^plantuml:/, 'PlantUML '); text(tr(`Tipo: ${dg}`, `Type: ${dg}`), faint) }
     legend(s, lines, W, L)
     return render(lines, w, L)
   }
   const node = n
   if (d?.path?.length) push((g, y) => { g.text(0, y, fit(d.path!.map(p => p.l).join(' › '), W), faint, bg, DIM) })
-  const icon = G.icons[node?.sh ?? d?.sh ?? ''] ?? G.icons[node?.kd ?? d?.kd ?? ''] ?? ''
+  const icon = G.shapeIcons[node?.sh ?? d?.sh ?? ''] ?? G.icons[node?.sh ?? d?.sh ?? ''] ?? G.uml[node?.sh ?? d?.sh ?? ''] ?? G.icons[node?.kd ?? d?.kd ?? ''] ?? ''
   const title = `${icon ? icon + ' ' : ''}${d?.l ?? node?.l ?? ''}`
   for (const l of wrap(title, W, 3)) push((g, y) => { g.text(0, y, l, accent, bg, BOLD) })
   const sub = d?.s ?? node?.s
@@ -52,6 +52,7 @@ export function drawDetail(s: Scene, n: SNode | null, d: Detail | null, w: numbe
   if (node?.al) chips.push({ t: tr(`alerta ${node.al}`, `alert ${node.al}`), c: P.tok(TONES[node.al] ?? 'warn') })
   if (d?.owner) chips.push({ t: d.owner.l, c: s.owners?.[d.owner.i]?.color ?? P.tok('p2', P.tok('accent')) })
   if (d?.kd || node?.kd) chips.push({ t: String(d?.kd ?? node?.kd), c: P.tok('faint') })
+  if (d?.sty || node?.sty) chips.push({ t: G.name === 'ascii' ? `<<${d?.sty ?? node?.sty}>>` : `«${d?.sty ?? node?.sty}»`, c: P.tok('muted') })
   if (chips.length) push((g, y) => { let x = 0; for (const c of chips) { if (x + strWidth(c.t) + 3 > W) break; x += g.text(x, y, ` ${c.t} `, P.c(inkOn(c.c)), P.c(c.c), BOLD) + 1 } })
   if (d?.edge) {
     text(`${d.from} ${G.head.r} ${d.to}${d.k ? `  (${d.k})` : ''}`, ink)
@@ -73,9 +74,15 @@ export function drawDetail(s: Scene, n: SNode | null, d: Detail | null, w: numbe
     if (node.v != null && !node.sp) text(`${tr('Valor', 'Value')}: ${fmtNum(node.v, node.dc)}${node.u ? ' ' + node.u : ''}${node.ch != null ? `  ${node.ch >= 0 ? G.up : G.down} ${Math.abs(node.ch)}%` : ''}`, ink, BOLD)
   }
   if (node?.pt?.length) { head(tr('Reparto', 'Breakdown')); blockDonut(lines, { parts: node.pt.map(p => ({ label: p.l, value: p.v, color: P.dual(p.c) })) }, W, L) }
-  if (node?.rw?.length && (node.sh === 'table' || node.sh === 'class' || node.sh === 'requirement')) {
-    head(node.sh === 'class' ? tr('Miembros', 'Members') : tr('Atributos', 'Attributes'))
-    for (const r of node.rw) push((g, y) => { let x = g.text(0, y, fit(`${r.vi ?? ''}${r.n}`, Math.floor(W / 2)), ink, bg, r.k ? BOLD : 0); if (r.t) x += g.text(x + 1, y, fit(r.t, W - x - 6), muted, bg); if (r.k) g.text(W - strWidth(r.k), y, r.k, accent, bg, BOLD) })
+  if (node?.rw?.length && (node.sh === 'table' || node.sh === 'class' || node.sh === 'requirement' || node.sh === 'state' || node.sh === 'object')) {
+    head(node.sh === 'class' ? tr('Miembros', 'Members') : node.sh === 'state' ? tr('Actividades', 'Activities') : node.sh === 'object' ? tr('Valores', 'Values') : tr('Atributos', 'Attributes'))
+    for (const r of node.rw) push((g, y) => {
+      let x = g.text(0, y, fit(`${r.vi ?? ''}${r.n}${node.sh === 'object' && r.t ? ' =' : ''}`, r.t || (node.sh !== 'state' && node.sh !== 'object') ? Math.floor(W / 2) : W), ink, bg, (r.k ? BOLD : 0) | (r.ss ? UNDER : 0) | (r.ab ? ITALIC : 0))
+      if (r.t) x += g.text(x + 1, y, fit(r.t, W - x - 6), muted, bg)
+      /* la cifra del miembro (complejidad, cobertura…) a la derecha, en su tono */
+      const right = r.k ?? r.b
+      if (right) g.text(W - strWidth(right), y, right, r.k ? accent : P.c(P.tok(r.bt === 'crit' ? 'del' : r.bt === 'warn' ? 'warn' : r.bt === 'good' ? 'add' : 'muted')), bg, BOLD)
+    })
   }
   if (d?.metrics?.length) { head(tr('Métricas', 'Metrics')); for (const m of d.metrics) push((g, y) => { const v = String(m.value ?? ''); g.text(0, y, fit(String(m.label), W - strWidth(v) - 2), muted, bg); g.text(W - strWidth(v), y, fit(v, W), ink, bg, BOLD) }) }
   if (d?.notes?.length) { head(tr('Notas', 'Notes')); for (const nt of d.notes) { const c = P.c(P.tok(TONES[nt.tone ?? 'info'] ?? 'accent')); push((g, y) => { g.text(0, y, G.dot, c, bg) }); const at = lines.length - 1; const ls = wrap(md(nt.text), W - 2, 6); lines[at] = (g, y) => { g.text(0, y, G.dot, c, bg); g.text(2, y, ls[0] ?? '', ink, bg) }; for (const l of ls.slice(1)) push((g, y) => { g.text(2, y, l, ink, bg) }) } }
@@ -119,11 +126,32 @@ function legend(s: Scene, lines: Line[], W: number, L: Look) {
     push(() => { }); push((g, y) => { g.text(0, y, tr('EQUIPOS', 'TEAMS'), muted, bg, BOLD | DIM) })
     for (const [id, o] of Object.entries(s.owners)) push((g, y) => { const c = o.color ?? P.tok('accent'); const x = g.text(0, y, ` ${(o.short ?? id.slice(0, 2)).toUpperCase()} `, P.c(inkOn(c)), P.c(c), BOLD); g.text(x + 1, y, fit(o.label ?? id, W - x - 1), ink, bg) })
   }
-  const lg = s.legend as { edges?: { label: string; style?: string; color?: string }[]; kinds?: Record<string, string> } | null
+  const lg = s.legend as { edges?: LegendEdge[]; kinds?: Record<string, string> } | null
   if (lg?.edges?.length) {
     push(() => { }); push((g, y) => { g.text(0, y, tr('CONEXIONES', 'CONNECTIONS'), muted, bg, BOLD | DIM) })
-    for (const e of lg.edges) push((g, y) => { const st = e.style ?? 'solid'; const glyph = st === 'dashed' ? '┄┄┄' : st === 'hero' ? '━━━' : st === 'flow' ? '─•─' : '───'; g.text(0, y, G.name === 'ascii' ? '---' : glyph, P.c(e.color ?? (st === 'hero' ? P.tok('accent') : P.tok('neu'))), bg, st === 'muted' ? DIM : 0); g.text(4, y, fit(e.label, W - 4), ink, bg) })
+    for (const e of lg.edges) push((g, y) => {
+      /* una fila de UML: las puntas y el trazo de su relación (o los suyos), y su nombre si no trae etiqueta */
+      if (e.rel || e.line) { const u = umlLegend(e, G); g.text(0, y, u.glyph, P.c(e.color ?? P.tok('neu')), bg); g.text(6, y, fit(e.label ?? u.name, W - 6), ink, bg); return } const st = e.style ?? 'solid'; const glyph = st === 'dashed' ? '┄┄┄' : st === 'hero' ? '━━━' : st === 'flow' ? '─•─' : '───'; g.text(0, y, G.name === 'ascii' ? '---' : glyph, P.c(e.color ?? (st === 'hero' ? P.tok('accent') : P.tok('neu'))), bg, st === 'muted' ? DIM : 0); g.text(4, y, fit(e.label ?? '', W - 4), ink, bg) })
   }
+}
+
+/* ---------- la leyenda de UML ---------- */
+type LegendEdge = { label?: string; style?: string; color?: string; rel?: string; head?: string; tail?: string; line?: string }
+/* las puntas (cabeza, cola), el trazo y el nombre de cada relación de UML, como las pinta el motor */
+const UML_LEGEND: Record<string, [string, string, string | null, string, string]> = {
+  generalization: ['triangle', 'solid', null, 'herencia', 'generalization'], realization: ['triangle', 'dashed', null, 'realización', 'realization'],
+  association: ['none', 'solid', null, 'asociación', 'association'], navigable: ['open', 'solid', null, 'asociación dirigida', 'navigable association'],
+  aggregation: ['none', 'solid', 'odiamond', 'agregación', 'aggregation'], composition: ['none', 'solid', 'diamond', 'composición', 'composition'],
+  dependency: ['open', 'dashed', null, 'dependencia', 'dependency'], usage: ['open', 'dashed', null, 'uso', 'usage'], include: ['open', 'dashed', null, 'incluye', 'include'],
+  extend: ['open', 'dashed', null, 'extiende', 'extend'], import: ['open', 'dashed', null, 'importa', 'import'], provides: ['lollipop', 'solid', null, 'interfaz ofrecida', 'provided interface'],
+  requires: ['socket', 'solid', null, 'interfaz requerida', 'required interface'], containment: ['none', 'solid', 'contain', 'contención', 'containment'],
+}
+function umlLegend(e: LegendEdge, G: Glyphs) {
+  const d = UML_LEGEND[e.rel ?? '']
+  const head = e.head ?? d?.[0] ?? 'arrow', line = e.line ?? d?.[1] ?? 'solid', tail = e.tail ?? d?.[2] ?? null
+  const seg = (line === 'dotted' ? G.line.dotted : line === 'dashed' ? G.line.dashed : G.line.thin)[12] ?? '-'
+  const end = (k: string | null, dir: 'r' | 'l') => (!k || k === 'none' ? seg : k === 'arrow' ? G.head[dir] : k === 'triangle' ? G.headOpen[dir] : k === 'open' ? G.headLine[dir] : k === 'socket' ? G.socket[dir] : [...(G.ends[k] ?? G.head[dir])][0]!)
+  return { glyph: `${end(tail, 'l')}${seg.repeat(3)}${end(head, 'r')}`, name: d ? tr(d[3], d[4]) : (e.rel ?? '') }
 }
 
 /* ---------- los bloques ---------- */

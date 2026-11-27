@@ -6,6 +6,7 @@ export type GraphxTone = 'info' | 'tip' | 'ok' | 'warn' | 'danger' | 'note'
 export type GraphxSource =
   | { kind: 'spec'; spec: Record<string, unknown> }
   | { kind: 'mermaid'; text: string }
+  | { kind: 'plantuml'; text: string }
   | { kind: 'paths'; entries: unknown[]; options?: Record<string, unknown> }
   | { kind: 'tree-text'; text: string; options?: Record<string, unknown> }
 
@@ -48,12 +49,16 @@ export type SNode = {
   c?: Dual; f?: Dual; tc?: Dual; st?: string; stc?: Dual; pu?: 1; fr?: string; sm?: string; bl?: number; lk?: number; nt?: string[]; fl?: number
   hv?: number; hr?: 1; sp?: number[]; u?: string; pr?: number; al?: string; ow?: string; v?: number; ch?: number; gd?: string; mn?: number; mx?: number
   th?: number[]; dc?: number; pt?: { l: string; v: number; c?: Dual }[]; sn?: { s?: string; e?: string; m?: boolean; lv?: boolean }; sc?: number; b?: string; av?: string
-  rw?: { n: string; t?: string; k?: string; s?: string; vi?: string }[]; hd?: 1
+  rw?: { n: string; t?: string; k?: string; s?: string; vi?: string; ss?: 1; ab?: 1; b?: string; bt?: string }[]; hd?: 1
+  /* UML: el estereotipo (sin «») y si es abstracta */
+  sty?: string; ab?: 1
   lt?: 1; se?: 1; dm?: 1; hi?: 1
 }
 export type SEdge = {
   i: string; a: string; b: string; p: [number, number][]; ids?: string[]; n?: number; k?: string; ds?: 1; dl?: string; an?: 1; he?: 1; mu?: 1; bk?: 1
   r?: number; sp?: string | number; wt?: number; cv?: 1; c?: Dual; hd?: string; tl?: string; hl?: string; tll?: string; l?: string; lx?: number; ly?: number; sm?: string; lt?: 1; dm?: 1
+  /* UML: trazo punteado, la relación (`rel`) y el grosor propio (`width`, px) */
+  dt?: 1; rl?: string; wd?: number
 }
 export type SLane = { i: string; l: string; s?: string; x: number; y: number; w: number; h: number; dn?: 1; c?: Dual; ow?: string }
 export type SDeco = { t: 'r' | 'l' | 't' | 'c'; x?: number; y?: number; w?: number; h?: number; r?: number; p?: [number, number][]; s?: string; a?: string; c?: string; f?: string }
@@ -84,7 +89,7 @@ export type Scene = {
   cells?: { right: Record<'cards' | 'chips' | 'mini', CellLayout | null>; down: Record<'cards' | 'chips' | 'mini', CellLayout | null> }
 }
 export type Detail = {
-  i: string; edge?: 1; l?: string; s?: string; kd?: string; sh?: string; sm?: string; html?: string; st?: string; dl?: string
+  i: string; edge?: 1; l?: string; s?: string; kd?: string; sh?: string; sty?: string; sm?: string; html?: string; st?: string; dl?: string
   path?: { i: string; l: string }[]; ins?: { i: string; l?: string; k?: string; e?: string }[]; outs?: { i: string; l?: string; k?: string; e?: string }[]
   metrics?: { label: string; value: unknown }[]; notes?: { tone?: string; text: string }[]; links?: { k?: string; l?: string; u?: string; st?: string; nt?: string }[]
   files?: { path: string; additions?: number; deletions?: number; lines?: number }[]; blocks?: Record<string, unknown>[] | null; tags?: string[]
@@ -120,7 +125,7 @@ export type CanvasProps = {
   height: number
   /* el ancho del sitio, para el primer fotograma (antes de que el Client se mida) */
   width?: number
-  pane: 'dock' | 'inline' | 'desktop' | 'transcript'
+  pane: 'dock' | 'inline' | 'desktop' | 'transcript' | 'widget'
   serverUrl?: string
   status?: string
   /* una orden de los botones del panel (sus atajos de teclado): la tecla que el lienzo aplica, una vez por `n` */

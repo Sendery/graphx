@@ -151,7 +151,7 @@ export function drawOutline(s: Scene, rows: OutRow[], cols: number, h: number, t
     const n = L.data?.[n0.i] ? ({ ...n0, ...L.data[n0.i] } as SNode) : n0
     const col = L.blast?.has(n.i) ? blastColor(P, L.blast.get(n.i)!) : (L.fx.heat && n.hv != null ? P.heat(n.hv) : nodeColor(n, L))
     const dim = (L.lit && L.lit.size && !L.lit.has(n.i)) || (L.blast && !L.blast.has(n.i)) || !!n.dm
-    const icon = G.icons[n.sh ?? ''] ?? G.icons[n.kd ?? ''] ?? G.bullet
+    const icon = G.shapeIcons[n.sh ?? ''] ?? G.icons[n.sh ?? ''] ?? G.uml[n.sh ?? ''] ?? G.icons[n.kd ?? ''] ?? G.bullet
     x += g.text(x, y, n.k ? (n.o ? G.caretD : G.caretR) + ' ' : '  ', accent, bg)
     x += g.text(x, y, icon + ' ', P.c(col) ?? muted, bg)
     const pulsing = L.fx.alerts && (n.al === 'crit' || n.al === 'warn') && L.motion && Math.floor(L.t / 520) % 2 === 0

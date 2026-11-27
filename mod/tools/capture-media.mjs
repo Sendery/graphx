@@ -67,6 +67,13 @@ const S = [
   { name: 'caracteres', mosaic: 3, shots: ['unicode', 'basic', 'ascii'].map(g => [demo('ci-cd.mmd'), { cols: 72, rows: 26, glyphs: g, chrome: `caracteres: ${g}` }]) },
   { name: 'mermaid', mosaic: 3, shots: ['gantt', 'git', 'class', 'er', 'mindmap', 'pie', 'sankey', 'journey', 'kanban', 'timeline', 'c4', 'architecture'].map(t =>
     [demo(`${t}.mmd`), { cols: 96, rows: 28, chrome: `${t}`, wait: 2500 }]) },
+  /* UML en tarjetas (z): clases con estereotipos y cifras por miembro, estados, componentes y un PlantUML */
+  { name: 'uml', mosaic: 2, shots: [
+    [demo('uml.json'), { cols: 112, rows: 36, keys: 'z', chrome: 'UML · clases: «estereotipos», cifras por miembro, ▷ ◆ ◇ ›' }],
+    [path.join(ROOT, 'examples', 'uml', 'componentes.json'), { cols: 112, rows: 36, keys: 'z', chrome: 'UML · componentes: ◫, la bola ○ y el enchufe (' }],
+    [path.join(ROOT, 'examples', 'uml', 'estados.json'), { cols: 112, rows: 36, keys: 'z', chrome: 'UML · estados: actividades, Ⓗ historia, ⊗ fin de flujo' }],
+    [demo('plantuml.puml'), { cols: 112, rows: 36, keys: 'z', chrome: 'PlantUML · show { plantuml }' }],
+  ] },
 ];
 
 for (const s of S) {

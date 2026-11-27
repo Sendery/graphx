@@ -10,6 +10,9 @@
  *   escritorio   el SVG del motor con sus animaciones, controles y el detalle en Markdown; o el mismo lienzo
  *   navegador    el visor con el motor interactivo (/graphx-mod open)
  *
+ * Las fuentes: JSON de GraphX, Mermaid (18 tipos), PlantUML (UML: clases, objetos, componentes, despliegue, casos de
+ * uso, estados, actividad y secuencia), rutas de ficheros y la salida de `tree`.
+ *
  * Los bloques ```mermaid de las respuestas de Claude se dibujan con GraphX en el propio transcript. */
 import { atom, read, update } from 'claude-code'
 import type { Elements, EngineInterface, Register } from 'claude-code'
@@ -298,7 +301,7 @@ async function summary($: D, rev: number, r: GraphxRender | null, opts: { ids?: 
   if (!r) out.push('El motor aún no ha confirmado el pintado; consulta con view en un momento.')
   else if (r.rev < rev) out.push(`El motor va por la rev ${r.rev}; la ${rev} aún no está pintada.`)
   else if (!r.ok) out.push(`ERROR al pintar: ${r.error ?? 'desconocido'}. Corrige y vuelve a llamar.`)
-  else out.push(`Pintado${r.diagram ? ` (${r.diagram.replace('mermaid:', 'Mermaid ')})` : ''}: ${r.nodeCount} piezas, ${r.edgeCount} aristas${r.lanes.length ? `, ${r.lanes.length} carriles` : ''}${r.flows?.length ? `, flujos: ${r.flows.join(', ')}` : ''}${r.steps ? `, ${r.steps} pasos` : ''}${b?.signs.length ? `, ${b.signs.length} carteles` : ''}${r.fx?.length ? ` · efectos: ${r.fx.join(' ')}` : ''}.`)
+  else out.push(`Pintado${r.diagram ? ` (${diagramName(r.diagram)})` : ''}: ${r.nodeCount} piezas, ${r.edgeCount} aristas${r.lanes.length ? `, ${r.lanes.length} carriles` : ''}${r.flows?.length ? `, flujos: ${r.flows.join(', ')}` : ''}${r.steps ? `, ${r.steps} pasos` : ''}${b?.signs.length ? `, ${b.signs.length} carteles` : ''}${r.fx?.length ? ` · efectos: ${r.fx.join(' ')}` : ''}.`)
   if (r && r.warnings.length) out.push('Avisos:\n- ' + r.warnings.slice(0, 20).join('\n- '))
   if (b && r) {
     const known = new Set(r.nodes.map(n => n.id))
@@ -374,15 +377,16 @@ const TOOLS = [
   {
     name: 'show',
     description: 'Dibuja un diagrama con GraphX y lo enseña donde esté la persona: en el panel del terminal (con caracteres, a cualquier tamaño y con los efectos animados), en la app de escritorio (SVG del motor) o en el navegador. '
-      + 'Pasa UNA fuente: `spec` (JSON de GraphX), `mermaid` (cualquiera de los 18 tipos, con datos de GraphX en @{…} y %% @gx), `paths` (rutas → árbol de ficheros con su diff), `tree_text` (salida de `tree`) o `file` (.json, .mmd o .md). '
+      + 'Pasa UNA fuente: `spec` (JSON de GraphX), `mermaid` (cualquiera de los 18 tipos, con datos de GraphX en @{…} y %% @gx), `plantuml` (texto de PlantUML: clases, objetos, componentes, despliegue, casos de uso, estados, actividad o secuencia), `paths` (rutas → árbol de ficheros con su diff), `tree_text` (salida de `tree`) o `file` (.json, .mmd, .puml/.plantuml/.pu/.iuml o .md con un bloque ```mermaid o ```plantuml). '
       + 'Sustituye el diagrama anterior (carteles y recorrido se borran salvo keep_signs/keep_guide). Devuelve lo pintado, los avisos y los ids. '
-      + 'Llama a `capabilities` para elegir el tipo de diagrama y a `reference` para el formato. Úsalo cuando un dibujo explique mejor que el texto: arquitectura, flujos, dependencias, secuencias, planes, estados de un sistema, el árbol de un repo.',
+      + 'Llama a `capabilities` para elegir el tipo de diagrama y a `reference` para el formato. Úsalo cuando un dibujo explique mejor que el texto: arquitectura, flujos, dependencias, secuencias, planes, estados de un sistema, el árbol de un repo, un modelo UML.',
     inputSchema: {
       type: 'object',
       properties: {
         title: { type: 'string' }, spec: { type: 'object', description: 'JSON de GraphX.' }, mermaid: { type: 'string' },
+        plantuml: { type: 'string', description: 'Texto de PlantUML (@startuml … @enduml): UML de clases, objetos, componentes, despliegue, casos de uso, estados, actividad (sintaxis nueva) o secuencia.' },
         paths: { type: 'array', items: {}, description: 'Rutas: "src/a.ts" o {path, additions, deletions, status ("A"|"M"|"D"|"R"), size, lines}.' },
-        tree_text: { type: 'string' }, file: { type: 'string', description: 'Ruta a un .json, .mmd o .md con el diagrama.' },
+        tree_text: { type: 'string' }, file: { type: 'string', description: 'Ruta a un .json, .mmd, .puml (.plantuml, .pu, .iuml) o .md (su primer bloque ```mermaid o ```plantuml) con el diagrama.' },
         tree_options: { type: 'object', description: 'Para paths/tree_text: {root, compact, focus: "changes"|null, direction}.' },
         lang: { type: 'string', enum: ['es', 'en'] }, direction: { type: 'string', enum: ['right', 'down'] },
         fx: FX_SCHEMA, keep_signs: { type: 'boolean' }, keep_guide: { type: 'boolean' },
@@ -436,9 +440,10 @@ const TOOLS = [
   },
   {
     name: 'convert',
-    description: 'Conversión con Mermaid sin tocar el lienzo. Con `mermaid`: el JSON de GraphX que sale, su tipo, los avisos (línea a línea) y las anotaciones de GraphX que lleva (claves de @{…} y comentarios %% @gx, por pieza, arista y raíz). '
-      + 'Con `spec` (JSON de GraphX): ese diagrama expresado como Mermaid válido con sus datos en @{…} y %% @gx (flow: <id> para una secuencia).',
-    inputSchema: { type: 'object', properties: { mermaid: { type: 'string' }, spec: { type: 'object' }, flow: { type: 'string' }, lang: { type: 'string', enum: ['es', 'en'] } } },
+    description: 'Conversión sin tocar el lienzo. Con `mermaid`: el JSON de GraphX que sale, su tipo, los avisos (línea a línea) y las anotaciones de GraphX que lleva (claves de @{…} y comentarios %% @gx, por pieza, arista y raíz). '
+      + 'Con `plantuml`: el JSON de GraphX que sale (formas de UML, `rel`, estereotipos, multiplicidades), su tipo y los avisos línea a línea (lo que no entiende se salta, nunca en silencio). '
+      + 'Con `spec` (JSON de GraphX): ese diagrama expresado como Mermaid válido con sus datos en @{…} y %% @gx (flow: <id> para una secuencia; un diagrama de clases de UML sale como classDiagram).',
+    inputSchema: { type: 'object', properties: { mermaid: { type: 'string' }, plantuml: { type: 'string' }, spec: { type: 'object' }, flow: { type: 'string' }, lang: { type: 'string', enum: ['es', 'en'] } } },
   },
   {
     name: 'export',
@@ -447,12 +452,12 @@ const TOOLS = [
   },
   {
     name: 'capabilities',
-    description: 'El mapa de lo que GraphX sabe dibujar (18 tipos de Mermaid, grafo, árbol, 61 formas, efectos y datos) y cómo se verá en cada superficie: navegador, escritorio, terminal en caracteres y terminal con imágenes; con lo detectado de este terminal. Para elegir el diagrama adecuado.',
+    description: 'El mapa de lo que GraphX sabe dibujar (18 tipos de Mermaid, UML y PlantUML, grafo, árbol, 77 formas, efectos y datos) y cómo se verá en cada superficie: navegador, escritorio, terminal en caracteres y terminal con imágenes; con lo detectado de este terminal. Para elegir el diagrama adecuado.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
     name: 'reference',
-    description: 'La chuleta del formato: JSON de GraphX, Mermaid con datos (@{…} y %% @gx), efectos, cartelería, recorrido, datos en vivo y parches. Léela antes del primer show.',
+    description: 'La chuleta del formato: JSON de GraphX, UML (formas, `rel`, estereotipos), PlantUML, Mermaid con datos (@{…} y %% @gx), efectos, cartelería, recorrido, datos en vivo y parches. Léela antes del primer show.',
     inputSchema: { type: 'object', properties: {} },
   },
 ] as const
@@ -558,10 +563,15 @@ export const register: Register = (on, options) => {
     void $
     const r = await next(e)
     const text = [
-      '# Diagramas con GraphX',
-      'En esta sesión hay un lienzo de GraphX (herramientas mcp__graphx-mod__*). Cuando un dibujo explique mejor que el texto (arquitectura, flujos, dependencias, secuencias, estados, planes, el árbol de un repo, datos que cambian), dibújalo con mcp__graphx-mod__show y guíalo con guide, signs y data: se ve en el panel del terminal (con caracteres y efectos, a cualquier tamaño), en la app de escritorio y en el navegador.',
-      inlineOn ? 'Los bloques ```mermaid de tus respuestas también se dibujan con GraphX (los 18 tipos de Mermaid; datos extra con claves en id@{…} y comentarios %% @gx). Para algo que vas a cambiar o recorrer, mejor el lienzo.' : '',
-      'Primera vez: mcp__graphx-mod__capabilities para elegir el tipo y mcp__graphx-mod__reference para el formato. Comprueba lo dibujado con mcp__graphx-mod__view.',
+      tr('# Diagramas con GraphX', '# Diagrams with GraphX'),
+      tr('En esta sesión hay un lienzo de GraphX (herramientas mcp__graphx-mod__*). Cuando un dibujo explique mejor que el texto (arquitectura, flujos, dependencias, secuencias, estados, planes, el árbol de un repo, datos que cambian), dibújalo con mcp__graphx-mod__show y guíalo con guide, signs y data: se ve en el panel del terminal (con caracteres y efectos, a cualquier tamaño), en la app de escritorio y en el navegador.',
+        'This session has a GraphX canvas (mcp__graphx-mod__* tools). When a drawing explains better than text (architecture, flows, dependencies, sequences, states, plans, a repo tree, changing data), draw it with mcp__graphx-mod__show and guide it with guide, signs and data: it shows in the terminal panel (characters and effects, at any size), in the desktop app and in the browser.'),
+      tr('UML también: formas de UML en el JSON (class, component, interface, state, usecase…, con `stereotype`) y aristas con `rel` (generalization, realization, composition, aggregation, dependency…); o PlantUML tal cual con show { plantuml } (o un .puml en file), y convert { plantuml } para ver el JSON y sus avisos.',
+        'UML too: UML shapes in the JSON (class, component, interface, state, usecase…, with `stereotype`) and edges with `rel` (generalization, realization, composition, aggregation, dependency…); or PlantUML as is with show { plantuml } (or a .puml in file), and convert { plantuml } to see the JSON and its warnings.'),
+      inlineOn ? tr('Los bloques ```mermaid de tus respuestas también se dibujan con GraphX (los 18 tipos de Mermaid; datos extra con claves en id@{…} y comentarios %% @gx). Para algo que vas a cambiar o recorrer, mejor el lienzo.',
+        'The ```mermaid blocks in your replies are drawn with GraphX too (all 18 Mermaid types; extra data with keys in id@{…} and %% @gx comments). For something you will change or walk through, prefer the canvas.') : '',
+      tr('Primera vez: mcp__graphx-mod__capabilities para elegir el tipo y mcp__graphx-mod__reference para el formato. Comprueba lo dibujado con mcp__graphx-mod__view.',
+        'First time: mcp__graphx-mod__capabilities to pick the type and mcp__graphx-mod__reference for the format. Check what you drew with mcp__graphx-mod__view.'),
     ].filter(Boolean).join('\n')
     return { ...r, sections: [...r.sections, { id: 'graphx', text, scope: 'session' as const }] }
   })
@@ -569,20 +579,21 @@ export const register: Register = (on, options) => {
   /* ---- show ---- */
   on('tool.call', { tool: 'mcp__graphx-mod__show' }, async ($, e) => {
     let source: GraphxSource | null = null
-    const n = [e.spec, e.mermaid, e.paths, e.tree_text, e.file].filter(x => x !== undefined).length
-    if (n !== 1) return { result: 'Pasa exactamente una fuente: spec, mermaid, paths, tree_text o file.' }
+    const n = [e.spec, e.mermaid, e.plantuml, e.paths, e.tree_text, e.file].filter(x => x !== undefined).length
+    if (n !== 1) return { result: 'Pasa exactamente una fuente: spec, mermaid, plantuml, paths, tree_text o file.' }
     const treeOpts = isObj(e.tree_options) ? e.tree_options : undefined
     if (isObj(e.spec)) source = { kind: 'spec', spec: e.spec }
     else if (typeof e.mermaid === 'string') source = { kind: 'mermaid', text: e.mermaid }
+    else if (typeof e.plantuml === 'string') source = { kind: 'plantuml', text: e.plantuml }
     else if (Array.isArray(e.paths)) source = { kind: 'paths', entries: e.paths, options: treeOpts }
     else if (typeof e.tree_text === 'string') source = { kind: 'tree-text', text: e.tree_text, options: treeOpts }
     else if (typeof e.file === 'string') {
       let text: string
       try { text = await $.fs.read(e.file) } catch (err) { return { result: `No se ha podido leer ${e.file}: ${String(err)}` } }
       if (/\.json$/i.test(e.file)) { try { source = { kind: 'spec', spec: JSON.parse(text) as Record<string, unknown> } } catch (err) { return { result: `${e.file} no es JSON válido: ${String(err)}` } } }
-      else { const m = /```mermaid\s*\n([\s\S]*?)```/.exec(text); source = { kind: 'mermaid', text: m ? m[1]! : text } }
+      else source = textSource(e.file, text)
     }
-    if (!source) return { result: 'La fuente no tiene el tipo esperado (spec es un objeto; mermaid, tree_text y file, texto; paths, una lista).' }
+    if (!source) return { result: 'La fuente no tiene el tipo esperado (spec es un objeto; mermaid, plantuml, tree_text y file, texto; paths, una lista).' }
     const whereNow: ViewMode = e.where === 'panel' || e.where === 'browser' || e.where === 'both' ? e.where : where
     await update($, detailA, () => null)
     const { rev, server, viewers } = await publish($, prev => {
@@ -768,13 +779,20 @@ export const register: Register = (on, options) => {
       const json = JSON.stringify(j.spec)
       return { result: `Mermaid ${j.type} → GraphX: ${JSON.stringify(j.count)}\n${j.warnings?.length ? 'Avisos:\n- ' + j.warnings.join('\n- ') + '\n' : 'Sin avisos.\n'}${ann}\n\nJSON:\n${json.length > 60000 ? json.slice(0, 60000) + '…(cortado)' : json}` }
     }
+    if (typeof e.plantuml === 'string') {
+      const r = await call($, s, '/convert', { plantuml: e.plantuml, lang: e.lang })
+      const j = JSON.parse(r.text) as { spec?: unknown; type?: string; warnings?: string[]; error?: string; line?: number; count?: Record<string, unknown> }
+      if (j.error) return { result: `No se puede convertir${j.line ? ` (línea ${j.line})` : ''}: ${j.error}` }
+      const json = JSON.stringify(j.spec)
+      return { result: `PlantUML ${j.type} → GraphX: ${JSON.stringify(j.count)}\n${j.warnings?.length ? 'Avisos (con su línea):\n- ' + j.warnings.join('\n- ') + '\n' : 'Sin avisos.\n'}\nJSON:\n${json.length > 60000 ? json.slice(0, 60000) + '…(cortado)' : json}` }
+    }
     if (isObj(e.spec)) {
       const r = await call($, s, '/convert', { spec: e.spec, flow: e.flow })
       const j = JSON.parse(r.text) as { text?: string; type?: string; lossy?: string[]; error?: string }
       if (!r.ok || j.error || !j.text) return { result: `No se ha podido expresar como Mermaid: ${j.error ?? 'error desconocido'}` }
       return { result: `\`\`\`mermaid\n${j.text}\`\`\`${j.lossy?.length ? `\nNota: ${j.lossy.join('; ')}` : ''}` }
     }
-    return { result: 'Pasa mermaid (para convertirlo a GraphX y ver sus anotaciones) o spec (para expresarlo como Mermaid).' }
+    return { result: 'Pasa mermaid (para convertirlo a GraphX y ver sus anotaciones), plantuml (para convertirlo a GraphX) o spec (para expresarlo como Mermaid).' }
   })
   on('tool.call', { tool: 'mcp__graphx-mod__export' }, async ($, e) => {
     if (!(await read($, boardA))) return { result: 'No hay ningún diagrama: empieza con show.' }
@@ -850,7 +868,7 @@ export const register: Register = (on, options) => {
       const ext = (await $.fs.list(`${$.plugin.root}/assets/demos`)).find(f => f.name.startsWith(name + '.'))?.name ?? `${name}.mmd`
       const text = await $.fs.read(`${$.plugin.root}/assets/demos/${ext}`)
       void file
-      const source: GraphxSource = ext.endsWith('.json') ? { kind: 'spec', spec: JSON.parse(text) as Record<string, unknown> } : { kind: 'mermaid', text }
+      const source: GraphxSource = ext.endsWith('.json') ? { kind: 'spec', spec: JSON.parse(text) as Record<string, unknown> } : ext.endsWith('.puml') ? { kind: 'plantuml', text } : { kind: 'mermaid', text }
       await update($, detailA, () => null)
       await publish($, prev => ({ ...emptyBoard(source), view: { seq: (prev?.view.seq ?? 0) + 1 } }))
       await $.ui.open({ id: PANE, title: 'GraphX', focus: true })
@@ -944,7 +962,7 @@ export const register: Register = (on, options) => {
       const sel = detail
       return (
         <Box flexDirection="column" gap={1}>
-          <Text wrap="truncate-end"><Text bold>{sc.title || 'GraphX'}</Text><Text dimColor>{`  ${sc.diagram?.replace('mermaid:', '') ?? ''} · ${r?.nodeCount ?? (sc.nodes ?? []).length} ${tr('piezas', 'nodes')}`}</Text></Text>
+          <Text wrap="truncate-end"><Text bold>{sc.title || 'GraphX'}</Text><Text dimColor>{`  ${sc.diagram ? diagramName(sc.diagram, true) : ''} · ${r?.nodeCount ?? (sc.nodes ?? []).length} ${tr('piezas', 'nodes')}`}</Text></Text>
           {sc.banner ? <Text color={sc.banner.tone === 'danger' ? 'red' : sc.banner.tone === 'warn' ? 'yellow' : 'cyan'}>{`${sc.banner.title ? sc.banner.title + ': ' : ''}${sc.banner.text}`}</Text> : null}
           {svg && svg.fits ? <Svg source={svg.svg} alt={`${tr('Diagrama', 'Diagram')} ${sc.title ?? ''}`} isInteractive /> : <Text dimColor>{svg ? tr('El diagrama es demasiado grande para dibujarlo aquí como SVG: se ve como caracteres (Celdas) o en el navegador.', 'The diagram is too big to draw here as SVG: view it as characters (Cells) or in the browser.') : tr('Preparando el dibujo…', 'Preparing the drawing…')}</Text>}
           <Box flexDirection="row" gap={1}>
@@ -1054,6 +1072,7 @@ export const register: Register = (on, options) => {
     const what = (() => {
       if (verb === 'show') {
         if (typeof inp.mermaid === 'string') { const kind = /^\s*(?:%%.*\n|---[\s\S]*?---\s*\n)*\s*([\w-]+)/.exec(inp.mermaid)?.[1] ?? 'mermaid'; return tr(`dibuja un ${kind} de Mermaid (${inp.mermaid.split('\n').length} líneas)`, `draws a Mermaid ${kind} (${inp.mermaid.split('\n').length} lines)`) }
+        if (typeof inp.plantuml === 'string') return tr(`dibuja un PlantUML (${inp.plantuml.split('\n').length} líneas)`, `draws a PlantUML diagram (${inp.plantuml.split('\n').length} lines)`)
         if (isObj(inp.spec)) { const t = str(inp.title) ?? str(inp.spec.title), nn = Array.isArray(inp.spec.nodes) ? inp.spec.nodes.length : 0; return tr(`dibuja «${t ?? 'diagrama'}» (${nn} piezas)`, `draws “${t ?? 'diagram'}” (${nn} nodes)`) }
         if (Array.isArray(inp.paths)) return tr(`dibuja el árbol de ${inp.paths.length} ficheros`, `draws a tree of ${inp.paths.length} files`)
         if (typeof inp.file === 'string') return tr(`dibuja ${inp.file}`, `draws ${inp.file}`)
@@ -1064,12 +1083,12 @@ export const register: Register = (on, options) => {
       if (verb === 'signs') { const np = Array.isArray(inp.put) ? inp.put.length : 0; return tr(`${np} cartel(es)${inp.banner ? ' y banner' : ''}`, `${np} sign(s)${inp.banner ? ' and banner' : ''}`) }
       if (verb === 'guide') return Array.isArray(inp.steps) ? tr(`recorrido de ${inp.steps.length} pasos`, `${inp.steps.length}-step tour`) : inp.go !== undefined ? tr(`recorrido: ${String(inp.go)}`, `tour: ${String(inp.go)}`) : str(inp.blast) ? tr(`impacto de ${str(inp.blast)}`, `blast radius of ${str(inp.blast)}`) : tr('mueve la vista', 'moves the view')
       if (verb === 'view') return inp.text === true ? tr('mira el diagrama (y el panel del terminal)', 'looks at the diagram (and the terminal panel)') : tr('mira el diagrama', 'looks at the diagram')
-      if (verb === 'convert') return typeof inp.mermaid === 'string' ? tr('convierte Mermaid → GraphX', 'converts Mermaid → GraphX') : tr('expresa GraphX → Mermaid', 'writes GraphX → Mermaid')
+      if (verb === 'convert') return typeof inp.mermaid === 'string' ? tr('convierte Mermaid → GraphX', 'converts Mermaid → GraphX') : typeof inp.plantuml === 'string' ? tr('convierte PlantUML → GraphX', 'converts PlantUML → GraphX') : tr('expresa GraphX → Mermaid', 'writes GraphX → Mermaid')
       if (verb === 'export') return tr('exporta a Mermaid', 'exports to Mermaid')
       return verb === 'capabilities' ? tr('capacidades', 'capabilities') : tr('referencia del formato', 'format reference')
     })()
     const out = typeof e.props.output === 'string' ? e.props.output : Array.isArray(e.props.output) ? e.props.output.map(o => (isObj(o) && typeof o.text === 'string' ? o.text : '')).join('\n') : isObj(e.props.output) && typeof e.props.output.result === 'string' ? e.props.output.result : ''
-    const line = out.split('\n').find(l => /^(Pintado|ERROR|Recorrido|Carteles|Datos en vivo|Mermaid|No hay|Pasa)/.test(l)) ?? ''
+    const line = out.split('\n').find(l => /^(Pintado|ERROR|Recorrido|Carteles|Datos en vivo|Mermaid|PlantUML|No hay|No se puede|Pasa)/.test(l)) ?? ''
     return (
       <Box flexDirection="column">
         <Text wrap="truncate-end"><Text color={e.props.isErrored ? 'red' : 'cyan'} bold>{'◆ GraphX'}</Text><Text>{` · ${what}`}</Text>{e.props.isRunning ? <Text dimColor>{' …'}</Text> : null}</Text>
@@ -1147,6 +1166,22 @@ export const register: Register = (on, options) => {
   })
 }
 
+/* ---------- fuentes de texto ---------- */
+/* un fichero de texto como fuente: PlantUML por su extensión, por un bloque ```plantuml (o ```puml) de un .md o por su
+   @startuml; si no, Mermaid (el primer bloque ```mermaid de un .md, o el texto entero) */
+const PUML_EXT = /\.(puml|plantuml|pu|iuml)$/i
+function textSource(file: string, text: string): GraphxSource {
+  if (PUML_EXT.test(file)) return { kind: 'plantuml', text }
+  const m = /```mermaid\s*\n([\s\S]*?)```/.exec(text)
+  if (m) return { kind: 'mermaid', text: m[1]! }
+  const p = /```(?:plantuml|puml)\s*\n([\s\S]*?)```/.exec(text)
+  if (p) return { kind: 'plantuml', text: p[1]! }
+  if (/^\s*@startuml\b/m.test(text)) return { kind: 'plantuml', text }
+  return { kind: 'mermaid', text }
+}
+/* «mermaid:flowchart» → «Mermaid flowchart»; «plantuml:class» → «PlantUML class» (corto: sin «Mermaid») */
+function diagramName(d: string, short = false) { return d.replace('mermaid:', short ? '' : 'Mermaid ').replace('plantuml:', 'PlantUML ') }
+
 /* ---------- los bloques mermaid en línea ---------- */
 function splitMermaid(text: string) {
   const out: { text: string; mermaid: boolean }[] = []
@@ -1189,7 +1224,7 @@ function detailMarkdown(d: Detail) {
 }
 
 async function demos($: D) {
-  try { return (await $.fs.list(`${$.plugin.root}/assets/demos`)).map(f => f.name.replace(/\.(mmd|json)$/, '')).sort() } catch { return [] }
+  try { return (await $.fs.list(`${$.plugin.root}/assets/demos`)).map(f => f.name.replace(/\.(mmd|json|puml)$/, '')).sort() } catch { return [] }
 }
 
 /* la ayuda del mod (/graphx-mod help); la de la skill está en skills/graphx/SKILL.md (/graphx help) */

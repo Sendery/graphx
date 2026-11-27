@@ -21,8 +21,12 @@ await take('graph', { kind: 'spec', spec: JSON.parse(R('examples/fx/software.jso
 await take('seq', { kind: 'mermaid', text: R('examples/mermaid/sequence.mmd') });
 await take('gantt', { kind: 'mermaid', text: R('examples/mermaid/gantt.mmd') });
 await take('tree', { kind: 'paths', entries: ['src/app.ts', { path: 'src/ui/Boton.tsx', additions: 12, deletions: 3, status: 'M' }, 'src/ui/Menu.tsx', 'README.md', { path: 'docs/guia.md', status: 'A', additions: 40 }] });
+/* UML: un diagrama de clases y una máquina de estados en JSON, y un diagrama de clases en PlantUML */
+await take('uml', { kind: 'spec', spec: JSON.parse(R('examples/uml/clases.json')) });
+await take('state', { kind: 'spec', spec: JSON.parse(R('examples/uml/estados.json')) });
+await take('plantuml', { kind: 'plantuml', text: R('examples/plantuml/class.puml') });
 const detail = eng.detail('gateway');
 const file = path.join(MOD, 'tests', 'fixtures.ts');
-fs.writeFileSync(file, `/* Escenas del motor de verdad (node mod/tools/gen-fixtures.mjs): lo que el servidor le da al lienzo. */\nimport type { Detail, Scene } from '../types'\n\nexport const SCENES: Record<'graph' | 'seq' | 'gantt' | 'tree', Scene> = ${JSON.stringify(out)} as unknown as Record<'graph' | 'seq' | 'gantt' | 'tree', Scene>\nexport const DETAIL: Detail = ${JSON.stringify(detail)} as unknown as Detail\n`);
+fs.writeFileSync(file, `/* Escenas del motor de verdad (node mod/tools/gen-fixtures.mjs): lo que el servidor le da al lienzo. */\nimport type { Detail, Scene } from '../types'\n\nexport const SCENES: Record<'graph' | 'seq' | 'gantt' | 'tree' | 'uml' | 'state' | 'plantuml', Scene> = ${JSON.stringify(out)} as unknown as Record<'graph' | 'seq' | 'gantt' | 'tree' | 'uml' | 'state' | 'plantuml', Scene>\nexport const DETAIL: Detail = ${JSON.stringify(detail)} as unknown as Detail\n`);
 console.log('→', path.relative(ROOT, file), (fs.statSync(file).size / 1024).toFixed(0), 'KB');
 process.exit(0);

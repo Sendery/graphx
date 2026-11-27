@@ -103,12 +103,13 @@ export function drawSeq(sq: SSeq, lay: SeqLayout, cols: number, rows: number, ox
     const w = Math.max(10, strWidth(p.l) + 4), x0 = x - Math.floor(w / 2), x1 = x0 + w - 1
     const sel = L.sel === p.i
     const c = sel ? accent : (P.c(P.dual(p.c)) ?? P.c(P.tok('card-line')))
-    const box = sel ? G.box.heavy : p.sh === 'actor' ? G.box.round : p.sh === 'datastore' ? G.box.round : G.box.sharp
+    const box = sel ? G.box.heavy : p.sh === 'actor' ? G.box.round : p.sh === 'datastore' ? G.box.round : p.sh === 'collections' ? { ...G.box.sharp, r: G.box.double.r, tr: G.box.double.tr, br: G.box.double.br } : G.box.sharp
     const y0 = Y(0), y1 = Y(2)
     for (let xx = x0 + 1; xx < x1; xx++) { g.set(xx, y0, box.t, c, bg); g.set(xx, y1, box.b, c, bg) }
     g.set(x0, y0, box.tl, c, bg); g.set(x1, y0, box.tr, c, bg); g.set(x0, y1, box.bl, c, bg); g.set(x1, y1, box.br, c, bg)
     g.set(x0, y0 + 1, box.l, c, bg); g.set(x1, y0 + 1, box.r, c, bg)
-    const icon = p.sh === 'actor' ? G.icons.actor : p.sh === 'datastore' ? G.icons.datastore : ''
+    /* el icono de su forma: actor, base de datos y, de UML, frontera ⊢, control ↻, entidad ⊖ */
+    const icon = p.sh === 'actor' ? G.icons.actor : p.sh === 'datastore' ? G.icons.datastore : p.sh === 'boundary' || p.sh === 'control' || p.sh === 'entity' ? (G.uml[p.sh] ?? '') : ''
     const lab = `${icon ? icon + ' ' : ''}${p.l}`
     g.text(x - Math.floor(strWidth(fit(lab, w - 2)) / 2), y0 + 1, fit(lab, w - 2), sel ? accent : ink, bg, BOLD)
     g.set(x, y1, G.name === 'ascii' ? '+' : '┬', c, bg)

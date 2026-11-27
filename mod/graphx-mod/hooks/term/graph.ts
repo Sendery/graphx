@@ -11,6 +11,10 @@
  *                 (rombo, hexágono, cilindro, estadio, documento, nube, tabla, clase, C4, barra de gantt,
  *                 commit, KPI, gauge, donut…) y los datos de los efectos: calor, serie, progreso, alerta,
  *                 equipo, estado, delta, notas, enlaces
+ *   UML           componente, paquete (pestaña), nodo (canto), artefacto, estado, objeto, caso de uso, señales,
+ *                 colecciones; interfaz, frontera, control, entidad, historia y fin de flujo como marcas; el
+ *                 estereotipo «…» encima o al lado del nombre; cifras por miembro; marcos package · node ·
+ *                 rounded; puntas de cada relación (▷ › ◆ ◇ ⊕ ○ enchufe), trazo punteado y multiplicidades
  *   efectos       partículas por caudal, marcha de las aristas, halos que laten, ondas, impacto, flujo, foco,
  *                 cascada de entrada, brillo, degradado, retícula y zoom semántico (el `Look`)
  *
@@ -111,16 +115,24 @@ function dataOf(n: SNode, L: Look): SNode {
 }
 
 /* ---------- contornos por familia de forma ---------- */
-type Outline = { tl: string; t: string; tr: string; l: string; r: string; bl: string; b: string; br: string; lm?: string; rm?: string; fillBg?: boolean }
+type Outline = { tl: string; t: string; tr: string; l: string; r: string; bl: string; b: string; br: string; lm?: string; rm?: string; fillBg?: boolean; tab?: [string, string] }
 function outlineFor(sh: string | undefined, kd: string | undefined, G: Glyphs, heavy: boolean, sketch: boolean): Outline {
   const base = heavy ? G.box.heavy : sketch ? G.box.dashed : G.box.round
   const sharp = heavy ? G.box.heavy : G.box.sharp
   if (G.name === 'ascii') {
     const a = { ...base }
+    const sq = heavy ? G.box.heavy : G.box.sharp
+    if (sh === 'component') return { ...sq, lm: '#' }
+    if (sh === 'package') return { ...sq, tab: ['#', '='] }
+    if (sh === 'uml-node') return heavy ? { ...sq } : { ...G.box.node }
+    if (sh === 'artifact' || sh === 'object') return { ...sq }
+    if (sh === 'collections') return { ...sq, r: '#', tr: '#', br: '#' }
+    if (sh === 'signal-send') return { ...sq, tr: '\\', br: '/', rm: '>' }
+    if (sh === 'signal-receive') return { ...sq, tl: '\\', bl: '/', lm: '>' }
     if (sh === 'decision' || sh === 'hexagon' || sh === 'choice') return { ...a, tl: '/', tr: '\\', bl: '\\', br: '/', lm: '<', rm: '>' }
     if (sh === 'io') return { ...a, tl: '/', tr: '/', bl: '/', br: '/', l: '/', r: '/' }
     if (sh === 'io-l') return { ...a, tl: '\\', tr: '\\', bl: '\\', br: '\\', l: '\\', r: '\\' }
-    if (sh === 'terminal' || sh === 'rounded' || sh === 'circle' || sh === 'dcircle' || sh === 'cloud') return { ...a, l: '(', r: ')', tl: '(', tr: ')', bl: '(', br: ')' }
+    if (sh === 'terminal' || sh === 'rounded' || sh === 'circle' || sh === 'dcircle' || sh === 'cloud' || sh === 'usecase') return { ...a, l: '(', r: ')', tl: '(', tr: ')', bl: '(', br: ')' }
     return a
   }
   switch (sh) {
@@ -151,14 +163,29 @@ function outlineFor(sh: string | undefined, kd: string | undefined, G: Glyphs, h
     case 'text': return { tl: ' ', t: ' ', tr: ' ', l: ' ', r: ' ', bl: ' ', b: ' ', br: ' ' }
     case 'person': case 'actor': return { ...base }
     case 'tile': return { ...base }
+    /* UML */
+    case 'component': return { ...sharp, lm: '╞' }
+    case 'package': return { ...sharp, tab: [heavy ? sharp.tl : G.box.heavy.tl, G.box.heavy.t] }
+    case 'uml-node': return heavy ? { ...sharp } : { ...G.box.node }
+    case 'artifact': return { ...sharp, tr: '◹' }
+    case 'object': return { ...sharp }
+    case 'state': return { ...base }
+    case 'usecase': return { ...base, l: '(', r: ')', tl: '╭', tr: '╮', bl: '╰', br: '╯' }
+    case 'signal-send': return { ...sharp, tr: '╲', br: '╱', rm: '❯' }
+    case 'signal-receive': return { ...sharp, tl: '╲', bl: '╱', lm: '❯' }
+    case 'collections': return { ...sharp, r: '║', tr: '╖', br: '╜' }
     default: return kd === 'note' ? { ...sharp, tr: '◹' } : { ...base }
   }
 }
-/* las formas que son una marca (un punto, un commit) y no una caja */
+/* las formas que son una marca (un punto, un commit) y no una caja; las de UML, con su glifo en `G.uml` */
 const MARKS: Record<string, [string, string]> = {
   start: ['●', 'o'], end: ['◉', '@'], junction: ['•', '*'], choice: ['◇', '<>'], fork: ['━', '='], commit: ['●', 'o'], 'commit-merge': ['◉', '@'],
   'commit-highlight': ['◆', '#'], 'commit-reverse': ['⊗', 'x'], circle: ['○', 'o'], dcircle: ['◎', '@'],
 }
+const UML_MARK = /^(interface|boundary|control|entity|history|history-deep|flow-final)$/
+/* un estereotipo entre comillas angulares (en ASCII, << >>) */
+export const guil = (G: Glyphs, s: string) => (G.name === 'ascii' ? `<<${s}>>` : `«${s}»`)
+const ROW_TONE: Record<string, string> = { crit: 'del', warn: 'warn', good: 'add', info: 'accent', muted: 'faint' }
 
 /* ---------- el dibujo ---------- */
 export function drawGraph(s: Scene, cols: number, rows: number, v: Cam, L: Look): Drawn {
@@ -240,15 +267,21 @@ export function drawGraph(s: Scene, cols: number, rows: number, v: Cam, L: Look)
     if (L.blast?.has(n.i)) col = P.c(blastColor(P, L.blast.get(n.i)!))
     if (L.fx.heat && n.hv != null) col = P.c(P.heat(n.hv)) ?? col
     if (sel || (L.lit?.has(n.i))) col = accent
-    const style = sel ? G.box.heavy : n.fr === 'dashed' ? G.box.dashed : n.fr === 'dotted' ? G.box.dotted : G.box.group
+    /* `frame`: discontinuo, punteado, el paquete de UML (con su pestaña), el nodo de despliegue (con su canto) o redondeado */
+    const style = sel ? G.box.heavy : n.fr === 'dashed' ? G.box.dashed : n.fr === 'dotted' ? G.box.dotted : n.fr === 'node' ? G.box.node : n.fr === 'package' ? G.box.sharp : n.fr === 'rounded' ? G.box.round : G.box.group
     const a = dim ? DIM : 0
     if (b.y1 - b.y0 >= 1 && b.x1 - b.x0 >= 3) {
       for (let x = b.x0 + 1; x < b.x1; x++) { g.set(x, b.y0, style.t, col, L.canvasBg, a); g.set(x, b.y1, style.b, col, L.canvasBg, a) }
       for (let y = b.y0 + 1; y < b.y1; y++) { g.set(b.x0, y, style.l, col, L.canvasBg, a); g.set(b.x1, y, style.r, col, L.canvasBg, a) }
       g.set(b.x0, b.y0, style.tl, col, L.canvasBg, a); g.set(b.x1, b.y0, style.tr, col, L.canvasBg, a); g.set(b.x0, b.y1, style.bl, col, L.canvasBg, a); g.set(b.x1, b.y1, style.br, col, L.canvasBg, a)
-      const title = ` ${G.caretD} ${n.l}${n.k ? ` · ${n.k}` : ''} `
+      const title = ` ${G.caretD} ${n.sty ? guil(G, n.sty) + ' ' : ''}${n.l}${n.k ? ` · ${n.k}` : ''} `
       const tx = b.x0 + 2
       const used = g.text(tx, b.y0, fit(title, Math.max(0, b.x1 - b.x0 - 4)), sel ? accent : col, L.canvasBg, BOLD | a)
+      /* la pestaña del paquete: el borde de arriba, grueso hasta después del nombre */
+      if (n.fr === 'package' && !sel) {
+        g.set(b.x0, b.y0, G.box.heavy.tl, col, L.canvasBg, a); g.set(b.x0 + 1, b.y0, G.box.heavy.t, col, L.canvasBg, a)
+        if (tx + used < b.x1) g.set(tx + used, b.y0, G.box.heavy.t, col, L.canvasBg, a)
+      }
       g.markRect(tx, b.y0, tx + used - 1, b.y0, n.i)
       /* una arista que cruza el borde no se come el título */
       if (used > 0) g.protect(tx, b.y0, tx + used - 1, b.y0)
@@ -299,7 +332,8 @@ export function drawGraph(s: Scene, cols: number, rows: number, v: Cam, L: Look)
     if (!visibleAt(e.a) || !visibleAt(e.b)) continue
     const lit = L.litE?.has(e.i) || (L.sel != null && (e.a === L.sel || e.b === L.sel)) || !!e.lt
     const dim = (L.lit && L.lit.size && !lit) || (L.blast && !(L.blast.has(e.a) && L.blast.has(e.b))) || (L.flow && L.flowT != null && !((L.flow.get(e.a) ?? Infinity) <= L.flowT && (L.flow.get(e.b) ?? Infinity) <= L.flowT)) || !!e.dm
-    const style: LineStyle = e.he || (lit && L.fx.glow) ? 'heavy' : e.ds ? 'dashed' : (e.wt ?? 0) > 0 && maxWeight(edges) > 0 && (e.wt ?? 0) / maxWeight(edges) > 0.5 ? 'heavy' : 'thin'
+    /* grueso si es la que importa, si pesa (`weight`) o si su grosor propio (`width`) pasa de 3 px; discontinuo o punteado según su trazo */
+    const style: LineStyle = e.he || (lit && L.fx.glow) ? 'heavy' : e.ds ? 'dashed' : e.dt ? 'dotted' : ((e.wt ?? 0) > 0 && maxWeight(edges) > 0 && (e.wt ?? 0) / maxWeight(edges) > 0.5) || (e.wd ?? 0) >= 3 ? 'heavy' : 'thin'
     let col = P.c(P.dual(e.c)) ?? (e.dl === 'added' ? P.c(P.tok('add')) : e.dl === 'removed' ? P.c(P.tok('del')) : e.dl === 'modified' ? P.c(P.tok('mod')) : lineC)
     if (lit) col = accent
     if (L.blast && L.blast.has(e.a) && L.blast.has(e.b)) col = P.c(blastColor(P, Math.max(L.blast.get(e.a)!, L.blast.get(e.b)!)))
@@ -331,8 +365,9 @@ export function drawGraph(s: Scene, cols: number, rows: number, v: Cam, L: Look)
     const end = (p: [number, number], q: [number, number], kind: string | undefined) => {
       if (!kind || kind === 'none') return
       const dy = Math.sign(p[1] - q[1]), dx = dy ? 0 : Math.sign(p[0] - q[0])
-      const glyph = kind === 'arrow' || kind === 'triangle' || kind === 'open'
-        ? (kind === 'open' || kind === 'triangle' ? G.headOpen : G.head)[dy > 0 ? 'd' : dy < 0 ? 'u' : dx > 0 ? 'r' : 'l']
+      const dir = dy > 0 ? 'd' : dy < 0 ? 'u' : dx > 0 ? 'r' : 'l'
+      /* ▶ flecha · ▷ triángulo hueco (herencia) · › flecha abierta (navegable, dependencia) · ( enchufe (interfaz requerida) */
+      const glyph = kind === 'arrow' ? G.head[dir] : kind === 'triangle' ? G.headOpen[dir] : kind === 'open' ? G.headLine[dir] : kind === 'socket' ? G.socket[dir]
         : (G.ends[kind] ?? G.head.r)
       heads.push({ x: p[0] - dx, y: p[1] - dy, c: [...glyph][0]!, fg: col, a })
     }
@@ -379,7 +414,9 @@ export function drawGraph(s: Scene, cols: number, rows: number, v: Cam, L: Look)
     if (!e.l) continue
     if (!visibleAt(e.a) || !visibleAt(e.b)) continue
     const lit = L.litE?.has(e.i) || (L.sel != null && (e.a === L.sel || e.b === L.sel))
-    const t = ` ${fit(e.l, 28)}${e.n && e.n > 1 ? ` ×${e.n}` : ''} `
+    /* en ASCII, el estereotipo que el motor pone delante de la etiqueta va entre << >> */
+    const el = G.name === 'ascii' ? e.l.replace(/^«([^»]*)»/, '<<$1>>') : e.l
+    const t = ` ${fit(el, 28)}${e.n && e.n > 1 ? ` ×${e.n}` : ''} `
     let cx: number, cy: number
     const path = paths.get(e.i)
     let best: [number, number, number] | null = null
@@ -426,8 +463,39 @@ export function drawGraph(s: Scene, cols: number, rows: number, v: Cam, L: Look)
     g.markRect(x, cy, x + strWidth(txt) - 1, cy, e.i)
   }
 
+  /* las multiplicidades de UML (headLabel, tailLabel) junto a su extremo, solo en celdas libres */
+  if (!zoomedOut) for (const e of edges) {
+    if (!e.rl || !(e.hl || e.tll)) continue
+    const path = paths.get(e.i)
+    if (!path || path.length < 3 || !visibleAt(e.a) || !visibleAt(e.b)) continue
+    const lit = L.litE?.has(e.i) || (L.sel != null && (e.a === L.sel || e.b === L.sel))
+    endLabel(g, path[path.length - 1]!, path[path.length - 2]!, e.hl, lit ? accent : muted, L.canvasBg, e.i)
+    endLabel(g, path[0]!, path[1]!, e.tll, lit ? accent : muted, L.canvasBg, e.i)
+  }
+
   const order = [...boxes.entries()].sort((a, b) => a[1].y0 - b[1].y0 || a[1].x0 - b[1].x0).map(([id]) => id)
   return { grid: g, boxes, order, labels }
+}
+
+/* el texto de un extremo de arista (`end` es la celda del borde, `prev` la de antes): al lado de la punta, sin pisar nada */
+function endLabel(g: Grid, end: [number, number], prev: [number, number], t: string | undefined, fg: string | undefined, bg: string | undefined, id: string) {
+  if (!t) return
+  const w = strWidth(t)
+  const dy = Math.sign(end[1] - prev[1]), dx = dy ? 0 : Math.sign(end[0] - prev[0])
+  /* la celda de la punta y, desde ella, hacia atrás por la línea */
+  const hx = end[0] - dx, hy = end[1] - dy
+  const free = (x0: number, y: number) => {
+    if (y < 0 || y >= g.h) return false
+    for (let x = x0 - 1; x <= x0 + w; x++) { if (!g.in(x, y)) return false; const i = g.idx(x, y), c = g.ch[i]; if ((c !== ' ' && c !== '·') || g.solid[i] || (x >= x0 && x < x0 + w && g.hit[i] && g.hit[i] !== id)) return false }
+    return true
+  }
+  const spots: [number, number][] = dx
+    ? [[dx > 0 ? hx - w : hx + 1, hy - 1], [dx > 0 ? hx - w : hx + 1, hy + 1]]
+    : [[hx + 1, hy - dy], [hx - w, hy - dy], [hx + 1, hy - 2 * dy]]
+  const at = spots.find(([x, y]) => free(x, y))
+  if (!at) return
+  g.text(at[0], at[1], t, fg, bg, DIM)
+  g.markRect(at[0], at[1], at[0] + w - 1, at[1], id)
 }
 
 const maxW = new WeakMap<SEdge[], number>()
@@ -524,15 +592,16 @@ function drawNode(g: Grid, n: SNode, b0: Box, L: Look, s: Scene, auto: Map<strin
   if (pulsing && alertCol && (!L.motion || Math.floor(L.t / 520) % 2 === 0)) border = P.c(alertCol)
   if (sel || lit) border = P.c(P.tok('accent'))
   const heavy = sel || (L.fx.glow && (lit || hov)) || (L.blast?.get(n.i) === 0)
-  const icon = G.icons[n.sh ?? ''] ?? G.icons[n.kd ?? ''] ?? ''
+  const icon = G.shapeIcons[n.sh ?? ''] ?? G.icons[n.sh ?? ''] ?? G.icons[n.kd ?? ''] ?? ''
   const labelC = P.c(P.dual(n.tc)) ?? (sel ? P.c(P.tok('accent')) : P.c(P.tok('ink')))
   const fillC = P.dual(n.f)
   const cardBg = fillC ? P.c(fillC) : bg
   const cardInk = fillC ? P.c(inkOn(fillC)) : labelC
 
   /* una marca (inicio, fin, commit…): un glifo y su etiqueta al lado */
-  const mark = MARKS[n.sh ?? '']
-  if (mark && (bw <= 6 || bh <= 2 || /^commit|^(start|end|junction|choice|fork)$/.test(n.sh ?? ''))) {
+  const um = UML_MARK.test(n.sh ?? '') ? G.uml[n.sh ?? ''] : undefined
+  const mark = MARKS[n.sh ?? ''] ?? (um ? [um, um] as [string, string] : undefined)
+  if (mark && (bw <= 6 || bh <= 2 || um || /^commit|^(start|end|junction|choice|fork)$/.test(n.sh ?? ''))) {
     const cx = Math.round((b.x0 + b.x1) / 2), cy = Math.round((b.y0 + b.y1) / 2)
     let glyph = G.name === 'ascii' ? mark[1] : mark[0]
     if (n.hd && L.motion && Math.floor(L.t / 600) % 2 === 0) glyph = G.dotHollow
@@ -560,7 +629,9 @@ function drawNode(g: Grid, n: SNode, b0: Box, L: Look, s: Scene, auto: Map<strin
     const chipBg = P.depth === 'mono' ? undefined : P.c(P.mix(P.tok('canvas'), col ?? P.tok('card-line'), sel ? 0.35 : 0.18))
     g.fill(b.x0, y, b.x1, y, ' ', undefined, chipBg, 0, true)
     g.set(b.x0, y, G.name === 'ascii' ? '[' : '▌', border, chipBg, a0)
-    const txt = `${icon ? icon + ' ' : ''}${n.l}`
+    let txt = `${icon ? icon + ' ' : ''}${n.l}`
+    /* el estereotipo al lado del nombre, si cabe en la ficha tal como es */
+    if (n.sty && strWidth(`${txt} ${guil(G, n.sty)}`) <= b.x1 - b.x0 - 1) txt += ` ${guil(G, n.sty)}`
     /* si el nombre no cabe, la ficha crece hacia la derecha mientras haya celdas libres */
     let x1 = b.x1
     const need = b.x0 + 1 + strWidth(txt)
@@ -583,21 +654,28 @@ function drawNode(g: Grid, n: SNode, b0: Box, L: Look, s: Scene, auto: Map<strin
   for (let x = b.x0 + 1; x < b.x1; x++) { g.set(x, b.y0, o.t, border, bg, a); g.set(x, b.y1, o.b, border, bg, a) }
   for (let y = b.y0 + 1; y < b.y1; y++) { g.set(b.x0, y, o.l, border, cardBg ?? bg, a); g.set(b.x1, y, o.r, border, cardBg ?? bg, a) }
   g.set(b.x0, b.y0, o.tl, border, bg, a); g.set(b.x1, b.y0, o.tr, border, bg, a); g.set(b.x0, b.y1, o.bl, border, bg, a); g.set(b.x1, b.y1, o.br, border, bg, a)
+  /* la pestaña de un paquete: el principio del borde de arriba, grueso */
+  if (o.tab) { g.set(b.x0, b.y0, o.tab[0], border, bg, a); for (let x = b.x0 + 1; x <= Math.min(b.x1 - 2, b.x0 + Math.max(3, Math.min(10, strWidth(n.l) + 1))); x++) g.set(x, b.y0, o.tab[1], border, bg, a) }
   if (o.lm || o.rm) { const my = Math.round((b.y0 + b.y1) / 2); if (o.lm) g.set(b.x0, my, o.lm, border, bg, a); if (o.rm) g.set(b.x1, my, o.rm, border, bg, a) }
   /* barra de acento a la izquierda, como la tarjeta del motor */
   if (!n.sh && col && bh >= 3 && G.name !== 'ascii') for (let y = b.y0 + 1; y < b.y1; y++) g.set(b.x0 + 1, y, '▎', P.c(col), cardBg, a0)
   g.markRect(b.x0, b.y0, b.x1, b.y1, n.i)
 
   const ix = b.x0 + (!n.sh && col && G.name !== 'ascii' ? 3 : 2), iw = b.x1 - ix - 1
-  const lines: { t: string; fg?: string; bg?: string; a?: number; spark?: number[]; bar?: number; extra?: string }[] = []
+  const lines: { t: string; fg?: string; bg?: string; a?: number; spark?: number[]; bar?: number; extra?: string; rb?: { t: string; c?: string } }[] = []
   const title = `${n.k && !n.o ? G.caretR + ' ' : ''}${icon ? icon + ' ' : ''}${n.l}`
-  lines.push({ t: title, fg: cardInk, a: BOLD | (hov ? UNDER : 0) | (P.depth === 'mono' && sel ? INV : 0) })
+  /* una clase abstracta en cursiva; un objeto (una instancia), subrayado */
+  lines.push({ t: title, fg: cardInk, a: BOLD | (hov || n.sh === 'object' ? UNDER : 0) | (n.ab ? ITALIC : 0) | (P.depth === 'mono' && sel ? INV : 0) })
 
   /* contenido por forma */
-  if (n.sh === 'table' || n.sh === 'class' || n.sh === 'requirement') {
+  if (n.sh === 'table' || n.sh === 'class' || n.sh === 'requirement' || ((n.sh === 'state' || n.sh === 'object') && n.rw?.length)) {
     if (n.s) lines.push({ t: `«${n.s}»`, fg: P.c(P.tok('muted')), a: ITALIC })
-    lines.push({ t: '─'.repeat(Math.max(1, iw)), fg: border })
-    for (const r of n.rw ?? []) lines.push({ t: `${r.vi ?? ''}${r.n}${r.t ? `: ${r.t}` : ''}${r.k ? `  ${r.k}` : ''}`, fg: r.k ? P.c(P.tok('accent')) : P.c(P.tok('ink')) })
+    lines.push({ t: (G.name === 'ascii' ? '-' : '─').repeat(Math.max(1, iw)), fg: border })
+    for (const r of n.rw ?? []) {
+      /* un miembro estático subrayado, uno abstracto en cursiva; un objeto, «nombre = valor»; la cifra del miembro a la derecha */
+      const t = n.sh === 'object' && r.t ? `${r.n} = ${r.t}` : `${r.vi ?? ''}${r.n}${r.t ? `: ${r.t}` : ''}${r.k ? `  ${r.k}` : ''}`
+      lines.push({ t, fg: r.k ? P.c(P.tok('accent')) : P.c(P.tok('ink')), a: (r.ss ? UNDER : 0) | (r.ab ? ITALIC : 0), rb: r.b ? { t: r.b, c: P.tok(ROW_TONE[r.bt ?? ''] ?? 'muted') } : undefined })
+    }
   } else if (n.sh === 'kpi') {
     const val = `${fmtNum(n.v ?? 0, n.dc)}${n.u ? ' ' + n.u : ''}`
     const ch = n.ch != null ? `${n.ch >= 0 ? G.up : G.down} ${decimalMark(Math.abs(n.ch).toFixed(1))}%` : ''
@@ -644,6 +722,12 @@ function drawNode(g: Grid, n: SNode, b0: Box, L: Look, s: Scene, auto: Map<strin
   }
 
   const room = bh - 2
+  /* el estereotipo de UML: encima del nombre si hay sitio; si no, a su lado */
+  if (n.sty) {
+    const st = guil(G, n.sty)
+    if (lines.length < room) lines.unshift({ t: st, fg: P.c(P.tok('muted')), a: ITALIC })
+    else if (strWidth(lines[0]!.t) + 1 + strWidth(st) <= iw) lines[0]!.t += ` ${st}`
+  }
   const top = b.y0 + 1 + Math.max(0, Math.floor((room - Math.min(room, lines.length)) / 2))
   lines.slice(0, room).forEach((ln, i) => {
     const y = top + i
@@ -668,7 +752,9 @@ function drawNode(g: Grid, n: SNode, b0: Box, L: Look, s: Scene, auto: Map<strin
       for (const tv of th) { const tx = Math.round(clamp(((tv - (n.mn ?? 0)) / (((n.mx ?? 100) - (n.mn ?? 0)) || 1)), 0, 1) * (iw - 1)); g.set(ix + tx, y, '┃', P.c(P.tok('ink')), cardBg, DIM) }
       return
     }
-    const used = g.text(ix, y, fit(ln.t, iw), ln.fg, ln.bg ?? cardBg, (ln.a ?? 0) | a0)
+    const rbw = ln.rb ? strWidth(ln.rb.t) + 2 : 0
+    if (ln.rb && iw - rbw >= 4) g.text(ix + iw - rbw + 1, y, ` ${ln.rb.t}`, P.c(inkOn(ln.rb.c ?? P.tok('muted'))), P.c(ln.rb.c), BOLD | a0)
+    const used = g.text(ix, y, fit(ln.t, ln.rb && iw - rbw >= 4 ? iw - rbw : iw), ln.fg, ln.bg ?? cardBg, (ln.a ?? 0) | a0)
     if (ln.extra && used + 1 < iw) {
       const good = (lines[1] as { good?: boolean } | undefined)?.good
       g.text(ix + used + 1, y, fit(ln.extra, iw - used - 1), P.c(good === false ? P.tok('del') : P.tok('add')), cardBg, BOLD | a0)

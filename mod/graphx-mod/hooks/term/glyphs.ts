@@ -4,17 +4,25 @@
  *   basic    lo que lleva una consola de Linux o una fuente pobre: cajas simples, bloques llenos, sin braille
  *   ascii    solo ASCII: + - | > v < ^ # . o
  *
+ * Con UML: los iconos de sus formas (`shapeIcons`, `uml`), el trazo punteado, la flecha abierta (`headLine`),
+ * el enchufe de una interfaz requerida (`socket`) y el canto de un nodo de despliegue (`box.node`).
+ *
  * Todos son de una celda de ancho: nada de emoji, que cada terminal pinta a su manera. */
 import type { Caps } from '../../types'
 
 export type Box = { tl: string; t: string; tr: string; l: string; r: string; bl: string; b: string; br: string }
 export type Glyphs = {
   name: Caps['glyphs']
-  box: Record<'round' | 'sharp' | 'heavy' | 'double' | 'dashed' | 'dotted' | 'group', Box>
+  box: Record<'round' | 'sharp' | 'heavy' | 'double' | 'dashed' | 'dotted' | 'group' | 'node', Box>
   /* tramos de arista resueltos por sus bits (arriba 1, abajo 2, izquierda 4, derecha 8) */
-  line: Record<'thin' | 'heavy' | 'dashed' | 'double', Record<number, string>>
+  line: Record<'thin' | 'heavy' | 'dashed' | 'double' | 'dotted', Record<number, string>>
   head: { r: string; d: string; l: string; u: string }
+  /* el triángulo hueco (herencia, realización) */
   headOpen: { r: string; d: string; l: string; u: string }
+  /* la flecha abierta de dos trazos (asociación navegable, dependencia) */
+  headLine: { r: string; d: string; l: string; u: string }
+  /* el enchufe de una interfaz requerida: se abre hacia la pieza a la que llega */
+  socket: { r: string; d: string; l: string; u: string }
   ends: Record<string, string>
   spark: string[]
   bar: { full: string; parts: string[]; empty: string; heavy: string; light: string }
@@ -48,6 +56,10 @@ export type Glyphs = {
   wave: string
   faces: string[]
   icons: Record<string, string>
+  /* iconos que solo pone la forma (no el `kind`): los de UML que ASCII no tenía */
+  shapeIcons: Record<string, string>
+  /* las formas de UML que son una marca: interfaz (la bola), frontera, control, entidad, historia, fin de flujo */
+  uml: Record<string, string>
   tones: Record<string, string>
 }
 
@@ -65,12 +77,17 @@ const ICONS_U: Record<string, string> = {
   bell: '◬', cpu: '▦', bug: '✱', branch: '⑂', chart: '▥', gauge: '◔', group: '▾', lane: '▤', note: '✎', participant: '▢', table: '▦',
   entity: '▦', requirement: '⊡', commit: '●', task: '▹', milestone: '◆', event: '◇', state: '○', start: '●', end: '◉', choice: '◇', fork: '━',
   junction: '•', container: '▣', component: '◫', system: '▣', boundary: '⬚', node: '▣', deployment: '▣', db: '⛁',
+  interface: '○', usecase: '⬭', artifact: '▤', enum: '≡', 'uml-node': '▣', object: '▭',
 }
 const ICONS_A: Record<string, string> = {
   service: '*', app: '#', module: '%', function: 'f', method: 'f', class: '<>', file: '=', folder: '/', route: '>', job: '@', queue: '=',
   datastore: 'D', cache: '!', external: '^', ui: '[]', config: '%', test: 'v', package: '#', decision: '<>', step: '>', other: '.',
   user: '@', actor: '@', person: '@', group: 'v', lane: '=', note: '~', commit: 'o', start: 'o', end: '@', choice: '<>',
+  interface: 'o', usecase: '()', artifact: '=', enum: '=', 'uml-node': '#', object: '[]',
 }
+const SHAPE_A: Record<string, string> = { component: '%', state: 'o' }
+const UML_U: Record<string, string> = { interface: '○', boundary: '⊢', control: '↻', entity: '⊖', history: 'Ⓗ', 'history-deep': 'Ⓗ*', 'flow-final': '⊗' }
+const UML_A: Record<string, string> = { interface: 'o', boundary: '|o', control: 'o>', entity: 'o_', history: 'H', 'history-deep': 'H*', 'flow-final': 'x' }
 
 export function glyphs(kind: Caps['glyphs']): Glyphs {
   if (kind === 'ascii') {
@@ -78,14 +95,14 @@ export function glyphs(kind: Caps['glyphs']): Glyphs {
     const thin = lineMap('|', '-', '++++', '++++', '+')
     return {
       name: 'ascii',
-      box: { round: B('.-.||\'-\''), sharp: sq, heavy: B('#=#HH#=#'), double: B('#=#HH#=#'), dashed: B('+-+::+-+'), dotted: B('.....:.:'), group: B('+-+||+-+') },
-      line: { thin, heavy: lineMap('H', '=', '####', '####', '#'), dashed: lineMap(':', '-', '++++', '++++', '+'), double: lineMap('H', '=', '####', '####', '#') },
-      head: { r: '>', d: 'v', l: '<', u: '^' }, headOpen: { r: '>', d: 'v', l: '<', u: '^' },
-      ends: { arrow: '>', triangle: '>', open: '>', diamond: '<>', odiamond: '<>', circle: 'o', cross: 'x', lollipop: 'o', one: '|', 'zero-one': 'o', 'one-many': '<', 'zero-many': '<' },
+      box: { round: B('.-.||\'-\''), sharp: sq, heavy: B('#=#HH#=#'), double: B('#=#HH#=#'), dashed: B('+-+::+-+'), dotted: B('.....:.:'), group: B('+-+||+-+'), node: B('+-+|#+=#') },
+      line: { thin, heavy: lineMap('H', '=', '####', '####', '#'), dashed: lineMap(':', '-', '++++', '++++', '+'), double: lineMap('H', '=', '####', '####', '#'), dotted: lineMap(':', '.', '++++', '++++', '+') },
+      head: { r: '>', d: 'v', l: '<', u: '^' }, headOpen: { r: '>', d: 'v', l: '<', u: '^' }, headLine: { r: '>', d: 'v', l: '<', u: '^' }, socket: { r: '(', d: 'n', l: ')', u: 'u' },
+      ends: { arrow: '>', triangle: '>', open: '>', diamond: '<>', odiamond: '<>', circle: 'o', cross: 'x', lollipop: 'o', one: '|', 'zero-one': 'o', 'one-many': '<', 'zero-many': '<', contain: '+' },
       spark: ['_', '_', '.', '-', '-', '=', '^', '^'], bar: { full: '#', parts: ['#'], empty: '.', heavy: '=', light: '-' }, shade: ['.', ':', '+', '#'],
       half: { top: '"', bottom: '_', full: '#' }, dot: 'o', dotHollow: 'o', particle: ['*', 'o', '.'], bullet: '*', ellipsis: '~', diamond: '<>', diamondHollow: '<>',
       check: 'v', cross: 'x', warn: '!', info: 'i', tip: '*', note: '~', up: '^', down: 'v', play: '>', pause: '=', stop: '#', prev: '<', next: '>',
-      caretR: '>', caretD: 'v', sel: '>', vbar: '|', cursor: '|', wave: '~', faces: [':(', ':(', ':|', ':)', ':D'], icons: ICONS_A,
+      caretR: '>', caretD: 'v', sel: '>', vbar: '|', cursor: '|', wave: '~', faces: [':(', ':(', ':|', ':)', ':D'], icons: ICONS_A, shapeIcons: SHAPE_A, uml: UML_A,
       tones: { info: 'i', tip: '*', ok: 'v', warn: '!', danger: 'x', note: '~', crit: 'x', good: 'v' },
     }
   }
@@ -96,18 +113,22 @@ export function glyphs(kind: Caps['glyphs']): Glyphs {
     box: {
       round: basic ? B('┌─┐││└─┘') : B('╭─╮││╰─╯'), sharp: B('┌─┐││└─┘'), heavy: basic ? B('╔═╗║║╚═╝') : B('┏━┓┃┃┗━┛'), double: B('╔═╗║║╚═╝'),
       dashed: basic ? B('┌─┐││└─┘') : B('╭┄╮┆┆╰┄╯'), dotted: basic ? B('┌─┐││└─┘') : B('╭┈╮┊┊╰┈╯'), group: basic ? B('┌─┐││└─┘') : B('╭─╮││╰─╯'),
+      node: basic ? B('┌─╖│║╘═╝') : B('┌─┒│┃┕━┛'),
     },
     line: {
       thin,
       heavy: basic ? lineMap('║', '═', '╔╗╚╝', '╠╣╦╩', '╬') : lineMap('┃', '━', '┏┓┗┛', '┣┫┳┻', '╋'),
       dashed: basic ? thin : Object.assign({}, thin, { 1: '┆', 2: '┆', 3: '┆', 4: '┄', 8: '┄', 12: '┄' }),
       double: lineMap('║', '═', '╔╗╚╝', '╠╣╦╩', '╬'),
+      dotted: basic ? thin : Object.assign({}, thin, { 1: '┊', 2: '┊', 3: '┊', 4: '┈', 8: '┈', 12: '┈' }),
     },
     head: basic ? { r: '►', d: '▼', l: '◄', u: '▲' } : { r: '▶', d: '▼', l: '◀', u: '▲' },
     headOpen: basic ? { r: '>', d: 'v', l: '<', u: '^' } : { r: '▷', d: '▽', l: '◁', u: '△' },
+    headLine: basic ? { r: '>', d: 'v', l: '<', u: '^' } : { r: '›', d: '⌄', l: '‹', u: '⌃' },
+    socket: basic ? { r: '(', d: 'n', l: ')', u: 'u' } : { r: '(', d: '◠', l: ')', u: '◡' },
     ends: basic
-      ? { arrow: '►', triangle: '►', open: '>', diamond: '♦', odiamond: '◊', circle: 'o', cross: 'x', lollipop: 'o', one: '│', 'zero-one': 'o', 'one-many': '<', 'zero-many': '<' }
-      : { arrow: '▶', triangle: '▷', open: '›', diamond: '◆', odiamond: '◇', circle: '●', cross: '✕', lollipop: '○', one: '┤', 'zero-one': '○', 'one-many': '⋲', 'zero-many': '⋲' },
+      ? { arrow: '►', triangle: '►', open: '>', diamond: '♦', odiamond: '◊', circle: 'o', cross: 'x', lollipop: 'o', one: '│', 'zero-one': 'o', 'one-many': '<', 'zero-many': '<', contain: '+' }
+      : { arrow: '▶', triangle: '▷', open: '›', diamond: '◆', odiamond: '◇', circle: '●', cross: '✕', lollipop: '○', one: '┤', 'zero-one': '○', 'one-many': '⋲', 'zero-many': '⋲', contain: '⊕' },
     spark: basic ? ['_', '▄', '▄', '▄', '█', '█', '█', '█'] : ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'],
     bar: basic ? { full: '█', parts: ['▌', '█'], empty: '░', heavy: '═', light: '─' } : { full: '█', parts: ['▏', '▎', '▍', '▌', '▋', '▊', '▉', '█'], empty: '░', heavy: '━', light: '─' },
     shade: ['░', '▒', '▓', '█'],
@@ -116,7 +137,8 @@ export function glyphs(kind: Caps['glyphs']): Glyphs {
     check: '✓', cross: '✕', warn: basic ? '!' : '⚠', info: basic ? 'i' : 'ℹ', tip: basic ? '*' : '✦', note: basic ? '~' : '✎', up: '▲', down: '▼',
     play: '▶', pause: basic ? '‖' : '⏸', stop: '■', prev: '◀', next: '▶', caretR: basic ? '►' : '▸', caretD: basic ? '▼' : '▾', sel: '❯', vbar: '┃', cursor: '┃', wave: '∿',
     faces: basic ? [':(', ':(', ':|', ':)', ':D'] : ['☹', '☹', '◒', '☺', '☻'],
-    icons: basic ? Object.fromEntries(Object.entries(ICONS_U).map(([k, v]) => [k, /[⚙⛁⚡⇱⚑⚷⛉⌕✉◬⑂◔⊻✱☺◠✎⬚]/.test(v) ? (ICONS_A[k] ?? '•') : v])) : ICONS_U,
+    icons: basic ? Object.fromEntries(Object.entries(ICONS_U).map(([k, v]) => [k, /[⚙⛁⚡⇱⚑⚷⛉⌕✉◬⑂◔⊻✱☺◠✎⬚⬭]/.test(v) ? (ICONS_A[k] ?? '•') : v])) : ICONS_U,
+    shapeIcons: {}, uml: basic ? { ...UML_A, interface: '○' } : UML_U,
     tones: basic ? { info: 'i', tip: '*', ok: '√', warn: '!', danger: 'x', note: '~', crit: 'x', good: '√' } : { info: 'ℹ', tip: '✦', ok: '✓', warn: '⚠', danger: '✕', note: '✎', crit: '✕', good: '✓' },
   }
 }

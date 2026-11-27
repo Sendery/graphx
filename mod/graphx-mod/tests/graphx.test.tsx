@@ -31,6 +31,8 @@ function fakeServer(on: On, env: Record<string, string> = { TERM_PROGRAM: 'iTerm
   on('ui.toast', () => ({ value: undefined }))
   on('ui.status', () => ({ value: undefined }))
   on('config.list', () => ({ value: [] }))
+  /* ficheros que lee `show { file }` */
+  on('fs.read', (_$, e) => ({ value: /\.puml$/.test(e.path) ? '@startuml\nclass A\nclass B\nA <|-- B\n@enduml\n' : /\.md$/.test(e.path) ? 'Texto.\n\n```plantuml\n@startuml\nclass A\n@enduml\n```\n' : '{}' }))
   on('process.spawn', async function* (_$, e) {
     spawned.push([...e.argv])
     yield { stream: 'stdout' as const, text: '{"ready":true,"port":4567,"url":"http://localhost:4567/?t=x","engine":true,"rsvg":true}\n' }
@@ -40,7 +42,9 @@ function fakeServer(on: On, env: Record<string, string> = { TERM_PROGRAM: 'iTerm
   on('process.run', (_$, e) => { opened.push(e.argv.join(' ')); return { value: { exitCode: 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } } })
   const sceneFor = (b: Record<string, any> | null) => {
     const src = b?.source
-    const sc = !src ? { v: 1, kind: 'empty' } : src.kind === 'paths' ? SCENES.tree : /sequenceDiagram/.test(src.text ?? '') ? { ...SCENES.seq, tour: null, step: { at: -1, n: 0 } } : /gantt/.test(src.text ?? '') ? SCENES.gantt : SCENES.graph
+    /* UML: el PlantUML de clases, y en JSON el diagrama de clases o la máquina de estados (por su título) */
+    const umlOf = (t: unknown) => (/clases/i.test(String(t ?? '')) ? SCENES.uml : /estados/i.test(String(t ?? '')) ? SCENES.state : null)
+    const sc = !src ? { v: 1, kind: 'empty' } : src.kind === 'paths' ? SCENES.tree : src.kind === 'plantuml' ? SCENES.plantuml : src.kind === 'spec' && umlOf(src.spec?.title) ? umlOf(src.spec?.title)! : /sequenceDiagram/.test(src.text ?? '') ? { ...SCENES.seq, tour: null, step: { at: -1, n: 0 } } : /gantt/.test(src.text ?? '') ? SCENES.gantt : SCENES.graph
     /* el paso del recorrido, como lo pondría el motor */
     const at = b?.guide?.at ?? -1
     const tour = (sc as { tour?: { steps: { t: string; b?: string }[] } | null }).tour
@@ -59,7 +63,7 @@ function fakeServer(on: On, env: Record<string, string> = { TERM_PROGRAM: 'iTerm
       const body = JSON.parse(String(e.init?.body)) as Posted
       posted.push(body); seq++
       const nodes = (SCENES.graph.nodes ?? []).map(n => ({ id: n.i, label: n.l }))
-      pending.push({ type: 'rendered', rev: body.rev, ok: true, warnings: [], diagram: 'graphx', nodes, edges: [], lanes: [], nodeCount: nodes.length, edgeCount: 15, steps: body.board?.guide?.steps?.length ?? 0, flows: ['f1'], fx: ['heat', 'particles'] })
+      pending.push({ type: 'rendered', rev: body.rev, ok: true, warnings: [], diagram: body.board?.source?.kind === 'plantuml' ? 'plantuml:class' : 'graphx', nodes, edges: [], lanes: [], nodeCount: nodes.length, edgeCount: 15, steps: body.board?.guide?.steps?.length ?? 0, flows: ['f1'], fx: ['heat', 'particles'] })
       return json({ ok: true, rev: body.rev, viewers: 0, seq })
     }
     if (path === '/scene') return json(sceneFor(last()))
@@ -73,6 +77,7 @@ function fakeServer(on: On, env: Record<string, string> = { TERM_PROGRAM: 'iTerm
     if (path === '/convert') {
       const body = JSON.parse(String(e.init?.body)) as Record<string, unknown>
       if (body.mermaid) return json({ spec: { nodes: [{ id: 'a' }] }, type: 'flowchart', warnings: [], count: { nodes: 1 }, annotations: { nodes: { a: ['heat'] }, edges: {}, root: ['fx'], comments: 1, inline: 1 } })
+      if (body.plantuml) return json({ spec: { nodes: [{ id: 'A', shape: 'class' }, { id: 'B', shape: 'class' }], edges: [{ id: 'e1', from: 'B', to: 'A', rel: 'generalization' }] }, type: 'class', warnings: ['línea 3: no entiendo «skinparam raro»'], count: { nodes: 2, edges: 1, rels: ['generalization'] } })
       return json({ text: 'flowchart LR\n  a --> b\n', type: 'flowchart', lossy: [] })
     }
     if (path === '/export') return json({ text: 'flowchart LR\n  web --> api\n%% @gx { "fx": "vivid" }\n', type: 'flowchart' })
@@ -479,5 +484,111 @@ describe('el panel', () => {
     await ui.press({ key: 'k-r' })
     expect(JSON.stringify(await ui.drawn({ in: 'canvas' }))).toContain('r exits')
     await ui.unmount()
+  })
+})
+
+describe('UML y PlantUML', () => {
+  test('show acepta PlantUML como texto, como .puml y en un bloque ```plantuml de un .md', async ($, on) => {
+    const srv = fakeServer(on)
+    await start($)
+    const r = await $.tool.call({ tool: 'mcp__graphx-mod__show', plantuml: '@startuml\nclass A\nB --|> A\n@enduml' } as never)
+    expect(srv.last()?.board?.source).toEqual({ kind: 'plantuml', text: '@startuml\nclass A\nB --|> A\n@enduml' })
+    expect(text(r)).toContain('Pintado (PlantUML class)')
+    await $.tool.call({ tool: 'mcp__graphx-mod__show', file: '/tmp/modelo.puml' } as never)
+    expect(srv.last()?.board?.source).toMatchObject({ kind: 'plantuml', text: expect.stringContaining('A <|-- B') })
+    await $.tool.call({ tool: 'mcp__graphx-mod__show', file: '/tmp/diseno.md' } as never)
+    expect(srv.last()?.board?.source).toEqual({ kind: 'plantuml', text: '@startuml\nclass A\n@enduml\n' })
+    expect(text(await $.tool.call({ tool: 'mcp__graphx-mod__show', plantuml: '@startuml\n@enduml', spec: { nodes: [] } } as never))).toContain('exactamente una fuente: spec, mermaid, plantuml')
+  })
+
+  test('convert pasa PlantUML a GraphX con su tipo y sus avisos línea a línea', async ($, on) => {
+    fakeServer(on)
+    await start($)
+    const c = text(await $.tool.call({ tool: 'mcp__graphx-mod__convert', plantuml: '@startuml\nclass A\nskinparam raro\n@enduml' } as never))
+    expect(c).toContain('PlantUML class → GraphX')
+    expect(c).toContain('"rels":["generalization"]')
+    expect(c).toContain('línea 3')
+    expect(c).toContain('"rel":"generalization"')
+  })
+
+  test('las llamadas con PlantUML se ven como una fila corta y la referencia lo explica', async ($, on) => {
+    fakeServer(on)
+    await start($)
+    const ui = await $.ui.mount({ plugin: 'graphx-mod', surface: 'terminal', component: 'ToolUse', requestId: 't1', props: { tool_use_id: 't1', tool: 'mcp__graphx-mod__show', input: { plantuml: '@startuml\nclass A\n@enduml' }, isRunning: false, isErrored: false, isInterrupted: false, output: 'GraphX · rev 1\nPintado (PlantUML class): 1 piezas' } as never })
+    expect(await ui.find({ type: 'Text', text: /dibuja un PlantUML \(3 líneas\)/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /Pintado \(PlantUML class\)/ })).toBeDefined()
+    await ui.unmount()
+    const ref = text(await $.tool.call({ tool: 'mcp__graphx-mod__reference' } as never))
+    for (const k of ['plantuml:', '## UML', 'generalization', 'stereotype', '"line": "solid|dashed|dotted"', 'history-deep']) expect(ref).toContain(k)
+    expect(text(await $.tool.call({ tool: 'mcp__graphx-mod__capabilities' } as never))).toContain('- plantuml —')
+  })
+
+  test('un diagrama de clases en el terminal: estereotipos, cifras por miembro, puntas de cada relación y multiplicidades', async ($, on) => {
+    fakeServer(on)
+    await start($)
+    await $.tool.call({ tool: 'mcp__graphx-mod__show', spec: { title: 'Pedidos · diagrama de clases', nodes: [] } } as never)
+    const ui = await $.ui.mount({ ...PANE(130, 44), surface: 'terminal' })
+    await ui.advance(2000)
+    await ui.key({ key: 'z', in: 'canvas' })
+    const drawn = JSON.stringify(await ui.drawn({ in: 'canvas' }))
+    for (const k of ['«aggregate root»', '«layer» tienda.dominio', 'cc 12', '▷', '◆', '◇', '›', '1..*']) expect(drawn).toContain(k)
+    await ui.unmount()
+  })
+
+  test('en ASCII, el UML sigue leyéndose: << >>, > y <> en vez de « » ▷ ◆', async ($, on) => {
+    fakeServer(on, { TERM: 'dumb' })
+    await start($)
+    await $.tool.call({ tool: 'mcp__graphx-mod__show', spec: { title: 'Pedidos · diagrama de clases', nodes: [] } } as never)
+    const a = await $.ui.mount({ ...PANE(130, 44), surface: 'terminal' })
+    await a.advance(2000)
+    await a.key({ key: 'z', in: 'canvas' })
+    const ascii = JSON.stringify(await a.drawn({ in: 'canvas' }))
+    for (const k of ['<<aggregate root>>', '<<use>>', '<>']) expect(ascii).toContain(k)
+    expect(ascii).not.toMatch(/[«»▷◆◇›]/)
+    await a.unmount()
+  })
+
+  test('una máquina de estados: estados redondeados con sus actividades, historia, fin de flujo y trazo punteado', async ($, on) => {
+    fakeServer(on)
+    await start($)
+    await $.tool.call({ tool: 'mcp__graphx-mod__show', spec: { title: 'Pedido · máquina de estados', nodes: [] } } as never)
+    const ui = await $.ui.mount({ ...PANE(120, 60), surface: 'terminal' })
+    await ui.advance(2000)
+    await ui.key({ key: 'z', in: 'canvas' })
+    const drawn = JSON.stringify(await ui.drawn({ in: 'canvas' }))
+    for (const k of ['entry / reservar stock', 'Ⓗ', '⊗', 'abandonado', '┊']) expect(drawn).toContain(k)
+    await ui.unmount()
+  })
+
+  test('el PlantUML convertido se dibuja como el UML del JSON', async ($, on) => {
+    fakeServer(on)
+    await start($)
+    await $.tool.call({ tool: 'mcp__graphx-mod__show', plantuml: '@startuml\nclass A\n@enduml' } as never)
+    const ui = await $.ui.mount({ ...PANE(120, 36), surface: 'terminal' })
+    await ui.advance(2000)
+    expect(await ui.find({ type: 'Text', text: /PlantUML|plantuml/, in: 'canvas' })).toBeDefined()
+    await ui.unmount()
+  })
+
+  test('GraphX → Mermaid: un diagrama de clases sale como classDiagram y el UML de un flowchart dice lo que pierde', async () => {
+    const r = toMermaid({ title: 'Tienda', nodes: [
+      { id: 'pkg', label: 'dominio', frame: 'package' },
+      { id: 'P', parent: 'pkg', label: 'Pedido', shape: 'class', stereotype: 'aggregate root', rows: [{ name: 'id', type: 'UUID', vis: '+', section: 'attr' }, { name: 'total()', type: 'Dinero', vis: '+', section: 'method', static: true, badge: { text: 'cc 3' } }] },
+      { id: 'L', parent: 'pkg', label: 'Linea', shape: 'class' }, { id: 'E', label: 'Entidad', shape: 'class', abstract: true }, { id: 'I', label: 'Pagable', shape: 'class', stereotype: 'interface' },
+    ], edges: [
+      { id: 'g', from: 'P', to: 'E', rel: 'generalization' }, { id: 'r', from: 'P', to: 'I', rel: 'realization' },
+      { id: 'c', from: 'P', to: 'L', rel: 'composition', tailLabel: '1', headLabel: '1..*', label: 'líneas' }, { id: 'u', from: 'L', to: 'I', rel: 'usage' },
+    ] }, { lang: 'es' })
+    expect(r.type).toBe('classDiagram')
+    for (const k of ['namespace dominio {', 'class P["Pedido"] {', '<<aggregate root>>', '+total()$ Dinero', '<<abstract>>', 'E <|-- P', 'I <|.. P', 'P "1" *-- "1..*" L : líneas', 'L ..> I : «use»', '%% @gx P']) expect(r.text).toContain(k)
+    expect(r.lossy.join(' ')).toContain('badge')
+    const f = toMermaid({ nodes: [{ id: 'a', label: 'Web', shape: 'component', stereotype: 'service' }, { id: 'i', label: 'IPago', shape: 'interface' }, { id: 's', label: 'Listo', shape: 'state' }], edges: [{ id: 'p', from: 'a', to: 'i', rel: 'provides' }, { id: 'd', from: 'a', to: 's', rel: 'dependency', line: 'dotted' }] }, { lang: 'en' })
+    expect(f.type).toBe('flowchart')
+    expect(f.text).toContain('label: "«service»<br>Web"')
+    expect(f.text).toContain('a p@--- i')
+    expect(f.text).toContain('a d@-.-> s')
+    expect(f.text).toContain('%% @gx d {"line":"dotted","head":"open"}')
+    expect(f.lossy.join(' ')).toContain('UML shapes (component, interface, state)')
+    expect(f.lossy.join(' ')).toContain('dotted lines come out dashed')
   })
 })

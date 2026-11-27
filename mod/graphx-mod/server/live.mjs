@@ -14,7 +14,8 @@
  *   GET  /svg?theme=      el SVG autocontenido de lo pintado (escritorio, editor, móvil)
  *   GET  /png?theme=&width=   PNG (rsvg-convert): { file, w, h, bytes } y lo deja en un fichero temporal
  *   GET  /png.b64?theme=  el mismo PNG en base64 (para que Claude lo vea)
- *   POST /convert         { mermaid } → { spec, type, warnings, annotations }  ·  { spec, flow? } → { mermaid }
+ *   POST /convert         { mermaid } → { spec, type, warnings, annotations }  ·  { plantuml } → { spec, type, warnings }
+ *                         ·  { spec, flow? } → { mermaid }
  *   GET  /export          el tablero actual como Mermaid con sus anotaciones
  *   GET  /events          SSE para el visor del navegador; POST /snapshot y POST /ui-event, lo que cuenta el visor
  *   GET  /inbox           el mod recoge lo que ha pasado (pintados, pasos, preguntas)
@@ -217,8 +218,12 @@ const server = http.createServer(async (req, res) => {
         const r = engine.convert(b.mermaid, LANGS.has(b.lang) ? b.lang : bl);
         return send(res, 200, Object.assign({ annotations: ann }, r));
       }
+      if (typeof b.plantuml === 'string') {
+        if (!engine) return send(res, 200, { error: engineErr(bl) });
+        return send(res, 200, engine.convert(b.plantuml, LANGS.has(b.lang) ? b.lang : bl, 'plantuml'));
+      }
       if (b.spec && typeof b.spec === 'object') return send(res, 200, toMermaid(b.spec, { flow: b.flow, lang: bl }));
-      return send(res, 400, { error: tr(bl, 'pasa mermaid o spec', 'pass mermaid or spec') });
+      return send(res, 400, { error: tr(bl, 'pasa mermaid, plantuml o spec', 'pass mermaid, plantuml or spec') });
     }
     if (req.method === 'POST' && p === '/inline') {
       const b = JSON.parse(await readBody(req) || '{}');

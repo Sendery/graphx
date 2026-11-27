@@ -7,7 +7,11 @@
  *                          un `flowchart` (subgraph por carril y por contenedor, la forma con `@{ shape }`, el
  *                          trazo de cada arista) o un `sequenceDiagram` (un flujo), con los datos de GraphX en
  *                          `@{ … }` (los escalares) y en `%% @gx` (lo que es JSON: bloques, métricas, enlaces, la
- *                          raíz con fx, equipos, línea de tiempo, estados y recorrido).
+ *                          raíz con fx, equipos, línea de tiempo, estados y recorrido). Un diagrama de clases de
+ *                          UML (la mayoría de sus piezas, `class` u `object`) sale como `classDiagram`: miembros,
+ *                          estereotipos `<<…>>`, paquetes como `namespace` y cada `rel` con su flecha (<|-- <|..
+ *                          *-- o-- --> ..> --()). En un flowchart, las formas y relaciones de UML toman la forma y la
+ *                          flecha de Mermaid más parecidas, y lo que no tiene equivalente se dice en `lossy`.
  *   overlay(text, extra)   un Mermaid de partida con datos añadidos después (parches, datos en vivo) como `%% @gx`. */
 
 const MERMAID_SHAPE = {
@@ -17,12 +21,36 @@ const MERMAID_SHAPE = {
   hourglass: 'hourglass', delay: 'delay', card: 'notch-rect', text: 'text', start: 'sm-circ', end: 'fr-circ', junction: 'f-circ',
   fork: 'fork', 'arrow-right': 'flag', note: 'doc'
 };
+/* las formas de UML: la de Mermaid más parecida (la de GraphX viaja en `%% @gx`, así la ida y vuelta la conserva) */
+const UML_SHAPE = {
+  state: 'rounded', usecase: 'stadium', component: 'rect', package: 'rect', 'uml-node': 'rect', artifact: 'doc', object: 'rect', interface: 'circle',
+  boundary: 'circle', control: 'circle', entity: 'circle', 'signal-send': 'flag', 'signal-receive': 'lean-l', 'flow-final': 'cross-circ', history: 'circle',
+  'history-deep': 'dbl-circ', collections: 'st-rect'
+};
+/* las relaciones de UML (las mismas que el motor, GraphX.uml): sus puntas, su trazo y su estereotipo */
+const UML_REL = {
+  generalization: { head: 'triangle' }, realization: { head: 'triangle', line: 'dashed' },
+  association: { head: 'none' }, navigable: { head: 'open' },
+  aggregation: { head: 'none', tail: 'odiamond' }, composition: { head: 'none', tail: 'diamond' },
+  dependency: { head: 'open', line: 'dashed' }, usage: { head: 'open', line: 'dashed', stereotype: 'use' },
+  include: { head: 'open', line: 'dashed', stereotype: 'include' }, extend: { head: 'open', line: 'dashed', stereotype: 'extend' },
+  import: { head: 'open', line: 'dashed', stereotype: 'import' },
+  provides: { head: 'lollipop' }, requires: { head: 'socket' }, containment: { head: 'none', tail: 'contain' }
+};
+const REL_ALIAS = { inherits: 'generalization', inheritance: 'generalization', extends: 'generalization', implements: 'realization', realizes: 'realization', realises: 'realization',
+  associates: 'association', directed: 'navigable', aggregates: 'aggregation', composes: 'composition', depends: 'dependency', uses: 'usage', use: 'usage',
+  includes: 'include', imports: 'import', provided: 'provides', required: 'requires', contains: 'containment' };
+const relOf = e => { const r = e && e.rel != null ? String(e.rel).toLowerCase() : ''; const k = REL_ALIAS[r] || r; return UML_REL[k] ? k : null; };
+/* "interface" o ["entity", "root"] → "entity, root" (sin comillas angulares) */
+const stereoOf = o => [].concat(o && o.stereotype != null ? o.stereotype : []).map(x => String(x).replace(/^[«<\s]+|[»>\s]+$/g, '')).filter(Boolean).join(', ');
+/* el estereotipo de una arista (el suyo o el de su relación) delante de su etiqueta */
+const edgeLabel = e => { const k = relOf(e), st = stereoOf(e) || (k && UML_REL[k].stereotype) || ''; return [st ? `«${st}»` : '', e.label || ''].filter(Boolean).join(' '); };
 /* las claves de una pieza que viajan en `@{ … }` (escalares) y las que van en `%% @gx id {json}` */
 const NODE_SCALAR = ['heat', 'unit', 'progress', 'alert', 'owner', 'value', 'change', 'good', 'min', 'max', 'decimals', 'status', 'kind', 'delta', 'subtitle'];
 const NODE_LIST = ['spark', 'thresholds', 'tags'];
-const NODE_JSON = ['blocks', 'metrics', 'links', 'notes', 'files', 'parts', 'rows', 'span', 'score', 'badge', 'avatar', 'color', 'fill', 'textColor', 'summary', 'frame', 'details_html'];
+const NODE_JSON = ['blocks', 'metrics', 'links', 'notes', 'files', 'parts', 'rows', 'span', 'score', 'badge', 'avatar', 'color', 'fill', 'textColor', 'summary', 'frame', 'details_html', 'abstract'];
 const EDGE_SCALAR = ['rate', 'speed', 'weight', 'emphasis', 'kind', 'delta'];
-const EDGE_JSON = ['summary', 'data', 'trigger', 'color', 'head', 'tail', 'headLabel', 'tailLabel', 'links'];
+const EDGE_JSON = ['summary', 'data', 'trigger', 'color', 'head', 'tail', 'headLabel', 'tailLabel', 'links', 'line', 'width'];
 const ROOT_JSON = ['fx', 'owners', 'timeline', 'statuses', 'tour', 'filters', 'legend', 'summary', 'initialDepth', 'focus', 'levels', 'theme', 'links', 'icons', 'collapsed'];
 const RICH = new Set(['heat', 'spark', 'unit', 'progress', 'alert', 'owner', 'value', 'change', 'good', 'min', 'max', 'thresholds', 'decimals', 'parts', 'summary', 'subtitle', 'metrics', 'blocks', 'links', 'notes', 'status', 'color', 'tags', 'kind', 'files', 'delta', 'rate', 'speed', 'weight', 'emphasis', 'data', 'trigger', 'animated']);
 
@@ -87,9 +115,11 @@ function flowchart(spec, opts) {
   const decl = (n, ind) => {
     const nid = id(n.id);
     const attrs = [];
-    const shp = MERMAID_SHAPE[n.shape] || (n.shape ? null : null);
+    const shp = MERMAID_SHAPE[n.shape] || UML_SHAPE[n.shape] || null;
     if (shp) attrs.push(`shape: ${shp}`);
-    attrs.push(`label: ${q(n.label || n.id)}`);
+    /* el estereotipo de UML, encima del nombre como en UML */
+    const st = stereoOf(n);
+    attrs.push(`label: ${q(st ? `«${st}»\n${n.label || n.id}` : n.label || n.id)}`);
     for (const [k, v] of Object.entries(pick(n, NODE_SCALAR))) attrs.push(`${k}: ${yamlVal(v)}`);
     for (const [k, v] of Object.entries(pick(n, NODE_LIST))) if (Array.isArray(v) && v.length) attrs.push(`${k}: ${q(v.join(' '))}`);
     out.push(`${ind}${nid}@{ ${attrs.join(', ')} }`);
@@ -118,15 +148,23 @@ function flowchart(spec, opts) {
   block(null, '  ');
   for (const e of spec.edges || []) {
     if (!used.has(id(e.from)) && !nodes.some(n => n.id === e.from)) continue;
-    const dashed = e.kind === 'event' || e.kind === 'queue' || e.kind === 'async' || e.dashed;
-    const arrow = e.emphasis === 'hero' ? '==>' : dashed ? '-.->' : (e.head === 'none' ? '---' : '-->');
+    /* una relación de UML: su trazo y su punta (lo que la arista declare manda); la flecha de flowchart más parecida */
+    const k = relOf(e), d = k ? UML_REL[k] : {};
+    /* como en el motor: una interfaz ofrecida que ya es una pieza (la bola) no repite la bola en la punta */
+    const ball = k === 'provides' && nodes.some(n => n.id === e.to && n.shape === 'interface');
+    const head = e.head != null ? e.head : ball ? 'none' : d.head, line = e.line || d.line;
+    const dashed = e.kind === 'event' || e.kind === 'queue' || e.kind === 'async' || e.dashed || line === 'dashed' || line === 'dotted';
+    const arrow = e.emphasis === 'hero' ? '==>' : k && head === 'lollipop' ? '--o' : dashed ? (k && head === 'none' ? '-.-' : '-.->') : (head === 'none' ? '---' : '-->');
     const eid = e.id ? id(e.id) : null;
-    const lab = e.label ? `|${q(e.label)}|` : '';
+    const text = k || e.stereotype != null ? edgeLabel(e) : e.label;
+    const lab = text ? `|${q(text)}|` : '';
     out.push(`  ${id(e.from)} ${eid ? eid + '@' : ''}${arrow}${lab} ${id(e.to)}`);
     const sc = pick(e, EDGE_SCALAR);
     if (e.animated) sc.animate = true;
     if (eid && Object.keys(sc).length) out.push(`  ${eid}@{ ${Object.entries(sc).map(([k, v]) => `${k}: ${yamlVal(v)}`).join(', ')} }`);
     const rich = pick(e, EDGE_JSON);
+    /* la relación de UML viaja como sus puntas: el conversor de Mermaid las lee de `%% @gx` */
+    if (k) { if (rich.head == null && head && head !== 'none') rich.head = head; if (rich.tail == null && d.tail) rich.tail = d.tail; }
     if (eid && Object.keys(rich).length) gxLines.push(`%% @gx ${eid} ${JSON.stringify(rich)}`);
   }
   /* colores: classDef por color de pieza, así Mermaid también los pinta */
@@ -192,6 +230,92 @@ function sequence(spec, flow) {
   return lines.join('\n') + '\n';
 }
 
+/* ---------- un diagrama de clases de UML ---------- */
+const CLASSY = new Set(['class', 'object']);
+/* ¿se lee mejor como classDiagram? sin secuencias ni layout propio, y la mayoría de sus piezas son clases u objetos */
+function isClassy(spec) {
+  if ((spec.flows || []).length || (spec.layout && spec.layout.mode && spec.layout.mode !== 'graph')) return false;
+  const nodes = spec.nodes || [], parents = new Set(nodes.map(n => n.parent).filter(Boolean));
+  const leaves = nodes.filter(n => !parents.has(n.id));
+  const k = leaves.filter(n => CLASSY.has(n.shape)).length;
+  return k > 0 && k * 3 >= leaves.length * 2;
+}
+/* `from` y `to` de GraphX → `A flecha B` de Mermaid (la herencia se escribe del padre al hijo, como en Mermaid) */
+const CLASS_ARROW = {
+  generalization: ['<|--', true], realization: ['<|..', true], composition: ['*--'], aggregation: ['o--'], containment: ['--'],
+  association: ['--'], navigable: ['-->'], dependency: ['..>'], usage: ['..>'], include: ['..>'], extend: ['..>'], import: ['..>'], provides: ['--()'], requires: ['..>']
+};
+function classDiagram(spec, lossy, tr) {
+  const used = new Map();
+  const id = x => safeId(x, used);
+  const out = [];
+  if (spec.title) out.push('---', `title: ${String(spec.title).replace(/\n/g, ' ')}`, '---');
+  out.push('classDiagram');
+  if (spec.direction === 'right') out.push('  direction LR');
+  const nodes = spec.nodes || [];
+  const kids = new Map();
+  for (const n of nodes) { const p = n.parent || null; if (!kids.has(p)) kids.set(p, []); kids.get(p).push(n); }
+  const isGroup = n => kids.has(n.id);
+  const gxLines = [], notClass = [], badges = [];
+  let nested = 0;
+  const member = (r, obj) => {
+    if (r == null || typeof r !== 'object') return String(r == null ? '' : r);
+    const name = String(r.name || ''), method = r.section === 'method' || /\(/.test(name);
+    const cl = (r.static ? '$' : '') + (r.abstract ? '*' : '');
+    if (obj) return `${name}${r.type != null ? ' = ' + r.type : ''}`;
+    if (method) return `${r.vis || ''}${name}${cl}${r.type ? ' ' + r.type : ''}`;
+    return `${r.vis || ''}${name}${r.type ? ': ' + r.type : ''}${cl}`;
+  };
+  const decl = (n, ind) => {
+    const cid = id(n.id);
+    const st = stereoOf(n) || (n.abstract && n.shape === 'class' ? 'abstract' : '') || (CLASSY.has(n.shape) ? '' : n.shape || n.kind || '');
+    if (!CLASSY.has(n.shape)) notClass.push(n.id);
+    const rows = Array.isArray(n.rows) ? n.rows : [];
+    const label = n.label && n.label !== cid ? `["${String(n.label).replace(/"/g, "'").replace(/\n/g, ' ')}"]` : '';
+    const body = [st ? `<<${st}>>` : '', ...rows.map(r => member(r, n.shape === 'object'))].filter(Boolean);
+    out.push(body.length ? `${ind}class ${cid}${label} {` : `${ind}class ${cid}${label}`);
+    if (body.length) { for (const b of body) out.push(`${ind}  ${b}`); out.push(`${ind}}`); }
+    /* lo que el classDiagram no dice: los datos de GraphX, la forma que no es una clase y las cifras de los miembros */
+    const rich = pick(n, NODE_JSON.concat(NODE_SCALAR)); delete rich.rows; delete rich.kind; delete rich.abstract;
+    if (!CLASSY.has(n.shape) && n.shape) rich.shape = n.shape;
+    if (rows.some(r => r && typeof r === 'object' && r.badge != null)) { rich.rows = rows; badges.push(n.id); }
+    if (Object.keys(rich).length) gxLines.push(`%% @gx ${cid} ${JSON.stringify(rich)}`);
+  };
+  /* Mermaid no anida espacios de nombres: cada contenedor es el suyo, con sus clases directas, uno detrás de otro */
+  for (const n of kids.get(null) || []) if (!isGroup(n)) decl(n, '  ');
+  for (const g of nodes.filter(isGroup)) {
+    const leaves = (kids.get(g.id) || []).filter(n => !isGroup(n));
+    if (g.parent) nested++;
+    if (!leaves.length) continue;
+    const name = /^[\w.$-]+$/.test(String(g.label || '')) ? String(g.label) : id(g.id);
+    out.push(`  namespace ${name} {`);
+    for (const n of leaves) decl(n, '    ');
+    out.push('  }');
+  }
+  const card = s => (s ? ` "${String(s).replace(/"/g, "'")}"` : '');
+  let edgeData = 0;
+  for (const e of spec.edges || []) {
+    if (!used.has(id(e.from)) && !nodes.some(n => n.id === e.from)) continue;
+    const k = relOf(e);
+    const line = e.line || (k && UML_REL[k].line), head = e.head != null ? e.head : k ? UML_REL[k].head : 'arrow';
+    const ball = k === 'provides' && nodes.some(n => n.id === e.to && n.shape === 'interface');
+    const [arrow, reverse] = ball ? ['--'] : k ? CLASS_ARROW[k] : [line === 'dashed' || line === 'dotted' ? (head === 'none' ? '..' : '..>') : (head === 'none' ? '--' : '-->')];
+    const [a, b, ca, cb] = reverse ? [e.to, e.from, e.headLabel, e.tailLabel] : [e.from, e.to, e.tailLabel, e.headLabel];
+    const lab = edgeLabel(e).replace(/\n/g, ' ');
+    out.push(`  ${id(a)}${card(ca)} ${arrow}${card(cb)} ${id(b)}${lab ? ' : ' + lab : ''}`);
+    if (Object.keys(pick(e, EDGE_SCALAR.concat(EDGE_JSON).filter(x => !['head', 'tail', 'headLabel', 'tailLabel', 'line', 'kind', 'summary'].includes(x)))).length) edgeData++;
+  }
+  const root = pick(spec, ROOT_JSON);
+  if (Object.keys(root).length) out.push(`%% @gx ${JSON.stringify(root)}`);
+  if (notClass.length) lossy.push(tr(`${notClass.length} pieza(s) que no son clases (${notClass.slice(0, 6).join(', ')}) van como clase con su forma en <<…>> y en %% @gx`, `${notClass.length} node(s) that are not classes (${notClass.slice(0, 6).join(', ')}) are written as classes with their shape in <<…>> and in %% @gx`));
+  if (nested) lossy.push(tr(`${nested} paquete(s) anidado(s): Mermaid no anida namespace, van uno detrás de otro`, `${nested} nested package(s): Mermaid does not nest namespaces, they are written one after another`));
+  if (badges.length) lossy.push(tr(`las cifras por miembro (badge) de ${badges.join(', ')} viajan en %% @gx (Mermaid no las pinta)`, `the per-member figures (badge) of ${badges.join(', ')} travel in %% @gx (Mermaid does not draw them)`));
+  if ((spec.edges || []).some(e => relOf(e) === 'requires' || relOf(e) === 'containment')) lossy.push(tr('requires y containment no tienen flecha en classDiagram: van como ..> y --', 'requires and containment have no classDiagram arrow: written as ..> and --'));
+  if ((spec.edges || []).some(e => e.line === 'dotted' || typeof e.width === 'number')) lossy.push(tr('el trazo punteado y el grosor (width) de las aristas se pierden', 'dotted lines and edge width are lost'));
+  if (edgeData) lossy.push(tr(`${edgeData} arista(s) con datos de GraphX: classDiagram no tiene ids de arista para %% @gx`, `${edgeData} edge(s) with GraphX data: classDiagram has no edge ids for %% @gx`));
+  return out.concat(gxLines).join('\n') + '\n';
+}
+
 export function toMermaid(spec, opts = {}) {
   const flows = spec.flows || [];
   if (opts.flow || (spec.graphTab === false && flows.length)) {
@@ -200,9 +324,18 @@ export function toMermaid(spec, opts = {}) {
   }
   const lossy = [];
   const lang = opts.lang || spec.lang, tr = (es, en) => (lang === 'es' ? es : en);
+  if (isClassy(spec)) { const text = classDiagram(spec, lossy, tr); return { text, type: 'classDiagram', lossy }; }
   const mode = spec.layout && spec.layout.mode;
   if (mode && mode !== 'graph' && mode !== 'tree') lossy.push(tr(`layout.mode «${mode}» (se expresa como flowchart; el layout propio va en %% @gx)`, `layout.mode «${mode}» (written as a flowchart; the custom layout goes in %% @gx)`));
   if (flows.length) lossy.push(tr(`${flows.length} flujo(s) de secuencia: pide cada uno con flow: <id>`, `${flows.length} sequence flow(s): request each one with flow: <id>`));
+  /* UML en un flowchart: la forma y la flecha más parecidas; lo exacto viaja en %% @gx */
+  const umlShapes = [...new Set((spec.nodes || []).map(n => n.shape).filter(x => UML_SHAPE[x]))];
+  if (umlShapes.length) lossy.push(tr(`formas de UML (${umlShapes.join(', ')}) con la forma de Mermaid más parecida; la de GraphX va en %% @gx`, `UML shapes (${umlShapes.join(', ')}) drawn with the closest Mermaid shape; the GraphX one travels in %% @gx`));
+  const rels = [...new Set((spec.edges || []).map(relOf).filter(Boolean))];
+  if (rels.length) lossy.push(tr(`relaciones de UML (${rels.join(', ')}) con la flecha de flowchart más parecida; sus puntas van en %% @gx y su estereotipo en la etiqueta`, `UML relationships (${rels.join(', ')}) drawn with the closest flowchart arrow; their ends travel in %% @gx and their stereotype in the label`));
+  if ((spec.nodes || []).some(n => stereoOf(n))) lossy.push(tr('los estereotipos de las piezas van en su etiqueta («…»)', 'node stereotypes go in their label («…»)'));
+  if ((spec.edges || []).some(e => e.line === 'dotted' || typeof e.width === 'number')) lossy.push(tr('el trazo punteado sale discontinuo y el grosor (width) solo viaja en %% @gx', 'dotted lines come out dashed and edge width only travels in %% @gx'));
+  if ((spec.nodes || []).some(n => n.frame === 'package' || n.frame === 'node' || n.frame === 'rounded')) lossy.push(tr('los marcos package, node y rounded de los contenedores van en %% @gx', 'container frames package, node and rounded travel in %% @gx'));
   const text = flowchart(spec, opts);
   const extra = mode && mode !== 'graph' ? `%% @gx ${JSON.stringify({ layout: spec.layout })}\n` : '';
   return { text: text + extra, type: 'flowchart', lossy };

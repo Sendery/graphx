@@ -1,0 +1,24 @@
+@startuml
+title Pedido · ciclo de vida
+[*] --> Borrador
+state Borrador : entry / crearCarrito()
+Borrador --> PendientePago : confirmar [carrito no vacío]
+state "Pendiente de pago" as PendientePago
+PendientePago --> Pagado : pagoAceptado / emitirRecibo()
+PendientePago --> Cancelado : caduca [30 min]
+state Pagado {
+  [*] --> Preparando
+  Preparando --> Enviado : entregarATransportista
+  Enviado --> Entregado : confirmarEntrega
+  Entregado --> [*]
+}
+Pagado --> decide : solicitarDevolucion
+state decide <<choice>>
+decide --> Devuelto : [dentro de plazo]
+decide --> Pagado : [fuera de plazo]
+Devuelto --> [*]
+Cancelado --> [*]
+state Cancelado : do / liberarStock()
+state Pagado #E6F4EA
+note right of PendientePago : Se reserva el stock\nmientras se paga.
+@enduml
