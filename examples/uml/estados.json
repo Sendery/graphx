@@ -9,7 +9,7 @@
     { "id": "borrador", "label": "Borrador", "shape": "state", "kind": "state", "summary": "El cliente aún puede cambiarlo.", "rows": ["entry / reservar stock", "exit / fijar precios"] },
     { "id": "pagando", "label": "Pagando", "shape": "state", "kind": "state", "summary": "Esperando a la pasarela.", "rows": ["do / cobrar"] },
     { "id": "ok", "label": "¿cobrado?", "shape": "choice", "summary": "La pasarela responde." },
-    { "id": "activo", "label": "Activo", "kind": "state", "frame": "dashed", "summary": "El pedido cobrado, hasta que se entrega." },
+    { "id": "activo", "label": "Activo", "kind": "state", "frame": "rounded", "summary": "El pedido cobrado, hasta que se entrega." },
     { "id": "h", "parent": "activo", "label": "historia", "shape": "history", "summary": "Vuelve al subestado en el que estaba." },
     { "id": "preparando", "parent": "activo", "label": "Preparando", "shape": "state", "kind": "state", "summary": "En el almacén." },
     { "id": "enviado", "parent": "activo", "label": "Enviado", "shape": "state", "kind": "state", "summary": "En reparto.", "rows": ["entry / avisar al cliente"] },

@@ -4,6 +4,8 @@
  *   Traduce un diagrama de PlantUML al JSON de GraphX. No depende de PlantUML ni de Java: lleva su
  *   propio analizador, así que funciona igual en el navegador, en un artifact sin red y en Node.
  * GraphX.mountPlantUML(host, texto, opts) → instancia de GraphX.mount
+ * GraphX.replacePlantUML(raíz, opts) → sustituye `pre.plantuml`, `div.plantuml`, `code.language-plantuml`
+ *   y `code.language-puml` por diagramas de GraphX (lo que no se puede convertir se queda como estaba)
  * GraphX.plantuml = { types, detect(texto) }
  *
  * Tipos: class · object · component · deployment · usecase (un solo analizador de «elementos y
@@ -39,7 +41,7 @@
       flow: (a, b) => `De ${a} a ${b}.`, subject: 'Sistema',
       noteLink: 'nota', note: 'Nota', noteOf: t => `Nota: ${t}`, card: (a, ca, cb, b) => `Multiplicidad: ${a} ${ca} — ${cb} ${b}.`,
       event: 'Evento', guard: 'Condición', action: 'Acción', transition: 'Transición',
-      found: 'Mensaje que llega desde fuera del diagrama.', lost: 'Mensaje que sale fuera del diagrama.', lostX: 'Mensaje perdido (✕).', bidir: 'En los dos sentidos.', async: 'Asíncrono (punta abierta).', half: 'Media punta: se dibuja como punta abierta.',
+      found: 'Mensaje que llega desde fuera del diagrama.', lost: 'Mensaje que sale fuera del diagrama.', lostX: 'Mensaje perdido (✕).', bidir: 'En los dos sentidos.', async: 'Asíncrono (punta abierta).',
       region: n => `Región ${n}`, yes: 'sí', no: 'no',
       ignored: s => `se ignora «${s}»`, include: s => `se ignora «${s}»: el contenido incluido no está en el texto`, unknown: 'no se reconoce el tipo de diagrama de PlantUML',
       empty: 'el texto de PlantUML está vacío', unsupported: k => `@start${k}: este conversor solo lee diagramas UML (@startuml)`,
@@ -74,7 +76,7 @@
       flow: (a, b) => `From ${a} to ${b}.`, subject: 'System',
       noteLink: 'note', note: 'Note', noteOf: t => `Note: ${t}`, card: (a, ca, cb, b) => `Multiplicity: ${a} ${ca} — ${cb} ${b}.`,
       event: 'Event', guard: 'Guard', action: 'Action', transition: 'Transition',
-      found: 'Message arriving from outside the diagram.', lost: 'Message leaving the diagram.', lostX: 'Lost message (✕).', bidir: 'Both directions.', async: 'Asynchronous (open head).', half: 'Half arrowhead: drawn as an open head.',
+      found: 'Message arriving from outside the diagram.', lost: 'Message leaving the diagram.', lostX: 'Lost message (✕).', bidir: 'Both directions.', async: 'Asynchronous (open head).',
       region: n => `Region ${n}`, yes: 'yes', no: 'no',
       ignored: s => `ignoring “${s}”`, include: s => `ignoring “${s}”: the included content is not in the text`, unknown: 'unrecognised PlantUML diagram type',
       empty: 'the PlantUML text is empty', unsupported: k => `@start${k}: this converter only reads UML diagrams (@startuml)`,
@@ -465,9 +467,9 @@
     return { L, R, a, cardL: c1.text, cardR: c2.text, label };
   }
   const END = { '<|': 'triangle', '|>': 'triangle', '^': 'triangle', '*': 'diamond', o: 'odiamond', '+': 'contain', '<': 'open', '>': 'open', '<<': 'open', '>>': 'open',
-    x: 'cross', 0: 'circle', '()': 'lollipop', '(': 'socket', ')': 'socket', '#': 'none', '}': 'one-many', '{': 'one-many',
+    x: 'cross', 0: 'circle', '()': 'lollipop', '(': 'socket', ')': 'socket', '#': 'square', '}': 'many', '{': 'many',
     '|o': 'zero-one', 'o|': 'zero-one', '||': 'one', '}o': 'zero-many', 'o{': 'zero-many', '}|': 'one-many', '|{': 'one-many' };
-  const ER_END = { 'zero-one': 1, one: 1, 'zero-many': 1, 'one-many': 1 };
+  const ER_END = { 'zero-one': 1, one: 1, 'zero-many': 1, 'one-many': 1, many: 1 };
   /* qué relación UML es una flecha, y en qué sentido va (la convención del motor: en herencia `to` es el
      padre; en composición, agregación y contención `from` es el todo) */
   function relOfArrow(a) {
@@ -545,7 +547,7 @@
     file: { shape: 'document', kind: 'file', frame: 'solid' }, stack: { shape: 'rect', kind: 'other', frame: 'solid' }, card: { shape: 'card', kind: 'card', frame: 'solid' },
     agent: { shape: 'rect', kind: 'service', frame: 'solid' }, person: { shape: 'actor', kind: 'user', frame: 'solid' }, actor: { shape: 'actor', kind: 'actor', frame: 'solid' },
     usecase: { shape: 'usecase', kind: 'usecase', frame: 'solid' }, boundary: { shape: 'boundary', kind: 'boundary' }, control: { shape: 'control', kind: 'control' },
-    collections: { shape: 'rect', kind: 'queue' }, label: { shape: 'text', kind: 'other' }, hexagon: { shape: 'hexagon', kind: 'other', frame: 'solid' },
+    collections: { shape: 'collections', kind: 'queue' }, label: { shape: 'text', kind: 'other' }, hexagon: { shape: 'hexagon', kind: 'other', frame: 'solid' },
     circle: { shape: 'circle', kind: 'other' }, diamond: { shape: 'choice', kind: 'choice' }, action: { shape: 'rounded', kind: 'action', frame: 'solid' },
     process: { shape: 'rounded', kind: 'action', frame: 'solid' }, interface: { shape: 'interface', kind: 'interface' }, ball: { shape: 'interface', kind: 'interface' },
     entity: { shape: 'entity', kind: 'entity' },
@@ -883,13 +885,15 @@
       const kids = [...b.nodes.values()].some(x => x.parent === nd.id);
       if (nd._rows) { if (kids) nd._desc = nd._rows.join(' · '); else { nd.rows = nd._rows; nd._desc = nd._rows.join(' · '); } delete nd._rows; }
       if (kids && nd.shape === 'state') delete nd.shape;
+      /* un estado compuesto es un contenedor con las esquinas redondas de un estado (las regiones ya traen su marco) */
+      if (kids && !nd.frame && nd.kind === 'state') nd.frame = 'rounded';
     }
   }
 
   /* ================= secuencia ================= */
   const PART_KW = /^(participant|actor|boundary|control|entity|database|collections|queue)\s+(.+)$/i;
   const PART = { participant: { kind: 'participant' }, actor: { kind: 'actor', shape: 'actor' }, boundary: { kind: 'boundary', shape: 'boundary' }, control: { kind: 'control', shape: 'control' },
-    entity: { kind: 'entity', shape: 'entity' }, database: { kind: 'datastore', shape: 'datastore' }, collections: { kind: 'queue' }, queue: { kind: 'queue', shape: 'cylinder-h' } };
+    entity: { kind: 'entity', shape: 'entity' }, database: { kind: 'datastore', shape: 'datastore' }, collections: { kind: 'queue', shape: 'collections' }, queue: { kind: 'queue', shape: 'cylinder-h' } };
   const PNAME = '("[^"]+"|[\\w.$@\\u00C0-\\uFFFF]+|\\[|\\]|\\?)';
   const SEQ_ARROW = /^(o|x)?(<<|<|\/\/|\\\\|\/|\\)?(-(?:\[[^\]]*\])?-?)(>>|>|\/\/|\\\\|\/|\\)?(o|x)?/;
   const MSG_RE = new RegExp(`^&?\\s*${PNAME}\\s*([ox]?(?:<<|<|//|\\\\\\\\|/|\\\\)?-(?:\\[[^\\]]*\\])?-?(?:>>|>|//|\\\\\\\\|/|\\\\)?[ox]?)\\s*${PNAME}\\s*((?:--|\\+\\+|\\*\\*|!!)+)?\\s*(#\\S+)?\\s*(?::\\s*(.*))?$`);
@@ -951,7 +955,8 @@
         let over;
         if (side === 'across') over = ['\u0000across'];
         else if (m[3]) over = m[3].split(',').map(x => part(x).id);
-        else over = lastMsg ? [side === 'left' ? lastMsg.from : lastMsg.to] : (flow.participants.length ? [flow.participants[0]] : null);
+        /* tras un mensaje encontrado o perdido, el extremo que es participante */
+        else over = lastMsg ? [(side === 'left' ? [lastMsg.from, lastMsg.to] : [lastMsg.to, lastMsg.from]).find(x => x[0] !== '\u0000')] : (flow.participants.length ? [flow.participants[0]] : null);
         if (!over) { b.warn(T.ignored(t), n); continue; }
         const row = { kind: 'note', side: side === 'across' ? 'over' : side, over };
         if (m[4]) { const c = edgeColor(m[4]); if (c) row.color = c; }
@@ -983,15 +988,17 @@
         const src = back ? right : left, dst = back ? left : right;
         const end = (raw, side) => raw === '[' || raw === ']' || raw === '?' ? '\u0000' + (raw === '?' ? side : raw) : part(raw).id;
         const fromId = end(src, back ? ']' : '['), toId = end(dst, back ? '[' : ']');
+        if (fromId[0] === '\u0000' && toId[0] === '\u0000') { b.warn(T.ignored(t), n); continue; }
         const headTok = back ? am[2] : am[4], headX = back ? am[1] : am[5], tailTok = back ? am[4] : am[2], tailX = back ? am[5] : am[1];
         const notes = [];
-        const mk = (tok, x) => x === 'x' ? 'cross' : x === 'o' ? 'circle' : !tok ? 'line' : tok === '>' || tok === '<' ? null : 'open';
+        /* `-\` y `-/`: media punta, la barba de arriba o la de abajo (escrita al revés, `/-` es la de arriba) */
+        const half = (tok, rev) => (tok === '\\' || tok === '\\\\') !== rev ? 'half-top' : 'half-bottom';
+        const mk = (tok, x, rev) => x === 'x' ? 'cross' : x === 'o' ? 'circle' : !tok ? 'line' : tok === '>' || tok === '<' ? null : /[\\/]/.test(tok) ? half(tok, rev) : 'open';
         const msg = { from: fromId, to: toId, label: clean(m[6] || '') || '…', kind: dotted ? 'return' : 'sync' };
-        const h = mk(headTok, headX); if (h) msg.head = h;
+        const h = mk(headTok, headX, back); if (h) msg.head = h;
         if (headX === 'x') notes.push(T.lostX);
         if (/^(>>|<<)$/.test(headTok || '')) notes.push(T.async);
-        if (/[\\/]/.test(headTok || '')) notes.push(T.half);
-        if (am[2] && am[4]) { msg.tail = mk(tailTok, tailX) || 'arrow'; notes.push(T.bidir); }
+        if (am[2] && am[4]) { msg.tail = mk(tailTok, tailX, !back) || 'arrow'; notes.push(T.bidir); }
         else if (tailX) msg.tail = tailX === 'x' ? 'cross' : 'circle';
         if (bc) { const c = edgeColor((/#\S+/.exec(bc[1]) || [])[0]); if (c) msg.color = c; }
         if (m[5]) { const c = edgeColor(m[5]); if (c) msg.color = c; }
@@ -1015,17 +1022,26 @@
     flow.participants.sort((a, c) => ((order.has(a) ? order.get(a) : 1e6 + pos.get(a)) - (order.has(c) ? order.get(c) : 1e6 + pos.get(c))));
     const first = flow.participants[0], last = flow.participants[flow.participants.length - 1];
     for (const msg of flow.messages) {
-      /* sin borde del diagrama donde anclarlo: desde el primero (o, si va a él, desde su vecino) y hacia el último */
-      const PP = flow.participants;
-      if (msg.from != null && msg.from[0] === '\u0000') { msg.from = msg.to === first && PP.length > 1 ? PP[1] : first; msg.summary = [T.found, msg.summary].filter(Boolean).join(' '); }
-      if (msg.to != null && msg.to[0] === '\u0000') { msg.to = msg.from === last && PP.length > 1 ? PP[PP.length - 2] : last; msg.summary = [T.lost, msg.summary].filter(Boolean).join(' '); }
+      /* `[->`, `?->`, `->]`: mensaje encontrado o perdido, desde (o hacia) un punto junto a la línea de vida;
+         por defecto el encontrado llega por la izquierda y el perdido sale por la derecha. El círculo de
+         `[o->` y `->o]` es ese mismo punto. */
+      if (msg.from != null && msg.from[0] === '\u0000') {
+        if (msg.from.slice(1) === ']') msg.side = 'right';
+        msg.from = null; msg.found = true; if (msg.tail === 'circle') delete msg.tail;
+        msg.summary = [T.found, msg.summary].filter(Boolean).join(' ');
+      }
+      if (msg.to != null && msg.to[0] === '\u0000') {
+        if (msg.to.slice(1) === '[') msg.side = 'left';
+        msg.to = null; msg.lost = true; if (msg.head === 'circle') delete msg.head;
+        msg.summary = [T.lost, msg.summary].filter(Boolean).join(' ');
+      }
       if (msg.from != null && msg.from === msg.to) msg.kind = 'self';
       if (msg.kind === 'note' && msg.over[0] === '\u0000across') msg.over = flow.participants.length > 1 ? [first, last] : [first];
       if (msg.activate && msg.activate[0] === '\u0000') delete msg.activate;
       if (msg.deactivate && msg.deactivate[0] === '\u0000') delete msg.deactivate;
     }
-    if (!flow.messages.some(x => x.from)) throw new PlantUMLError('secuencia sin mensajes');
-    for (const msg of flow.messages) if (msg.from != null) { sent.set(msg.from, (sent.get(msg.from) || 0) + 1); recv.set(msg.to, (recv.get(msg.to) || 0) + 1); }
+    if (!flow.messages.some(x => x.from != null || x.to != null)) throw new PlantUMLError('secuencia sin mensajes');
+    for (const msg of flow.messages) { if (msg.from != null) sent.set(msg.from, (sent.get(msg.from) || 0) + 1); if (msg.to != null) recv.set(msg.to, (recv.get(msg.to) || 0) + 1); }
     for (const id of flow.participants) {
       const nd = b.nodes.get(id);
       const st = nd.stereotype ? ` «${[].concat(nd.stereotype).join(', ')}»` : '';
@@ -1288,5 +1304,25 @@
     return global.GraphX.mount(host, r.spec, opts || {});
   }
 
-  global.GraphX = Object.assign(global.GraphX || {}, { fromPlantUML, mountPlantUML, PlantUMLError, plantuml: { types: TYPES.slice(), detect } });
+  /* Sustituye los bloques de PlantUML de una página por diagramas de GraphX, como replaceMermaid. Un
+     bloque que no se puede convertir se queda como estaba (y el motivo va a la consola). */
+  function replacePlantUML(root, opts) {
+    opts = opts || {};
+    const out = [];
+    (root || document).querySelectorAll('pre.plantuml, div.plantuml, code.language-plantuml, code.language-puml').forEach(el => {
+      const target = el.tagName === 'CODE' && el.parentElement && el.parentElement.tagName === 'PRE' ? el.parentElement : el;
+      if (target._gxPlantUML || !target.parentNode) return;
+      const text = el.textContent;
+      let r; try { r = fromPlantUML(text, opts); } catch (e) { if (global.console) console.warn('GraphX · PlantUML: ' + e.message); return; }
+      if (r.warnings.length && global.console) console.warn('GraphX · PlantUML:\n  ' + r.warnings.join('\n  '));
+      const host = document.createElement('div');
+      host.className = 'gx-host'; host.setAttribute('data-gx', '');
+      target.replaceWith(host); host._gxPlantUML = text;
+      host._gx = global.GraphX.mount(host, r.spec, { height: opts.height || null, lang: opts.lang });
+      out.push(host._gx);
+    });
+    return out;
+  }
+
+  global.GraphX = Object.assign(global.GraphX || {}, { fromPlantUML, mountPlantUML, replacePlantUML, PlantUMLError, plantuml: { types: TYPES.slice(), detect } });
 })(typeof window !== 'undefined' ? window : globalThis);

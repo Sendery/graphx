@@ -9,7 +9,7 @@
     { "id": "borrador", "label": "Draft", "shape": "state", "kind": "state", "summary": "The customer can still change it.", "rows": ["entry / reserve stock", "exit / fix prices"] },
     { "id": "pagando", "label": "Paying", "shape": "state", "kind": "state", "summary": "Waiting for the gateway.", "rows": ["do / charge"] },
     { "id": "ok", "label": "charged?", "shape": "choice", "summary": "The gateway responds." },
-    { "id": "activo", "label": "Active", "kind": "state", "frame": "dashed", "summary": "The paid order, until it is delivered." },
+    { "id": "activo", "label": "Active", "kind": "state", "frame": "rounded", "summary": "The paid order, until it is delivered." },
     { "id": "h", "parent": "activo", "label": "history", "shape": "history", "summary": "Returns to the substate it was in." },
     { "id": "preparando", "parent": "activo", "label": "Preparing", "shape": "state", "kind": "state", "summary": "In the warehouse." },
     { "id": "enviado", "parent": "activo", "label": "Shipped", "shape": "state", "kind": "state", "summary": "Out for delivery.", "rows": ["entry / notify the customer"] },

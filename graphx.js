@@ -146,16 +146,16 @@
     jira: 'M8 2l6 6-6 6-6-6zM8 5.5L10.5 8 8 10.5 5.5 8z',
     pr: 'M4.5 3.5v9M4.5 3.5a1.5 1.5 0 1 0 0-.01M11.5 12.5a1.5 1.5 0 1 0 0 .01M11.5 11V6.5c0-1-.5-1.5-1.5-1.5H7.5M9 3.5L7.5 5 9 6.5',
     notion: 'M3.5 3h7l2 2v8h-9zM6 6v5M6 6l4 5M10 6v5',
-    artifact: 'M8 2.5l1.5 3.5 3.5 1.5-3.5 1.5L8 12.5 6.5 9 3 7.5 6.5 6z',
     doc: 'M4 2h5l3 3v9H4zM6 8h4M6 10.5h4',
     url: 'M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM2.5 8h11M8 2.5c1.6 1.6 2.3 3.5 2.3 5.5S9.6 11.9 8 13.5M8 2.5C6.4 4.1 5.7 6 5.7 8s.7 3.9 2.3 5.5',
-    node: 'M3 5h4v6H3zM9 5h4v6H9zM7 8h2',
+    /* el enlace a otra pieza del diagrama (`node` y `artifact` son tipos de pieza de UML) */
+    linknode: 'M3 5h4v6H3zM9 5h4v6H9zM7 8h2',
     claude: 'M8 1.8v12.4M1.8 8h12.4M3.6 3.6l8.8 8.8M12.4 3.6l-8.8 8.8'
   };
   /* marca de GitHub (octicon mark-github, MIT): va rellena, no en trazo */
   const GH = 'M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z';
   /* icono de enlace por tipo; artifact y claude comparten la marca de Claude */
-  const LINK_ICON = { pr: 'gh', jira: 'jira', notion: 'notion', artifact: 'claude', doc: 'doc', url: 'url', node: 'node' };
+  const LINK_ICON = { pr: 'gh', jira: 'jira', notion: 'notion', artifact: 'claude', doc: 'doc', url: 'url', node: 'linknode' };
   const STATUS_CLASS = s => {
     s = String(s || '').toLowerCase();
     if (/merged|fusionad/.test(s)) return 'merged';
@@ -1095,7 +1095,8 @@
       /* marcos de UML: `package` lleva la pestaña del paquete; `node`, el canto de un nodo de despliegue */
       const uml = !n.isLane && (n.frame === 'package' || n.frame === 'node');
       if (uml) parts.deco = s('path', { class: 'gx-gdeco' }, g);
-      parts.box = s('rect', { class: 'gx-gbox', rx: n.isLane ? 16 : uml ? 4 : 13 }, g);
+      /* `rounded`: las esquinas muy redondas de un estado compuesto */
+      parts.box = s('rect', { class: 'gx-gbox', rx: n.isLane ? 16 : uml ? 4 : n.frame === 'rounded' ? 28 : 13 }, g);
       parts.head = s('g', { class: 'gx-ghead', tabindex: 0, role: 'button', 'aria-label': n.label }, g);
       parts.hit = s('rect', { class: 'gx-ghit', height: 40, rx: 12 }, parts.head);
       if (n.isLane) {
@@ -1760,7 +1761,7 @@
       return `<div class="gx-tip-h">${iconHTML(n.kind)}<b>${esc(n.label)}</b></div>
         <div class="gx-tip-m">${nodePill(n)}<span>${esc(kindLabel(n.kind))}</span>${n.laneId && !n.isLane ? `<span>${esc(M.get(n.laneId).label)}</span>` : ''}</div>
         ${sum ? `<p>${sum}</p>` : ''}
-        ${(n.links || []).length ? `<div class="gx-tip-f">${(n.links || []).map(l => resolveLink(l, spec)).filter(Boolean).slice(0, 4).map(l => `<span>${iconHTML(IC[l.kind] ? l.kind : 'url')} ${esc(l.kind === 'node' ? (M.get(l.target) || {}).label || l.label : l.label)}</span>`).join('')}</div>` : ''}
+        ${(n.links || []).length ? `<div class="gx-tip-f">${(n.links || []).map(l => resolveLink(l, spec)).filter(Boolean).slice(0, 4).map(l => `<span>${iconHTML(IC[LINK_ICON[l.kind]] ? LINK_ICON[l.kind] : IC[l.kind] && !LINK_ICON[l.kind] ? l.kind : 'url')} ${esc(l.kind === 'node' ? (M.get(l.target) || {}).label || l.label : l.label)}</span>`).join('')}</div>` : ''}
         <div class="gx-tip-f">${statTxt(n.stat)}${deg ? `<span>${deg.out}↗ ${deg.in}↘</span>` : ''}${n.children.length ? `<span>${esc(nItems(n.descendants))}</span>` : ''}</div>
         ${n.path && !n.isLane ? `<code class="gx-tip-p">${esc(n.path)}</code>` : ''}${FX ? FX.tip(n) : ''}
         <div class="gx-tip-k">${FLAT ? esc(n.children.length ? T.treeHint : T.leafHint) : `${esc(T.clickHint)} · ${esc(T.dblHint)}${n.children.length && !S.expanded.has(n.id) ? ' · ' + esc(T.expHint) : ''}${n.stat && n.stat.files ? ' · ± ' + esc(T.openDiff).toLowerCase() : ''}`}</div>`;
@@ -2370,8 +2371,11 @@
 
     /* --- vista de secuencia --- */
     function setSeqCam(c) { S.seqCam = c; seqWorld.setAttribute('transform', `translate(${c.x},${c.y}) scale(${c.k})`); }
-    /* los mensajes que dibujan algo en la secuencia (no marcos, notas ni activaciones) */
-    const isMsg = m => m.from != null && m.to != null && !SEQ_META[m.kind];
+    /* los mensajes que dibujan algo en la secuencia (no marcos, notas ni activaciones). Uno encontrado
+       (`from: null`, `found: true`) llega desde un punto junto a la línea de vida; uno perdido
+       (`to: null`, `lost: true`) acaba en él. Siempre con un extremo de verdad. */
+    const looseMsg = m => (m.from == null && m.found && m.to != null) || (m.to == null && m.lost && m.from != null);
+    const isMsg = m => ((m.from != null && m.to != null) || looseMsg(m)) && !SEQ_META[m.kind];
     function renderFlow(f) {
       seqWorld.innerHTML = '';
       const P = f.participants.filter(p => M.has(p.node));
@@ -2384,6 +2388,11 @@
         .map(m => { const k = Math.abs(colIx.get(m.to) - colIx.get(m.from)) || 1; return (Math.max(...String(m.label).split('\n').map(l => textW(l, 12, 550))) + 40) / k - 26; });
       const colW = Math.min(Math.max(170, ...P.map(p => Math.min(textW(lab(p), 13, 600) + 76, 340)), ...msgNeed), 420);
       const X = new Map(); P.forEach((p, i) => X.set(p.node, 40 + colW / 2 + i * (colW + 26)));
+      /* el punto de un mensaje encontrado o perdido, a 70 px de la línea de vida (por defecto, el
+         encontrado llega por la izquierda y el perdido sale por la derecha; `side` lo cambia) */
+      const OUT = 70;
+      const xFrom = m => m.from != null ? X.get(m.from) : X.get(m.to) + (m.side === 'right' ? OUT : -OUT);
+      const xTo = m => m.to != null ? X.get(m.to) : X.get(m.from) + (m.side === 'left' ? -OUT : OUT);
       /* cabecera: tarjeta o, si el participante tiene forma (actor, base de datos, cola), su forma */
       /* con forma, la cabecera se mide con la etiqueta del participante (puede no ser la de la pieza) */
       const heads = P.map(p => {
@@ -2399,7 +2408,7 @@
       const boxPad = P.some(laneOf) ? 28 : 0;
       const rowH = 54, top = headH + 40 + boxPad;
       let y = top; const rows = [];
-      const spanOf = m => m.kind === 'self' || m.from === m.to ? 220 : Math.max(Math.abs((X.get(m.to) || 0) - (X.get(m.from) || 0)) - 28, 150);
+      const spanOf = m => m.kind === 'self' || m.from === m.to ? 220 : Math.max(Math.abs((xTo(m) || 0) - (xFrom(m) || 0)) - 28, 150);
       const noteLines = m => { const ov = overOf(m).filter(id => X.has(id)); return wrapLines(m.label, m.side === 'over' && ov.length > 1 ? Math.max(Math.abs(X.get(ov[ov.length - 1]) - X.get(ov[0])) + 60, 180) : 190, 12); };
       f.messages.forEach(m => {
         if (m.kind === 'phase') { rows.push({ m, y: y + 6 }); y += 40; return; }
@@ -2423,11 +2432,14 @@
         if (m.kind === 'block') open.push({ m, y0: r.y, depth: open.length, elses: [], xs: [], ids: [] });
         else if (m.kind === 'else' && open.length) open[open.length - 1].elses.push(r);
         else if (m.kind === 'end' && open.length) { const fr = open.pop(); fr.y1 = r.y + 8; frames.push(fr); if (open.length) { open[open.length - 1].xs.push(...fr.xs); } }
-        else if (isMsg(m)) open.forEach(fr => { fr.xs.push(X.get(m.from), X.get(m.to)); fr.ids.push(m.id); if (m.kind === 'self' || m.from === m.to) fr.xs.push(X.get(m.from) + 70); });
+        else if (isMsg(m)) open.forEach(fr => { fr.xs.push(xFrom(m), xTo(m)); fr.ids.push(m.id); if (m.kind === 'self' || m.from === m.to) fr.xs.push(X.get(m.from) + 70); });
         else if (m.kind === 'note') open.forEach(fr => fr.xs.push(...xs(overOf(m))));
       });
       open.forEach(fr => { fr.y1 = H - 24; frames.push(fr); });
       const gfr = s('g', { class: 'gx-seq-frames' }, seqWorld);
+      /* la pestaña y los rótulos de cada marco van en una capa aparte, encima de las barras de
+         activación: un marco que empieza en una línea de vida activa no los tapa */
+      const gtab = s('g', { class: 'gx-seq-ftabs' }, seqWorld);
       frames.sort((a, b) => a.depth - b.depth).forEach(fr => {
         const vx = fr.xs.filter(v => v != null && !isNaN(v));
         const x0 = (vx.length ? Math.min(...vx) : X.get(P[0].node)) - colW * .42 + fr.depth * 8;
@@ -2437,13 +2449,15 @@
         g._ids = new Set(fr.ids);
         s('rect', { class: fr.m.block === 'rect' ? 'gx-seq-rect' : 'gx-seq-frame', x: x0, y: fr.y0, width: x1 - x0, height: fr.y1 - fr.y0, rx: 6 }, g);
         if (fr.m.block !== 'rect') {
+          const gt = s('g', { class: 'gx-seq-frt b-' + fr.m.block }, gtab);
+          paint(gt, fr.m.cvar); gt._ids = g._ids;
           const tab = String(fr.m.title || fr.m.block).toUpperCase(), tw0 = textW(tab, 10.5, 700) * 1.1 + tab.length * .9 + 24;
-          s('path', { class: 'gx-seq-ftab', d: `M${x0},${fr.y0 + 6}a6,6 0 0 1 6,-6H${x0 + tw0}V${fr.y0 + 13}l-7,7H${x0}Z` }, g);
-          const tt = s('text', { class: 'gx-seq-ftt', x: x0 + 9, y: fr.y0 + 14 }, g); tt.textContent = tab;
-          if (fr.m.label) { const tl = s('text', { class: 'gx-seq-fl', x: x0 + tw0 + 10, y: fr.y0 + 14 }, g); tl.textContent = '[' + fitText(fr.m.label, x1 - x0 - tw0 - 24, 11.5, 500) + ']'; }
+          s('path', { class: 'gx-seq-ftab', d: `M${x0},${fr.y0 + 6}a6,6 0 0 1 6,-6H${x0 + tw0}V${fr.y0 + 13}l-7,7H${x0}Z` }, gt);
+          const tt = s('text', { class: 'gx-seq-ftt', x: x0 + 9, y: fr.y0 + 14 }, gt); tt.textContent = tab;
+          if (fr.m.label) { const tl = s('text', { class: 'gx-seq-fl', x: x0 + tw0 + 10, y: fr.y0 + 14 }, gt); tl.textContent = '[' + fitText(fr.m.label, x1 - x0 - tw0 - 24, 11.5, 500) + ']'; }
           fr.elses.forEach(r => {
             s('path', { class: 'gx-seq-else', d: `M${x0},${r.y}H${x1}` }, g);
-            const et = s('text', { class: 'gx-seq-fl', x: x0 + 10, y: r.y + 16 }, g);
+            const et = s('text', { class: 'gx-seq-fl', x: x0 + 10, y: r.y + 16 }, gt);
             et.textContent = (r.m.title ? r.m.title.toUpperCase() + ' ' : '') + (r.m.label ? '[' + fitText(r.m.label, x1 - x0 - 90, 11.5, 500) + ']' : '');
           });
         }
@@ -2489,6 +2503,7 @@
         const g = s('g', { class: 'gx-seq-act', 'data-id': bb.id }, gact); paint(g, M.get(bb.id).cvar);
         s('rect', { x: X.get(bb.id) - 5 + bb.d * 5, y: bb.y0, width: 10, height: Math.max(bb.y1 - bb.y0, 10), rx: 2 }, g);
       });
+      seqWorld.appendChild(gtab);
       heads.forEach(({ n, h, cl }, i) => {
         const p = P[i], cx = X.get(p.node);
         const w = cl ? cl.w : colW, x = cx - w / 2, yy = created.has(n.id) ? created.get(n.id) : 10 + boxPad + headH - h;
@@ -2528,21 +2543,24 @@
       const msgEls = [];
       let num = 0;
       rows.forEach(row => {
-        const m = row.m; if (!isMsg(m) || !X.has(m.from) || !X.has(m.to)) return;
+        const m = row.m; if (!isMsg(m) || (m.from != null && !X.has(m.from)) || (m.to != null && !X.has(m.to))) return;
         const i = num++;
-        const x1 = X.get(m.from), yy = row.y;
+        const x1 = xFrom(m), yy = row.y;
         /* el mensaje que crea a un participante acaba en su cabecera, no en su línea de vida */
         const hIx = P.findIndex(p => p.node === m.to);
-        const x2 = born.has(m.id) && m.from !== m.to && heads[hIx] ? X.get(m.to) + (X.get(m.to) > x1 ? -1 : 1) * ((heads[hIx].cl ? heads[hIx].cl.w : colW) / 2 - 6) : X.get(m.to);
-        const g = s('g', { class: `gx-seq-msg k-${m.kind} d-${m.delta || 'unchanged'}${m.animated ? ' anim' : ''}`, 'data-id': m.id, tabindex: 0, role: 'button' }, seqWorld);
+        const x2 = born.has(m.id) && m.from !== m.to && heads[hIx] ? X.get(m.to) + (X.get(m.to) > x1 ? -1 : 1) * ((heads[hIx].cl ? heads[hIx].cl.w : colW) / 2 - 6) : xTo(m);
+        const g = s('g', { class: `gx-seq-msg k-${m.kind} d-${m.delta || 'unchanged'}${m.animated ? ' anim' : ''}${m.from == null ? ' found' : m.to == null ? ' lost' : ''}`, 'data-id': m.id, tabindex: 0, role: 'button' }, seqWorld);
+        const fw = x2 > x1 ? 1 : -1;
         let d;
         if (m.kind === 'self' || m.from === m.to) d = `M${x1},${yy} h46 v20 h-44`;
-        else d = `M${x1 + (x2 > x1 ? 6 : -6)},${yy} H${x2 + (x2 > x1 ? -8 : 8)}`;
+        /* desde el punto de fuera, la línea sale de su centro; hacia él, la punta acaba en su borde */
+        else d = `M${x1 + (m.from == null ? 0 : fw * 6)},${yy} H${x2 - fw * (m.to == null ? 6 : 8)}`;
         s('path', { class: 'gx-ehit', d }, g);
         paint(g, m.cvar);
         const line = s('path', { class: 'gx-eline', d }, g);
-        g._line = line; g._m = m; markSeq(g, false);
+        g._line = line; g._m = m; g._left = x2 < x1; markSeq(g, false);
         if (m.animated) s('path', { class: 'gx-eflow', d }, g);
+        if (m.from == null || m.to == null) s('circle', { class: 'gx-seq-end', cx: m.from == null ? x1 : x2, cy: yy, r: 5 }, g);
         /* el número va del lado de quien envía */
         const nb = s('g', { class: 'gx-seq-n', transform: `translate(${m.kind === 'self' || x2 >= x1 ? x1 - 30 : x1 + 30},${yy})` }, g);
         s('circle', { r: 10 }, nb); const nt = s('text', { y: 4 }, nb); nt.textContent = i + 1;
@@ -2551,7 +2569,8 @@
         L.forEach((ln, k) => { const lt = s('text', { class: 'gx-seq-l', x: lx, y: yy - 8 - (L.length - 1 - k) * 15, 'text-anchor': m.kind === 'self' ? 'start' : 'middle' }, g); lt.textContent = ln; });
         if (m.note) { const nn = s('text', { class: 'gx-seq-note', x: m.kind === 'self' ? x1 + 54 : (x1 + x2) / 2, y: yy + 20, 'text-anchor': m.kind === 'self' ? 'start' : 'middle' }, g); nn.textContent = fitText(m.note, Math.max(Math.abs(x2 - x1) + 60, 260), 11, 400); }
         g._pts = { x1, x2, y: yy };
-        g.addEventListener('pointerenter', ev => showTip(`<div class="gx-tip-h"><b>${i + 1}. ${esc(m.label)}</b></div><div class="gx-tip-m"><span>${esc(M.get(m.from).label)} → ${esc(M.get(m.to).label)}</span><span>${esc(m.kind)}</span></div>${m.note ? `<p>${esc(m.note)}</p>` : ''}${m.summary ? `<p>${esc(m.summary)}</p>` : ''}${m.data ? `<p><i>${esc(T.data)}:</i> ${esc(m.data)}</p>` : ''}`, ev));
+        const who = id => id == null ? '●' : esc(M.get(id).label);
+        g.addEventListener('pointerenter', ev => showTip(`<div class="gx-tip-h"><b>${i + 1}. ${esc(m.label)}</b></div><div class="gx-tip-m"><span>${who(m.from)} → ${who(m.to)}</span><span>${esc(m.kind)}</span></div>${m.note ? `<p>${esc(m.note)}</p>` : ''}${m.summary ? `<p>${esc(m.summary)}</p>` : ''}${m.data ? `<p><i>${esc(T.data)}:</i> ${esc(m.data)}</p>` : ''}`, ev));
         g.addEventListener('pointermove', moveTip); g.addEventListener('pointerleave', hideTip);
         g.addEventListener('click', ev => { ev.stopPropagation(); litSeq([m.id]); emit('message', { id: m.id, flow: f.id }); });
         msgEls.push(g);
@@ -2573,14 +2592,16 @@
       }
       /* una nota a la izquierda del primer participante (o a la derecha del último) amplía el encuadre */
       const bx = Math.min(0, minX - 20), bw = Math.max(W, maxX + 20) - bx;
-      S.seq = { f, msgEls, frames: [...gfr.children], bbox: { x: bx, y: 0, w: bw, h: H }, X };
+      S.seq = { f, msgEls, frames: [...gfr.children, ...gtab.children], bbox: { x: bx, y: 0, w: bw, h: H }, X };
       seqCtl.innerHTML = `<button type="button" class="gx-btn gx-primary" data-sq="play">▶ ${esc(T.play)}</button>${f.summary ? `<span>${esc(f.summary)}</span>` : ''}`;
       seqCtl.querySelector('[data-sq=play]').onclick = playSeq;
     }
     /* puntas de un mensaje: llena (->>), abierta (-)), aspa (-x), ninguna (->) y doble sentido (<<->>) */
     function markSeq(g, lit) {
       const m = g._m, key = lit ? 'lit' : (m.cvar || (MK_COLOR[m.delta] ? m.delta : 'unchanged'));
-      const me = markerRef(m.head || 'arrow', key, I + 's'), mst = m.tail ? markerRef(m.tail, key, I + 's') : null;
+      /* la media punta de arriba sigue arriba aunque el mensaje vaya hacia la izquierda (el marcador gira) */
+      const head = g._left && /^half-/.test(m.head || '') ? (m.head === 'half-top' ? 'half-bottom' : 'half-top') : (m.head || 'arrow');
+      const me = markerRef(head, key, I + 's'), mst = m.tail ? markerRef(m.tail, key, I + 's') : null;
       if (me) g._line.setAttribute('marker-end', me); else g._line.removeAttribute('marker-end');
       if (mst) g._line.setAttribute('marker-start', mst); else g._line.removeAttribute('marker-start');
     }

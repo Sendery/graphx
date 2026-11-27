@@ -9,7 +9,21 @@ export interface GraphXRow {
   section?: 'attr' | 'method';
   static?: boolean;
   abstract?: boolean;
+  /** Una cifra del miembro a la derecha de su fila (complejidad, cobertura…), con su tono. */
+  badge?: string | { text: string; tone?: 'warn' | 'crit' | 'good' | 'info' | 'muted' };
 }
+
+/** El estereotipo de UML, sin comillas angulares: `"entity"` o `["entity", "root"]` → «entity, root». */
+export type GraphXStereotype = string | string[];
+/** Marco de un contenedor: discontinuo, punteado, la pestaña de un paquete, el canto de un nodo de
+    despliegue o las esquinas redondas de un estado compuesto. */
+export type GraphXFrame = 'solid' | 'dashed' | 'dotted' | 'package' | 'node' | 'rounded';
+/** Puntas de arista (graphx-shapes.markers) y de mensaje. */
+export type GraphXMarker = 'arrow' | 'none' | 'line' | 'triangle' | 'diamond' | 'odiamond' | 'circle' | 'cross' | 'open' | 'lollipop' | 'socket' | 'contain'
+  | 'square' | 'many' | 'one' | 'zero-one' | 'one-many' | 'zero-many' | 'half-top' | 'half-bottom';
+/** Relaciones de UML (`rel`) y sus alias. */
+export type GraphXRel = 'generalization' | 'realization' | 'association' | 'navigable' | 'aggregation' | 'composition' | 'dependency' | 'usage'
+  | 'include' | 'extend' | 'import' | 'provides' | 'requires' | 'containment' | (string & {});
 
 /** La parte de una pieza de GraphX que dibuja una forma. */
 export interface GraphXShapeNode {
@@ -27,6 +41,10 @@ export interface GraphXShapeNode {
   avatar?: string;
   head?: boolean;
   abstract?: boolean;
+  /** UML: estereotipo, tope de filas de una tabla o una clase (14 por defecto) y marco de un contenedor. */
+  stereotype?: GraphXStereotype;
+  maxRows?: number;
+  frame?: GraphXFrame;
   /** Árbol de ficheros: ruta, extensión, su color, cambios y cuentas de una carpeta. */
   path?: string;
   ext?: string;
@@ -52,6 +70,74 @@ export interface GraphXShapeNode {
   /** Equipo dueño (una clave de `owners`) y bloques ricos para el panel (graphx-fx). */
   owner?: string;
   blocks?: GraphXBlock[];
+}
+
+/** Una arista del JSON: lo que dibuja la relación entre dos piezas. */
+export interface GraphXEdge {
+  id?: string;
+  from: string;
+  to: string;
+  kind?: string;
+  label?: string;
+  summary?: string;
+  /** Relación de UML: pone las puntas y el trazo; `head`, `tail` y `line` escritos a mano mandan. */
+  rel?: GraphXRel;
+  stereotype?: GraphXStereotype;
+  line?: 'solid' | 'dashed' | 'dotted';
+  /** Grosor de la línea en px. */
+  width?: number;
+  head?: GraphXMarker;
+  tail?: GraphXMarker;
+  headLabel?: string;
+  tailLabel?: string;
+  weight?: number;
+  color?: string | { light?: string; dark?: string };
+  [key: string]: unknown;
+}
+
+/** Una fila de una secuencia: un mensaje o un marco, una nota, una activación… */
+export interface GraphXMessage {
+  id?: string;
+  /** `null` con `found: true`: llega desde un punto junto a la línea de vida de `to`. */
+  from?: string | null;
+  /** `null` con `lost: true`: acaba en un punto junto a la línea de vida de `from`. */
+  to?: string | null;
+  found?: boolean;
+  lost?: boolean;
+  /** Lado del punto de un mensaje encontrado o perdido (por defecto, izquierda y derecha). */
+  side?: 'left' | 'right' | 'over';
+  label?: string;
+  kind?: 'sync' | 'async' | 'return' | 'self' | 'phase' | 'block' | 'else' | 'end' | 'note' | 'activate' | 'deactivate' | 'create' | 'destroy';
+  head?: GraphXMarker;
+  tail?: GraphXMarker;
+  activate?: string;
+  deactivate?: string;
+  [key: string]: unknown;
+}
+
+/** Lo que el diagrama cuenta a la página (`on(nombre, detalle)` o los eventos `gx:<nombre>` del DOM). */
+export interface GraphXEventMap {
+  /** Pieza elegida, o `null` al quitar la selección. */
+  select: { id: string | null };
+  /** Arista elegida (con las aristas que agrupa si es ×N). */
+  edge: { id: string; from: string; to: string; edges: string[] };
+  /** Doble clic o Intro sobre una pieza. */
+  open: { id: string };
+  /** Clic en un mensaje de una secuencia. */
+  message: { id: string; flow: string };
+}
+export type GraphXEventName = keyof GraphXEventMap;
+export type GraphXEventHandler = <K extends GraphXEventName>(name: K, detail: GraphXEventMap[K]) => void;
+/** Opciones de `GraphX.mount(host, spec, opts)`. */
+export interface GraphXMountOptions {
+  lang?: 'es' | 'en';
+  height?: number | string | null;
+  fx?: GraphXFx;
+  minimap?: boolean;
+  title?: string;
+  /** Recibe los eventos del diagrama sin escuchar el DOM. */
+  on?: GraphXEventHandler;
+  [key: string]: unknown;
 }
 
 /** Un bloque del panel: text, callout, quote, code, kv, list, checklist, steps, badges, table, stats, spark,
@@ -203,6 +289,8 @@ export interface GraphXProps {
   spec?: unknown;
   /** O el código de un diagrama de Mermaid (necesita graphx-mermaid.js). */
   mermaid?: string;
+  /** O el de un diagrama de PlantUML (necesita graphx-plantuml.js). */
+  plantuml?: string;
   lang?: 'es' | 'en';
   height?: number | string;
   /** Efectos (necesita graphx-fx.js cargado): manda sobre el `fx` del JSON. */
@@ -212,6 +300,8 @@ export interface GraphXProps {
   onReady?: (instance: GraphXInstance) => void;
   onError?: (error: Error) => void;
   onWarnings?: (warnings: string[]) => void;
+  /** Los eventos del diagrama: select, edge, open y message. */
+  on?: GraphXEventHandler;
 }
 
 export declare function GraphX(props: GraphXProps): ReactElement;

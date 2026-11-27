@@ -177,7 +177,7 @@ for (const n of spec.nodes || []) {
   ['score', 'value'].forEach(k => { if (n[k] != null && typeof n[k] !== 'number') errors.push(`nodo ${n.id}: ${k} debe ser un número`); });
   ['badge', 'avatar'].forEach(k => { if (n[k] != null && typeof n[k] !== 'string') errors.push(`nodo ${n.id}: ${k} debe ser texto`); });
   if (n.grid != null && (typeof n.grid !== 'object' || ['r', 'c', 'span'].some(k => n.grid[k] != null && !(Number.isInteger(n.grid[k]) && n.grid[k] >= (k === 'span' ? 1 : 0))))) errors.push(`nodo ${n.id}: grid debe ser { r, c, span } con enteros (r y c desde 0, span desde 1)`);
-  if (n.frame != null && !['dashed', 'dotted', 'solid', 'package', 'node'].includes(n.frame)) warns.push(`nodo ${n.id}: frame «${n.frame}» desconocido (válidos: dashed, dotted, package, node)`);
+  if (n.frame != null && !['dashed', 'dotted', 'solid', 'package', 'node', 'rounded'].includes(n.frame)) warns.push(`nodo ${n.id}: frame «${n.frame}» desconocido (válidos: dashed, dotted, package, node, rounded)`);
   if (n.stereotype != null && !(typeof n.stereotype === 'string' || (Array.isArray(n.stereotype) && n.stereotype.every(x => typeof x === 'string')))) errors.push(`nodo ${n.id}: stereotype debe ser un texto o una lista de textos`);
   if (n.maxRows != null && !(Number.isInteger(n.maxRows) && n.maxRows > 0)) errors.push(`nodo ${n.id}: maxRows debe ser un entero positivo`);
   (Array.isArray(n.rows) ? n.rows : []).forEach(r => { const b = r && r.badge; if (b != null && typeof b === 'object' && b.tone != null && !['warn', 'crit', 'good', 'info', 'muted'].includes(b.tone)) warns.push(`nodo ${n.id}: badge.tone «${b.tone}» desconocido (válidos: warn, crit, good, info, muted)`); });
@@ -324,7 +324,12 @@ for (const f of spec.flows || []) {
     }
     if (['activate', 'deactivate', 'create', 'destroy'].includes(m.kind)) { if (!parts.has(m.node)) errors.push(`flujo ${f.id}, ${m.kind} ${m.id}: participante desconocido ${m.node}`); continue; }
     [m.activate, m.deactivate].forEach(p => { if (p != null && !parts.has(p)) errors.push(`flujo ${f.id}, mensaje ${m.id}: activación de un participante desconocido ${p}`); });
-    if (!parts.has(m.from) || !parts.has(m.to)) errors.push(`flujo ${f.id}, mensaje ${m.id || m.label}: extremo que no es participante`);
+    ['head', 'tail'].forEach(k => { if (m[k] != null && !MARKER_NAMES.has(m[k])) warns.push(`flujo ${f.id}, mensaje ${m.id}: ${k} «${m[k]}» desconocido (válidos: ${[...MARKER_NAMES].join(', ')})`); });
+    /* encontrado (`from: null`, `found: true`) o perdido (`to: null`, `lost: true`): el otro extremo, de verdad */
+    const found = m.from == null && m.found, lost = m.to == null && m.lost;
+    if (found && lost) errors.push(`flujo ${f.id}, mensaje ${m.id || m.label}: un mensaje necesita al menos un extremo que sea participante`);
+    else if ((!found && !parts.has(m.from)) || (!lost && !parts.has(m.to))) errors.push(`flujo ${f.id}, mensaje ${m.id || m.label}: extremo que no es participante${m.from == null || m.to == null ? ' (sin extremo, márcalo con found o lost)' : ''}`);
+    if ((m.found || m.lost) && m.side != null && !['left', 'right'].includes(m.side)) warns.push(`flujo ${f.id}, mensaje ${m.id}: side «${m.side}» desconocido (válidos: left, right)`);
     if ((m.kind === 'self') !== (m.from === m.to)) errors.push(`flujo ${f.id}, mensaje ${m.id}: self exige from === to (y al revés)`);
   }
   f._mids = mids;

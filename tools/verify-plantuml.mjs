@@ -94,6 +94,7 @@ const CHECKS = {
     const e = edge(s, 'PendientePago', 'Pagado');
     ok(e.label === 'pagoAceptado / emitirRecibo()' && /Evento: pagoAceptado/.test(e.summary) && /Acción: emitirRecibo/.test(e.summary), 'evento [guarda] / acción en la etiqueta y en palabras');
     ok(!!node(s, 'Pagado').color && s.fx && s.fx.play === true && s.layout.cycles === 'order', 'color, ▶ Flujo y ciclos por orden');
+    ok(node(s, 'Pagado').frame === 'rounded' && !node(s, 'Preparando').frame, 'el estado compuesto lleva las esquinas redondas de un estado (frame: rounded)');
   },
   sequence: (s, r) => {
     const f = s.flows[0], M = msgs(s);
@@ -189,6 +190,9 @@ ok(edge(s, 'G', 'A').rel === 'composition' && edge(s, 'H', 'A').rel === 'aggrega
 ok(edge(s, 'C', 'B').rel === 'navigable' && edge(s, 'B', 'D').line === 'dashed' && edge(s, 'B', 'D').rel === 'association', '<-- invierte el sentido; .. asociación discontinua');
 ok(edge(s, 'F', 'A').head === 'cross' && edge(s, 'F', 'A').rel === 'association', 'x-- → aspa en el extremo de A');
 ok(edge(s, 'C', 'D').tail === 'one-many' && edge(s, 'C', 'D').head === 'zero-many', '}|--o{ → patas de gallo');
+s = one('class A\nclass B\nclass C\nclass D\nA #-- B\nC }-- D\nC --{ A');
+ok(edge(s, 'B', 'A').head === 'square' && edge(s, 'D', 'C').head === 'many' && edge(s, 'C', 'A').head === 'many' && /many/.test(edge(s, 'D', 'C').summary), '#-- → cuadrado; }-- y --{ → pata de gallo sin barra');
+ok(strict(s, 'marcas').ok, 'y pasa el validador del ensamblador');
 
 s = one(`@startuml
 class Caja<T>
@@ -257,10 +261,37 @@ note across : para todos
 @enduml`);
 let M = msgs(s);
 ok(s.flows[0].participants.slice(0, 2).join() === 'A,B', 'order N reordena los participantes');
-ok(M[0].from === 'B' && M[0].to === 'A' && /fuera/.test(M[0].summary), '[-> X: mensaje que llega desde fuera');
+ok(M[0].from === null && M[0].found === true && M[0].to === 'A' && !M[0].side && /fuera/.test(M[0].summary), '[-> X: mensaje encontrado (from: null, found: true)');
+ok(M.some(m => m.label === 'sale' && m.from === 'A' && m.to === null && m.lost === true && !m.side), '-> ]: mensaje perdido (to: null, lost: true)');
+ok(strict(s, 'fuera').ok, 'encontrados y perdidos pasan el validador del ensamblador');
 ok(M.some(m => m.head === 'cross') && M.some(m => m.from === 'B' && m.to === 'A' && m.label === 'vuelve') && M.some(m => m.tail === 'arrow' && /dos sentidos/.test(m.summary)), '->x, <- (al revés) y <->');
 ok(M.some(m => m.kind === 'create' && m.node === 'C') && M.some(m => m.kind === 'destroy' && m.node === 'C') && M.some(m => m.kind === 'create' && m.node === 'D'), '** y create crean; !! destruye');
 ok(M.some(m => m.kind === 'block' && m.title === 'Mi grupo' && m.label === 'detalle') && M.some(m => m.kind === 'note' && m.over.length === 2), 'group Título [etiqueta] y note across');
+s = one(`@startuml
+participant A
+participant B
+collections W
+[o-> A : con punto
+A ->o] : sale con punto
+A <-] : desde la derecha
+[<- B : hacia la izquierda
+?-> B : corto
+A -\\ B : arriba
+A -/ B : abajo
+B /- A : arriba al revés
+A ->x] : perdido con aspa
+note right : tras un perdido
+@enduml`);
+M = msgs(s);
+const by = l => M.find(m => m.label === l) || {};
+ok(by('con punto').found && !by('con punto').tail && by('sale con punto').lost && !by('sale con punto').head, '[o-> y ->o]: el círculo es el propio punto (sin punta de más)');
+ok(by('desde la derecha').found && by('desde la derecha').side === 'right' && by('desde la derecha').to === 'A' && by('hacia la izquierda').lost && by('hacia la izquierda').side === 'left' && by('hacia la izquierda').from === 'B' && by('corto').found && by('corto').to === 'B', '<-] y [<-: el punto al otro lado (side); ?-> también');
+ok(by('arriba').head === 'half-top' && by('abajo').head === 'half-bottom' && by('arriba al revés').head === 'half-top' && by('arriba al revés').from === 'A', '-\\ y -/ (y /- escrito al revés): medias puntas');
+ok(by('perdido con aspa').head === 'cross' && by('perdido con aspa').lost && M.find(m => m.kind === 'note' && m.label === 'tras un perdido').over.join() === 'A', '->x]: perdido con aspa; una nota tras él se pega al extremo que es participante');
+ok(node(s, 'W').shape === 'collections' && strict(s, 'bordes').ok, 'collections → la forma de pila; todo válido para el ensamblador');
+r = conv('@startuml\nparticipant A\nA -> B : x\n[-> ] : nada\n@enduml');
+ok(r.warnings.length === 1 && /^línea 4: /.test(r.warnings[0]) && msgs(r.spec).length === 1, 'un mensaje sin ningún extremo de verdad se salta con aviso');
+ok(one('component C\ncollections Cs\nC --> Cs').nodes.find(n => n.id === 'Cs').shape === 'collections', 'collections en componentes, también');
 r = conv('@startuml\nA -> B : hola\nreturn sin nada\n@enduml');
 ok(r.warnings.length === 1 && /^línea 3: return sin una activación/.test(r.warnings[0]), 'return sin activación avisa');
 
@@ -322,6 +353,22 @@ if (process.argv.includes('--mount')) {
     const seq = el._gx.state.view !== 'graph';
     ok(seq ? el.querySelectorAll('.gx-seq-msg').length > 0 : el.querySelectorAll('.gx-node').length > 0, `${el.dataset.name}: montado (${seq ? el.querySelectorAll('.gx-seq-msg').length + ' mensajes' : el.querySelectorAll('.gx-node').length + ' piezas'})`);
   }
+  /* replacePlantUML: los bloques de una página, como replaceMermaid; uno que no se convierte se queda */
+  const pg = `<!doctype html><html><head><style>${R('graphx.css')}</style></head><body>
+<pre class="plantuml">@startuml\nclass A\nclass B\nA --> B\n@enduml</pre>
+<div class="plantuml">participant X\nX -> Y : hola</div>
+<pre><code class="language-puml">[*] --> Uno\nUno --> [*]</code></pre>
+<pre><code class="language-plantuml">@startmindmap\n* a\n@endmindmap</code></pre>
+<pre class="other">nada</pre>
+<script>${R('vendor/elk.bundled.js')}</script><script>${R('graphx-shapes.js')}</script><script>${R('graphx-layouts.js')}</script><script>${R('graphx.js')}</script><script>${R('graphx-plantuml.js')}</script>
+<script>console.warn = () => {}; window.__out = GraphX.replacePlantUML(document)</script></body></html>`;
+  const d2 = new JSDOM(pg, { runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(w) { w.matchMedia = q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }); w.HTMLCanvasElement.prototype.getContext = () => null; } });
+  const w2 = d2.window; await new Promise(res => w2.addEventListener('load', res));
+  await Promise.all(w2.__out.map(i => i.ready));
+  const doc = w2.document;
+  ok(w2.__out.length === 3 && doc.querySelectorAll('.gx-host[data-gx]').length === 3 && !doc.querySelector('pre.plantuml, div.plantuml, code.language-puml') && !!doc.querySelector('code.language-plantuml') && !!doc.querySelector('pre.other'),
+    'replacePlantUML: pre.plantuml, div.plantuml y code.language-puml se sustituyen; lo que no se convierte (mindmap) y lo demás se quedan');
+  ok(w2.GraphX.replacePlantUML(doc).length === 0, 'replacePlantUML: una segunda pasada no toca lo ya sustituido');
 }
 
 fs.rmSync(TMP, { recursive: true, force: true });

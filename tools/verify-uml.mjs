@@ -4,10 +4,14 @@
  * 2. `rel` pone las puntas y el trazo de cada relación, y lo que la arista declara a mano manda;
  * 3. montado: marcos de paquete y de nodo, relaciones paralelas, leyenda con puntas, insignias de fila,
  *    trazo punteado, grosor propio y los eventos que recibe la página que aloja el diagrama;
- * 4. cada ejemplo de examples/uml/ se monta sin avisos.                                              */
+ * 4. secuencia: mensajes encontrados y perdidos, medias puntas y la pestaña de un marco sobre las barras;
+ * 5. el ensamblador valida lo nuevo, y snap-depth vuelca una secuencia sin rótulos de lejos colados;
+ * 6. cada ejemplo de examples/uml/ se monta sin avisos.                                              */
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
+import os from 'os';
+import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { JSDOM } from 'jsdom';
 
@@ -20,7 +24,7 @@ console.log('— formas —');
 vm.runInThisContext(R('graphx-shapes.js'));
 vm.runInThisContext(R('graphx.js'));
 const GX = globalThis.GraphX, S = GX.shapes;
-const UML = ['component', 'package', 'uml-node', 'artifact', 'state', 'object', 'usecase', 'interface', 'boundary', 'control', 'entity', 'signal-send', 'signal-receive', 'flow-final', 'history', 'history-deep'];
+const UML = ['component', 'package', 'uml-node', 'artifact', 'state', 'object', 'usecase', 'interface', 'boundary', 'control', 'entity', 'signal-send', 'signal-receive', 'flow-final', 'history', 'history-deep', 'collections'];
 ok(UML.every(k => S.has(k)), `${UML.length} formas de UML registradas`);
 const bad = [];
 for (const dir of ['right', 'down']) for (const k of UML) {
@@ -42,6 +46,15 @@ ok(['usecase', 'interface', 'boundary', 'control', 'entity', 'flow-final', 'hist
   ok(S.measure(many, {}).rows.length === 20 && S.measure(Object.assign({}, many, { maxRows: undefined }), {}).rows.length === 14, 'clase: `maxRows` cambia el tope de filas');
 }
 ok(S.markers.socket && S.markers.contain, 'puntas nuevas: interfaz requerida (socket) y contención');
+ok(S.markers.square.fill === 'solid' && S.markers.many.fill === 'line' && !/V17/.test(S.markers.many.d) && S.markers['half-top'] && S.markers['half-bottom'], 'puntas: cuadrado relleno (#--), pata de gallo sin barra (}--) y medias puntas');
+{
+  const a0 = { shape: 'actor', label: 'Cliente' }, a1 = Object.assign({ stereotype: 'sistema' }, a0), l0 = S.measure(a0, {}), l1 = S.measure(a1, {});
+  const t1 = draw(a1);
+  ok(S.stereoNative('actor') && t1.includes('«sistema»') && /gx-tha/.test(t1) && l1.h === l0.h + 13 && !draw(a0).includes('gx-tha'), 'actor: el estereotipo bajo la figura, encima del nombre (y sin él, el actor de siempre)');
+  ok(JSON.stringify(S.hull(a1, l1.w, l1.h)) === JSON.stringify(S.hull(a0, l1.w, l0.h)), 'actor: el casco no cambia con el estereotipo');
+  const c = { shape: 'collections', label: 'Workers' }, lc = S.measure(c, {}), tc = S.render(c, lc.w, lc.h, {}, lc);
+  ok(tc.children.filter(k => /gx-card/.test(k.attrs.class)).length === 2 && /gx-stk/.test(tc.children[0].attrs.class) && S.outlineOf(tc) === tc.children[1].attrs.d && S.hull(c, lc.w, lc.h).poly.length === 8, 'collections: una tarjeta con otra detrás (la de detrás primero), el contorno y el casco de la pila');
+}
 
 console.log('— relaciones —');
 const model = edges => GX.buildModel({ nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'i', label: 'I', shape: 'interface' }], edges });
@@ -98,9 +111,55 @@ const J = f => JSON.parse(R('examples/uml/' + f));
   ok(host.querySelectorAll('.gx-group.fr-node .gx-gdeco').length === 3 && /l10,-10/.test(host.querySelector('.gx-group.fr-node .gx-gdeco').getAttribute('d')), 'un contenedor con `frame: "node"` lleva el canto del nodo de despliegue');
 }
 {
+  const { host } = await mount(J('estados.json'));
+  const g = host.querySelector('.gx-group.fr-rounded[data-id="activo"] > .gx-gbox');
+  ok(!!g && g.getAttribute('rx') === '28', 'un contenedor con `frame: "rounded"` (estado compuesto) lleva las esquinas muy redondas');
+}
+{
+  /* encontrados, perdidos, medias puntas y un marco que empieza sobre una línea de vida activa */
+  const { w, host, gx } = await mount({ title: 's', graphTab: false, nodes: [{ id: 'a', label: 'A', summary: 'a' }, { id: 'b', label: 'B', summary: 'b' }], edges: [],
+    flows: [{ id: 'f', title: 'F', participants: ['a', 'b'], messages: [
+      { id: 'm0', from: null, found: true, to: 'a', label: 'llega' },
+      { id: 'm1', from: 'a', to: 'b', label: 'pide', activate: 'b' },
+      { id: 'k', kind: 'block', block: 'critical', title: 'CRITICAL SECTION', label: 'dentro' },
+      { id: 'm2', from: 'b', to: 'a', label: 'media', head: 'half-top' },
+      { id: 'm3', from: 'a', to: 'b', label: 'media', head: 'half-top' },
+      { id: 'x', kind: 'end' },
+      { id: 'm4', from: 'b', to: null, lost: true, label: 'se pierde', deactivate: 'b' },
+      { id: 'm5', from: null, found: true, side: 'right', to: 'b', label: 'por la derecha' },
+      { id: 'bad', from: null, to: 'a', label: 'sin found: no se dibuja' }] }] });
+  const X = gx.state.seq.X, msg = id => host.querySelector(`.gx-seq-msg[data-id="${id}"]`), dot = id => msg(id) && msg(id).querySelector('.gx-seq-end');
+  ok(host.querySelectorAll('.gx-seq-msg').length === 6 && !msg('bad'), 'un mensaje sin extremo y sin found/lost no se dibuja');
+  ok(msg('m0').classList.contains('found') && +dot('m0').getAttribute('cx') === X.get('a') - 70 && msg('m4').classList.contains('lost') && +dot('m4').getAttribute('cx') === X.get('b') + 70 && +dot('m5').getAttribute('cx') === X.get('b') + 70,
+    'encontrado y perdido: un punto a 70 px de la línea de vida (a la izquierda o a la derecha según `side`)');
+  ok(/-m-half-bottom-/.test(msg('m2').querySelector('.gx-eline').getAttribute('marker-end')) && /-m-half-top-/.test(msg('m3').querySelector('.gx-eline').getAttribute('marker-end')), 'media punta: la de arriba sigue arriba aunque el mensaje vaya hacia la izquierda');
+  const kids = [...host.querySelector('.gx-seq .gx-world').children].map(e => e.getAttribute('class'));
+  ok(kids.indexOf('gx-seq-ftabs') > kids.indexOf('gx-seq-acts') && !!host.querySelector('.gx-seq-ftabs .gx-seq-frt .gx-seq-ftab') && !host.querySelector('.gx-seq-frames .gx-seq-ftab'), 'la pestaña y el rótulo del marco van encima de las barras de activación');
+  msg('m2').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  ok(host.querySelector('.gx-seq-frt').classList.contains('lit') && host.querySelector('.gx-seq-fr').classList.contains('lit'), 'iluminar un mensaje ilumina el marco y su pestaña');
+}
+{
   const { w, host } = await mount({ title: 's', graphTab: false, nodes: [{ id: 'a', label: 'A', summary: 'a' }, { id: 'b', label: 'B', summary: 'b' }], edges: [], flows: [{ id: 'f', title: 'F', participants: ['a', 'b'], messages: [{ id: 'm1', from: 'a', to: 'b', label: 'hola' }] }] });
   host.querySelector('.gx-seq-msg').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   ok(w.__ev.some(e => e[0] === 'message' && e[1].id === 'm1' && e[1].flow === 'f'), 'un mensaje de una secuencia avisa con `gx:message`');
+}
+console.log('— ensamblador y volcado —');
+{
+  const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'gx-uml-'));
+  const check = spec => { const f = path.join(TMP, 'c.json'); fs.writeFileSync(f, JSON.stringify(spec)); try { return execFileSync('node', [path.join(ROOT, 'graphx-build.mjs'), f, '--check', '--strict'], { encoding: 'utf8', stdio: 'pipe' }); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
+  const seq = msgs => ({ title: 's', graphTab: false, nodes: [{ id: 'a', label: 'A', summary: 'a' }, { id: 'b', label: 'B', summary: 'b' }], edges: [], flows: [{ id: 'f', participants: ['a', 'b'], messages: msgs }] });
+  ok(/✓ válido · 0 avisos/.test(check(seq([{ id: 'm1', from: null, found: true, to: 'a', label: 'x', head: 'half-top' }, { id: 'm2', from: 'b', to: null, lost: true, side: 'left', label: 'y', head: 'square' }]))), 'ensamblador: encontrado, perdido, `side` y las puntas nuevas son válidos');
+  ok(/sin extremo, márcalo con found o lost/.test(check(seq([{ id: 'm1', from: null, to: 'a', label: 'x' }]))) && /al menos un extremo/.test(check(seq([{ id: 'm1', from: null, to: null, found: true, lost: true, label: 'x' }]))), 'ensamblador: sin extremo y sin found/lost, o sin ninguno de verdad, es un error');
+  ok(/head «medio» desconocido/.test(check(seq([{ id: 'm1', from: 'a', to: 'b', label: 'x', head: 'medio' }]))), 'ensamblador: una punta de mensaje desconocida avisa');
+  ok(/✓ válido · 0 avisos/.test(check({ title: 't', nodes: [{ id: 'c', label: 'C', summary: 'c', frame: 'rounded' }, { id: 'd', parent: 'c', label: 'D', summary: 'd' }], edges: [] })), 'ensamblador: `frame: "rounded"` es un marco válido');
+  /* snap-depth: una secuencia sola se vuelca entera y visible */
+  const sf = path.join(TMP, 's.json'), hf = path.join(TMP, 's.html'), of = path.join(TMP, 's.svg');
+  fs.writeFileSync(sf, JSON.stringify(seq([{ id: 'm1', from: 'a', to: 'b', label: 'hola' }])));
+  execFileSync('node', [path.join(ROOT, 'graphx-build.mjs'), sf, '--out', hf, '--mode', 'dev'], { stdio: 'pipe' });
+  execFileSync('node', [path.join(ROOT, 'tools/snap-depth.mjs'), hf, '2', of], { stdio: 'pipe' });
+  const out = fs.readFileSync(of, 'utf8');
+  ok(/gx-seq/.test(out.slice(0, 200)) && /gx-seq-msg/.test(out) && /display:block/.test(out.slice(0, 300)) && !/gx-lodt/.test(out), 'snap-depth: vuelca una secuencia sola (`graphTab: false`), visible y sin rótulos de lejos');
+  fs.rmSync(TMP, { recursive: true, force: true });
 }
 console.log('— ejemplos —');
 for (const f of fs.readdirSync(path.join(ROOT, 'examples/uml')).filter(x => x.endsWith('.json')).sort()) {

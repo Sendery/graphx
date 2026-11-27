@@ -4,7 +4,8 @@
  * 1. cada forma se mide y se dibuja en las dos orientaciones sin valores rotos;
  * 2. el motor pinta cada pieza con su forma, crea las puntas de arista y, en una secuencia,
  *    los marcos, las notas y las activaciones;
- * 3. React y el motor dibujan lo mismo: mismo contorno y mismos textos para cada pieza.          */
+ * 3. React y el motor dibujan lo mismo: mismo contorno y mismos textos para cada pieza (también las
+ *    de UML), y <GraphX plantuml> monta como <GraphX mermaid>.                                      */
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
@@ -174,6 +175,40 @@ for (const f of ['shapes.mmd', 'class.mmd', 'er.mmd']) {
   }
 }
 ok(compared > 20 && !diffs.length, `${compared} piezas: mismo contorno y mismos textos en React y en el motor${diffs.length ? ' — distintas: ' + diffs.join(', ') : ''}`);
+/* las formas de UML: el motor y React, también con estereotipo y con la pila de `collections` */
+{
+  const uml = [{ id: 'act', shape: 'actor', label: 'Cliente', stereotype: 'humano' }, { id: 'col', shape: 'collections', label: 'Workers', stereotype: 'pool' }, { id: 'uc', shape: 'usecase', label: 'Pagar pedido' },
+    { id: 'cmp', shape: 'component', label: 'API', stereotype: 'service' }, { id: 'st', shape: 'state', label: 'Abierto', rows: ['entry / abrir'] }, { id: 'ifc', shape: 'interface', label: 'IPago' }].map(n => Object.assign({ summary: n.label }, n));
+  const { host, gx } = await mountSpec({ title: 'uml', nodes: uml, edges: [{ id: 'e1', from: 'act', to: 'uc' }, { id: 'e2', from: 'uc', to: 'col' }] });
+  const bad = [];
+  for (const n of uml) {
+    const el = host.querySelector(`.gx-shape[data-id="${n.id}"]`);
+    const html = renderToStaticMarkup(React.createElement(RX.GraphXShape, { node: gx.model.M.get(n.id), dir: gx.state.dir, pad: 0 }));
+    const dom = new JSDOM(`<body>${html}</body>`).window.document;
+    const pick = root => ({ d: [...root.querySelectorAll('.gx-card')].map(x => x.getAttribute('d')).join('|'), t: [...root.querySelectorAll('text')].map(x => x.textContent).join('|') });
+    const a = el && pick(el), b = pick(dom.querySelector('g'));
+    if (!a || a.d !== b.d || a.t !== b.t) bad.push(n.id);
+  }
+  ok(!bad.length, `UML: ${uml.length} formas con el mismo contorno y los mismos textos en React y en el motor${bad.length ? ' — distintas: ' + bad.join(', ') : ''}`);
+  ok(!!RX.Shapes.Collections && /«humano»/.test(renderToStaticMarkup(React.createElement(RX.Shapes.Actor, { node: { label: 'Cliente', stereotype: 'humano' } }))), 'React: Shapes.Collections y el estereotipo del actor');
+}
+/* <GraphX plantuml={…}> convierte con graphx-plantuml y monta como con `mermaid` (motor de mentira) */
+{
+  const { JSDOM: J } = await import('jsdom');
+  const win = new J('<!doctype html><body><div id="r"></div></body>').window;
+  globalThis.window = win; globalThis.document = win.document; globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  const { createRoot } = await import('react-dom/client');
+  const calls = [];
+  const fake = { fromPlantUML: (t, o) => { calls.push(['puml', t, o.lang]); return { spec: { title: 'p', nodes: [] }, warnings: ['w1'] }; }, mount: (el, spec, o) => { calls.push(['mount', spec.title, typeof o.on]); o.on('select', { id: 'a' }); return { destroy() { calls.push(['destroy']); } }; } };
+  const api = globalThis.GraphXReactFactory(React, () => fake);
+  const seen = [], warns = [];
+  const root = createRoot(win.document.getElementById('r'));
+  await React.act(async () => { root.render(React.createElement(api.GraphX, { plantuml: '@startuml\nA -> B\n@enduml', lang: 'en', on: (n, d) => seen.push(n + ':' + d.id), onWarnings: w => warns.push(...w) })); });
+  await React.act(async () => { root.unmount(); });
+  ok(calls[0][0] === 'puml' && calls[0][2] === 'en' && calls[1][0] === 'mount' && calls[1][2] === 'function' && seen.join() === 'select:a' && warns.join() === 'w1' && calls[2][0] === 'destroy',
+    '<GraphX plantuml>: convierte, monta, pasa los avisos y los eventos (`on`) y destruye al desmontar');
+  delete globalThis.window; delete globalThis.document;
+}
 ok(/class="gx-node gx-leaf gx-shape fam-flow sh-decision d-unchanged lit has-c"/.test(renderToStaticMarkup(React.createElement(RX.Shapes.Decision, { node: { label: '¿Sí?' }, state: 'lit', color: '#c00' }))), 'estado y color: las mismas clases que usa el motor');
 
 console.log(fail.length ? `\n❌ ${fail.length} fallos` : '\n✅ Sin fallos');

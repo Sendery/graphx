@@ -4,14 +4,16 @@
  * módulo convierte ese árbol en elementos de React, así que una forma se ve igual en el motor y en
  * una aplicación de React: mismas clases, mismos tokens, mismos efectos.
  *
- *   <GraphX spec={spec} />  o  <GraphX mermaid={texto} />   el diagrama entero (monta el motor)
+ *   <GraphX spec={spec} />, <GraphX mermaid={texto} />       el diagrama entero (monta el motor)
+ *   o <GraphX plantuml={texto} />
  *   <GraphXShape node={{ label, shape: 'decision' }} />       una forma suelta
  *   <GraphXScope>…</GraphXScope>                              tokens de color para formas sueltas
  *   Shapes.Decision, Shapes.Table…                            un componente por forma
  *   Shapes.File, Shapes.Folder, Shapes.FolderOpen             las tarjetas del árbol de ficheros
  *
  * Necesita React (16.8+) y graphx-shapes.js. `GraphX` necesita además el motor (graphx.js) y, para
- * `mermaid`, graphx-mermaid.js. Sin JSX: funciona cargado desde un <script> o desde un bundler.     */
+ * `mermaid`, graphx-mermaid.js (para `plantuml`, graphx-plantuml.js). Sin JSX: funciona cargado desde
+ * un <script> o desde un bundler.                                                                    */
 (function (root, factory) {
   const gx = () => root.GraphX || {};
   if (typeof module === 'object' && module.exports) module.exports = factory(require('react'), gx);
@@ -103,11 +105,11 @@
   }
 
   /* El diagrama entero: monta el motor en un div y lo destruye al desmontar o al cambiar la
-     entrada. Los errores de conversión de Mermaid llegan por `onError`. */
+     entrada. Los errores de conversión de Mermaid o de PlantUML llegan por `onError`. */
   function GraphX(p) {
     const ref = useRef(null);
-    const { spec, mermaid, lang, height, fx } = p;
-    const cb = useLatest({ onReady: p.onReady, onError: p.onError, onWarnings: p.onWarnings });
+    const { spec, mermaid, plantuml, lang, height, fx } = p;
+    const cb = useLatest({ onReady: p.onReady, onError: p.onError, onWarnings: p.onWarnings, on: p.on });
     /* un spec escrito en línea es un objeto nuevo en cada render: se compara por contenido para no
        volver a montar el motor si no ha cambiado */
     const specKey = useMemo(() => (spec == null ? null : JSON.stringify(spec)), [spec]);
@@ -125,13 +127,19 @@
           const r = GX.fromMermaid(mermaid, { lang });
           s = r.spec;
           if (r.warnings.length && onWarnings) onWarnings(r.warnings);
+        } else if (plantuml != null) {
+          if (!GX.fromPlantUML) throw new Error('GraphX: falta graphx-plantuml.js para convertir PlantUML');
+          const r = GX.fromPlantUML(plantuml, { lang });
+          s = r.spec;
+          if (r.warnings.length && onWarnings) onWarnings(r.warnings);
         }
         if (!s) return undefined;
-        inst = GX.mount(host, s, { lang, height, fx });
+        /* `on` se lee al llegar cada evento: cambiarlo no vuelve a montar el motor */
+        inst = GX.mount(host, s, { lang, height, fx, on: (name, detail) => { const f = cb.current.on; if (f) f(name, detail); } });
         if (onReady) onReady(inst);
       } catch (e) { if (onError) onError(e); else if (typeof console !== 'undefined') console.error(e); }
       return () => { if (inst) inst.destroy(); };
-    }, [specKey, mermaid, lang, height, fxKey]);
+    }, [specKey, mermaid, plantuml, lang, height, fxKey]);
     return h('div', { ref, className: 'gx-host' + (p.className ? ' ' + p.className : ''), style: p.style });
   }
 

@@ -123,6 +123,8 @@
       render(n, w, h, ctx, lay) {
         const b = o.box ? o.box(w, h) : { x: 0, y: 0, w, h };
         const kids = [P(o.outline(w, h, ctx), 'gx-card' + (o.ghost ? ' ghost' : ''))];
+        /* lo que va detrás de la tarjeta (la segunda hoja de una pila) */
+        if (o.back) kids.unshift(P(o.back(w, h), 'gx-card gx-stk'));
         if (o.lines) kids.push(P(o.lines(w, h), 'gx-shl'));
         kids.push(...textBlock(b.x + b.w / 2, b.y + b.h / 2, lay.lines, lay.sub, { pre: lay.st }));
         return { children: kids, chrome: { x: b.x + b.w / 2 + 34, y: b.y + b.h - 8 } };
@@ -336,17 +338,19 @@
       };
     }
   };
+  /* el estereotipo («system», «external»…) va bajo la figura, encima del nombre, como en los iconos de UML */
   SHAPES.actor = {
-    family: 'tile',
-    measure(n, ctx) { const label = fit(ctx, n.label, 160, 12, 600); return { w: Math.round(Math.max(70, tw(ctx, label, 12, 600) + 16)), h: 90, label }; },
+    family: 'tile', stereo: true,
+    measure(n, ctx) {
+      const label = fit(ctx, n.label, 160, 12, 600), st = fit(ctx, guil(n), 170, 10.5, 500);
+      return { w: Math.round(Math.max(70, tw(ctx, label, 12, 600) + 16, st ? tw(ctx, st, 10.5, 500) + 14 : 0)), h: 90 + (st ? 13 : 0), label, st };
+    },
     render(n, w, h, ctx, lay) {
-      const c = w / 2;
-      return {
-        children: [E('rect', { class: 'gx-shhit', width: w, height: h }),
-          P(`${circleD(c, 15, 10)}M${c},25V50M${c - 17},34H${c + 17}M${c},50L${c - 13},68M${c},50L${c + 13},68`, 'gx-card gx-fig'),
-          T(c, 84, lay.label, 'gx-tl')],
-        chrome: null
-      };
+      const c = w / 2, kids = [E('rect', { class: 'gx-shhit', width: w, height: h }),
+        P(`${circleD(c, 15, 10)}M${c},25V50M${c - 17},34H${c + 17}M${c},50L${c - 13},68M${c},50L${c + 13},68`, 'gx-card gx-fig')];
+      if (lay.st) kids.push(T(c, 82, lay.st, 'gx-tha'));
+      kids.push(T(c, lay.st ? 97 : 84, lay.label, 'gx-tl'));
+      return { children: kids, chrome: null };
     }
   };
 
@@ -433,6 +437,8 @@
   SHAPES.state = umlBox('state');
   SHAPES.object = umlBox('object');
   SHAPES.usecase = flow({ family: 'uml', maxW: 150, maxLines: 3, fit: (w, h) => ({ w: clamp(w * 1.3 + 44, 124, 300), h: Math.max(56, h * 1.25 + 30) }), outline: (w, h) => ellD(w, h), box: (w, h) => ({ x: w * .12, y: h * .12, w: w * .76, h: h * .76 }) });
+  /* colección de participantes (PlantUML `collections`): una tarjeta con otra detrás, desplazada */
+  SHAPES.collections = flow({ family: 'uml', fit: (w, h) => pad(w, h, 44, 32, 104, 266, 52), outline: (w, h) => rectD(w - 6, h - 6, 5, 0, 6), back: (w, h) => rectD(w - 6, h - 6, 5, 6, 0), box: (w, h) => ({ x: 0, y: 6, w: w - 6, h: h - 6 }) });
   SHAPES['signal-send'] = flow({ family: 'uml', fit: (w, h) => pad(w, h, 58, 26, 110, 290), outline: (w, h) => poly(PTS['signal-send'](w, h)), box: (w, h) => ({ x: 0, y: 0, w: w - 14, h }) });
   SHAPES['signal-receive'] = flow({ family: 'uml', fit: (w, h) => pad(w, h, 58, 26, 110, 290), outline: (w, h) => poly(PTS['signal-receive'](w, h)), box: (w, h) => ({ x: 14, y: 0, w: w - 14, h }) });
   /* Iconos de UML con la etiqueta debajo: la bola de una interfaz y los tres de un diagrama de robustez
@@ -903,7 +909,9 @@
     actor: w => ({ poly: [[w / 2 - 19, 3], [w / 2 + 19, 3], [w / 2 + 19, 70], [w / 2 - 19, 70]] }),
     usecase: (w, h) => ell(w / 2, h / 2, w / 2, h / 2),
     interface: w => ell(w / 2, 14, 10, 10), boundary: w => ell(w / 2 - 5, 17, 19, 13), control: w => ell(w / 2, 17, 13, 13), entity: w => ell(w / 2, 17, 13, 13),
-    'flow-final': (w, h) => ell(w / 2, h / 2, 12, 12), history: (w, h) => ell(w / 2, h / 2, 13, 13), 'history-deep': (w, h) => ell(w / 2, h / 2, 13, 13)
+    'flow-final': (w, h) => ell(w / 2, h / 2, 12, 12), history: (w, h) => ell(w / 2, h / 2, 13, 13), 'history-deep': (w, h) => ell(w / 2, h / 2, 13, 13),
+    /* la pila entera: la hoja de delante y el canto de la de detrás */
+    collections: (w, h) => ({ poly: [[0, 6], [6, 6], [6, 0], [w, 0], [w, h - 6], [w - 6, h - 6], [w - 6, h], [0, h]] })
   };
   Object.keys(PTS).forEach(k => { if (!HULLS[k]) HULLS[k] = (w, h) => ({ poly: PTS[k](w, h) }); });
   function hull(n, w, h) { const f = HULLS[n && n.shape]; return f ? f(w, h) : null; }
@@ -935,7 +943,7 @@
   }
 
   /* contorno solo (lo usa el motor para las copias apiladas de una pieza con hijos plegados) */
-  function outlineOf(tree) { const c = tree.children.find(k => /\bgx-card\b/.test(k.attrs.class || '')); return c && c.tag === 'path' ? c.attrs.d : null; }
+  function outlineOf(tree) { const c = tree.children.find(k => /\bgx-card\b/.test(k.attrs.class || '') && !/\bgx-stk\b/.test(k.attrs.class)); return c && c.tag === 'path' ? c.attrs.d : null; }
 
   /* ---------- marcadores de arista ---------- */
   /* Puntas para los dos extremos de una arista, en una caja de 20×20 que apunta a la derecha
@@ -957,7 +965,14 @@
     /* interfaz requerida (el «enchufe» de UML): medio círculo abierto hacia el extremo */
     socket: { d: 'M19,3 A7,7 0 0 0 19,17 M0,10 H12', fill: 'line', w: 20 },
     /* contención (el aspa en un círculo): lo que cuelga pertenece a quien lleva la marca */
-    contain: { d: 'M6,10 a7,7 0 1 0 14,0 a7,7 0 1 0 -14,0 M13,3 V17 M6,10 H20 M0,10 H6', fill: 'line-hollow', w: 20 }
+    contain: { d: 'M6,10 a7,7 0 1 0 14,0 a7,7 0 1 0 -14,0 M13,3 V17 M6,10 H20 M0,10 H6', fill: 'line-hollow', w: 20 },
+    /* cuadrado relleno en el extremo (PlantUML `#--`) */
+    square: { d: 'M8,4.5 H19 V15.5 H8 z', fill: 'solid', w: 20 },
+    /* pata de gallo sin la barra (PlantUML `}--`): «muchos», sin decir si puede ser cero */
+    many: { d: 'M10,10 L20,3 M10,10 L20,17 M0,10 H20', fill: 'line', w: 20 },
+    /* media punta (PlantUML `-\` y `-/`): solo la barba de arriba o la de abajo, vista en el sentido del mensaje */
+    'half-top': { d: 'M2,3 L20,10 L2,10 z', fill: 'solid', w: 20 },
+    'half-bottom': { d: 'M2,10 L20,10 L2,17 z', fill: 'solid', w: 20 }
   };
 
   return { has: n => !!SHAPES[n], names, stereotype: guil, stereoNative: k => !!(SHAPES[k] && SHAPES[k].stereo), measure, render, outlineOf, headOf, safeColor, hull, hit, markers: MARKERS, wrap, fit, estW, fmt: fmtNum, sparkPts, sparkD, families: names.reduce((o, k) => (o[k] = SHAPES[k].family, o), {}) };
