@@ -151,7 +151,7 @@ export function drawOutline(s: Scene, rows: OutRow[], cols: number, h: number, t
     const n = L.data?.[n0.i] ? ({ ...n0, ...L.data[n0.i] } as SNode) : n0
     const col = L.blast?.has(n.i) ? blastColor(P, L.blast.get(n.i)!) : (L.fx.heat && n.hv != null ? P.heat(n.hv) : nodeColor(n, L))
     const dim = (L.lit && L.lit.size && !L.lit.has(n.i)) || (L.blast && !L.blast.has(n.i)) || !!n.dm
-    const icon = G.shapeIcons[n.sh ?? ''] ?? G.icons[n.sh ?? ''] ?? G.uml[n.sh ?? ''] ?? G.icons[n.kd ?? ''] ?? G.bullet
+    const icon = G.icons[n.ic ?? ''] ?? G.shapeIcons[n.sh ?? ''] ?? G.icons[n.sh ?? ''] ?? G.uml[n.sh ?? ''] ?? G.icons[n.kd ?? ''] ?? G.bullet
     x += g.text(x, y, n.k ? (n.o ? G.caretD : G.caretR) + ' ' : '  ', accent, bg)
     x += g.text(x, y, icon + ' ', P.c(col) ?? muted, bg)
     const pulsing = L.fx.alerts && (n.al === 'crit' || n.al === 'warn') && L.motion && Math.floor(L.t / 520) % 2 === 0
@@ -163,7 +163,7 @@ export function drawOutline(s: Scene, rows: OutRow[], cols: number, h: number, t
     if (n.st) bits.push({ t: ` ${n.st}`, fg: P.c(P.dual(n.stc)) ?? muted })
     if (L.fx.heat && n.hv != null) { const hc = P.heat(n.hv); bits.push({ t: ` ${fmtNum(n.hv)} `, fg: P.c(inkOn(hc)), bg: P.c(hc), a: BOLD }) }
     if (L.fx.spark && n.sp && n.sp.length > 1) bits.push({ t: ' ' + spark(n.sp, 8, G), fg: P.c(col ?? P.tok('accent')) })
-    if (n.v != null && (n.sh === 'kpi' || n.sh === 'gauge')) bits.push({ t: ` ${fmtNum(n.v, n.dc)}${n.u ?? ''}`, fg: ink, a: BOLD })
+    if (n.v != null && (n.sh === 'kpi' || n.sh === 'gauge' || (n.sh === 'bullet' || n.sh === 'dial'))) bits.push({ t: ` ${fmtNum(n.v, n.dc)}${n.u ?? ''}`, fg: ink, a: BOLD })
     if (L.fx.progress && n.pr != null) bits.push({ t: ` ${Math.round(n.pr * 100)}%`, fg: P.c(n.pr >= 1 ? P.tok('add') : P.tok('accent')) })
     if (L.fx.owners && n.ow) { const o = s.owners?.[n.ow]; const oc = o?.color ?? P.tok('p2', P.tok('accent')); bits.push({ t: ` ${(o?.short ?? n.ow.slice(0, 2)).toUpperCase()} `, fg: P.c(inkOn(oc)), bg: P.c(oc), a: BOLD }) }
     if (n.dl) bits.push({ t: ` ${n.dl === 'added' ? '+' : n.dl === 'removed' ? '−' : '~'}`, fg: P.c(P.tok(n.dl === 'added' ? 'add' : n.dl === 'removed' ? 'del' : 'mod')), a: BOLD })

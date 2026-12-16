@@ -117,7 +117,9 @@
         const st = fit(ctx, guil(n), maxW, 10.5, 500);
         const w0 = Math.max(widest(ctx, lines, 13, 600), sub ? tw(ctx, sub, 11, 400, true) : 0, st ? tw(ctx, st, 10.5, 500) : 0, 24);
         const h0 = lines.length * 17 + (sub ? 15 : 0) + (st ? 14 : 0);
-        const z = o.fit(w0, h0, ctx);
+        const size = n.icon ? iconSize(n, 20, 40) : 0;
+        const z = o.fit(w0 + (size ? size + 8 : 0), Math.max(h0, size), ctx);
+        if (n.shape === 'text' && finishOf(n)) { z.h += 18; z.w += 20; }
         return { w: Math.round(z.w), h: Math.round(z.h), lines, sub, st };
       },
       render(n, w, h, ctx, lay) {
@@ -126,13 +128,16 @@
         /* lo que va detrás de la tarjeta (la segunda hoja de una pila) */
         if (o.back) kids.unshift(P(o.back(w, h), 'gx-card gx-stk'));
         if (o.lines) kids.push(P(o.lines(w, h), 'gx-shl'));
-        kids.push(...textBlock(b.x + b.w / 2, b.y + b.h / 2, lay.lines, lay.sub, { pre: lay.st }));
+        const size = n.icon ? iconSize(n, 20, 40) : 0, offset = size ? size / 2 + 4 : 0;
+        if (size) kids.push(iconAt(n, b.x + b.w / 2 - Math.max(widest(ctx, lay.lines, 13, 600), tw(ctx, lay.sub, 11, 400, true), tw(ctx, lay.st, 10.5, 500)) / 2 - 4, b.y + b.h / 2, size));
+        kids.push(...textBlock(b.x + b.w / 2 + offset, b.y + b.h / 2, lay.lines, lay.sub, { pre: lay.st }));
         return { children: kids, chrome: { x: b.x + b.w / 2 + 34, y: b.y + b.h - 8 } };
       }
     };
   }
   /* vértices de las formas poligonales: el contorno y el casco (donde se anclan las aristas) salen de aquí */
   const PTS = {
+    chevron: (w, h) => [[0, 0], [w - 16, 0], [w, h / 2], [w - 16, h], [0, h], [16, h / 2]],
     hexagon: (w, h) => { const k = h * .28; return [[k, 0], [w - k, 0], [w, h / 2], [w - k, h], [k, h], [0, h / 2]]; },
     decision: (w, h) => [[w / 2, 0], [w, h / 2], [w / 2, h], [0, h / 2]],
     io: (w, h) => [[16, 0], [w, 0], [w - 16, h], [0, h]],
@@ -154,6 +159,13 @@
   const pad = (w0, h0, px, py, minW, maxW, minH) => ({ w: clamp(w0 + px, minW || 96, maxW || 260), h: Math.max(minH || 46, h0 + py) });
 
   const SHAPES = {
+    chevron: flow({ fit: (w, h) => pad(w, h, 60, 26, 116), outline: (w, h) => poly(PTS.chevron(w, h)) }),
+    envelope: flow({
+      fit: (w, h) => pad(w, h, 36, 44, 112),
+      outline: (w, h) => rectD(w, h, 6),
+      lines: w => `M1,4L${w / 2 - 5},20Q${w / 2},22 ${w / 2 + 5},20L${w - 1},4`,
+      box: (w, h) => ({ x: 0, y: 20, w, h: h - 20 })
+    }),
     rect: flow({ fit: (w, h) => pad(w, h, 36, 26), outline: (w, h) => rectD(w, h, 5) }),
     rounded: flow({ fit: (w, h) => pad(w, h, 38, 26), outline: (w, h) => rectD(w, h, 15) }),
     terminal: flow({ fit: (w, h) => { const hh = Math.max(46, h + 24); return { w: clamp(w + hh * .9 + 10, 96, 280), h: hh }; }, outline: (w, h) => rectD(w, h, h / 2) }),
@@ -200,6 +212,34 @@
   };
 
   /* ---------- nota ---------- */
+  /* El texto completo sigue disponible en el panel y como nombre accesible. */
+  const noteIcon = n => n.kind === 'test' ? 'M-3 -8H3M-2 -8V-2L-7 6Q-8 8 -5 8H5Q8 8 7 6L2 -2V-8M-4 2Q-1 0 4 2' :
+    n.kind === 'ui' ? 'M-8 -6H8V5H-8ZM-3 8H3M0 5V8M-3 -1L-1 1L3 -3' : '';
+  function annotation(quote) {
+    return {
+      family: 'note',
+      measure(n, ctx) {
+        const w = clamp(Math.round(+n.maxWidth || 244), 168, 360), x = !quote && n.icon ? iconSize(n, 20, 32) + 22 : quote || noteIcon(n) ? 38 : 20;
+        const width = w - x - 16, rows = clamp(Math.floor(+n.maxRows || 4), 1, 8);
+        const title = quote && !n.summary ? '' : fit(ctx, n.label, width, quote ? 12 : 13, 600);
+        const body = n.summary || (quote ? n.label : '');
+        const lines = body ? wrap(ctx, body, width, 12, 400, rows) : [];
+        return { w, h: 28 + (title ? 20 : 0) + lines.length * 17, x, lines, title };
+      },
+      render(n, w, h, ctx, { x, lines, title }) {
+        const kids = [P(rectD(w, h, 12), 'gx-card')];
+        if (quote) kids.push(T(12, 39, '“', 'gx-quotation', 'start'));
+        else if (n.icon) kids.push(iconAt(n, x / 2, 23, x - 22));
+        else if (noteIcon(n)) kids.push(P(noteIcon(n), 'gx-note-icon', { transform: 'translate(20,23)' }));
+        else kids.push(E('rect', { x: 8, y: 12, width: 3, height: h - 24, rx: 1.5, class: 'gx-accent-fill' }));
+        if (title) kids.push(T(x, quote ? h - 16 : 28, title, quote ? 'gx-kpi-l' : 'gx-t', 'start'));
+        lines.forEach((line, i) => kids.push(T(x, (quote || !title ? 27 : 47) + 17 * i, line, 'gx-nt', 'start')));
+        return { children: kids, ariaLabel: [n.label, n.summary].filter(Boolean).join(' — '), chrome: { x: w - 12, y: h - 8 } };
+      }
+    };
+  }
+  SHAPES.callout = annotation(false);
+  SHAPES.quote = annotation(true);
   SHAPES.note = {
     family: 'note',
     measure(n, ctx) {
@@ -289,7 +329,7 @@
         const kids = [P(rectD(w, h, 9), 'gx-card'), P(empty ? rectD(w, h, 9) : `M0,${H}V9A9,9 0 0 1 9,0H${w - 9}A9,9 0 0 1 ${w},9V${H}Z`, 'gx-shhead')];
         if (!empty) kids.push(P(`M0,${H}H${w}`, 'gx-shl'));
         if (kind === 'table') {
-          kids.push(E('glyph', { kind: n.kind || 'table', x: 10, y: 8, size: 21 }));
+          kids.push(iconAt(n, 20.5, 18.5, iconSize(n, 21, 26)));
           kids.push(T(40, 23, fit(ctx, n.label, w - 52, 13, 700), 'gx-t gx-tht', 'start'));
         } else {
           if (lay.anno) kids.push(T(w / 2, 16, fit(ctx, lay.anno, w - 20, 10.5, 500), 'gx-tha'));
@@ -333,7 +373,7 @@
       const x = w / 2 - 30;
       return {
         children: [E('rect', { class: 'gx-shhit', width: w, height: h + 24 }), P(rectD(60, 60, 16, x, 4), 'gx-card'),
-          E('glyph', { kind: n.kind || 'service', x: x + 12, y: 16, size: 36, bare: true }), T(w / 2, h + 16, lay.label, 'gx-tl gx-halo')],
+          iconAt(n, w / 2, 34, iconSize(n, 36, 48), true), T(w / 2, h + 16, lay.label, 'gx-tl gx-halo')],
         chrome: { x: x + 66, y: 10 }
       };
     }
@@ -481,7 +521,7 @@
     opt = opt || {};
     const kids = [P(rectD(w, h, 10), 'gx-card')];
     if (!opt.noAccent) kids.push(E('rect', { class: 'gx-accent', x: 7, y: 12, width: 3, height: Math.max(h - 24, 4), rx: 1.5 }));
-    kids.push(E('glyph', { kind: n.kind || 'other', x: 17, y: 17, size: 28 }));
+    kids.push(iconAt(n, 31, 31, iconSize(n, 28, 36)));
     kids.push(T(55, 26, lay.l1, 'gx-t', 'start'));
     if (lay.l2) kids.push(T(55, 42, lay.l2, 'gx-t', 'start'));
     if (lay.sub) kids.push(T(55, lay.l2 ? 58 : 42, lay.sub, 'gx-st', 'start'));
@@ -796,7 +836,7 @@
   function fmtNum(v, o) {
     o = o || {};
     if (typeof v !== 'number' || !isFinite(v)) return '—';
-    const a = Math.abs(v), dec = typeof o.dec === 'number' ? o.dec : null;
+    const a = Math.abs(v), dec = Number.isFinite(o.dec) ? clamp(o.dec, 0, 100) : null;
     let s, suf = '';
     if (dec == null && a >= 1e6) { s = (v / 1e6).toFixed(a >= 1e7 ? 0 : 1); suf = 'M'; }
     else if (dec == null && a >= 1e4) { s = (v / 1e3).toFixed(0); suf = 'k'; }
@@ -815,13 +855,348 @@
   /* la cifra lleva su valor y su formato: así se puede contar de un valor al siguiente */
   const numText = (x, y, v, n, ctx, cls, anchor) => T(x, y, fmtNum(v, { unit: n.unit, dec: n.decimals, lang: ctx.lang }), cls, anchor,
     { 'data-m': 'v', 'data-num': typeof v === 'number' ? v : '', 'data-unit': n.unit || '', 'data-dec': typeof n.decimals === 'number' ? n.decimals : '' });
+  /* Símbolos facetados. Cada plano es una silueta, sin bitmaps ni referencias
+     a ids compartidos. El emblema hereda el acento de la pieza. */
+  const FACETS = {
+    cart: [
+      ['M-29 -12L-1 -26L30 -12L0 3Z', 'shade'],
+      ['M-29 -12L0 3V35L-29 19Z', 'base'],
+      ['M0 3L30 -12V19L0 35Z', 'mid'],
+      ['M-29 -12L0 3L-13 15L-42 -1ZM0 3L30 -12L42 -2L13 15Z', 'light'],
+      ['M-29 -12L-39 -22L-10 -35L-1 -26ZM-1 -26L10 -35L39 -22L30 -12Z', 'base'],
+      ['M-29 -12L0 3L30 -12M0 3V35M-25 14L-15 19M-25 18L-21 20', 'line'],
+      ['M-9 -17L-3 -21L-1 -30L3 -21L11 -17L3 -14L-1 -5L-4 -14Z', 'shine']
+    ],
+    card: [
+      ['M-31 -26L20 -35Q25 -36 26 -31L31 -4L-30 6L-36 -20Q-37 -25 -31 -26Z', 'mid'],
+      ['M-34 -15L27 -26L29 -19L-33 -8Z', 'shade'],
+      ['M-31 -14Q-31 -21 -24 -20L30 -12Q36 -11 36 -5V27L-31 16Z', 'light'],
+      ['M-33 -11Q-33 -18 -26 -17L27 -9Q33 -8 33 -2V26Q33 32 27 31L-27 23Q-33 22 -33 16Z', 'base'],
+      ['M7 -12L28 -9Q33 -8 33 -2V26Q33 32 27 31L-13 25Z', 'mid'],
+      ['M-25 -5L-13 -3V5L-25 3ZM-25 12L-17 13M-13 14L-5 15M-1 16L7 17', 'line'],
+      ['M19 11L31 7L43 11V20Q43 30 31 36Q19 30 19 20Z', 'shine'],
+      ['M25 21L29 25L37 16', 'check']
+    ],
+    mail: [
+      ['M-44 -5L43 -34L-13 10Z', 'light'],
+      ['M-13 10L43 -34L-6 34Z', 'mid'],
+      ['M-6 34L-2 14L14 18Z', 'shade'],
+      ['M-2 14L43 -34L27 30Z', 'base'],
+      ['M-44 -5L43 -34L27 30M-13 10L43 -34L-2 14', 'line'],
+      ['M-36 11L-51 21M-22 13L-48 32M-21 24L-31 32', 'trail']
+    ],
+    gem: [
+      ['M0 -39L35 -7L0 37L-35 -7Z', 'base'],
+      ['M0 -39L35 -7L0 0L-35 -7Z', 'light'],
+      ['M0 0L35 -7L0 37Z', 'mid'],
+      ['M0 -39L12 -3L0 37L-12 -3ZM-35 -7L0 0L35 -7', 'line']
+    ]
+  };
+  /* Los planos se comparten entre el emblema, la tarjeta y la leyenda.
+     Solo se materializan los trazados que pide el diagrama. */
+  const planes = (base, mid, light, line, shade, shine) =>
+    [[base, 'base'], [mid, 'mid'], [light, 'light'], [line, 'line'], [shade, 'shade'], [shine, 'shine']].filter(p => p[0]);
+  const rack = y => planes(
+    `M-39 ${y}l55 8v17l-55 -8Z`, `M16 ${y + 8}l23 -13v17L16 ${y + 25}Z`,
+    `M-39 ${y}l23 -13 55 8 -23 13Z`, `M-32 ${y + 8}l17 2`, '', `M3 ${y + 12}a2.5 2.5 0 1 1 0 .1`);
+  const wafer = y => planes(`M-41 ${y}l41 19 41 -19v7L0 ${y + 26}l-41 -19Z`, `M0 ${y + 19}l41 -19v7L0 ${y + 26}Z`,
+    `M-41 ${y}l41 -19 41 19 -41 19Z`);
+  const display = (mark, fill) => planes('M-39 -29H39V28H-39Z', 'M-39 -18H39V28H-39Z', 'M-39 -29H39V-18H-39Z', 'M-31 -24h3m5 0h3m5 0h3', '', fill || '').concat([[mark, 'mark']]);
+  const shield = 'M0 -40L33 -27V-4Q33 21 0 40Q-33 21 -33 -4V-27Z';
+  Object.assign(FACETS, {
+    server: [...rack(12), ...rack(-9), ...rack(-30)],
+    database: planes('M-34 -25H34V24C34 42 -34 42 -34 24Z','M9 -21H34V24Q34 34 9 37Z',
+      'M-34 -25C-34 -43 34 -43 34 -25S-34 -7 -34 -25','M-34 -9C-34 9 34 9 34 -9M-34 7C-34 25 34 25 34 7'),
+    layers: [...wafer(13), ...wafer(-3), ...wafer(-19)],
+    container: planes('M-38 -18L0 -1V39L-38 21Z','M0 -1L38 -18V21L0 39Z','M-38 -18L0 -37L38 -18L0 -1Z',
+      'M-38 -18L0 -1L38 -18M0 -1V39M-26 -24L12 -7V33M-14 -30L25 -12V27M-28 1L-14 7'),
+    gateway: planes('M-36 32V-24L-7 -38V18Z','M-7 -38L11 -31V24L-7 18ZM-17 -17V40L-36 32Z',
+      'M-36 -24L-7 -38L11 -31L-17 -17Z','M-17 40V-17L11 -31','M-17 -17L11 -31V24L-17 40Z',
+      'M-5 1H24V-10L43 5L24 20V10H-5Z'),
+    api: display('M-14 -5L-25 5L-14 15M14 -5L25 5L14 15M5 -8L-5 18'),
+    terminal: display('M-24 -6L-11 5L-24 16M-4 16H19'),
+    browser: display('M-26 -5H-11V16H-26ZM-1 -5H24M-1 5H24M-1 15H12'),
+    monitor: display('M-30 6H-15L-9 -9L2 20L10 -3L15 6H30'),
+    cloud: planes('M-22 26C-52 26 -51 -13 -25 -13C-17 -45 27 -40 28 -8C51 -5 49 26 26 26Z',
+      'M-22 26Q-1 20 9 3Q19 -11 28 -8C51 -5 49 26 26 26Z','M-25 -13C-17 -45 27 -40 28 -8Q11 -34 -25 -13Z','M-35 2Q-34 -5 -24 -6'),
+    queue: planes('M-40 -17H-20V17H-40ZM-12 -17H8V17H-12Z','M16 -17H36V17H16Z','M-40 -17L-34 -24H-14L-20 -17ZM-12 -17L-6 -24H14L8 -17ZM16 -17L22 -24H42L36 -17Z',
+      'M-40 27H37M28 20L37 27L28 34','M-20 -17L-14 -24V10L-20 17ZM8 -17L14 -24V10L8 17ZM36 -17L42 -24V10L36 17Z'),
+    cache: planes('M5 -41L-32 6H-7L-13 40L33 -11H7L18 -41Z','M-13 40L33 -11L-4 4Z','M5 -41L-32 6L7 -11L18 -41Z','M-32 6L7 -11H33'),
+    network: planes('M0 -39L16 -30V-12L0 -3L-16 -12V-30Z','M-25 3L-9 12V30L-25 39L-41 30V12Z','M25 3L41 12V30L25 39L9 30V12Z',
+      'M-16 -30L0 -21L16 -30M0 -21V-3M-41 12L-25 21L-9 12M-25 21V39M9 12L25 21L41 12M25 21V39M-21 -10L-28 0M21 -10L28 0M-5 25H5'),
+    shield: planes(shield,'M0 -40L33 -27V-4Q33 21 0 40Z','M-33 -27L0 -40L33 -27L0 -18Z','M0 -18V40','','M-20 0L-14 -6L-5 4L15 -13L20 -7L-6 16Z'),
+    lock: planes('M-31 -6H31V35H-31Z','M8 -6H31V35H-8Z','M-21 -6V-18A21 21 0 0 1 21 -18V-6H11V-18A11 11 0 0 0 -11 -18V-6Z','M-31 -6H31',
+      'M-3 16A6 6 0 1 1 3 16L5 26H-5Z'),
+    key: planes('M-8 -14A23 23 0 1 1 6 7L-26 34H-40V20L-8 -8Z','M-40 34L-4 -1L6 1L-4 11H-14V21H-23V30L-27 34Z',
+      'M-8 -14A23 23 0 1 1 38 -14Z','M-32 23L-6 -3','M15 -24a7 7 0 1 1 0 14a7 7 0 1 1 0 -14'),
+    folder: planes('M-38 28V-30H-9L0 -20H35V28Z','M-38 28V-20H35V28Z','M-38 28L-29 -12H43L34 28Z','M-28 -12H42M-25 18H-8'),
+    document: planes('M-29 -38H9L29 -18V38H-29Z','M29 -18V38H-6Z','M9 -38V-18H29Z','M-16 -6H15M-16 5H15M-16 16H5'),
+    chat: planes('M-39 -29H39V20H-5L-25 36V20H-39Z','M39 -29V20H-5L-25 36Z','M-39 -29H39L-39 -16Z','M-24 -9H22M-24 3H4'),
+    calendar: planes('M-35 -28H35V33H-35Z','M-35 -12H35V33H-35Z','M-35 -28H35V-12H-35Z','M-19 -37V-21M19 -37V-21','','M-24 -2H-14V8H-24ZM-5 -2H5V8H-5ZM14 -2H24V8H14ZM-24 14H-14V24H-24ZM-5 14H5V24H-5Z'),
+    chart: planes('M-11 32V-13H8V32Z','M-37 32V3H-18V32Z','M15 32V-35H34V32Z','M-40 33H40M-35 -10L-13 -32L-5 -25L4 -34'),
+    pin: planes('M-30 -9A30 30 0 0 1 30 -9Q30 11 0 41Q-30 11 -30 -9','M0 41Q30 11 30 -9Q30 -25 18 -33Z','M-30 -9A30 30 0 0 1 18 -33Z','','M-12 -10a12 12 0 1 1 24 0a12 12 0 1 1 -24 0'),
+    team: planes('M-40 26V13Q-40 -9 -20 -9T0 13V26Z','M0 26V13Q0 -9 20 -9T40 13V26Z','M-23 36V22Q-23 0 0 0T23 22V36Z',
+      'M-23 36V22Q-23 0 0 0T23 22V36','M-20 -36a12 12 0 1 1 0 24a12 12 0 1 1 0 -24M20 -36a12 12 0 1 1 0 24a12 12 0 1 1 0 -24',
+      'M0 -32a15 15 0 1 1 0 30a15 15 0 1 1 0 -30'),
+    clock: planes(circleD(0,0,37),'M0 -37A37 37 0 0 1 37 0H0Z','M0 -37V0L-32 -18A37 37 0 0 1 0 -37','M0 -25V0L18 11','','M-4 0a4 4 0 1 1 8 0a4 4 0 1 1 -8 0')
+  });
+  /* Piezas compartidas por los símbolos de personas, entrega y red. */
+  const mark = d => [d, 'mark'];
+  const head = circleD(0, -21, 16);
+  const torso = 'M-32 33V24Q-32 0 0 0T32 24V33Z';
+  const avatar = planes(torso,'M0 0Q32 0 32 24V33H-10Z',head);
+  const globe = [circleD(0,0,33),'M-33 0H33M-27 -17H27M-27 17H27M0 -33C-20 -29 -20 29 0 33C20 29 20 -29 0 -33Z'];
+  const ports = 'M-29 12h7m5 0h7m5 0h7m5 0h7m5 0h7';
+  const nodes3 = 'M-41 13h22v20h-22ZM-11 13h22v20h-22ZM19 13h22v20h-22Z';
+  const hub = 'M0 -14V14M-30 14V0H30V14';
+  const tick = 'M-15 0L-5 10L16 -11';
+  const hex = 'M0 -42L36 -21V21L0 42L-36 21V-21Z';
+  Object.assign(FACETS, {
+    actor: [mark('M-29 -6H29M0 -6V12L-21 38M0 12L21 38'), [circleD(0,-25,13),'base'], ['M-12 -26Q-11 -39 3 -38L-5 -18Z','light']],
+    customer: [...avatar,['M7 10H40L43 37H4Z','shade'],mark('M16 15V9A7 7 0 0 1 31 9V15')],
+    operator: [...avatar,mark('M-22 -15V-20A22 21 0 0 1 22 -20V-9Q22 -2 6 -2'), ['M-28 -21h10v14h-10ZM18 -21h10v14H18Z','base']],
+    developer: [...avatar,['M-31 6H31L26 33H-26Z','shade'], ['M-38 33H38V39H-38Z','light'],mark('M-7 14L-14 20L-7 26M7 14L14 20L7 26M3 11L-3 29')],
+    robot: planes('M-34 -21H34V31H-34Z','M-43 -8H-34V16H-43ZM34 -8H43V16H34ZM0 31L34 -21V31Z',
+      circleD(0,-35,6)+'M-34 -21H34L-34 -12Z','M0 -29V-21M-10 23H10','M-26 -7H26V14H-26Z',circleD(-13,3,5)+circleD(13,3,5)),
+    partner: planes('M-40 33V-12L0 -37V33Z','M0 33V-23L36 -8V33Z','M-40 -12L0 -37L36 -22L0 -10Z',
+      'M-30 1H-22M-30 12H-22M-15 1H-7M-15 12H-7M10 1H26M10 12H26','M-13 22H0V33H-13Z'),
+    usecase: planes('M-41 0C-41 -36 41 -36 41 0S-41 36 -41 0','M-35 14Q6 29 40 -7C50 26 -18 40 -35 14Z',
+      'M-39 -8Q-26 -33 15 -25Q-24 -20 -39 -8Z','','','M-9 -13L13 0L-9 13Z'),
+    approval: [...planes('M-31 -32H31V38H-31Z','M31 -32V38H-12Z','M-16 -24V-37H16V-24Z','M-20 27H20'),mark('M-16 3L-5 14L17 -8')],
+    factory: planes('M-40 -5L-14 -22V-5L12 -22V-5L38 -22V34H-40Z','M12 -5L38 -22V34H12Z',
+      'M-37 -11L-34 -38H-24L-22 -20ZM-40 -5L-14 -22L-14 -14Z','M-40 -5L-14 -22M-14 -5L12 -22M12 -5L38 -22','M-11 14H8V34H-11Z','M-32 1h10v8h-10ZM-6 1H4V9H-6ZM19 1H29V9H19Z'),
+    pipeline: [mark('M-32 -19H0V20H32'),[circleD(-30,-19,13),'light'],[circleD(0,-19,13),'base'],[circleD(0,20,13),'mid'],[circleD(30,20,13),'base'],['M26 13L36 20L26 27Z','shine']],
+    repository: [...planes('M-31 -35H32V35H-31Z','M-31 -35H-19V35H-31Z','M-20 26H32V35H-20Z','M-19 26V-35'),mark('M-5 -21V13M-5 -2Q14 -2 14 -14V-19'),[circleD(-5,-21,5)+circleD(-5,13,5)+circleD(14,-19,5),'shine']],
+    build: [...planes(hex,'M0 -42L36 -21V21L0 42Z','M-36 -21L0 -42L36 -21L0 -6Z','M-36 -21L0 -6L36 -21M0 -6V42',circleD(0,0,23)),mark('M-14 14L11 -11M0 -18L18 0')],
+    testbench: [...planes('M-12 -31H12V-9L36 31Q38 36 30 36H-30Q-38 36 -36 31L-12 -9Z','M-24 10Q-10 -1 0 7Q12 15 23 9L35 32H-35Z',
+      'M-20 -38H20V-30H-20Z','M-24 10Q-10 -1 0 7Q12 15 23 9'),mark('M-11 18L-3 25L12 11')],
+    deploy: planes('M-17 16Q-19 -18 22 -36L38 -40Q34 -2 2 19Z','M2 19L38 -40Q38 -4 13 10L9 33ZM-17 16L-32 3L-9 -7Z',
+      'M-17 16Q-19 -18 38 -40L-5 17Z','M-15 20L-33 36M-7 25L-19 37M-21 14L-37 25',circleD(14,-15,9),circleD(12,-17,4)),
+    release: [...planes('M-39 -32H4L41 5L6 40L-39 -5Z','M41 5L6 40L-17 17L19 -17Z','M-39 -32H4L-39 -20Z','',circleD(-23,-17,6)),mark('M-8 7L1 16L20 -3')],
+    rollback: planes('M-17 -32L-42 -9L-17 14V0H6Q31 0 21 24Q17 33 0 35C51 40 56 -18 6 -18H-17Z',
+      'M6 -18C56 -18 51 40 0 35Q40 26 6 -18Z','M-42 -9L-17 -32V-9Z'),
+    firewall: planes('M-39 -28H39V32H-39Z','M-39 -8H39V12H-39ZM0 -28H28V-8H0ZM-28 12H0V32H-28Z',
+      'M-39 -28L-29 -35H43L39 -28Z','M-39 -8H39M-39 12H39M-27 -28V-8M0 -28V-8M27 -28V-8M-13 -8V12M13 -8V12M-27 12V32M0 12V32M27 12V32'),
+    router: [...planes('M-40 -7H40V12C40 36 -40 36 -40 12Z','M12 -7H40V12Q40 26 12 29Z','M-40 -7C-40 -37 40 -37 40 -7S-40 23 -40 -7','M-26 17h6m4 2h6'),
+      ['M-28 -7L-18 -14V-10H-6V-4H-18V0ZM28 -7L18 -14V-10H6V-4H18V0ZM-9 -19H9L0 -10ZM-9 5H9L0 -4Z','shade']],
+    switch: [...planes('M-40 -1H40V24H-40Z','M-40 -1L-24 -19H29L40 -1Z','M-40 -1H40V4H-40Z','','M-34 7H33V19H-34Z'),mark(ports)],
+    balancer: [[nodes3, 'base'],[hub,'mark'],[circleD(0,-23,16),'mid'],mark('M-9 -23H9M3 -29L9 -23L3 -17')],
+    subnet: [['M-40 -31H40V31H-40Z','shade'],['M-40 -31H40V31H-40Z','line'],['M-32 -18H-8V-1H-32ZM8 -18H32V-1H8Z','light'],['M-20 0V10H20V0M0 10V22','mark'],['M-10 16H10V26H-10Z','base']],
+    vpc: [...planes(hex,'M0 -42L36 -21V21L0 42Z','M-36 -21L0 -42L36 -21L0 -34Z','M-29 -17L0 -34L29 -17V17L0 34L-29 17Z'),
+      ['M-15 12C-28 12 -28 -6 -16 -6C-11 -23 12 -21 14 -5C28 -6 28 12 16 12Z','shine']],
+    vpn: [...planes(globe[0],'M0 -33A33 33 0 0 1 0 33Z','',globe[1]),['M1 7H38V36H1Z','shade'],mark('M9 10V2A10 10 0 0 1 29 2V10M19 18V26')],
+    dns: [...planes(globe[0],'M0 -33A33 33 0 0 1 0 33Z','',globe[1]),[circleD(14,10,14),'shade'],mark(circleD(14,10,14)+'M24 20L39 35')],
+    cdn: [...planes(circleD(0,0,25),'M0 -25A25 25 0 0 1 0 25Z','','M0 -35L35 0L0 35L-35 0ZM-35 0H35M0 -35V35'),[circleD(0,-35,8)+circleD(0,35,8)+circleD(-35,0,8)+circleD(35,0,8),'light']],
+    bucket: planes('M-35 -24H35L24 30Q0 41 -24 30Z','M10 -24H35L24 30Q11 36 0 35Z','M-35 -24C-35 -40 35 -40 35 -24S-35 -8 -35 -24','M-31 -7C-24 22 24 22 31 -7','M-25 -24C-25 -31 25 -31 25 -24S-25 -17 -25 -24'),
+    cluster: [['M-41 0V-22L-20 -34L0 -22V0L-20 12Z','base'],['M0 -22L20 -34L41 -22V0L20 12L0 0Z','mid'],['M-20 12L0 0L20 12V32L0 43L-20 32Z','light'],['M-41 -22L-20 -10L0 -22L20 -10L41 -22M-20 -10V12L0 23L20 12V-10M0 23V43','line']],
+    region: [[globe[0],'mid'],[globe[1],'line'],['M0 20Q-21 -4 -21 -16A21 21 0 0 1 21 -16Q21 -4 0 20','light'],[circleD(0,-16,10),'shade']]
+  });
+  const iconSets = {
+    networking: 'firewall router switch balancer subnet vpc vpn dns cdn bucket cluster region'.split(' '),
+    actors: 'actor customer operator developer robot partner usecase approval'.split(' '),
+    delivery: 'factory pipeline repository build testbench deploy release rollback'.split(' '),
+    architecture: 'gateway api server database cache queue container cloud network layers'.split(' '),
+    operations: 'terminal monitor shield lock key browser'.split(' '),
+    everyday: 'team calendar clock pin chat folder document chart'.split(' '),
+    commerce: ['cart', 'card', 'mail', 'gem']
+  };
+  const hasFacet = k => Object.prototype.hasOwnProperty.call(FACETS, k);
+  const iconSize = (n, def, max) => clamp(Math.round(+n.iconSize || def), 12, max);
+  function symbol(k) {
+    return E('g', { class: 'gx-facets gx-symbol-' + k }, FACETS[k].map(([d,c]) => P(d, 'gx-f-' + c)));
+  }
+  /* Cada efecto ocupa el mismo marco local de 88 unidades. Los grupos giran
+     alrededor del origen, sin medir cajas SVG ni actualizar puntos por frame. */
+  const iconEffects = ['none', 'orbit', 'spark', 'pulse', 'sonar', 'comet', 'prism', 'signal'];
+  const noAura = [];
+  function aura(effect) {
+    if (!effect || effect === 'none') return noAura;
+    const arc = (r, cls) => E('circle', { r, class: cls });
+    const star = (x,y,r,k) => E('g', {transform: `translate(${x},${y})`}, [
+      P(`M0 ${-r}Q1 -1 ${r} 0Q1 1 0 ${r}Q-1 1 ${-r} 0Q-1 -1 0 ${-r}`, 'gx-glint ' + k)]);
+    switch (effect) {
+      case 'orbit': return [
+        arc(53, 'gx-orb-bed'), arc(52, 'gx-orb-rim'),
+        P('M-60 21C-52 46 72 3 60 -21S-71 -4 -60 21Z', 'gx-orb-orbit'),
+        P('M-66 -30h10m-5 -5v10M53 29h8m-4 -4v8M-48 37h4m-2 -2v4', 'gx-orb-star'),
+        E('g', { class: 'gx-satellite' }, [
+          P('M-48 -20A52 52 0 0 1 -21 -47.6', 'gx-orb-tail'),
+          E('circle', { cx: -21, cy: -47.6, r: 3, fill: 'currentColor' })
+        ])
+      ];
+      case 'spark': return [star(-43,-30,11,'a'), star(39,-38,7,'b'), star(40,31,9,'c')];
+      case 'pulse': return [arc(49,'gx-echo'),arc(49,'gx-echo late')];
+      case 'sonar': return [arc(52,'gx-orb-rim'), E('g',{class:'gx-scanner'},[
+        P('M0 0L-39 -35A52 52 0 0 1 0 -52Z','gx-sector'),P('M0 0V-52','gx-orb-tail'),
+        E('circle',{cx:0,cy:-52,r:3,fill:'currentColor'})])];
+      case 'comet': return [E('g',{transform:'rotate(-28) scale(1,.62)'},[
+        E('g',{class:'gx-comet'},[P('M-54 25A60 60 0 0 1 0 -60','gx-orb-tail'),
+          E('circle',{cy:-60,r:5,fill:'currentColor'}),E('circle',{cx:-14,cy:-58,r:2.5,fill:'currentColor'})])])];
+      case 'prism': return [P('M0 -56L49 -28V28L0 56L-49 28V-28Z','gx-gem-ring'),
+        P('M-49 -28L49 28M0 -56V56M49 -28L-49 28','gx-prism-axis')];
+      case 'signal': return [0,1,2].map((i) => {
+        const x = 40 + i * 8, y = 10 + i * 6;
+        return P(`M${x} -${y}q${y*.7} ${y} 0 ${2*y} M-${x} -${y}q-${y*.7} ${y} 0 ${2*y}`, 'gx-signal s' + i);
+      });
+      default: return [];
+    }
+  }
+
+  /* Las cajas heredan el acento de la pieza. Un plano inferior y detalles
+     por encima de la cara dejan los textos y los controles en primer plano. */
+  const finishes = ['flat', '3d', 'sunken', 'handwritten', 'wireframe', 'glass', 'circuit'];
+  function finishLayers(f, w, h) {
+    const back = [], front = [];
+    const rim = (d, c) => front.push(P(d, 'gx-detail gx-' + c));
+    if (f === '3d') {
+      back.push(P(rectD(w,h,10,4,6), 'gx-plinth'));
+      rim(`M5 ${h-5}Q6 ${h-2} 12 ${h-2}H${w-10}Q${w-2} ${h-2} ${w-2} ${h-11}V10`, 'bevel-dark');
+      rim(`M3 ${h-10}V11Q3 3 11 3H${w-10}`, 'bevel-light');
+    } else if (f === 'sunken') {
+      rim(`M3 ${h-11}V11Q3 3 11 3H${w-9}`, 'recess');
+      rim(`M9 ${h-2}H${w-10}Q${w-2} ${h-2} ${w-2} ${h-10}V9`, 'bevel-light');
+    } else if (f === 'handwritten') {
+      rim(`M1 4Q${w*.3} -2 ${w-1} 2Q${w-3} ${h*.5} ${w+1} ${h-2}Q${w*.65} ${h+2} 2 ${h-1}Q-2 ${h*.3} 2 1L${w*.65} 0M${w-43} ${h-6}l32 -2 -23 4`, 'pen');
+      front.push(P(`M${w/2-18} -4l36 2 -3 10 -36 -3Z`, 'gx-tape'));
+    } else if (f === 'wireframe') {
+      rim(`M1 0H${w-1}V${h}H1ZM1 9H${w-1}M6 4h3m4 0h3m4 0h3`, 'draft');
+      rim(`M3 10L${w-3} ${h-2}M3 ${h-2}L${w-3} 10`, 'construction');
+    } else if (f === 'glass') {
+      front.push(P(`M3 10Q3 3 11 3H${w*.74}L${w*.45} ${h*.51}L3 ${h*.7}Z`, 'gx-glaze'));
+      rim(`M3 ${h*.45}V11Q3 3 11 3H${w*.67}M${w*.83} ${h-3}H${w-11}Q${w-3} ${h-3} ${w-3} ${h-10}`, 'bevel-light');
+    } else if (f === 'circuit') {
+      rim(`M0 19V9L9 0H${w*.32}l5 5h16M${w} ${h-19}v10l-9 9H${w*.68}l-5 -5h-16`, 'draft');
+      front.push(P(circleD(w*.32+21,5,2.4)+circleD(w*.68-21,h-5,2.4), 'gx-pad'));
+    }
+    return { back, front };
+  }
+  const finishOf = n => n.finish && n.finish !== 'flat' && finishes.includes(n.finish) ? n.finish : '';
+
+  function iconAt(n, cx, cy, size, bare) {
+    const effect = aura(n.iconEffect);
+    if (!effect.length && !hasFacet(n.icon)) return E('glyph', { kind: n.icon || n.kind || 'other', x: cx - size/2, y: cy - size/2, size, bare: bare || !!n.icon });
+    const body = hasFacet(n.icon) ? symbol(n.icon) : E('glyph', {kind: n.icon || n.kind, x:-36, y:-36, size:72, bare:true});
+    const scale = size / (effect.length ? 112 : 88);
+    return E('g', { class: 'gx-inset', transform: `translate(${cx},${cy}) scale(${scale})` }, [...effect, body]);
+  }
+
+  const emblemSize = n => clamp(iconSize(n, 64, 120), 24, 120);
+  SHAPES.emblem = {
+    family: 'tile',
+    measure(n, ctx) {
+      const size = emblemSize(n);
+      return { w: Math.ceil(Math.max(size * 1.6, Math.min(208, tw(ctx, n.label || '', 14, 600) + 24))), h: Math.ceil(size * 1.38) + 36 };
+    },
+    render(n, w, h, ctx) {
+      const size = Math.min(emblemSize(n), w / 1.6, Math.max(12, (h - 36) / 1.38));
+      const icon = n.icon || (hasFacet(n.kind) ? n.kind : 'gem');
+      const seal = E('g', { transform: `translate(${w / 2},${(h - 36) / 2}) scale(${size / 88})`, class: 'gx-seal' }, [
+        ...aura(n.iconEffect || 'orbit'),
+        hasFacet(icon) ? symbol(icon) : E('glyph', { kind: icon, x: -35, y: -35, size: 70, bare: true })
+      ]);
+      const title = fit(ctx, n.label, w - 22, 14, 600);
+      return { children: [P(rectD(w, h, 14), 'gx-card ghost'), seal,
+        T(w / 2, h - 17, title, 'gx-t gx-seal-label')], chrome: { x: w - 8, y: h - 8 } };
+    }
+  };
+
+  /* Un único arco graduado. Los datos animan su longitud y dos rotaciones. */
+  SHAPES.dial = {
+    family: 'chart',
+    measure: () => ({ w: 268, h: 158 }),
+    render(n, w, h, ctx) {
+      const lo = Number.isFinite(n.min) ? n.min : 0;
+      const hi = Number.isFinite(n.max) && n.max > lo ? n.max : Math.max(100, lo + 1);
+      const frac = v => clamp((v - lo) / (hi - lo), 0, 1);
+      const opts = { lang: ctx.lang, dec: n.decimals, unit: n.unit };
+      const target = Number.isFinite(n.target) ? (ctx.lang === 'en' ? 'Target ' : 'Meta ') + fmtNum(n.target, opts) : '';
+      const val = numText(0, 7, n.value, n, ctx, 'gx-kpi-v', 'middle');
+      const ariaLabel = [n.label, val.text, target].filter(Boolean).join(' — ');
+      if (tw(ctx, val.text, 27, 700) > 84) {
+        val.attrs.class += ' gx-dial-small';
+        val.text = fit(ctx, val.text, 85, 16, 700);
+        delete val.attrs['data-num'];
+      }
+      const arc = 'M-42.43 42.43A60 60 0 1 1 42.43 42.43';
+      const pointer = (v, key) => ({ transform: `rotate(${r1(frac(v) * 270 - 135)})`, 'data-m': key });
+      const face = [P(arc, 'gx-dial-base'), P(arc, 'gx-dial-ticks', { transform: 'scale(.85)' })];
+      if (Number.isFinite(n.value)) {
+        const f = r3(frac(n.value));
+        face.push(P(arc, 'gx-dial-arc', { 'stroke-dasharray': r1(f * 90 * Math.PI) + ' 300', 'data-m': 'arc' }),
+          E('g', pointer(n.value, 'tip'), [E('circle', { cy: -60, r: 4, class: 'gx-dial-tip' })]));
+      }
+      if (target) face.push(P('M-4 -73L0 -66L4 -73Z', 'gx-g-nd', pointer(n.target, 'goal')));
+      face.push(val, T(0, 25, fit(ctx, target, 98, 11, 600), 'gx-dial-meta'));
+      [lo, hi].forEach((v, i) => face.push(T(i ? 56 : -56, 44, fit(ctx, fmtNum(v, { lang: ctx.lang }), 59, 10, 400, true), 'gx-g-mm', i ? 'start' : 'end')));
+      return { children: [P(rectD(w, h, 14), 'gx-card'),
+        T(w / 2, 24, fit(ctx, n.label, w - 26, 12, 600), 'gx-kpi-l'),
+        E('g', { transform: `translate(${w / 2},102)` }, face)], ariaLabel };
+    }
+  };
+  /* Objetivo y valor comparten la escala. Solo se acota la geometría, nunca la cifra. */
+  SHAPES.bullet = {
+    family: 'chart',
+    measure: () => ({ w: 268, h: 116 }),
+    render(n, w, h, ctx) {
+      const lo = Number.isFinite(n.min) ? n.min : 0;
+      const hi = Number.isFinite(n.max) && n.max > lo ? n.max : Math.max(100, lo + 1);
+      const span = w - 32, pos = v => r1(span * clamp((v - lo) / (hi - lo), 0, 1));
+      const opts = { unit: n.unit, dec: n.decimals, lang: ctx.lang };
+      const value = numText(16, 57, n.value, n, ctx, 'gx-kpi-v gx-g-val', 'start');
+      const target = Number.isFinite(n.target) ? (ctx.lang === 'en' ? 'Target ' : 'Meta ') + fmtNum(n.target, opts) : '';
+      const ariaLabel = [n.label, value.text, target].filter(Boolean).join(' — ');
+      const room = target ? span / 2 : span;
+      if (tw(ctx, value.text, 22, 700) > room) {
+        value.text = fit(ctx, value.text, room, 22, 700);
+        delete value.attrs['data-num'];
+      }
+      const kids = [P(rectD(w, h, 12), 'gx-card'), T(16, 25, fit(ctx, n.label, span, 12, 600), 'gx-kpi-l', 'start'), value,
+        E('rect', { x: 16, y: 71, rx: 5, width: span, height: 10, class: 'gx-dtrack' }),
+        E('rect', { x: 16, y: 71, rx: 5, width: Number.isFinite(n.value) ? pos(n.value) : 0, height: 10, class: 'gx-accent-fill', 'data-m': 'bar' })];
+      if (target) {
+        kids.push(T(w - 16, 56, fit(ctx, target, span / 2 - 6, 12, 600), 'gx-kpi-l', 'end'),
+          E('rect', { x: 15 + pos(n.target), y: 66, width: 2, height: 20, rx: 1, class: 'gx-g-nd', 'data-m': 'goal' }));
+      }
+      [lo, hi].forEach((v, i) => kids.push(T(i ? w - 16 : 16, 101, fit(ctx, fmtNum(v, { lang: ctx.lang }), span / 2, 10, 400, true), 'gx-g-mm', i ? 'end' : 'start')));
+      return { children: kids, ariaLabel };
+    }
+  };
+  /* Comparación con signo. Coste y tamaño acotados incluso en actualizaciones en vivo. */
+  SHAPES.diverging = {
+    family: 'chart',
+    measure: () => ({ w: 268, h: 158 }),
+    render(n, w, h, ctx) {
+      const all = Array.isArray(n.parts) ? n.parts : [], rows = all.slice(0, 5), more = all.length - rows.length;
+      const peak = Math.max(...rows.map(p => p && Number.isFinite(p.value) ? Math.abs(p.value) : 0), 0) || 1;
+      const kids = [P(rectD(w, h, 12), 'gx-card'), T(16, 25, fit(ctx, n.label, w - (more ? 88 : 32), 12, 600), 'gx-kpi-l', 'start')];
+      const aria = n.label ? [n.label] : [], zero = w - 124;
+      if (!rows.length) {
+        const empty = ctx.lang === 'en' ? 'No data' : 'Sin datos';
+        kids.push(T(w / 2, 91, empty, 'gx-kpi-l')); aria.push(empty);
+      }
+      rows.forEach((part, i) => {
+        const p = part || {}, v = Number.isFinite(p.value) ? p.value : 0, color = safeColor(p.color);
+        const y = r1(91 + (i - (rows.length - 1) / 2) * (rows.length < 5 ? 26 : 22));
+        const len = r1(v / peak * 49), label = p.label || '—';
+        const val = (v > 0 ? '+' : '') + fmtNum(p.value, { lang: ctx.lang, unit: n.unit, dec: n.decimals });
+        aria.push(label + ' ' + val);
+        kids.push(T(16, y + 4, fit(ctx, label, zero - 72, 12, 400), 'gx-nt', 'start'),
+          E('rect', { x: zero + Math.min(0, len), y: y - 5, width: Math.abs(len), height: 10, rx: 3,
+            class: v < 0 ? 'gx-neg-fill' : 'gx-accent-fill', style: color ? 'fill:' + color : undefined, 'data-m': 'bar' + i }),
+          T(w - 16, y + 4, fit(ctx, val, 53, 12, 600), 'gx-kpi-l', 'end'));
+      });
+      if (rows.length) kids.push(P(`M${zero},38V${h - 14}`, 'gx-shl'));
+      if (more) { kids.push(T(w - 16, 25, '+' + more, 'gx-kpi-l', 'end')); aria.push('+' + more); }
+      return { children: kids, ariaLabel: aria.join(' — ') };
+    }
+  };
   /* una cifra con su variación (▲ 12 %) y, si trae `spark`, la serie debajo */
   SHAPES.kpi = {
     family: 'chart',
     measure: n => ({ w: 212, h: nums(n.spark).length > 1 ? 122 : 90 }),
     render(n, w, h, ctx) {
       const sp = nums(n.spark), v = typeof n.value === 'number' ? n.value : (sp.length ? sp[sp.length - 1] : null);
-      const kids = [P(rectD(w, h, 12), 'gx-card'), E('glyph', { kind: n.kind || 'other', x: w - 38, y: 12, size: 24 }),
+      const kids = [P(rectD(w, h, 12), 'gx-card'), iconAt(n, w - 26, 24, iconSize(n, 24, 32)),
         T(16, 28, fit(ctx, n.label, w - 62, 12, 600), 'gx-kpi-l', 'start'), numText(16, 64, v, n, ctx, 'gx-kpi-v', 'start')];
       if (typeof n.change === 'number') {
         const up = n.change > 0, tone = n.change === 0 ? '' : up === (n.good !== 'down') ? ' good' : ' bad';
@@ -891,7 +1266,17 @@
     const sh = SHAPES[n.shape]; if (!sh) return null;
     ctx = ctx || {}; lay = lay || sh.measure(n, ctx);
     const out = sh.render(n, w, h, ctx, lay);
-    return { family: sh.family, children: out.children, chrome: out.chrome };
+    const f = finishOf(n);
+    if (f && ['rect', 'rounded', 'text', 'callout', 'quote', 'note'].includes(n.shape)) {
+      const { back, front } = finishLayers(f, w, h);
+      const face = out.children[0];
+      face.attrs.class = 'gx-card gx-surface';
+      face.attrs.d = rectD(w,h, f === 'wireframe' || f === 'handwritten' ? 2 : 10);
+      if (n.shape === 'note') out.children.splice(1,1);
+      out.children.splice(1,0,...front);
+      out.children.unshift(...back);
+    }
+    return { family: sh.family, children: out.children, chrome: out.chrome, ariaLabel: out.ariaLabel };
   }
   /* alto de la cabecera de una forma con tarjeta de detalle (ahí se anclan las líneas del árbol) */
   const headOf = (n, lay) => (lay && lay.head) || (lay && lay.h) || 0;
@@ -900,6 +1285,11 @@
      Las formas rectangulares no lo necesitan (su caja es su contorno). */
   const ell = (cx, cy, rx, ry) => ({ ellipse: [cx, cy, rx, ry] });
   const HULLS = {
+    /* La caja incluye la etiqueta inferior. Una conexión vertical sale por debajo de ella. */
+    emblem: (w, h) => {
+      const r = Math.min(w / 2, (h - 36) * .56), x = w / 2;
+      return { poly: [[x - r, r], [x, 0], [x + r, r], [x + r, h - 4], [x - r, h - 4]] };
+    },
     circle: (w, h) => ell(w / 2, h / 2, w / 2, h / 2), dcircle: (w, h) => ell(w / 2, h / 2, w / 2, h / 2),
     cloud: (w, h) => ell(w / 2, h / 2, w / 2 - 5, h / 2 - 4), bang: (w, h) => ell(w / 2, h / 2, w * .43, h * .43),
     start: (w, h) => ell(w / 2, h / 2, 9, 9), end: (w, h) => ell(w / 2, h / 2, 12, 12), junction: (w, h) => ell(w / 2, h / 2, 5.5, 5.5),
@@ -975,5 +1365,5 @@
     'half-bottom': { d: 'M2,10 L20,10 L2,17 z', fill: 'solid', w: 20 }
   };
 
-  return { has: n => !!SHAPES[n], names, stereotype: guil, stereoNative: k => !!(SHAPES[k] && SHAPES[k].stereo), measure, render, outlineOf, headOf, safeColor, hull, hit, markers: MARKERS, wrap, fit, estW, fmt: fmtNum, sparkPts, sparkD, families: names.reduce((o, k) => (o[k] = SHAPES[k].family, o), {}) };
+  return { has: n => !!SHAPES[n], names, iconSets, iconEffects, finishes, finishOf, finishLayers, hasFacet, iconAt, iconSize, stereotype: guil, stereoNative: k => !!(SHAPES[k] && SHAPES[k].stereo), measure, render, outlineOf, headOf, safeColor, hull, hit, markers: MARKERS, wrap, fit, estW, fmt: fmtNum, sparkPts, sparkD, families: names.reduce((o, k) => (o[k] = SHAPES[k].family, o), {}) };
 });

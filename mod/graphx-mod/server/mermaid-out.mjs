@@ -46,13 +46,13 @@ const stereoOf = o => [].concat(o && o.stereotype != null ? o.stereotype : []).m
 /* el estereotipo de una arista (el suyo o el de su relación) delante de su etiqueta */
 const edgeLabel = e => { const k = relOf(e), st = stereoOf(e) || (k && UML_REL[k].stereotype) || ''; return [st ? `«${st}»` : '', e.label || ''].filter(Boolean).join(' '); };
 /* las claves de una pieza que viajan en `@{ … }` (escalares) y las que van en `%% @gx id {json}` */
-const NODE_SCALAR = ['heat', 'unit', 'progress', 'alert', 'owner', 'value', 'change', 'good', 'min', 'max', 'decimals', 'status', 'kind', 'delta', 'subtitle'];
+const NODE_SCALAR = ['heat', 'unit', 'progress', 'alert', 'owner', 'value', 'change', 'good', 'min', 'max', 'target', 'decimals', 'status', 'kind', 'delta', 'subtitle'];
 const NODE_LIST = ['spark', 'thresholds', 'tags'];
-const NODE_JSON = ['blocks', 'metrics', 'links', 'notes', 'files', 'parts', 'rows', 'span', 'score', 'badge', 'avatar', 'color', 'fill', 'textColor', 'summary', 'frame', 'details_html', 'abstract'];
+const NODE_JSON = ['icon', 'iconSize', 'iconColor', 'iconEffect', 'finish', 'module', 'blocks', 'metrics', 'links', 'notes', 'files', 'parts', 'maxWidth', 'maxRows', 'rows', 'span', 'score', 'badge', 'avatar', 'color', 'fill', 'textColor', 'summary', 'frame', 'details_html', 'abstract'];
 const EDGE_SCALAR = ['rate', 'speed', 'weight', 'emphasis', 'kind', 'delta'];
 const EDGE_JSON = ['summary', 'data', 'trigger', 'color', 'head', 'tail', 'headLabel', 'tailLabel', 'links', 'line', 'width'];
-const ROOT_JSON = ['fx', 'owners', 'timeline', 'statuses', 'tour', 'filters', 'legend', 'summary', 'initialDepth', 'focus', 'levels', 'theme', 'links', 'icons', 'collapsed'];
-const RICH = new Set(['heat', 'spark', 'unit', 'progress', 'alert', 'owner', 'value', 'change', 'good', 'min', 'max', 'thresholds', 'decimals', 'parts', 'summary', 'subtitle', 'metrics', 'blocks', 'links', 'notes', 'status', 'color', 'tags', 'kind', 'files', 'delta', 'rate', 'speed', 'weight', 'emphasis', 'data', 'trigger', 'animated']);
+const ROOT_JSON = ['iconSize', 'fx', 'owners', 'timeline', 'statuses', 'tour', 'filters', 'legend', 'summary', 'initialDepth', 'focus', 'levels', 'theme', 'links', 'icons', 'collapsed'];
+const RICH = new Set(['icon', 'iconSize', 'iconColor', 'iconEffect', 'finish', 'module', 'heat', 'spark', 'unit', 'progress', 'alert', 'owner', 'value', 'change', 'good', 'min', 'max', 'target', 'thresholds', 'decimals', 'parts', 'summary', 'subtitle', 'metrics', 'blocks', 'links', 'notes', 'status', 'color', 'tags', 'kind', 'files', 'delta', 'rate', 'speed', 'weight', 'emphasis', 'data', 'trigger', 'animated']);
 
 /* ---------- recoger ---------- */
 export function annotations(text, lang) {
@@ -335,7 +335,7 @@ export function toMermaid(spec, opts = {}) {
   if (rels.length) lossy.push(tr(`relaciones de UML (${rels.join(', ')}) con la flecha de flowchart más parecida; sus puntas van en %% @gx y su estereotipo en la etiqueta`, `UML relationships (${rels.join(', ')}) drawn with the closest flowchart arrow; their ends travel in %% @gx and their stereotype in the label`));
   if ((spec.nodes || []).some(n => stereoOf(n))) lossy.push(tr('los estereotipos de las piezas van en su etiqueta («…»)', 'node stereotypes go in their label («…»)'));
   if ((spec.edges || []).some(e => e.line === 'dotted' || typeof e.width === 'number')) lossy.push(tr('el trazo punteado sale discontinuo y el grosor (width) solo viaja en %% @gx', 'dotted lines come out dashed and edge width only travels in %% @gx'));
-  if ((spec.nodes || []).some(n => n.frame === 'package' || n.frame === 'node' || n.frame === 'rounded')) lossy.push(tr('los marcos package, node y rounded de los contenedores van en %% @gx', 'container frames package, node and rounded travel in %% @gx'));
+  if ((spec.nodes || []).some(n => ['package', 'node', 'rounded', 'network'].includes(n.frame))) lossy.push(tr('los marcos package, node, network y rounded de los contenedores van en %% @gx', 'container frames package, node, network and rounded travel in %% @gx'));
   const text = flowchart(spec, opts);
   const extra = mode && mode !== 'graph' ? `%% @gx ${JSON.stringify({ layout: spec.layout })}\n` : '';
   return { text: text + extra, type: 'flowchart', lossy };

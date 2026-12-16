@@ -7,7 +7,7 @@ import { tr } from '../i18n'
 export function fmtNum(v: number, decimals?: number): string {
   if (!Number.isFinite(v)) return '—'
   const a = Math.abs(v)
-  if (decimals != null) return decimalMark(v.toFixed(decimals))
+  if (decimals != null) return decimalMark(v.toFixed(Math.min(100, Math.max(0, decimals))))
   if (a >= 1e9) return decimalMark((v / 1e9).toFixed(a >= 1e10 ? 0 : 1).replace(/\.0$/, '')) + ' G'
   if (a >= 1e6) return decimalMark((v / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, '')) + ' M'
   if (a >= 1e4) return decimalMark((v / 1e3).toFixed(a >= 1e5 ? 0 : 1).replace(/\.0$/, '')) + ' k'

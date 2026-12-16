@@ -1,0 +1,20 @@
+{
+  "title": "Cuaderno de diseño",
+  "lang": "es",
+  "summary": "Seis acabados para una nota, una cita o una tarjeta. Prueba los colores y los efectos sobre cada pieza.",
+  "fx": "orbital",
+  "minimap": false,
+  "layout": { "mode":"grid", "columns":3, "gap":26, "stackBelow":690 },
+  "nodes": [
+    { "id":"actor", "label":"Actora", "kind":"actor", "shape":"emblem", "icon":"actor", "iconSize":58, "iconEffect":"spark", "color":"#b79bff", "summary":"Una persona necesita publicar una versión." },
+    { "id":"goal", "label":"Publicar versión", "kind":"usecase", "shape":"emblem", "icon":"release", "iconSize":58, "iconEffect":"pulse", "color":"#6db9ff", "summary":"Objetivo del caso de uso." },
+    { "id":"agent", "label":"Agente de entrega", "kind":"job", "shape":"emblem", "icon":"robot", "iconSize":58, "iconEffect":"sonar", "color":"#62e3be", "summary":"El agente observa el despliegue." },
+    { "id":"volume", "label":"Volumen · 3D", "shape":"callout", "icon":"container", "iconSize":24, "finish":"3d", "color":"#b79bff", "summary":"Agrupa código y dependencias en una unidad desplegable." },
+    { "id":"depth", "label":"Bajorrelieve", "shape":"callout", "icon":"database", "iconSize":24, "finish":"sunken", "color":"#6db9ff", "summary":"Guarda la versión anterior hasta confirmar la nueva." },
+    { "id":"ink", "label":"Apunte a mano", "shape":"callout", "icon":"chat", "iconSize":24, "finish":"handwritten", "color":"#ffce7e", "summary":"¿Qué hacemos si el cambio tarda más de lo previsto?" },
+    { "id":"lines", "label":"Boceto", "shape":"callout", "icon":"browser", "iconSize":24, "finish":"wireframe", "color":"#8fbaff", "summary":"Dibuja el estado inicial antes de añadir interacciones." },
+    { "id":"pane", "label":"Cristal", "shape":"callout", "icon":"gem", "iconSize":24, "finish":"glass", "color":"#5fdfba", "summary":"Resalta una decisión sobre el resto del flujo de entrega." },
+    { "id":"trace", "label":"Circuito", "shape":"callout", "icon":"monitor", "iconSize":24, "finish":"circuit", "color":"#ff977e", "summary":"Comprueba la telemetría al terminar el despliegue." }
+  ],
+  "edges": [{ "id":"asks", "from":"actor", "to":"goal" }, { "id":"executes", "from":"goal", "to":"agent" }]
+}

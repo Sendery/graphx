@@ -9,8 +9,8 @@ No server, no build step, no framework. It runs as a local file, a claude.ai art
 
 ![version](https://img.shields.io/badge/version-1.9.0-0b7480)
 ![mermaid](https://img.shields.io/badge/Mermaid-19%20diagram%20types-ff3670)
-![shapes](https://img.shields.io/badge/shapes-61-3cc4cf)
-![effects](https://img.shields.io/badge/effects-29%20KB%20gzip-b45309)
+![shapes](https://img.shields.io/badge/shapes-85-3cc4cf)
+![effects](https://img.shields.io/badge/effects-35%20KiB%20gzip-b45309)
 ![deps](https://img.shields.io/badge/runtime%20deps-ELK%20only-142120)
 ![claude code](https://img.shields.io/badge/Claude%20Code-mod-d97757)
 
@@ -236,10 +236,15 @@ panel carries rich blocks: metrics, callouts, tables, links and its neighbourhoo
 </details>
 
 <details>
-<summary><h3>🧩 61 shapes, in the engine and in React</h3></summary>
+<summary><h3>🧩 85 shapes, in the engine and in React</h3></summary>
 
 Flowchart, C4, ER and UML tables, git commits, gantt bars, kanban tickets, KPI, gauge, donut, files and folders…
-plus 12 arrowheads, drawn by `GraphXShape` from the same SVG tree the engine uses.
+plus 18 arrowheads, drawn by `GraphXShape` from the same SVG tree the engine uses.
+
+The [order architecture example](examples/fx/arquitectura.json) includes a picker for 56 scalable symbols and an interactive team and module legend. Run `node examples/fx/iconos.mjs` and open `examples/arquitectura.html` to try colors, icon effects and card finishes across three views and copy the JSON.
+
+The [checkout example](examples/en/fx/compra.json) uses the `orbital` preset, illustrated nodes (`emblem`),
+target dials (`dial`) and signed changes (`diverging`). The timeline compares both metrics on one scale.
 
 ![The shape catalog in React](docs/gif/en/formas.gif)
 
@@ -357,7 +362,7 @@ open /tmp/onboarding.html
 
 The builder validates before it writes (duplicate ids, missing endpoints, invalid colors, unsafe links…) and
 accepts `.json`, `.mmd`, `.puml` and Markdown with a ` ```mermaid ` or ` ```plantuml ` block. Use `--strict` to fail on warnings,
-`--mode lite` to load ELK from a CDN (≈135 KB gzipped) and `--lang en` for English text.
+`--mode lite` to load ELK from a CDN (≈174 KiB gzipped) and `--lang en` for English text.
 
 **The smallest diagram**
 
@@ -398,9 +403,9 @@ const g = GraphX.mount(el, spec, { fx: 'neon', lang: 'en' });   // or GraphX.mou
 
 | File | What it is | Size (gzip) |
 |---|---|---|
-| `dist/graphx.bundle.min.js` | everything in one `<script>`, ELK included, works offline | 1.8 MB (564 KB) |
-| `dist/graphx.lite.min.js` | the same without ELK, loaded from jsDelivr on first use | 396 KB (135 KB) |
-| `dist/graphx-fx.min.js` | the effects module alone (the bundles already include it) | 87 KB (29 KB) |
+| `dist/graphx.bundle.min.js` | everything in one `<script>`, ELK included, works offline | 1.89 MiB (603 KiB) |
+| `dist/graphx.lite.min.js` | the same without ELK, loaded from jsDelivr on first use | 508 KiB (174 KiB) |
+| `dist/graphx-fx.min.js` | the effects module alone (the bundles already include it) | 103 KiB (35 KiB) |
 | `graphx.js` · `graphx.css` | the engine and its token-based theme (light and dark) | |
 | `graphx-mermaid.js` | Mermaid → GraphX JSON converter, no Mermaid dependency | |
 | `graphx-plantuml.js` | PlantUML → GraphX JSON converter (class, object, component, deployment, use case, state, activity, sequence), no PlantUML dependency | |

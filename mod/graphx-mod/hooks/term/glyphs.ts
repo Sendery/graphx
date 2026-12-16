@@ -71,6 +71,11 @@ const lineMap = (v: string, h: string, corners: string, tees: string, cross: str
 }
 
 const ICONS_U: Record<string, string> = {
+  customer: '☺', operator: '◉', developer: 'λ', robot: '▣', partner: '▥', approval: '✓', factory: '▥', pipeline: '⑂', repository: '▤',
+  build: '⚙', testbench: '✓', deploy: '↗', release: '◆', rollback: '↶', firewall: '▦', router: '⇄', switch: '⇆', balancer: '⑂',
+  subnet: '⊞', vpc: '⬡', vpn: '⊠', dns: '⌕', cdn: '◈', bucket: '▱', cluster: '◫', region: '◎',
+  gateway: '⇥', api: 'λ', server: '▤', database: '⛁', network: '⑂', layers: '◫', terminal: '❯', monitor: '∿', browser: '▣',
+  team: '♟', calendar: '▦', clock: '◷', pin: '◉', chat: '◧', document: '▤', gem: '◆',
   service: '⚙', app: '▣', module: '◫', function: 'ƒ', method: 'ƒ', class: '◇', file: '▤', folder: '▰', route: '↦', job: '⟳', queue: '≡',
   datastore: '⛁', cache: '↯', external: '⇱', ui: '▢', config: '⚑', test: '✓', package: '▧', decision: '◆', step: '▹', other: '•',
   user: '☺', actor: '☺', person: '☺', mobile: '▯', cloud: '◠', lock: '⊠', key: '⚷', shield: '⛉', card: '▭', cart: '⊻', search: '⌕', mail: '✉',
@@ -80,6 +85,12 @@ const ICONS_U: Record<string, string> = {
   interface: '○', usecase: '⬭', artifact: '▤', enum: '≡', 'uml-node': '▣', object: '▭',
 }
 const ICONS_A: Record<string, string> = {
+  customer: '@', operator: '@', developer: '/', robot: '#', partner: '+', approval: 'v', factory: '#', pipeline: 'Y', repository: '=',
+  build: '*', testbench: 'v', deploy: '^', release: '*', rollback: '<', firewall: '#', router: 'R', switch: '=', balancer: 'Y',
+  subnet: '+', vpc: 'V', vpn: 'X', dns: '?', cdn: '%', bucket: 'U', cluster: '#', region: 'O',
+  gateway: '>', api: '/', server: '#', database: 'D', network: 'Y', layers: '=', terminal: '>', monitor: '~', browser: '@', container: '#',
+  team: '&', calendar: '#', clock: 'o', pin: '!', chat: '?', document: '=', gem: '*', cloud: '^', shield: 'v', key: 'k', lock: 'x',
+  cart: '+', card: '$', mail: '@', chart: '%',
   service: '*', app: '#', module: '%', function: 'f', method: 'f', class: '<>', file: '=', folder: '/', route: '>', job: '@', queue: '=',
   datastore: 'D', cache: '!', external: '^', ui: '[]', config: '%', test: 'v', package: '#', decision: '<>', step: '>', other: '.',
   user: '@', actor: '@', person: '@', group: 'v', lane: '=', note: '~', commit: 'o', start: 'o', end: '@', choice: '<>',

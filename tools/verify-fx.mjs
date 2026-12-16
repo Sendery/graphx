@@ -11,6 +11,7 @@ import path from 'path';
 import vm from 'vm';
 import { fileURLToPath } from 'url';
 import { JSDOM } from 'jsdom';
+import { standaloneSVG, rasterize, hasRsvg, decodePng } from '../mod/graphx-mod/server/svgout.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const R = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -48,6 +49,41 @@ async function mount(spec, attrs) {
   return { w, host, gx: host._gx, q: s => host.querySelectorAll(s) };
 }
 const viva = JSON.parse(R('examples/fx/plataforma-viva.json'));
+{
+  const { host, w, gx } = await mount(JSON.parse(R('examples/fx/compra.json')));
+  const { svg } = standaloneSVG(w, host, host.querySelector('.gx-stage > .gx-svg'), { flat: true, theme: 'dark', bbox: gx.state.bbox });
+  ok(svg.includes(':is(.fam-chart,.sh-callout,.sh-quote)') && !svg.includes('var(--'), 'el SVG plano mantiene los selectores compuestos y resuelve las variables de color');
+  if (hasRsvg()) {
+    const { rgba } = decodePng(await rasterize(svg, { width: 900 }));
+    const colors = ['ae94ff', '6bbaff', '4bdfbe'].map(hex => Buffer.from(hex + 'ff', 'hex'));
+    ok(colors.every(c => rgba.includes(c)), 'el PNG del terminal conserva los tres acentos de la demo');
+  }
+  const plot = host.querySelector('.gx-tml-plot');
+  ok(host.classList.contains('gx-skin-orbital') && plot.querySelectorAll('.gx-tml-channel').length === 2, 'Orbital muestra una comparación temporal de las dos esferas');
+  const orbit = host.querySelector('.gx-orbit-toggle');
+  orbit.click();
+  ok(!host.classList.contains('gx-orbit-on') && orbit.getAttribute('aria-pressed') === 'false', 'el movimiento ambiental se puede desactivar');
+  plot.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Home' }));
+  ok(gx.timeline.index === 0 && plot.getAttribute('aria-valuetext').includes('61%') && plot.getAttribute('aria-valuetext').includes('93%'), 'el teclado devuelve el cursor a la primera hora e informa de ambas lecturas');
+  plot.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'End' }));
+  ok(gx.timeline.index === 8 && plot.getAttribute('aria-valuetext').includes('97%'), 'Fin recupera el cierre de la serie');
+  const id = gx.state.layoutId, input = host.querySelector('.gx-search input');
+  const node = () => host.querySelector('[data-id="conversion"].gx-node');
+  gx.select('canales');
+  const pages = host.querySelector('.gx-changes');
+  pages.querySelector('.gx-pages button:last-child').click();
+  ok(pages.querySelectorAll('tr').length === 2 && pages.textContent.includes('Aplicación') && pages.textContent.includes('6–7 / 7'), 'el detalle muestra el resto de la serie en páginas de cinco filas');
+  node().focus();
+  await gx.setData({ nodes: { conversion: { value: 0, target: 50 }, canales: { parts: [{ label: 'Web', value: -2 }] } } }, { duration: 0 });
+  ok(gx.state.layoutId === id && node().getAttribute('aria-label').includes('0% — Meta 50%') && host.querySelector('.sh-diverging').textContent.includes('-2'), 'objetivos y variaciones cambian sin recalcular el layout');
+  ok(pages.querySelectorAll('tr').length === 1 && pages.querySelector('.gx-pages').hidden, 'la página activa se ajusta al cambiar el número de filas');
+  ok(w.document.activeElement === node(), 'setData conserva el foco del teclado en la pieza');
+  input.focus(); input.value = 'pague'; input.dispatchEvent(new w.Event('input'));
+  ok(host.querySelector('[role=option]')?.dataset.go === 'voz', 'se encuentra la cita por su contenido');
+  await gx.setData({ nodes: { voz: { summary: 'Recibido' } } }, { duration: 0 });
+  ok(!host.querySelector('[role=option]') && host.querySelector('.sh-quote').textContent.includes('Recibido'), 'actualizar la cita refresca el buscador y el texto');
+  gx.destroy();
+}
 console.log('— plataforma viva —');
 {
   const { w, host, gx, q } = await mount(viva);
@@ -263,6 +299,33 @@ console.log('— minimapa plegable —');
   mini.querySelector('.gx-mini-pin').click(); await wait(30);
   mini.dispatchEvent(new w.PointerEvent('pointerleave', { pointerType: 'mouse' }));
   ok(host.classList.contains('gx-nomini') && !mini.classList.contains('peek'), 'y la chincheta otra vez lo devuelve al borde');
+  gx.destroy();
+}
+
+{
+  const { host, gx, q, w } = await mount(JSON.parse(R('examples/fx/arquitectura.json')));
+  const { svg } = standaloneSVG(w, host, host.querySelector('.gx-stage > .gx-svg'), { flat: true, theme: 'dark', bbox: gx.state.bbox });
+  ok(['#ffbc76', '#72bfff', '#57dfc2'].every(color => svg.includes('fill="' + color + '"')) && /\.gx-inset[^{}]*\{color:\s*#b59aff/.test(svg), 'las insignias y los símbolos internos conservan sus colores en el SVG de terminal');
+  const lg = host.querySelector('.gx-legend');
+  ok(!q('.gx-mini-b').length && q('.gx-mini-tab').length === 1, 'el control del minimapa vive solo en el borde');
+  host.querySelector('.gx-mini-tab').click();
+  ok(gx.state.minimap && q('.gx-mini-n').length === 12, 'la pestaña funciona también sin hover');
+  ok(q('.gx-lg-teams button').length === 3 && q('.gx-lg-modules button').length === 5 && q('.gx-lg-colors button').length === 3 &&
+    /Procesamiento/.test(lg.textContent) && !lg.querySelector('.gx-lg-agg'), 'la leyenda identifica equipos, módulos y colores reales sin agregados ficticios');
+  ok(q('.gx-lg-e').length === 4 && !q('.gx-lg-e.hero,.gx-lg-e.flow').length, 'solo muestra los cuatro tipos de conexión usados');
+  ok(q('.gx-inset').length === 8 && q('.gx-seal').length === 4, 'tarjetas y emblemas comparten los símbolos');
+  await gx.setData({ nodes: { worker: { iconColor: '#ffca5c', iconEffect: 'sonar', finish: '3d' } } });
+  const tinted = standaloneSVG(w, host, host.querySelector('.gx-stage > .gx-svg'), { flat: true, theme: 'dark', bbox: gx.state.bbox }).svg;
+  ok(/\.gx-inset[^{}]*\{color:\s*#ffca5c/.test(tinted) && q('[data-id="worker"] .gx-scanner').length === 1 && q('[data-id="worker"] .gx-plinth').length === 1, 'el icono cambia de tinte en el SVG y acepta radar y volumen');
+  ok(gx.model.M.get('worker').color === '#6db9ff' && q('.gx-lg-colors button').length === 4, 'el tinte se suma a la leyenda sin reemplazar el color del módulo');
+  await gx.setData({ nodes: { worker: { iconColor: null, iconEffect: 'none', finish: 'flat' } } });
+  ok(!q('[data-id="worker"].has-ic, [data-id="worker"] .gx-scanner, [data-id="worker"] .gx-plinth').length, 'restaurar la pieza elimina los adornos y recupera el color del módulo');
+  const first = lg.querySelector('.gx-lg-teams button');
+  first.click(); await wait(600);
+  ok(gx.state.focus?.ids.size === 4 && gx.state.focus.ids.has('receipt'), 'el filtro de la leyenda muestra los miembros del equipo');
+  await gx.clearFilter();
+  await gx.setData({ nodes: { worker: { icon: 'terminal', iconSize: 40, color: '#ff1010' } } });
+  ok(q('[data-id="worker"] .gx-symbol-terminal').length === 1 && q('.gx-lg-colors button').length === 4, 'la actualización cambia el símbolo y añade su color a la leyenda');
   gx.destroy();
 }
 

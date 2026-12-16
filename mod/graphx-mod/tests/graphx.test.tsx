@@ -124,6 +124,16 @@ describe('Mermaid de ida y vuelta', () => {
     expect(a.root).toEqual(['fx', 'owners'])
     expect(a.comments).toBe(2)
   })
+  test('exporta el objetivo cero y conserva las variaciones negativas', () => {
+    const { text } = toMermaid({ nodes: [
+      { id: 'm', label: 'Meta', shape: 'bullet', value: -2, target: 0 },
+      { id: 'd', label: 'Cambio', shape: 'diverging', parts: [{ label: 'Web', value: -3 }] }
+    ], edges: [] })
+    expect(text).toContain('target: 0')
+    expect(text).toContain('"shape":"bullet"')
+    expect(text).toContain('"value":-3')
+    expect(text).toContain('"shape":"diverging"')
+  })
   test('expresa un JSON de GraphX como Mermaid con sus datos', async () => {
     const r = toMermaid({ title: 'Pagos', lanes: [{ id: 'b', label: 'Borde' }], nodes: [{ id: 'api-gw', label: 'API', lane: 'b', heat: 120, spark: [1, 2, 3], blocks: [{ type: 'text', text: 'x' }] }, { id: 'k', label: 'KPI', shape: 'kpi', value: 3 }], edges: [{ id: 'e1', from: 'api-gw', to: 'k', rate: 300, kind: 'event' }], fx: 'neon' })
     expect(r.type).toBe('flowchart')
@@ -587,6 +597,11 @@ describe('UML y PlantUML', () => {
     await ui.advance(2000)
     expect(await ui.find({ type: 'Text', text: /PlantUML|plantuml/, in: 'canvas' })).toBeDefined()
     await ui.unmount()
+  })
+
+  test('GraphX → Mermaid conserva el símbolo, tamaño y módulo en las anotaciones', () => {
+    const icons = toMermaid({ nodes: [{ id: 'api', label: 'API', kind: 'service', icon: 'server', iconSize: 24, iconColor: '#27abbc', iconEffect: 'sonar', finish: '3d', module: 'Pedidos' }], edges: [] }, { lang: 'es' })
+    for (const k of ['"icon":"server"', '"iconSize":24', '"iconColor":"#27abbc"', '"iconEffect":"sonar"', '"finish":"3d"', '"module":"Pedidos"']) expect(icons.text).toContain(k)
   })
 
   test('GraphX → Mermaid: un diagrama de clases sale como classDiagram y el UML de un flowchart dice lo que pierde', async () => {

@@ -38,6 +38,47 @@ ok(!broken.length, `todas se miden y se dibujan en las dos orientaciones${broken
 ok(S.measure({ label: 'x', shape: 'fork' }, { dir: 'down' }).w > S.measure({ label: 'x', shape: 'fork' }, { dir: 'right' }).w, 'la bifurcación es perpendicular al sentido del diagrama');
 ok(Object.values(S.markers).every(m => /^[MmLlHhVvAaZz0-9.,\s-]+$/.test(m.d)), `${Object.keys(S.markers).length} puntas de arista con trazados válidos`);
 
+function draw(n, ctx = {}) {
+  const lay = S.measure(n, ctx);
+  return S.render(n, lay.w, lay.h, ctx, lay);
+}
+const arrow = S.hull({ shape: 'chevron' }, 144, 48);
+ok(S.hit(arrow, { x: -20, y: 24 }, { x: 72, y: 24 }).x === 16, 'la flecha entra hasta la muesca del chevrón');
+const note = { shape: 'callout', label: 'Aviso', summary: 'Texto muy largo '.repeat(40), maxWidth: 168, maxRows: 2 };
+ok(draw(note).children.filter(k => k.tag === 'text').length === 3 && draw(note).ariaLabel.includes(note.summary), 'aviso acotado con texto íntegro accesible');
+const bullet = draw({ shape: 'bullet', value: 120, target: 0, unit: '%' }, { lang: 'en' });
+const mark = (tr, name) => tr.children.find(k => k.attrs['data-m'] === name).attrs;
+ok(mark(bullet, 'bar').width === 236 && mark(bullet, 'goal').x === 15 && bullet.ariaLabel.includes('120% — Target 0%'), 'objetivo cero y valor por encima del máximo');
+ok(mark(draw({ shape: 'bullet', min: -10, max: 10, value: 0 }), 'bar').width === 118, 'el cero se sitúa en mitad de una escala simétrica');
+const dial = draw({ shape: 'dial', value: 50, target: 0, unit: '%' });
+const face = dial.children.find(c => c.tag === 'g');
+ok(mark(face, 'goal').transform === 'rotate(-135)' && mark(face, 'tip').transform === 'rotate(0)' && mark(face, 'arc')['stroke-dasharray'] === '141.4 300', 'esfera con valor a mitad del arco y objetivo en cero');
+ok(!JSON.stringify(draw({ shape: 'dial' })).includes('gx-dial-tip'), 'una esfera sin valor conserva la escala sin dibujar un dato falso');
+const names = Object.values(S.iconSets).flat();
+ok(names.length === 56 && new Set(names).size === names.length && names.every(icon => S.hasFacet(icon) &&
+  JSON.stringify(draw({ shape: 'emblem', icon, label: icon })).includes('gx-symbol-' + icon)), 'siete colecciones, con un símbolo para cada nombre');
+for (const finish of S.finishes.slice(1)) {
+  ok(['text', 'rect', 'rounded', 'callout', 'quote', 'note'].every(shape => {
+    const tree = JSON.stringify(draw({ shape, finish, label: 'API', summary: 'Entrega' }));
+    return tree.includes('gx-surface') && !/NaN|undefined/.test(tree) && tree.includes('API');
+  }), 'acabado sobre cajas de texto y anotaciones · ' + finish);
+}
+const effects = S.iconEffects.map(iconEffect => JSON.stringify(S.iconAt({icon: 'robot', iconEffect}, 20, 20, 26)));
+ok(new Set(effects).size === 8 && effects.every(x => x.includes('gx-symbol-robot') && !x.includes('NaN')), 'siete efectos y la variante sin adornos mantienen el icono');
+ok(['tile', 'rect', 'callout', 'kpi'].every(shape => JSON.stringify(draw({ shape, kind: 'service', icon: 'database', iconSize: 20, label: 'API' })).includes('gx-symbol-database')), 'los iconos se insertan dentro de la pieza sin cambiar su tipo');
+ok(S.measure({ shape: 'emblem', iconSize: 36 }).h < S.measure({ shape: 'emblem' }).h && S.measure({ shape: 'emblem' }).h < S.measure({ shape: 'emblem', iconSize: 96 }).h, 'el emblema pide solo el espacio que ocupa');
+ok(!S.hasFacet('constructor') && !S.hasFacet('__proto__'), 'las propiedades del prototipo no son iconos');
+const emblem = S.hull({ shape: 'emblem' }, 268, 158);
+ok(S.hit(emblem, { x: 134, y: 198 }, { x: 134, y: 79 }).y === 154, 'el conector vertical del emblema deja espacio al título');
+ok(['cart', 'card', 'mail', 'other'].every(kind => JSON.stringify(draw({ shape: 'emblem', kind })).includes('gx-symbol-' + (kind === 'other' ? 'gem' : kind))), 'paquete, tarjeta, avión y gema predeterminada');
+const signed = { shape: 'diverging', parts: [{ label: 'A', value: -7 }, { label: 'B', value: 7 }, { value: 0 }] };
+const chart = draw(signed);
+ok(mark(chart, 'bar0').x + mark(chart, 'bar0').width === mark(chart, 'bar1').x && mark(chart, 'bar2').width === 0 && chart.ariaLabel.includes('+7'), 'variaciones con cero común, signo y proporción');
+const large = draw({ shape: 'diverging', parts: Array(5000).fill({ label: 'A', value: 2 }) });
+ok(large.children.length === 19 && large.ariaLabel.endsWith('+4995') && draw({ shape: 'diverging' }).ariaLabel === 'Sin datos', 'coste acotado, recuento de filas omitidas y estado vacío');
+const meta = globalThis.GraphX.fromMermaid('flowchart LR\n  a[Meta]\n  %% @gx a {"shape":"bullet","target":85}').spec.nodes[0];
+ok(meta.shape === 'bullet' && meta.target === 85, 'Mermaid conserva la forma y el objetivo');
+
 /* 2 · en el motor */
 console.log('— motor —');
 const page = mmd => `<!doctype html><html><head><style>${R('graphx.css')}</style></head><body>
@@ -154,6 +195,28 @@ async function mountSpec(spec) {
   ok(host.querySelectorAll('.gx-edge.curved').length === 12 && !host.querySelector('.gx-edge.curved .gx-eline[marker-end]'), 'mindmap: ramas curvas y sin flechas');
 }
 
+{
+  const spec = JSON.parse(R('examples/fx/compra.json'));
+  spec.layout.stackBelow = 1000;
+  const { host, gx } = mounted.compra = await mountSpec(spec);
+  ok(new Set([...gx.state.rects.values()].map(r => r.x)).size === 1 && host.querySelector('.gx-stacked'), 'la rejilla automática se apila cuando el contenedor es estrecho');
+  ok(host.querySelector('.sh-diverging').getAttribute('aria-label').includes('Redes -21'), 'el lector de pantalla recibe los datos con signo');
+}
+{
+  const nodes = Array.from({ length: 10 }, (_, i) => ({ id: 'a' + i, label: 'Pago ' + i }));
+  nodes.push({ id: 'final', label: 'Págo' });
+  const { host } = await mountSpec({ title: 'Buscar', nodes, edges: [] });
+  const w = host.ownerDocument.defaultView, input = host.querySelector('.gx-search input');
+  const key = k => input.dispatchEvent(new w.KeyboardEvent('keydown', { key: k }));
+  input.focus(); input.value = 'pago'; input.dispatchEvent(new w.Event('input'));
+  const opts = host.querySelectorAll('[role=option]');
+  ok(opts.length === 8 && opts[0].dataset.go === 'final', 'una coincidencia exacta supera más de ocho prefijos incluso con tilde');
+  key('ArrowUp');
+  ok(input.getAttribute('aria-activedescendant') === opts[7].id && opts[7].getAttribute('aria-selected') === 'true', 'el teclado y el lector de pantalla comparten resultado activo');
+  key('Escape'); key('Enter');
+  ok(input.getAttribute('aria-expanded') === 'false' && !input.hasAttribute('aria-activedescendant') && w.document.activeElement === input, 'tras cerrar, Intro no abre un resultado antiguo');
+}
+
 /* 3 · React dibuja lo mismo que el motor */
 console.log('— React —');
 const { renderToStaticMarkup } = await import('react-dom/server');
@@ -161,12 +224,14 @@ const React = (await import('react')).default;
 const RX = await import('../react/index.mjs');
 ok(typeof RX.GraphX === 'function' && typeof RX.GraphXShape === 'function' && Object.keys(RX.Shapes).length === S.names.length, `componentes: GraphX, GraphXShape y ${Object.keys(RX.Shapes).length} formas con nombre`);
 let compared = 0, diffs = [];
-for (const f of ['shapes.mmd', 'class.mmd', 'er.mmd']) {
+for (const f of ['shapes.mmd', 'class.mmd', 'er.mmd', 'compra']) {
   const { host, gx } = mounted[f];
   const nodes = [...gx.model.M.values()].filter(n => n.shape && !n.children.length);
   for (const n of nodes) {
     const el = host.querySelector(`.gx-shape[data-id="${n.id}"]`); if (!el) continue;
-    const html = renderToStaticMarkup(React.createElement(RX.GraphXShape, { node: n, dir: gx.state.dir, pad: 0 }));
+    /* La rejilla estira las formas hasta el ancho de la columna. */
+    const width = f === 'compra' ? gx.state.rects.get(n.id).w : undefined;
+    const html = renderToStaticMarkup(React.createElement(RX.GraphXShape, { node: n, width, dir: gx.state.dir, pad: 0 }));
     const dom = new JSDOM(`<body>${html}</body>`).window.document;
     const pick = root => ({ d: [...root.querySelectorAll('.gx-card')].map(x => x.getAttribute('d')).join('|'), t: [...root.querySelectorAll('text')].map(x => x.textContent).join('|') });
     const a = pick(el), b = pick(dom.querySelector('g'));

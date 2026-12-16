@@ -104,8 +104,15 @@ const EKINDS = new Set(['call', 'http', 'rpc', 'event', 'queue', 'data', 'depend
 
 /* iconos propios, estados propios y leyenda (1.4) */
 const PATH_RE = /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+$/;
+const iconNames = new Set([...Object.keys(sandbox.GraphX.icons), ...Object.values(sandbox.GraphX.shapes.iconSets).flat(), ...Object.keys(spec.icons || {})]);
+const checkIconSize = (n, where) => {
+  if (n.iconSize != null && (!Number.isFinite(n.iconSize) || n.iconSize < 12 || n.iconSize > 120)) errors.push(where + ': iconSize debe estar entre 12 y 120 px');
+};
+checkIconSize(spec, 'spec');
 const SHAPE_NAMES = new Set(sandbox.GraphX.shapes.names);
 const UML = sandbox.GraphX.uml;
+if (spec.layout?.gap != null && !(Number.isFinite(spec.layout.gap) && spec.layout.gap >= 0 && spec.layout.gap <= 120)) errors.push('layout.gap debe estar entre 0 y 120 px');
+if (spec.layout?.stackBelow != null && !(Number.isFinite(spec.layout.stackBelow) && spec.layout.stackBelow > 0)) errors.push('layout.stackBelow debe ser un ancho en píxeles mayor que cero');
 if (spec.layout && spec.layout.mode != null && !sandbox.GraphX.layouts.has(spec.layout.mode)) warns.push(`layout.mode «${spec.layout.mode}» desconocido (válidos: ${sandbox.GraphX.layouts.names.join(', ')}); se usa ELK`);
 if (spec.layout && spec.layout.backEdges != null && spec.layout.backEdges !== 'route') warns.push(`layout.backEdges «${spec.layout.backEdges}» desconocido (válido: route)`);
 if (spec.layout && spec.layout.cards != null && spec.layout.cards !== 'fit') warns.push(`layout.cards «${spec.layout.cards}» desconocido (válido: fit)`);
@@ -158,6 +165,10 @@ for (const [i, e] of ((spec.legend && spec.legend.edges) || []).entries()) {
 }
 for (const n of spec.nodes || []) {
   if (!/^[A-Za-z0-9][A-Za-z0-9._:/-]*$/.test(n.id)) errors.push(`nodo ${n.id}: id con caracteres no admitidos`);
+  checkIconSize(n, n.id);
+  if (n.finish != null && !sandbox.GraphX.shapes.finishes.includes(n.finish)) errors.push(n.id + ': finish desconocido «' + n.finish + '»');
+  if (n.iconEffect != null && !sandbox.GraphX.shapes.iconEffects.includes(n.iconEffect)) errors.push(n.id + ': iconEffect desconocido «' + n.iconEffect + '»');
+  if (n.icon != null && !iconNames.has(n.icon)) errors.push(n.id + ': icon desconocido «' + n.icon + '»');
   if (n.kind && !KINDS.has(n.kind)) warns.push(`nodo ${n.id}: kind «${n.kind}» desconocido (se pinta como other)`);
   if (n.status && !STATUSES[n.status]) errors.push(`nodo ${n.id}: status «${n.status}» no está en statuses`);
   if (n.delta && !DELTAS.has(n.delta)) errors.push(`nodo ${n.id}: delta «${n.delta}» inválido`);
@@ -177,7 +188,7 @@ for (const n of spec.nodes || []) {
   ['score', 'value'].forEach(k => { if (n[k] != null && typeof n[k] !== 'number') errors.push(`nodo ${n.id}: ${k} debe ser un número`); });
   ['badge', 'avatar'].forEach(k => { if (n[k] != null && typeof n[k] !== 'string') errors.push(`nodo ${n.id}: ${k} debe ser texto`); });
   if (n.grid != null && (typeof n.grid !== 'object' || ['r', 'c', 'span'].some(k => n.grid[k] != null && !(Number.isInteger(n.grid[k]) && n.grid[k] >= (k === 'span' ? 1 : 0))))) errors.push(`nodo ${n.id}: grid debe ser { r, c, span } con enteros (r y c desde 0, span desde 1)`);
-  if (n.frame != null && !['dashed', 'dotted', 'solid', 'package', 'node', 'rounded'].includes(n.frame)) warns.push(`nodo ${n.id}: frame «${n.frame}» desconocido (válidos: dashed, dotted, package, node, rounded)`);
+  if (n.frame != null && !['dashed', 'dotted', 'solid', 'package', 'node', 'rounded', 'network'].includes(n.frame)) warns.push(`nodo ${n.id}: frame «${n.frame}» desconocido (válidos: solid, dashed, dotted, package, node, rounded, network)`);
   if (n.stereotype != null && !(typeof n.stereotype === 'string' || (Array.isArray(n.stereotype) && n.stereotype.every(x => typeof x === 'string')))) errors.push(`nodo ${n.id}: stereotype debe ser un texto o una lista de textos`);
   if (n.maxRows != null && !(Number.isInteger(n.maxRows) && n.maxRows > 0)) errors.push(`nodo ${n.id}: maxRows debe ser un entero positivo`);
   (Array.isArray(n.rows) ? n.rows : []).forEach(r => { const b = r && r.badge; if (b != null && typeof b === 'object' && b.tone != null && !['warn', 'crit', 'good', 'info', 'muted'].includes(b.tone)) warns.push(`nodo ${n.id}: badge.tone «${b.tone}» desconocido (válidos: warn, crit, good, info, muted)`); });
@@ -203,7 +214,7 @@ for (const e of spec.edges || []) {
   if (fx && typeof fx === 'object') {
     Object.keys(fx).forEach(k => { if (k !== 'preset' && !KEYS.includes(k)) warns.push(`fx.${k}: efecto desconocido (válidos: ${KEYS.join(', ')})`); });
     if (fx.preset && !PRESETS.includes(fx.preset)) warns.push(`fx.preset «${fx.preset}» desconocido (válidos: ${PRESETS.join(', ')})`);
-    if (fx.skin && !['neon', 'blueprint', 'glass'].includes(fx.skin)) warns.push(`fx.skin «${fx.skin}» desconocida (válidas: neon, blueprint, glass)`);
+    if (fx.skin && !['neon', 'blueprint', 'glass', 'orbital'].includes(fx.skin)) warns.push(`fx.skin «${fx.skin}» desconocida (válidas: neon, blueprint, glass, orbital)`);
     const h = fx.heat;
     if (h && typeof h === 'object') {
       if (h.domain != null && !(Array.isArray(h.domain) && h.domain.length === 2 && h.domain.every(v => typeof v === 'number') && h.domain[1] > h.domain[0])) errors.push('fx.heat.domain debe ser [mínimo, máximo] con mínimo < máximo');
@@ -216,15 +227,19 @@ for (const e of spec.edges || []) {
     if (n.progress != null && (typeof n.progress !== 'number' || n.progress < 0 || n.progress > 100)) errors.push(`nodo ${n.id}: progress debe ser un número entre 0 y 1 (o 0–100)`);
     if (n.spark != null && (!Array.isArray(n.spark) || n.spark.length < 2 || n.spark.some(v => typeof v !== 'number' || !isFinite(v)))) errors.push(`nodo ${n.id}: spark debe ser una lista de al menos dos números`);
     if (n.alert != null && n.alert !== true && !ALERTS.has(n.alert)) warns.push(`nodo ${n.id}: alert «${n.alert}» desconocida (válidas: crit, warn, info, ok)`);
+    if (n.shape === 'bullet' || n.shape === 'dial') {
+      for (const k of ['target', 'min', 'max']) if (n[k] != null && !Number.isFinite(n[k])) errors.push(`nodo ${n.id}: ${k} debe ser un número`);
+      if ((n.min ?? 0) >= (n.max ?? 100)) errors.push(`nodo ${n.id}: min debe ser menor que max`);
+    }
     if (n.parts != null && (!Array.isArray(n.parts) || n.parts.some(p => !p || typeof p.value !== 'number'))) errors.push(`nodo ${n.id}: parts debe ser una lista de { label, value, color? }`);
     if (n.thresholds != null && !(Array.isArray(n.thresholds) && n.thresholds.length === 2 && n.thresholds.every(v => typeof v === 'number'))) errors.push(`nodo ${n.id}: thresholds debe ser [aviso, crítico]`);
-    if (n.parts) n.parts.forEach((p, i) => { if (p && p.color != null && !sandbox.GraphX.safeColor(p.color)) errors.push(`nodo ${n.id}: parts[${i}].color no válido`); });
+    if (Array.isArray(n.parts)) n.parts.forEach((p, i) => { if (p && p.color != null && !sandbox.GraphX.safeColor(p.color)) errors.push(`nodo ${n.id}: parts[${i}].color no válido`); });
   }
   /* equipos, bloques del panel y línea de tiempo (1.9) */
   const owners = spec.owners && typeof spec.owners === 'object' ? spec.owners : null;
   if (spec.owners != null && !owners) errors.push('owners debe ser un objeto { id: { label, color, short, contact, url } }');
   if (owners) Object.entries(owners).forEach(([k, o]) => { if (!o || typeof o !== 'object') errors.push(`owners.${k}: debe ser un objeto`); else if (o.color != null && !sandbox.GraphX.safeColor(typeof o.color === 'string' ? o.color : o.color.light || '')) errors.push(`owners.${k}: color no válido`); });
-  const BLOCKS = new Set(['text', 'heading', 'divider', 'callout', 'quote', 'code', 'kv', 'list', 'checklist', 'table', 'stat', 'stats', 'spark', 'chart', 'bars', 'progress', 'gauge', 'donut', 'kpi', 'timeline', 'events', 'heatstrip', 'badges', 'steps', 'image']);
+  const BLOCKS = new Set(['text', 'heading', 'divider', 'callout', 'quote', 'code', 'kv', 'list', 'checklist', 'table', 'stat', 'stats', 'spark', 'chart', 'bars', 'progress', 'gauge', 'donut', 'kpi', 'dial', 'bullet', 'diverging', 'timeline', 'events', 'heatstrip', 'badges', 'steps', 'image']);
   for (const n of (spec.nodes || []).concat(spec.lanes || [])) {
     if (n.owner != null && owners && !owners[n.owner]) warns.push(`${n.id}: owner «${n.owner}» no está en owners (se le pone un color automático)`);
     if (n.blocks != null && !Array.isArray(n.blocks)) errors.push(`${n.id}: blocks debe ser una lista`);
@@ -240,7 +255,7 @@ for (const e of spec.edges || []) {
     else {
       const known = new Set([...ids, ...(spec.edges || []).map(e => e.id)]), lc = c => String(c).toLowerCase();
       const skip = /^(time|t|timestamp|ts|fecha|hora|date|event|evento|id|target|node|edge|pieza|arista|value|valor|v|field|metric|campo|metrica|métrica)$/;
-      const unknown = tab.columns.filter(c => !skip.test(lc(c))).filter(c => { const d = String(c).lastIndexOf('.'); const id = d > 0 && /^(heat|rate|value|progress|change|spark|weight|alert)$/.test(String(c).slice(d + 1)) ? String(c).slice(0, d) : String(c); return !known.has(id); });
+      const unknown = tab.columns.filter(c => !skip.test(lc(c))).filter(c => { const d = String(c).lastIndexOf('.'); const id = d > 0 && /^(heat|rate|value|target|progress|change|spark|weight|alert)$/.test(String(c).slice(d + 1)) ? String(c).slice(0, d) : String(c); return !known.has(id); });
       if (unknown.length) warns.push(`timeline: ${unknown.length} columnas no apuntan a ninguna pieza ni arista (se ignoran): ${unknown.slice(0, 5).join(', ')}`);
     }
   }
@@ -276,7 +291,7 @@ const checkColor = (v, where) => {
   if (!ok) errors.push(`${where}: color no válido ${JSON.stringify(v)} — usa hex, rgb()/hsl()/oklch(), un nombre CSS o { light, dark }`);
 };
 (spec.lanes || []).forEach(n => checkColor(n.color, `carril ${n.id}`));
-(spec.nodes || []).forEach(n => { checkColor(n.color, `nodo ${n.id}`); checkColor(n.fill, `nodo ${n.id} (fill)`); checkColor(n.textColor, `nodo ${n.id} (textColor)`);
+(spec.nodes || []).forEach(n => { checkColor(n.color, `nodo ${n.id}`); checkColor(n.iconColor, `nodo ${n.id} (iconColor)`); checkColor(n.fill, `nodo ${n.id} (fill)`); checkColor(n.textColor, `nodo ${n.id} (textColor)`);
   if (n.extColor != null && (typeof n.extColor !== 'string' || !sandbox.GraphX.safeColor(n.extColor))) errors.push(`nodo ${n.id}: extColor no válido «${n.extColor}»`); });
 /* filtros por rutas: el inicial (`focus`) y los que van en la barra (`filters`) */
 const FILTER_KEYS = ['nodes', 'paths', 'delta', 'kinds', 'query'];
@@ -415,6 +430,7 @@ else {
   if (mode === 'lite' && fresh('graphx.lite.min.js')) engine = `<script>${fs.readFileSync(D('graphx.lite.min.js'), 'utf8')}</script>`;
   else if (mode !== 'dev' && mode !== 'lite' && fresh('graphx.bundle.min.js')) engine = `<script>${fs.readFileSync(D('graphx.bundle.min.js'), 'utf8')}</script>`;
   else engine = `<style>${fs.readFileSync(path.join(HERE, 'graphx.css'), 'utf8')}</style>\n<script>${fs.readFileSync(path.join(HERE, 'vendor', 'elk.bundled.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-shapes.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-layouts.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-mermaid.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-plantuml.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-tree.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-fx.js'), 'utf8')}</script>\n<script>GraphX.mountAll(document);</script>`;
+  const orbital = (spec.fx?.skin || spec.fx?.preset || spec.fx) === 'orbital';
   out = `<!doctype html>
 <html lang="${spec.lang || 'es'}">
 <head>
@@ -432,11 +448,28 @@ header h1 { margin: 0; font-size: 24px; line-height: 1.25; letter-spacing: -.01e
 header p { margin: 8px 0 0; color: var(--muted); max-width: 75ch; }
 .gx-host { --gx-h: min(72vh, 760px); }
 footer { color: var(--muted); font-size: 12.5px; }
+${orbital ? `
+html, body { color-scheme: dark; background: #080e1a; color: #f3f6ff; }
+main { max-width: 1200px; gap: 14px; padding: 26px 26px 20px; }
+main > header { position: relative; padding-left: 64px; }
+main > header svg { position: absolute; left: 0; top: 5px; width: 49px; }
+main > header h1 { font-size: clamp(24px, 3vw, 32px); font-weight: 650; letter-spacing: -.04em; }
+main > header p { font-size: 13px; margin: 3px 0 0; color: #97a8c4; }
+main > .gx.gx-host.gx-skin-orbital:not(.gx-expanded):not(.gx-present) { background: transparent; padding: 0; }
+main .gx-bar { gap: 0; }
+main .gx-title { display: none; }
+main .gx-tools { margin-left: 0; width: 100%; flex-wrap: wrap; }
+main .gx-tools > .gx-btn { flex: none; }
+main .gx-search { margin-right: auto; order: -1; }
+main .gx-search input { width: 210px; }
+main footer { display: none; }
+@media (max-width: 800px) { main { padding: 18px 12px; } main .gx-search input { width: 150px; } main .gx-tools > .gx-btn { padding: 0 9px; font-size: 13px; } main > header { padding-left: 50px; } main > header svg { width: 39px; } }
+` : ''}
 </style>
 </head>
 <body>
 <main>
-<header><h1>${escHtml(spec.title || '')}</h1>${spec.summary ? `<p>${escHtml(spec.summary)}</p>` : ''}</header>
+<header>${orbital ? '<svg viewBox="0 0 52 52" fill="none" stroke="#77e9db" stroke-width="2" aria-hidden="true"><circle cx="26" cy="26" r="16" stroke="#a997ff"/><ellipse cx="26" cy="26" rx="26" ry="8" transform="rotate(-32 26 26)"/><circle cx="42" cy="10" r="3" fill="#77e9db"/><path d="M25 14Q26 23 34 24Q26 25 25 34Q24 25 16 24Q24 23 25 14" fill="white" stroke="none"/></svg>' : ''}<h1>${escHtml(spec.title || '')}</h1>${spec.summary ? `<p>${escHtml(spec.summary)}</p>` : ''}</header>
 ${block}
 <footer>GraphX · ${(spec.nodes || []).length} piezas · ${(spec.edges || []).length} conexiones · ${(spec.flows || []).length} flujos · ${((spec.tour && spec.tour.steps) || []).length} pasos</footer>
 </main>
