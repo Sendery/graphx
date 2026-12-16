@@ -14,6 +14,7 @@
  *   GET  /svg?theme=      el SVG autocontenido de lo pintado (escritorio, editor, móvil)
  *   GET  /png?theme=&width=   PNG (rsvg-convert): { file, w, h, bytes } y lo deja en un fichero temporal
  *   GET  /png.b64?theme=  el mismo PNG en base64 (para que Claude lo vea)
+ *   GET  /terminal-image?theme=&width=&height=  píxeles RGBA para el Image de Claude Code
  *   POST /convert         { mermaid } → { spec, type, warnings, annotations }  ·  { plantuml } → { spec, type, warnings }
  *                         ·  { spec, flow? } → { mermaid }
  *   GET  /export          el tablero actual como Mermaid con sus anotaciones
@@ -189,15 +190,27 @@ const server = http.createServer(async (req, res) => {
       if (p === '/png.b64') return send(res, 200, { b64: r.buf.toString('base64'), w: r.w, h: r.h, file: r.file });
       return send(res, 200, { file: r.file, w: r.w, h: r.h, bytes: r.buf.length });
     }
+    if (req.method === 'GET' && p === '/terminal-image') {
+      await rendering;
+      const theme = u.searchParams.get('theme') === 'dark' ? 'dark' : 'light';
+      // 960 × 480 × 4 queda por debajo de los 2 MiB que admite Image.
+      const width = Math.max(1, Math.min(960, Math.round(+u.searchParams.get('width')) || 960));
+      const height = Math.max(1, Math.min(480, Math.round(+u.searchParams.get('height')) || 480));
+      const png = await engine?.png(theme, { width, height });
+      if (!png) return send(res, 404, { error: tr(L, 'sin imagen', 'no image') });
+      const { w, h, rgba } = decodePng(png);
+      return send(res, 200, { rgba: rgba.toString('base64'), width: w, height: h });
+    }
     /* la foto del motor en medios bloques, para un Raster: cols × rows celdas, el diagrama entero encajado */
     if (req.method === 'GET' && p === '/raster') {
+      await rendering;
       const theme = u.searchParams.get('theme') === 'dark' ? 'dark' : 'light';
       const cols = Math.max(8, Math.min(512, +u.searchParams.get('cols') || 100)), rows = Math.max(4, Math.min(256, +u.searchParams.get('rows') || 30));
       const k = `raster:${sceneSeq}:${theme}:${cols}x${rows}`;
       if (!cache.has(k)) cache.set(k, (async () => {
-        const r = await pngOf(theme, Math.min(2400, cols * 4));
-        if (!r) return null;
-        const img = decodePng(r.buf);
+        const png = await engine?.png(theme, { width: cols * 4, height: rows * 8 });
+        if (!png) return null;
+        const img = decodePng(png);
         /* el diagrama con su proporción: una celda es el doble de alta que de ancha, dos píxeles por celda */
         const aspect = img.w / img.h;
         let c = cols, r2 = Math.round(cols / aspect / 2);

@@ -9,7 +9,7 @@ Claude lo dibuja con herramientas; tú lo navegas con el teclado y el ratón.
 ![uml](https://img.shields.io/badge/UML-PlantUML-7b61ff)
 ![terminal](https://img.shields.io/badge/terminal-truecolor%20·%20256%20·%2016%20·%20mono-142120)
 ![superficies](https://img.shields.io/badge/superficies-terminal%20·%20escritorio%20·%20navegador-0b7480)
-![versión](https://img.shields.io/badge/versión-0.1.0-d97757)
+![versión](https://img.shields.io/badge/versión-0.1.1-d97757)
 
 ![La presentación guiada de un mapa de servicios en el terminal: cada paso centra sus piezas y explica qué pasa](docs/gif/presentacion.gif)
 
@@ -81,11 +81,11 @@ node mod/build.mjs                 # copia el bundle al visor y empaqueta jsdom 
 claude --plugin-dir mod/graphx-mod # o: node mod/build.mjs --to <carpeta de mods de la sesión> [--watch]
 ```
 
-Hace falta `node` en el PATH (o fijado en `node-path`). Con `rsvg-convert` (librsvg) hay además imagen del motor para
-kitty/Ghostty/WezTerm, la foto en medios bloques y la captura que ve Claude con `view`.
+Hace falta `node` en el PATH (o fijado en `node-path`). `rsvg-convert` (librsvg) habilita la imagen nativa del motor,
+la foto en medios bloques y la captura que ve Claude con `view`.
 
 **Comandos.** `/graphx-mod help` los enseña todos: `/graphx-mod` (el panel), `open` (el navegador), `present`, `image` ·
-`cells`, `caps`, `fx <preset>`, `demo [tipo]`, `last`, `export`, `clear`, `stop`. Las herramientas son
+`raster` · `cells`, `caps`, `fx <preset>`, `demo [tipo]`, `last`, `export`, `clear`, `stop`. Las herramientas son
 `mcp__graphx-mod__*`. La skill `graphx` (`skills/graphx/` en la raíz del repo) es aparte: `/graphx help`.
 
 **Idioma.** Botones, mensajes, ayudas, el visor y lo que genera el servidor, en español y en inglés (`hooks/i18n.ts`):
@@ -101,13 +101,17 @@ inglés. `/graphx-mod caps lang=en` lo cambia en la sesión y `node mod/tools/te
 |---|---|
 | Tamaño | micro (< 40 col.) y estrecho (< 64): el **esquema**, en filas, con los datos de cada pieza y sus conexiones; normal: el grafo; ancho (≥ 132 × 18): el grafo y el **panel lateral** con el detalle y sus bloques |
 | Zoom semántico | el grafo se coloca otra vez con ELK en unidades de celda: **tarjetas** (1:1, con sus datos), **fichas**, **compacto** y, si nada cabe, la **vista general** encajada; `z` `x` (`+` `−`) pasan de uno a otro sin perder la pieza en foco |
-| Imagen | `i`: en kitty, Ghostty y WezTerm, el PNG del motor; en los demás de 24 u 8 bits, la foto del motor en medios bloques |
+| Imagen | `i` o `/graphx-mod image` muestra los píxeles del motor en Kitty, Ghostty y hosts compatibles con libghostty. `/graphx-mod raster` usa medios bloques con 256 colores o más. `/graphx-mod cells` vuelve al lienzo interactivo. |
 | Ratón | en pantalla completa: clic, doble clic, arrastrar, pasar por encima (tooltip y aristas que marchan), clic derecho para preguntar |
 | Movimiento | partículas por caudal, alertas que laten, ondas, cascada, ▶ flujo, línea de tiempo; menos fotogramas por SSH o en tmux; `u` los reduce o los para |
 
 ![El mismo flowchart a 150 columnas: el grafo en fichas y el panel lateral con el detalle de la pieza](docs/img/ancho.png)
 
 ![El mismo flowchart a 96, 60 y 38 columnas: compacto, esquema y micro](docs/img/tamanos.png)
+
+`/graphx-mod imgtest` comprueba si Claude Code puede mostrar una imagen RGBA sin arrancar el motor. Si un host
+con libghostty dibuja los marcadores Unicode del protocolo Kitty y Claude Code muestra el texto alternativo,
+inicia esa sesión con `CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1 claude`. [Compatibilidad de imágenes en Claude Code](https://code.claude.com/docs/en/plugins/mods/gallery#image-and-client)
 
 </details>
 
@@ -238,7 +242,7 @@ Claude ──herramientas──▶ hooks (register.tsx, $.state) ──HTTP─�
                                    │                                    │  ├─ la escena (geometría + datos de efectos)
    terminal ◀── Client (canvas.tsx: caracteres, efectos animados) ◀─────┤  ├─ ELK otra vez, en unidades de celda
    escritorio ◀── Svg del motor (animaciones CSS y SMIL) + controles ◀──┤  ├─ SVG autocontenido · PNG (rsvg-convert)
-   kitty/Ghostty ◀── Image (PNG) · otros 24 bits ◀── Raster (medios ▀) ◀┤  └─ Mermaid ⇄ GraphX · PlantUML → GraphX
+   Kitty/Ghostty ◀── Image (RGBA) · otros 24/8 bits ◀── Raster (▀) ◀────┤  └─ Mermaid ⇄ GraphX · PlantUML → GraphX
    navegador ◀── viewer/ (el motor de verdad, interactivo) ◀── SSE ─────┘
 ```
 

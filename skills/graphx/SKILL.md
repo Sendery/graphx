@@ -8,7 +8,7 @@ argument-hint: "[help | lo que quieres dibujar · what to draw]"
 
 Esta es la **skill** `graphx`: enseña a Claude a dibujar y a explicar con diagramas de GraphX. El lienzo lo pone el
 **mod** `graphx-mod` (un plugin aparte): sus herramientas `mcp__graphx-mod__*` dibujan con el motor y lo enseñan en el
-panel del terminal (caracteres, color, braille y efectos, a cualquier tamaño), en la app de escritorio (SVG) y en el
+panel del terminal (lienzo interactivo o imagen del motor), en la app de escritorio (SVG) y en el
 navegador (`/graphx-mod open`).
 
 Responde en el idioma de la persona y pasa `lang: "es"` o `lang: "en"` a `show`: lo que genera el motor lo sigue.
@@ -19,7 +19,7 @@ Responde en el idioma de la persona y pasa `lang: "es"` o `lang: "en"` a `show`:
 - **Cualquier otro texto** → es lo que quiere dibujar o entender.
 - **Nada** → ofrece en pocas líneas qué podrías dibujar de lo que tiene delante (y qué lo haría más útil: datos,
   equipos, un recorrido) y pregunta.
-- **Un subcomando del mod** (`open`, `present`, `last`, `demo`, `caps`, `fx`, `export`, `clear`, `stop`, `image`,
+- **Un subcomando del mod** (`open`, `present`, `last`, `demo`, `caps`, `fx`, `export`, `clear`, `stop`, `image`, `raster`,
   `cells`) → es `/graphx-mod <subcomando>`; dilo y, si se puede con las herramientas, hazlo (`open` → la URL que da
   `view` con `image: false`; `present` → `guide` con `present: true`; `export` → `export`).
 - **Una pregunta desde el lienzo**: el prompt empieza por «Sobre «X» (`id`) en el diagrama de GraphX…» o «About “X”
@@ -38,6 +38,8 @@ recorridos guiados y presentación, carteles, datos en vivo (calor, series, aler
 línea de tiempo, radio de impacto, equipos y efectos para presentar. Y Mermaid enriquecido que sigue siendo Mermaid.
 El lienzo es del mod graphx-mod: /graphx-mod abre el panel, /graphx-mod open el navegador,
 /graphx-mod help sus comandos y teclas.
+/graphx-mod image abre la imagen nativa en un terminal compatible, /graphx-mod raster usa medios bloques
+y /graphx-mod cells vuelve al lienzo interactivo.
 ```
 
 ```
@@ -50,6 +52,8 @@ guided tours and presentations, signs, live data (heat, series, alerts, flow rat
 a timeline, blast radius, teams and presentation effects. And enriched Mermaid that is still Mermaid.
 The canvas belongs to the graphx-mod mod: /graphx-mod opens the panel, /graphx-mod open the browser,
 /graphx-mod help lists its commands and keys.
+/graphx-mod image opens the native image in a compatible terminal, /graphx-mod raster uses half blocks,
+and /graphx-mod cells returns to the interactive canvas.
 ```
 
 Si no hay herramientas `mcp__graphx-mod__*`, añade una línea: el mod no está instalado; se instala con

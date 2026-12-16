@@ -287,7 +287,8 @@ export function hasRsvg() {
 export function rasterize(svg, opts = {}) {
   return new Promise((resolve, reject) => {
     const args = ['-f', 'png'];
-    if (opts.width) args.push('-w', String(Math.round(opts.width)));
+    if (opts.width && opts.height) args.push('-a', '-w', String(opts.width), '-h', String(opts.height));
+    else if (opts.width) args.push('-w', String(Math.round(opts.width)));
     else args.push('-z', String(opts.zoom || 1));
     const p = execFile('rsvg-convert', args, { encoding: 'buffer', maxBuffer: 64 << 20, timeout: 20000 }, (err, stdout) => (err ? reject(err) : resolve(stdout)));
     p.stdin.end(svg);

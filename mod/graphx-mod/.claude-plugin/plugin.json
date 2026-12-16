@@ -1,6 +1,6 @@
 {
   "name": "graphx-mod",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "GraphX en Claude Code: cualquier diagrama (18 tipos de Mermaid, UML y PlantUML, grafos, árboles) con sus efectos, en el terminal a cualquier tamaño y en el escritorio",
   "author": { "name": "Sendery" },
   "types": "./types/index.d.ts",

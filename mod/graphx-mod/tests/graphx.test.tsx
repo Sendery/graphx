@@ -12,7 +12,7 @@ import { annotations, toMermaid } from '../server/mermaid-out.mjs'
 /* Un servidor de mentira debajo del mod: arrancarlo es un proceso que escribe su línea de listo y sigue vivo;
    «pinta» cada tablero que recibe (con escenas sacadas del motor de verdad, tests/fixtures.ts) y lo cuenta en /inbox. */
 type Posted = { rev: number; board: Record<string, any> | null }
-function fakeServer(on: On, env: Record<string, string> = { TERM_PROGRAM: 'iTerm.app', COLORTERM: 'truecolor', LANG: 'es_ES.UTF-8' }) {
+function fakeServer(on: On, env: Record<string, string> = { TERM_PROGRAM: 'iTerm.app', COLORTERM: 'truecolor', LANG: 'es_ES.UTF-8' }, images = { native: true, raster: true }) {
   const posted: Posted[] = []
   const uiCalls: Record<string, unknown>[] = []
   const spawned: string[][] = []
@@ -72,7 +72,8 @@ function fakeServer(on: On, env: Record<string, string> = { TERM_PROGRAM: 'iTerm
     if (path === '/detail') return json(DETAIL)
     if (path === '/svg') return json({ svg: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>', fits: true, w: 10, h: 10 })
     if (path === '/png' || path === '/png.b64') return json({ file: '/tmp/x.png', b64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', w: 1400, h: 500 })
-    if (path === '/raster') { const cols = Number(u.searchParams.get('cols')), rows = 6; return json({ cells: btoa(String.fromCharCode(...new Uint8Array(new Uint32Array(cols * rows * 3).fill(0x2580).buffer))), cols, rows }) }
+    if (path === '/terminal-image' && images.native) return json({ rgba: btoa('\xff'.repeat(2 * 8 * 4)), width: 2, height: 8 })
+    if (path === '/raster' && images.raster) { const cols = Number(u.searchParams.get('cols')), rows = 6; return json({ cells: btoa(String.fromCharCode(...new Uint8Array(new Uint32Array(cols * rows * 3).fill(0x2580).buffer))), cols, rows }) }
     if (path === '/inline') return json({ scene: SCENES.graph, svg: { svg: '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>', fits: true } })
     if (path === '/convert') {
       const body = JSON.parse(String(e.init?.body)) as Record<string, unknown>
@@ -100,7 +101,12 @@ describe('capacidades del terminal', () => {
     expect(detectCaps({ TERM: 'dumb' })).toMatchObject({ color: 'mono', glyphs: 'ascii', braille: false })
     expect(detectCaps({ TERM_PROGRAM: 'ghostty', TERM: 'xterm-ghostty' }).images).toBe('kitty')
     expect(detectCaps({ TERM_PROGRAM: 'ghostty', TMUX: '/tmp/t', TERM: 'tmux-256color' })).toMatchObject({ images: 'none', mux: 'tmux' })
-    expect(detectCaps({ KITTY_WINDOW_ID: '1', SSH_CONNECTION: 'a b c d', TERM: 'xterm-kitty' })).toMatchObject({ images: 'kitty', imageSource: 'bytes', fps: 4, remote: true })
+    expect(detectCaps({ KITTY_WINDOW_ID: '1', SSH_CONNECTION: 'a b c d', TERM: 'xterm-kitty' })).toMatchObject({ images: 'kitty', fps: 4, remote: true })
+    expect(detectCaps({ TERM_PROGRAM: 'libghostty', TERM: 'xterm-256color' })).toMatchObject({ images: 'kitty', color: 'truecolor' })
+    expect(detectCaps({ TERM_PROGRAM: 'Terax', TERAX_KITTY_GRAPHICS: '1' }).images).toBe('kitty')
+    expect(detectCaps({ TERM_PROGRAM: 'Terax', KITTY_WINDOW_ID: '1' }).images).toBe('none')
+    expect(detectCaps({ TERM: 'xterm-256color', CLAUDE_CODE_FORCE_TERMINAL_IMAGES: '1' }).images).toBe('kitty')
+    expect(detectCaps({ TERM: 'screen-256color', CLAUDE_CODE_FORCE_TERMINAL_IMAGES: '1' }).images).toBe('none')
     expect(detectCaps({ TERM: 'xterm-256color', COLORTERM: 'truecolor' }, { claudeTheme: 'dark-ansi' }).color).toBe('16')
     expect(detectCaps({ COLORFGBG: '0;15' }).theme).toBe('light')
     expect(detectCaps({}, { claudeTheme: 'light-daltonized' }).theme).toBe('light')
@@ -415,18 +421,31 @@ describe('el panel', () => {
     }
   })
 
-  test('como imagen: kitty donde lo hay, la foto en medios bloques donde no', async ($, on) => {
-    fakeServer(on, { TERM_PROGRAM: 'ghostty', TERM: 'xterm-ghostty' })
+  test('la imagen usa píxeles directos, cabe en el panel y deja cambiar a medios bloques o al lienzo', async ($, on) => {
+    const server = fakeServer(on, { TERM_PROGRAM: 'libghostty', TERM: 'xterm-256color' })
     await start($)
     await $.tool.call({ tool: 'mcp__graphx-mod__show', spec: { nodes: [{ id: 'web' }] } } as never)
     await $.command.run({ command: 'graphx-mod', args: 'image', presentation: { isFullscreen: true, columns: 120 } } as never)
-    let ui = await $.ui.mount({ ...PANE(100, 30), surface: 'terminal' })
-    expect(await ui.find({ type: 'Image' })).toBeDefined()
-    await ui.unmount()
-    await $.command.run({ command: 'graphx-mod', args: 'caps images=none', presentation: { isFullscreen: true, columns: 120 } } as never)
-    ui = await $.ui.mount({ ...PANE(100, 30), surface: 'terminal' })
+    const ui = await $.ui.mount({ ...PANE(100, 30), surface: 'terminal' })
+    expect(await ui.find({ type: 'Image' })).toMatchObject({ props: { source: { width: 2, height: 8, rgba: btoa('\xff'.repeat(64)) }, columns: 14, rows: 27 } })
+    expect(server.paths).toContain('/terminal-image')
+    expect(server.paths).not.toContain('/png')
+    await ui.press({ key: 'raster' })
     expect(await ui.find({ type: 'Raster' })).toBeDefined()
     await ui.press({ key: 'cells' })
+    expect(await ui.find({ type: 'Client' })).toBeDefined()
+    await ui.unmount()
+  })
+
+  test('si falla la imagen nativa, abre los medios bloques y conserva el recorrido interactivo', async ($, on) => {
+    const server = fakeServer(on, { TERM: 'xterm-kitty' }, { native: false, raster: true })
+    await start($)
+    await $.tool.call({ tool: 'mcp__graphx-mod__show', spec: { nodes: [{ id: 'web' }] } } as never)
+    await $.command.run({ command: 'graphx-mod', args: 'image', presentation: { isFullscreen: true, columns: 120 } } as never)
+    const ui = await $.ui.mount({ ...PANE(100, 30), surface: 'terminal' })
+    expect(server.paths).toContain('/terminal-image')
+    expect(await ui.find({ type: 'Raster' })).toBeDefined()
+    await $.command.run({ command: 'graphx-mod', args: 'present', presentation: { isFullscreen: true, columns: 120 } } as never)
     expect(await ui.find({ type: 'Client' })).toBeDefined()
     await ui.unmount()
   })

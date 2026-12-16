@@ -75,7 +75,7 @@ export const EFFECTS: Capability[] = [
 export const SURFACES = `Superficies:
 - navegador: el motor de verdad, interactivo (abre con /graphx-mod open o view: browser).
 - escritorio, editor, móvil: el SVG del motor con sus animaciones (partículas SMIL, latidos CSS) y controles; el detalle en Markdown. También el lienzo de caracteres.
-- terminal: el lienzo de caracteres con todos los efectos animados; se adapta a 4 tamaños (micro < 40 col., estrecho < 64, normal, ancho ≥ 132 con panel lateral), a 4 profundidades de color (truecolor, 256, 16, sin color), a 3 juegos de caracteres (unicode con braille, básico, ASCII) y al ratón. En kitty, Ghostty y WezTerm, «i» lo enseña como imagen del motor.`
+- terminal: el lienzo de caracteres con todos los efectos animados; se adapta a 4 tamaños (micro < 40 col., estrecho < 64, normal, ancho ≥ 132 con panel lateral), a 4 profundidades de color (truecolor, 256, 16, sin color), a 3 juegos de caracteres (unicode con braille, básico, ASCII) y al ratón. «i» abre la imagen del motor con el protocolo de kitty o la foto en medios bloques.`
 
 export function capabilitiesText(caps: Caps | null, extra: { rsvg?: boolean; engine?: boolean; surface?: string } = {}) {
   const line = (c: Capability) => `- ${c.id} — ${c.what}. ${c.how}. Terminal: ${c.support.cells}.${c.support.desktop !== 'sí' ? ` Escritorio: ${c.support.desktop}.` : ''}`

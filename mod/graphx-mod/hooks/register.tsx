@@ -6,7 +6,7 @@
  *
  *   terminal     el lienzo de caracteres (hooks/canvas.tsx, un Client): todos los diagramas y efectos, a cualquier
  *                tamaño, color y juego de caracteres que tenga el terminal (detectado al arrancar, hooks/term/caps.ts);
- *                en kitty, Ghostty y WezTerm, también como imagen del motor
+ *                en terminales con el protocolo de kitty, también como imagen del motor
  *   escritorio   el SVG del motor con sus animaciones, controles y el detalle en Markdown; o el mismo lienzo
  *   navegador    el visor con el motor interactivo (/graphx-mod open)
  *
@@ -74,7 +74,8 @@ let opened = false
 let scene: Scene | null = null
 let sceneSeq = -1
 const svgCache = new Map<string, { svg: string; fits: boolean; w: number; h: number } | null>()
-const pngCache = new Map<string, { file: string | null; b64?: string; w: number; h: number } | null>()
+type TerminalImage = { rgba: string; width: number; height: number }
+let terminalImage: { key: string; result: Promise<TerminalImage | null> } | undefined
 const rasterCache = new Map<string, { cells: string; cols: number; rows: number } | null>()
 type ViewMode = 'auto' | 'browser' | 'panel' | 'both'
 let where: ViewMode = 'auto'
@@ -182,7 +183,7 @@ async function fetchScene($: D, s: GraphxServer, body?: Json) {
     if (!r.ok) return
     scene = JSON.parse(r.text) as Scene
     sceneSeq = scene.seq ?? sceneSeq + 1
-    svgCache.clear(); pngCache.clear(); rasterCache.clear()
+    svgCache.clear(); terminalImage = undefined; rasterCache.clear()
     await update($, seqA, n => n + 1)
   } catch { /* el servidor se ha ido */ }
 }
@@ -376,10 +377,10 @@ const FX_SCHEMA = { description: 'Efectos: false, un preset ("calm", "vivid", "n
 const TOOLS = [
   {
     name: 'show',
-    description: 'Dibuja un diagrama con GraphX y lo enseña donde esté la persona: en el panel del terminal (con caracteres, a cualquier tamaño y con los efectos animados), en la app de escritorio (SVG del motor) o en el navegador. '
+    description: 'Dibuja un diagrama con GraphX y lo enseña donde esté la persona: en el panel del terminal (lienzo interactivo o imagen), en la app de escritorio (SVG del motor) o en el navegador. '
       + 'Pasa UNA fuente: `spec` (JSON de GraphX), `mermaid` (cualquiera de los 18 tipos, con datos de GraphX en @{…} y %% @gx), `plantuml` (texto de PlantUML: clases, objetos, componentes, despliegue, casos de uso, estados, actividad o secuencia), `paths` (rutas → árbol de ficheros con su diff), `tree_text` (salida de `tree`) o `file` (.json, .mmd, .puml/.plantuml/.pu/.iuml o .md con un bloque ```mermaid o ```plantuml). '
       + 'Sustituye el diagrama anterior (carteles y recorrido se borran salvo keep_signs/keep_guide). Devuelve lo pintado, los avisos y los ids. '
-      + 'Llama a `capabilities` para elegir el tipo de diagrama y a `reference` para el formato. Úsalo cuando un dibujo explique mejor que el texto: arquitectura, flujos, dependencias, secuencias, planes, estados de un sistema, el árbol de un repo, un modelo UML.',
+      + 'Llama a `capabilities` para elegir el tipo de diagrama y a `reference` para el formato. Úsalo cuando un dibujo explique mejor que el texto: arquitectura, flujos, dependencias, secuencias, planes, estados de un sistema, el árbol de un repo, un modelo UML. Usa `guide`, `signs` y `data` para explicarlo y `view` para comprobar el resultado.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -463,7 +464,7 @@ const TOOLS = [
 ] as const
 
 /* ---------- capacidades ---------- */
-const ENV_NAMES = ['TERM', 'COLORTERM', 'TERM_PROGRAM', 'TERM_PROGRAM_VERSION', 'KITTY_WINDOW_ID', 'GHOSTTY_RESOURCES_DIR', 'WEZTERM_EXECUTABLE', 'ITERM_SESSION_ID', 'VTE_VERSION', 'WT_SESSION', 'TMUX', 'STY', 'ZELLIJ', 'SSH_CONNECTION', 'SSH_TTY', 'NO_COLOR', 'FORCE_COLOR', 'LANG', 'LC_ALL', 'LC_CTYPE', 'LC_MESSAGES', 'COLORFGBG', 'KONSOLE_VERSION', 'ALACRITTY_SOCKET', 'TERMINAL_EMULATOR', 'WARP_IS_LOCAL_SHELL_SESSION', 'CLAUDE_CODE_REDUCED_MOTION'] as const
+const ENV_NAMES = ['TERM', 'COLORTERM', 'TERM_PROGRAM', 'TERM_PROGRAM_VERSION', 'KITTY_WINDOW_ID', 'GHOSTTY_RESOURCES_DIR', 'WEZTERM_EXECUTABLE', 'ITERM_SESSION_ID', 'VTE_VERSION', 'WT_SESSION', 'TMUX', 'STY', 'ZELLIJ', 'SSH_CONNECTION', 'SSH_TTY', 'NO_COLOR', 'FORCE_COLOR', 'LANG', 'LC_ALL', 'LC_CTYPE', 'LC_MESSAGES', 'COLORFGBG', 'KONSOLE_VERSION', 'ALACRITTY_SOCKET', 'TERMINAL_EMULATOR', 'WARP_IS_LOCAL_SHELL_SESSION', 'CLAUDE_CODE_REDUCED_MOTION', 'CLAUDE_CODE_FORCE_TERMINAL_IMAGES', 'TERAX_KITTY_GRAPHICS'] as const
 async function readEnv($: D): Promise<Env> {
   /* los nombres van uno a uno y escritos: el motor solo deja leer los que el módulo nombra */
   const v = await Promise.all([
@@ -471,6 +472,7 @@ async function readEnv($: D): Promise<Env> {
     $.env.get('WEZTERM_EXECUTABLE'), $.env.get('ITERM_SESSION_ID'), $.env.get('VTE_VERSION'), $.env.get('WT_SESSION'), $.env.get('TMUX'), $.env.get('STY'), $.env.get('ZELLIJ'),
     $.env.get('SSH_CONNECTION'), $.env.get('SSH_TTY'), $.env.get('NO_COLOR'), $.env.get('FORCE_COLOR'), $.env.get('LANG'), $.env.get('LC_ALL'), $.env.get('LC_CTYPE'), $.env.get('LC_MESSAGES'),
     $.env.get('COLORFGBG'), $.env.get('KONSOLE_VERSION'), $.env.get('ALACRITTY_SOCKET'), $.env.get('TERMINAL_EMULATOR'), $.env.get('WARP_IS_LOCAL_SHELL_SESSION'), $.env.get('CLAUDE_CODE_REDUCED_MOTION'),
+    $.env.get('CLAUDE_CODE_FORCE_TERMINAL_IMAGES'), $.env.get('TERAX_KITTY_GRAPHICS'),
   ])
   const env: Env = {}
   ENV_NAMES.forEach((k, i) => { if (v[i] != null) env[k] = v[i] })
@@ -542,9 +544,14 @@ export const register: Register = (on, options) => {
 
   on('session.start', async ($, e, next) => {
     const started = await next(e)
-    for (const t of TOOLS) await $.tool.register({ name: t.name, description: t.description, inputSchema: t.inputSchema as unknown as Record<string, unknown> })
+    for (const t of TOOLS) await $.tool.register({
+      name: t.name,
+      description: t.description + (t.name === 'show' && inlineOn ? ' Los bloques Mermaid de las respuestas también se dibujan en el transcript.' : ''),
+      inputSchema: t.inputSchema as unknown as Record<string, unknown>,
+      ...(t.name === 'show' ? { isDeferred: false as const } : {}),
+    })
     await detect($)
-    await $.command.register({ name: 'graphx-mod', description: tr('GraphX (mod): panel del diagrama, navegador, imagen, capacidades del terminal, efectos, demos, exportar a Mermaid · help', 'GraphX (mod): diagram panel, browser, image, terminal capabilities, effects, demos, Mermaid export · help'), argumentHint: '[panel|present|open|image|cells|caps|fx|demo|last|export|clear|stop|help]' })
+    await $.command.register({ name: 'graphx-mod', description: tr('GraphX (mod): panel del diagrama, navegador, imagen, capacidades del terminal, efectos, demos, exportar a Mermaid · help', 'GraphX (mod): diagram panel, browser, image, terminal capabilities, effects, demos, Mermaid export · help'), argumentHint: '[panel|present|open|image|raster|cells|caps|fx|demo|last|export|clear|stop|help]' })
     /* una recarga del mod: el tablero sigue en $.state, así que el servidor vuelve en el mismo puerto */
     if (await read($, boardA)) {
       try {
@@ -557,24 +564,6 @@ export const register: Register = (on, options) => {
     return started
   })
   on('session.end', async ($, e, next) => { await stopServer($); return next(e) })
-
-  /* que Claude sepa lo que tiene: sus bloques ```mermaid se ven como GraphX y las herramientas dibujan en el panel */
-  on('prompt.compose', async ($, e, next) => {
-    void $
-    const r = await next(e)
-    const text = [
-      tr('# Diagramas con GraphX', '# Diagrams with GraphX'),
-      tr('En esta sesión hay un lienzo de GraphX (herramientas mcp__graphx-mod__*). Cuando un dibujo explique mejor que el texto (arquitectura, flujos, dependencias, secuencias, estados, planes, el árbol de un repo, datos que cambian), dibújalo con mcp__graphx-mod__show y guíalo con guide, signs y data: se ve en el panel del terminal (con caracteres y efectos, a cualquier tamaño), en la app de escritorio y en el navegador.',
-        'This session has a GraphX canvas (mcp__graphx-mod__* tools). When a drawing explains better than text (architecture, flows, dependencies, sequences, states, plans, a repo tree, changing data), draw it with mcp__graphx-mod__show and guide it with guide, signs and data: it shows in the terminal panel (characters and effects, at any size), in the desktop app and in the browser.'),
-      tr('UML también: formas de UML en el JSON (class, component, interface, state, usecase…, con `stereotype`) y aristas con `rel` (generalization, realization, composition, aggregation, dependency…); o PlantUML tal cual con show { plantuml } (o un .puml en file), y convert { plantuml } para ver el JSON y sus avisos.',
-        'UML too: UML shapes in the JSON (class, component, interface, state, usecase…, with `stereotype`) and edges with `rel` (generalization, realization, composition, aggregation, dependency…); or PlantUML as is with show { plantuml } (or a .puml in file), and convert { plantuml } to see the JSON and its warnings.'),
-      inlineOn ? tr('Los bloques ```mermaid de tus respuestas también se dibujan con GraphX (los 18 tipos de Mermaid; datos extra con claves en id@{…} y comentarios %% @gx). Para algo que vas a cambiar o recorrer, mejor el lienzo.',
-        'The ```mermaid blocks in your replies are drawn with GraphX too (all 18 Mermaid types; extra data with keys in id@{…} and %% @gx comments). For something you will change or walk through, prefer the canvas.') : '',
-      tr('Primera vez: mcp__graphx-mod__capabilities para elegir el tipo y mcp__graphx-mod__reference para el formato. Comprueba lo dibujado con mcp__graphx-mod__view.',
-        'First time: mcp__graphx-mod__capabilities to pick the type and mcp__graphx-mod__reference for the format. Check what you drew with mcp__graphx-mod__view.'),
-    ].filter(Boolean).join('\n')
-    return { ...r, sections: [...r.sections, { id: 'graphx', text, scope: 'session' as const }] }
-  })
 
   /* ---- show ---- */
   on('tool.call', { tool: 'mcp__graphx-mod__show' }, async ($, e) => {
@@ -716,7 +705,11 @@ export const register: Register = (on, options) => {
       if (viewed) v.seq = b.view.seq + 1
       return { ...b, guide, signs, view: viewed ? v : b.view }
     })
-    if (e.present === true) { await update($, presentA, p => ({ n: (p?.n ?? 0) + 1, at: Date.now() })); await $.ui.open({ id: PANE, title: 'GraphX' }) }
+    if (e.present === true) {
+      await update($, viewA, v => v === 'image' || v === 'raster' ? 'auto' : v)
+      await update($, presentA, p => ({ n: (p?.n ?? 0) + 1, at: Date.now() }))
+      await $.ui.open({ id: PANE, title: 'GraphX' })
+    }
     const r = await settle($, rev)
     const b = await read($, boardA)
     const g = b?.guide
@@ -881,14 +874,17 @@ export const register: Register = (on, options) => {
       const j = JSON.parse(r.text) as { text?: string; error?: string }
       return { text: j.error ? `GraphX: ${j.error}` : `\`\`\`mermaid\n${j.text}\`\`\`` }
     }
+    if (arg === 'imgtest') { await $.ui.open({ id: 'graphx-imgtest', title: tr('Prueba de imagen', 'Image test') }); return { text: tr('GraphX: panel de prueba de imagen abierto.', 'GraphX: image test panel opened.') } }
     const s = await ensureServer($)
     if (arg === 'open' || arg === 'browser') { const ok = await openBrowser($, s.url); return { text: ok ? tr(`GraphX: abierto ${s.url}`, `GraphX: opened ${s.url}`) : tr(`GraphX: abre ${s.url} en el navegador`, `GraphX: open ${s.url} in your browser`) } }
-    if (arg === 'image' || arg === 'cells' || arg === 'svg' || arg === 'auto') await update($, viewA, () => (arg === 'image' || arg === 'cells' || arg === 'svg' ? arg : 'auto'))
-    if (arg === 'imgtest') { await $.ui.open({ id: 'graphx-imgtest', title: tr('Prueba de imagen', 'Image test') }); return { text: tr('GraphX: panel de prueba de imagen abierto.', 'GraphX: image test panel opened.') } }
+    if (arg === 'image' || arg === 'raster' || arg === 'cells' || arg === 'svg' || arg === 'auto') await update($, viewA, () => arg)
     await fetchScene($, s)
     /* lo abre la persona: con el teclado (la barra de atajos), Esc lo devuelve al prompt */
     await $.ui.open({ id: PANE, title: 'GraphX', focus: true })
-    if (arg === 'present' || arg === 'presentar') await update($, presentA, p => ({ n: (p?.n ?? 0) + 1, at: Date.now() }))
+    if (arg === 'present' || arg === 'presentar') {
+      await update($, viewA, v => v === 'image' || v === 'raster' ? 'auto' : v)
+      await update($, presentA, p => ({ n: (p?.n ?? 0) + 1, at: Date.now() }))
+    }
     return { text: tr(`GraphX en el panel${arg === 'image' ? ' (imagen)' : arg === 'cells' ? ' (caracteres)' : ''} · navegador: ${s.url}`, `GraphX in the panel${arg === 'image' ? ' (image)' : arg === 'cells' ? ' (characters)' : ''} · browser: ${s.url}`) }
   })
 
@@ -908,8 +904,8 @@ export const register: Register = (on, options) => {
     else if (d.type === 'pixels') {
       const caps = await capsFor($, 'terminal')
       if (!s.rsvg) $.ui.toast(tr('GraphX: sin rsvg-convert no hay imagen del motor', 'GraphX: the engine image needs rsvg-convert'))
-      else if (caps.images === 'none' && (caps.color === '16' || caps.color === 'mono')) $.ui.toast(tr('GraphX: la foto del motor necesita 256 colores o más (o un terminal con imágenes: kitty, Ghostty, WezTerm)', 'GraphX: the engine photo needs 256 colors or more (or a terminal with images: kitty, Ghostty, WezTerm)'))
-      else await update($, viewA, v => (v === 'image' ? 'cells' : 'image'))
+      else if (caps.images === 'none' && (caps.color === '16' || caps.color === 'mono')) $.ui.toast(tr('GraphX: la imagen necesita el protocolo gráfico de kitty o 256 colores para los medios bloques', 'GraphX: images need the kitty graphics protocol or 256 colors for half blocks'))
+      else await update($, viewA, v => (v === 'image' || v === 'raster' ? 'cells' : 'image'))
     } else if (d.type === 'step') {
       const at = num(d.at) ?? -1
       /* el recorrido de Claude o el propio del diagrama */
@@ -998,42 +994,53 @@ export const register: Register = (on, options) => {
         </Box>
       )
     }
-    if (e.surface === 'terminal' && pref === 'image' && caps.images === 'none' && srv?.rsvg && (caps.color === 'truecolor' || caps.color === '256')) {
-      /* sin protocolo de imágenes: la foto del motor en medios bloques (dos píxeles por celda) */
-      const { Raster } = $.ui.resolve(e)
-      const key = `${sceneSeq}:${caps.theme}:${cols}x${rows - 2}`
-      if (!rasterCache.has(key)) {
-        try { const res = await call($, srv, `/raster?theme=${caps.theme}&cols=${cols}&rows=${rows - 2}`); rasterCache.set(key, res.ok ? (JSON.parse(res.text) as { cells: string; cols: number; rows: number }) : null) } catch { rasterCache.set(key, null) }
+    if (e.surface === 'terminal' && (pref === 'image' || pref === 'raster') && srv?.rsvg) {
+      const { Image, Raster } = $.ui.resolve(e)
+      const photoCols = Math.min(255, cols)
+      const photoRows = Math.min(255, rows - 3)
+      const canRaster = caps.color === 'truecolor' || caps.color === '256'
+      let photo
+      let native = false
+      if (pref === 'image' && caps.images === 'kitty') {
+        const width = Math.min(960, photoCols * 10)
+        const height = Math.min(480, photoRows * 20)
+        const key = `${srv.port}:${sceneSeq}:${caps.theme}:${width}x${height}`
+        if (terminalImage?.key !== key) {
+          const result = call($, srv, `/terminal-image?theme=${caps.theme}&width=${width}&height=${height}`)
+            .then(r => r.ok ? JSON.parse(r.text) as TerminalImage : null).catch(() => null)
+          terminalImage = { key, result }
+        }
+        const request = terminalImage
+        const image = await request.result
+        if (!image && terminalImage === request) terminalImage = undefined
+        if (image?.rgba && image.width > 0 && image.height > 0) {
+          const cols = Math.max(1, Math.min(photoCols, Math.round(photoRows * 2 * image.width / image.height)))
+          const rows = Math.max(1, Math.min(photoRows, Math.round(cols * image.height / image.width / 2)))
+          const alt = tr('Imagen no disponible aquí. Pulsa p para ver la foto en medios bloques o i para volver al lienzo.', 'Image unavailable here. Press p for the half-block photo or i to return to the canvas.')
+          photo = <Image key="photo" source={image} columns={cols} rows={rows} alt={canRaster ? alt : tr('Imagen no disponible aquí. Pulsa i para volver al lienzo.', 'Image unavailable here. Press i to return to the canvas.')} />
+          native = true
+        }
       }
-      const ras = rasterCache.get(key)
-      return (
-        <Box flexDirection="column">
-          <Text wrap="truncate-end"><Text bold>{sc.title || 'GraphX'}</Text><Text dimColor>{tr('  foto del motor (medios bloques)', '  engine photo (half blocks)')}</Text></Text>
-          {ras ? <Raster key="photo" columns={ras.cols} rows={ras.rows} cells={ras.cells} /> : <Text dimColor>{tr('No se ha podido sacar la foto.', 'Could not take the photo.')}</Text>}
-          <Box flexDirection="row" gap={1}>
-            <Button key="cells" label={tr('Caracteres', 'Characters')} hotkey="c" onPress={() => update($, viewA, () => 'cells')} />
-            <Button key="web" label={tr('Navegador', 'Browser')} hotkey="w" onPress={() => openBrowser($, srv.url)} />
-          </Box>
-        </Box>
-      )
-    }
-    if (e.surface === 'terminal' && pref === 'image' && caps.images !== 'none' && srv?.rsvg) {
-      /* el terminal con gráficos: el PNG del motor */
-      const { Image } = $.ui.resolve(e)
-      const width = Math.min(2400, cols * 10)
-      const key = `${sceneSeq}:${caps.theme}:${width}`
-      if (!pngCache.has(key)) {
-        try { const res = await call($, srv, caps.imageSource === 'bytes' ? `/png.b64?theme=${caps.theme}&width=${width}` : `/png?theme=${caps.theme}&width=${width}`); pngCache.set(key, res.ok ? (JSON.parse(res.text) as { file: string | null; b64?: string; w: number; h: number }) : null) } catch { pngCache.set(key, null) }
+      if (!photo && canRaster) {
+        const key = `${sceneSeq}:${caps.theme}:${photoCols}x${photoRows}`
+        if (!rasterCache.has(key)) {
+          try {
+            const r = await call($, srv, `/raster?theme=${caps.theme}&cols=${photoCols}&rows=${photoRows}`)
+            if (r.ok) rasterCache.set(key, JSON.parse(r.text) as { cells: string; cols: number; rows: number })
+          } catch { /* el lienzo sigue disponible */ }
+        }
+        const raster = rasterCache.get(key)
+        if (raster) photo = <Raster key="photo" columns={raster.cols} rows={raster.rows} cells={raster.cells} />
       }
-      const png = pngCache.get(key)
-      const tall = png ? Math.max(4, Math.min(rows - 3, Math.round((cols * png.h) / png.w / 2))) : 4
-      return (
+      if (photo) return (
         <Box flexDirection="column">
-          <Text wrap="truncate-end"><Text bold>{sc.title || 'GraphX'}</Text><Text dimColor>{tr('  imagen del motor', '  engine image')}</Text></Text>
-          {png ? <Image key="png" source={caps.imageSource === 'file' && png.file ? { file: png.file, format: 'png' } : { png: png.b64 ?? '' }} columns={cols} rows={tall} alt={tr(`Diagrama ${sc.title ?? ''} (sin imagen en este terminal)`, `Diagram ${sc.title ?? ''} (no images in this terminal)`)} /> : <Text dimColor>{tr('No se ha podido generar la imagen.', 'Could not generate the image.')}</Text>}
-          <Box flexDirection="row" gap={1}>
-            <Button key="cells" label={tr('Caracteres', 'Characters')} hotkey="c" onPress={() => update($, viewA, () => 'cells')} />
-            <Button key="web" label={tr('Navegador', 'Browser')} hotkey="w" onPress={() => openBrowser($, srv.url)} />
+          <Text wrap="truncate-end"><Text bold>{sc.title || 'GraphX'}</Text><Text dimColor>{native ? tr('  imagen del motor', '  engine image') : tr('  foto en medios bloques', '  half-block photo')}</Text></Text>
+          {photo}
+          <Box flexDirection="row" flexWrap="wrap" columnGap={1}>
+            <Button key="cells" label={tr('Lienzo', 'Canvas')} hotkey="i" onPress={() => update($, viewA, () => 'cells')} />
+            {native && canRaster ? <Button key="raster" label={tr('Medios bloques', 'Half blocks')} hotkey="p" onPress={() => update($, viewA, () => 'raster')} /> : null}
+            {pref === 'raster' && caps.images === 'kitty' ? <Button key="image" label={tr('Imagen', 'Image')} hotkey="p" onPress={() => update($, viewA, () => 'image')} /> : null}
+            <Button key="web" label={tr('Web', 'Web')} hotkey="w" onPress={() => openBrowser($, srv.url)} />
           </Box>
         </Box>
       )
@@ -1102,6 +1109,7 @@ export const register: Register = (on, options) => {
     const { Box, Text } = $.ui.resolve(e)
     if (e.surface !== 'terminal') return <Text>{tr('Esta prueba es para el terminal.', 'This test is for the terminal.')}</Text>
     const { Image } = $.ui.resolve(e)
+    const rgba = btoa(String.fromCharCode(255, 75, 110, 255, 75, 190, 255, 255, 66, 205, 143, 255, 255, 203, 86, 255))
     const file = `${$.plugin.root}/assets/imgtest.png`
     let png = ''
     try { png = (await $.fs.read(file, { as: 'bytes' })).base64 ?? '' } catch { /* solo la prueba por ruta */ }
@@ -1110,8 +1118,8 @@ export const register: Register = (on, options) => {
     return (
       <Box flexDirection="column" gap={1}>
         <Text>{`${caps.term || 'terminal'} · ${tr('imágenes', 'images')}: ${caps.images}`}</Text>
+        <Image key="rgba" source={{ rgba, width: 2, height: 2 }} columns={w} rows={Math.round(w / 4)} alt={tr('El terminal no muestra la imagen RGBA de prueba.', 'The terminal does not show the RGBA test image.')} />
         {png ? <Image key="bytes" source={{ png }} columns={w} rows={Math.round(w / 4)} alt={tr('✗ no se ve la imagen (bytes)', '✗ the image does not show (bytes)')} /> : null}
-        <Image key="file" source={{ file, format: 'png' }} columns={w} rows={Math.round(w / 4)} alt={tr('✗ no se ve la imagen (fichero)', '✗ the image does not show (file)')} />
       </Box>
     )
   })
@@ -1232,7 +1240,8 @@ const help = () => tr(`GraphX · el mod (graphx-mod): el lienzo, el navegador y 
   /graphx-mod              el panel con el diagrama (caracteres en el terminal, SVG en el escritorio)
   /graphx-mod open         el navegador, con el motor interactivo
   /graphx-mod present      el diagrama presentado paso a paso (r dentro del panel)
-  /graphx-mod image        en kitty, Ghostty o WezTerm: la imagen del motor · /graphx-mod cells vuelve a caracteres
+  /graphx-mod image        imagen nativa en kitty, Ghostty y hosts compatibles con libghostty
+  /graphx-mod raster       foto en medios bloques · /graphx-mod cells vuelve al lienzo
   /graphx-mod caps         lo que se ha detectado del terminal; /graphx-mod caps color=256 glyphs=ascii motion=off theme=light lang=en … lo fuerza (reset)
   /graphx-mod fx <preset>  efectos: calm, vivid, neon, blueprint, glass, present, off
   /graphx-mod demo [tipo]  una demo de cada tipo de diagrama
@@ -1246,7 +1255,8 @@ Para pedir diagramas en lenguaje natural está la skill: /graphx (y /graphx help
   /graphx-mod              the panel with the diagram (characters in the terminal, SVG in the desktop app)
   /graphx-mod open         the browser, with the interactive engine
   /graphx-mod present      the diagram presented step by step (r inside the panel)
-  /graphx-mod image        in kitty, Ghostty or WezTerm: the engine image · /graphx-mod cells goes back to characters
+  /graphx-mod image        native image in kitty, Ghostty and compatible libghostty hosts
+  /graphx-mod raster       half-block photo · /graphx-mod cells returns to the canvas
   /graphx-mod caps         what was detected about the terminal; /graphx-mod caps color=256 glyphs=ascii motion=off theme=light lang=es … forces it (reset)
   /graphx-mod fx <preset>  effects: calm, vivid, neon, blueprint, glass, present, off
   /graphx-mod demo [type]  a demo of each diagram type

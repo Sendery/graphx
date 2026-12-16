@@ -103,7 +103,6 @@ export type Caps = {
   glyphs: 'unicode' | 'basic' | 'ascii'
   braille: boolean
   images: 'kitty' | 'none'
-  imageSource: 'file' | 'bytes'
   pointer: boolean
   fine: boolean
   motion: 'full' | 'reduced' | 'off'
@@ -125,7 +124,7 @@ export type CanvasProps = {
   height: number
   /* el ancho del sitio, para el primer fotograma (antes de que el Client se mida) */
   width?: number
-  pane: 'dock' | 'inline' | 'desktop' | 'transcript' | 'widget'
+  pane: 'dock' | 'inline' | 'desktop' | 'transcript' | 'widget' | 'full'
   serverUrl?: string
   status?: string
   /* una orden de los botones del panel (sus atajos de teclado): la tecla que el lienzo aplica, una vez por `n` */
@@ -146,7 +145,7 @@ declare module 'claude-code' {
       detail: Detail | null
       caps: Caps | null
       over: Partial<Caps> | null
-      view: 'auto' | 'cells' | 'image' | 'svg'
+      view: 'auto' | 'cells' | 'image' | 'raster' | 'svg'
       img: { x: number; y: number; z: number } | null
       cmd: { n: number; a: string } | null
       present: { n: number; at: number } | null
