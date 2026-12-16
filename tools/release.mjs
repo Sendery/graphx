@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /* Los distribuibles de una versión, clasificados, en release/<tag>/ (git lo ignora), listos para subir a una
  * release de GitHub con su SHA256SUMS.txt y sus notas.
- *   node tools/release.mjs [--tag v1.9.0-rc.1]        (sin --tag: v<versión de package.json>)
+ *   node tools/release.mjs [--tag v1.9.0]        (sin --tag: v<versión de package.json>)
  *
  *   navegador · todo en uno   graphx-<v>.bundle.min.js      ELK + motor + formas + Mermaid + efectos + estilos
  *   navegador · ligero        graphx-<v>.lite.min.js        lo mismo sin ELK (lo carga de jsDelivr)
+ *   estudio de iconos       graphx-<v>-studio.html       demo interactiva sin conexión
  *   Agent Flow               graphx-<v>-agent-flow.zip     módulo React y visor offline
  *   por módulos               graphx-<v>-modules.zip        cada pieza minificada suelta, con sus estilos
  *   kit                       graphx-<v>-kit.zip            fuentes, dist/, react/, ELK y el ensamblador
@@ -79,6 +80,12 @@ for (const f of ['agent-flow-document.mjs', 'build-agent-flow.mjs', 'build-dist.
   copy(r('tools', f), path.join(kit, 'tools', f));
 }
 for (const f of fs.readdirSync(r('dist'))) copy(r('dist', f), path.join(kit, 'dist', f));
+/* El estudio se construye con el kit recién empaquetado para verificar que funciona sin el repositorio. */
+for (const f of ['arquitectura.json', 'red.json', 'acabados.json', 'compra.json', 'iconos.mjs', 'iconos.tpl.html']) {
+  copy(r('examples', 'fx', f), path.join(kit, 'examples', 'fx', f));
+}
+execFileSync(process.execPath, ['examples/fx/iconos.mjs'], { cwd: kit, stdio: 'inherit' });
+fs.renameSync(path.join(kit, 'examples', 'arquitectura.html'), path.join(OUT, `graphx-${V}-studio.html`));
 zip(`graphx-${V}-kit.zip`, kit);
 
 /* Claude Code: la skill, el mod montado y el instalador, listos para `node install.mjs` (sin npm ni compilar) */

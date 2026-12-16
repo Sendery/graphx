@@ -9,7 +9,7 @@ Claude lo dibuja con herramientas; tú lo navegas con el teclado y el ratón.
 ![uml](https://img.shields.io/badge/UML-PlantUML-7b61ff)
 ![terminal](https://img.shields.io/badge/terminal-truecolor%20·%20256%20·%2016%20·%20mono-142120)
 ![superficies](https://img.shields.io/badge/superficies-terminal%20·%20escritorio%20·%20navegador-0b7480)
-![versión](https://img.shields.io/badge/versión-0.1.1-d97757)
+![versión](https://img.shields.io/badge/versión-0.2.0-d97757)
 
 ![La presentación guiada de un mapa de servicios en el terminal: cada paso centra sus piezas y explica qué pasa](docs/gif/presentacion.gif)
 
