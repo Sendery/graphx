@@ -22,6 +22,7 @@
 import type { SDeco, SEdge, SLane, SNode, Scene } from '../../types'
 import { BOLD, DIM, Grid, INV, ITALIC, UNDER, type LineStyle } from './grid'
 import { fit, strWidth, type Glyphs } from './glyphs'
+import { tr } from '../i18n'
 import { inkOn, type Painter } from './paint'
 import { bars, decimalMark, donutCells, fmtNum, spark } from './charts'
 
@@ -127,6 +128,10 @@ function outlineFor(sh: string | undefined, kd: string | undefined, G: Glyphs, h
     if (sh === 'uml-node') return heavy ? { ...sq } : { ...G.box.node }
     if (sh === 'artifact' || sh === 'object') return { ...sq }
     if (sh === 'collections') return { ...sq, r: '#', tr: '#', br: '#' }
+    if (sh === 'chevron') return { ...sq, tl: '\\', bl: '/', tr: '\\', br: '/', lm: '>', rm: '>' }
+    if (sh === 'envelope') return { ...a, tl: '\\', tr: '/' }
+    if (sh === 'callout') return { ...a, l: '!' }
+    if (sh === 'quote') return { ...a, tl: '"', br: '"' }
     if (sh === 'signal-send') return { ...sq, tr: '\\', br: '/', rm: '>' }
     if (sh === 'signal-receive') return { ...sq, tl: '\\', bl: '/', lm: '>' }
     if (sh === 'decision' || sh === 'hexagon' || sh === 'choice') return { ...a, tl: '/', tr: '\\', bl: '\\', br: '/', lm: '<', rm: '>' }
@@ -150,6 +155,10 @@ function outlineFor(sh: string | undefined, kd: string | undefined, G: Glyphs, h
     case 'trapezoid-t': return { ...sharp, bl: '╲', br: '╱' }
     case 'document': return { ...sharp, b: '~', bl: '╰', br: '╯' }
     case 'cloud': return { ...base, t: '⁀', b: '‿', l: '(', r: ')' }
+    case 'chevron': return { ...sharp, tl: '╲', bl: '╱', tr: '╲', br: '╱', lm: '❯', rm: '❯' }
+    case 'envelope': return { ...base, tl: '╲', tr: '╱' }
+    case 'quote': return { ...base, tl: '“', br: '”' }
+    case 'callout': return { ...base, l: '┃' }
     case 'flag': case 'arrow-right': return { ...sharp, r: '▷', tr: '┐', br: '┘', rm: '▶' }
     case 'arrow-left': return { ...sharp, l: '◁', lm: '◀' }
     case 'arrow-up': return { ...sharp, t: '△' }
@@ -592,7 +601,7 @@ function drawNode(g: Grid, n: SNode, b0: Box, L: Look, s: Scene, auto: Map<strin
   if (pulsing && alertCol && (!L.motion || Math.floor(L.t / 520) % 2 === 0)) border = P.c(alertCol)
   if (sel || lit) border = P.c(P.tok('accent'))
   const heavy = sel || (L.fx.glow && (lit || hov)) || (L.blast?.get(n.i) === 0)
-  const icon = G.shapeIcons[n.sh ?? ''] ?? G.icons[n.sh ?? ''] ?? G.icons[n.kd ?? ''] ?? ''
+  const icon = G.icons[n.ic ?? ''] ?? G.shapeIcons[n.sh ?? ''] ?? G.icons[n.sh ?? ''] ?? G.icons[n.kd ?? ''] ?? ''
   const labelC = P.c(P.dual(n.tc)) ?? (sel ? P.c(P.tok('accent')) : P.c(P.tok('ink')))
   const fillC = P.dual(n.f)
   const cardBg = fillC ? P.c(fillC) : bg
@@ -684,11 +693,38 @@ function drawNode(g: Grid, n: SNode, b0: Box, L: Look, s: Scene, auto: Map<strin
     if (ch) lines[lines.length - 1]!.extra = ch
     if (n.sp?.length) lines.push({ t: '', spark: n.sp })
     ;(lines[1] as { good?: boolean }).good = good
-  } else if (n.sh === 'gauge') {
+  } else if (n.sh === 'diverging') {
+    const rows = (n.pt ?? []).slice(0, 5)
+    const peak = Math.max(0, ...rows.map(p => Math.abs(p.v))) || 1
+    const values = rows.map(p => (p.v > 0 ? '+' : '') + fmtNum(p.v, n.dc) + (n.u ?? ''))
+    const digits = Math.max(0, ...values.map(v => strWidth(v)))
+    const half = clamp(Math.floor((iw - digits - 12) / 2), 1, 6)
+    const width = Math.max(1, iw - 2 * half - digits - 3)
+    if (n.more) lines[0]!.rb = { t: '+' + n.more, c: P.tok('muted') }
+    if (!rows.length) lines.push({ t: tr('Sin datos', 'No data'), fg: P.c(P.tok('muted')) })
+    for (const [i, p] of rows.entries()) {
+      const val = values[i]!
+      const label = fit(p.l, width), bar = G.bar.full.repeat(Math.round(Math.abs(p.v) / peak * half))
+      const signed = (p.v < 0 ? bar : '').padStart(half) + G.vbar + (p.v > 0 ? bar : '').padEnd(half)
+      const t = width > 3 ? label + ' '.repeat(width - strWidth(label) + 1) + signed + ' '.repeat(1 + digits - strWidth(val)) + val : val + ' ' + p.l
+      lines.push({ t, fg: P.c(P.dual(p.c) ?? P.tok(p.v < 0 ? 'mod' : 'accent')) })
+    }
+  } else if (n.sh === 'quote' || n.sh === 'callout') {
+    if (n.sm) {
+      const room = Math.min(4, Math.max(0, bh - 3)), body = wrapLines(n.sm, iw, room + 1)
+      for (const [i, line] of body.slice(0, room).entries()) {
+        const last = i === room - 1 && body.length > room
+        const t = last ? fit(line, iw - 3, '') + '...' : line
+        lines.push({ t, fg: cardInk, a: n.sh === 'quote' ? ITALIC : 0 })
+      }
+    }
+  } else if (n.sh === 'gauge' || (n.sh === 'bullet' || n.sh === 'dial')) {
     const mn = n.mn ?? 0, mx = n.mx ?? 100, v = n.v ?? 0
     const t = clamp((v - mn) / ((mx - mn) || 1), 0, 1)
-    lines.push({ t: `${fmtNum(v, n.dc)}${n.u ?? ''}`, fg: P.c(gaugeColor(n, P)), a: BOLD })
-    lines.push({ t: '', bar: t })
+    const goal = (n.sh === 'bullet' || n.sh === 'dial') && n.tg != null ? '  ' + tr('Meta', 'Target') + ' ' + fmtNum(n.tg, n.dc) + (n.u ?? '') : ''
+    const value = n.v == null && (n.sh === 'bullet' || n.sh === 'dial') ? '—' : fmtNum(v, n.dc) + (n.u ?? '')
+    lines.push({ t: value + goal, fg: P.c(gaugeColor(n, P)), a: BOLD })
+    lines.push({ t: '', bar: n.v == null && (n.sh === 'bullet' || n.sh === 'dial') ? 0 : t })
   } else if (n.sh === 'donut') {
     /* el anillo con medios bloques si hay sitio; si no, una barra apilada */
     const parts = n.pt ?? []
@@ -745,16 +781,19 @@ function drawNode(g: Grid, n: SNode, b0: Box, L: Look, s: Scene, auto: Map<strin
       const stack = (ln as { stack?: { v: number; c?: string }[] }).stack
       if (stack) { bars(g, ix, y, iw, stack, G, cardBg); return }
       const t = ln.bar
-      const th = n.th ?? []
+      const th = (n.sh === 'bullet' || n.sh === 'dial') && n.tg != null ? [n.tg] : n.th ?? []
       const fillC = P.c(gaugeColor(n, P))
       const w = Math.round(t * iw)
       for (let x = 0; x < iw; x++) g.set(ix + x, y, x < w ? G.bar.full : G.bar.empty, x < w ? fillC : P.c(P.tok('line')), cardBg, a0)
-      for (const tv of th) { const tx = Math.round(clamp(((tv - (n.mn ?? 0)) / (((n.mx ?? 100) - (n.mn ?? 0)) || 1)), 0, 1) * (iw - 1)); g.set(ix + tx, y, '┃', P.c(P.tok('ink')), cardBg, DIM) }
+      for (const tv of th) { const tx = Math.round(clamp(((tv - (n.mn ?? 0)) / (((n.mx ?? 100) - (n.mn ?? 0)) || 1)), 0, 1) * (iw - 1)); g.set(ix + tx, y, G.name === 'ascii' ? '|' : '┃', P.c(P.tok('ink')), cardBg, DIM) }
       return
     }
     const rbw = ln.rb ? strWidth(ln.rb.t) + 2 : 0
     if (ln.rb && iw - rbw >= 4) g.text(ix + iw - rbw + 1, y, ` ${ln.rb.t}`, P.c(inkOn(ln.rb.c ?? P.tok('muted'))), P.c(ln.rb.c), BOLD | a0)
     const used = g.text(ix, y, fit(ln.t, ln.rb && iw - rbw >= 4 ? iw - rbw : iw), ln.fg, ln.bg ?? cardBg, (ln.a ?? 0) | a0)
+    if (!i && icon && n.icc && ln.t === title && iw >= strWidth(icon) + 2) {
+      g.text(ix + (n.k && !n.o ? strWidth(G.caretR) + 1 : 0), y, icon, P.c(P.dual(n.icc)), cardBg, a0 | BOLD)
+    }
     if (ln.extra && used + 1 < iw) {
       const good = (lines[1] as { good?: boolean } | undefined)?.good
       g.text(ix + used + 1, y, fit(ln.extra, iw - used - 1), P.c(good === false ? P.tok('del') : P.tok('add')), cardBg, BOLD | a0)

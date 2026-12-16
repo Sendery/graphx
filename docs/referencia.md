@@ -165,7 +165,7 @@ Sirven para enlazar vistas: abrir otro diagrama al entrar en una pieza, o guarda
 | | `graphTab` | `false` — solo secuencia: sin vista de grafo; las piezas son solo participantes y pulsarlas ilumina sus mensajes |
 | | `layout` | `{ "lanes": "strict" \| "flow", "frames": true \| false, "cycles": "dfs" \| "order", "backEdges": "route", "cards": "fit", "trunks": false }` — orden de carriles fijo o libre; marcos de fondo (con marcos, las piezas de un carril abierto se colocan sueltas y el carril se dibuja alrededor: las aristas lo cruzan sin quiebros); cómo se rompen los ciclos (`dfs` u `order`: el motor recorre en profundidad desde lo escrito primero y solo vuelven atrás las aristas de retorno, como en dagre/Mermaid); `route`: ELK traza también las aristas que vuelven atrás (esquivan piezas) en vez de arcos. Por defecto todas las tarjetas miden lo que la más ancha del diagrama (`cards: "fit"`: cada una a su texto), las aristas con el mismo destino, tipo y etiqueta llegan juntas por un tronco con una sola etiqueta (`trunks: false` las separa) y lo que solo tiene aristas de salida empieza en la primera columna |
 | | `collapsed` | ids que arrancan plegados aunque su nivel diga lo contrario |
-| | `minimap` | `false` — abre con el minimapa oculto (el botón «Minimapa» o la tecla `m` lo muestran) |
+| | `minimap` | `false` — abre con el minimapa oculto (se abre desde el borde o con la tecla `m`) |
 | | `fx` | efectos: un preset (`"vivid"`, `"neon"`…), un objeto o `false` — ver §8 |
 | | `statuses` | estados propios `{ "<clave>": { "label", "color" } }` — ver §4.1 |
 | | `legend` | `{ "edges": [{ "label", "style", "color", "rel", "head", "tail", "line" }], "kinds": { "<kind>": "etiqueta" }, "delta": false }` — ver §4.1 |
@@ -189,7 +189,7 @@ Sirven para enlazar vistas: abrir otro diagrama al entrar en una pieza, o guarda
 | | `maxRows` | en una tabla o una clase: cuántas filas se dibujan antes del «+N» (14 por defecto) |
 | | `frame` | en un contenedor: `dashed` · `dotted` — marco discontinuo (fronteras de C4, grupos de arquitectura) · `package` — la pestaña de un paquete de UML · `node` — el canto de un nodo de despliegue · `rounded` — esquinas muy redondeadas (un estado compuesto) |
 | | `heat` · `spark` · `unit` · `progress` · `alert` | datos que dibujan los efectos (§8): un valor para el mapa de calor, una serie, su unidad, el avance (0–1) y una alerta (`crit` `warn` `info` `ok`) |
-| | `change` · `good` · `min` · `max` · `thresholds` · `decimals` · `parts` | los de las formas de gráfico `kpi`, `gauge` y `donut` (§7.1) |
+| | `change` · `good` · `min` · `max` · `target` · `thresholds` · `decimals` · `parts` | datos de `kpi`, `gauge`, `donut`, `bullet`, `dial` y `diverging` (§7.1) |
 | | `fill` · `textColor` | relleno y color de texto propios (como `color`, un color o `{ light, dark }`); el de un `classDef` de Mermaid |
 | arista | `id` `from` `to` | |
 | | `kind` | `call http rpc event queue data dependency render async other` (`event`/`queue`/`async` van discontinuas) |
@@ -239,8 +239,7 @@ Sirven para enlazar vistas: abrir otro diagrama al entrar en una pieza, o guarda
   llevan el icono de cada tipo de enlace que hay en su detalle (GitHub, Jira, Notion, Claude…).
 - **Búsqueda** (tecla `/`), sin tildes; **trazado** de «de qué depende» / «qué depende de esto».
 - **Marcos** por carril con cabecera que queda fija al borde al acercarse; **↦/↧** cambia la orientación.
-- **Minimapa** (con su botón o la tecla `m` se pliega a una pestaña en el borde, que se despliega al pasar
-  por encima y se fija con la chincheta; `minimap: false` lo abre plegado),
+- **Minimapa** plegable con la chincheta o la tecla `m`. Se abre con un toque y admite arrastre y flechas al recibir el foco. `minimap: false` lo abre plegado.
   **leyenda**, «Solo cambios» (solo si el JSON trae algún `delta`), zoom con rueda (o ⌘/Ctrl + rueda) y arrastre.
 - **Secuencias** por flujo con reproducción animada.
 - **Presentación**: pantalla completa, `← → espacio`, `Esc`. El recorrido también funciona en línea.
@@ -279,7 +278,16 @@ número), una pieza (barra lateral, icono y borde), una arista o un mensaje (lí
 Solo se aceptan valores de color CSS (hex, `rgb()`, `hsl()`, `oklch()`, nombre): el valor va
 dentro de una hoja de estilos, así que cualquier otra cosa se rechaza al validar y se ignora al pintar.
 
-### 4.1 · Estados, leyenda e iconos propios (1.4)
+### 4.1 · Símbolos, estados y leyenda
+
+El campo `icon` escoge el dibujo independientemente de `kind`. Por ejemplo, `{"id":"api","label":"Pedidos","kind":"service","icon":"server","iconSize":24}` dibuja el servidor dentro de la tarjeta. `iconSize` se expresa en píxeles de diseño y se puede definir para todo el diagrama o en una pieza. Cada forma limita el tamaño al espacio disponible. El rango en tarjetas es 12–44 (predeterminado 28) y en emblemas 24–120 (predeterminado 64). Admite `setData` con `icon`, `iconSize`, `iconColor`, `iconEffect` y `finish`. También se admiten iconos en formas de flujo, cabeceras de grupos, tablas, `tile`, `kpi` y `callout`.
+
+El tinte de `iconColor` se aplica al icono y su efecto. Acepta un color o una pareja `{light, dark}`. Pasa `null` para volver al acento del nodo. `iconEffect` admite `orbit`, `spark`, `pulse`, `sonar`, `comet`, `prism`, `signal` o `none`. En el visor con efectos, el movimiento se pausa fuera de pantalla y respeta la preferencia de movimiento reducido. La exportación PNG es estática.
+
+Para tarjetas y cajas `text`, `rect`, `rounded`, `note`, `quote` y `callout`, selecciona el acabado con `finish` entre `flat`, `3d`, `sunken`, `handwritten`, `wireframe`, `glass` y `circuit`. Para un contenedor de red usa `frame: "network"` en el nodo padre. Los catálogos están disponibles en `GraphX.shapes.iconEffects` y `GraphX.shapes.finishes`.
+
+`GraphX.shapes.iconSets` agrupa los símbolos facetados. El [catálogo de iconos](../skills/graphx/references/iconos.md) enumera los nombres. El [ejemplo de arquitectura](ux-graficos.md) permite probarlos. En `layout.mode: "grid"`, `layout.gap` fija la separación en píxeles (0–120, predeterminado 14).
+
 
 Cuando el diagrama no es un diff, «nuevo / modificado / eliminado» no significa nada. Tres campos
 de la raíz lo sustituyen:
@@ -303,8 +311,8 @@ de la raíz lo sustituyen:
 ```
 
 - Una pieza con `"status": "merged"` toma la etiqueta en su píldora y el color del estado si no trae `color`.
-- Con `statuses`, la leyenda muestra los estados en lugar de los deltas; sin `statuses` ni ningún
-  `delta` en el JSON, la leyenda no enseña deltas y el panel deja de decir «sin cambios».
+- La leyenda recoge los equipos, módulos, carriles, colores, estados, cambios y tipos presentes en el diagrama. Cada fila muestra su recuento y permite resaltar las piezas. Los equipos y módulos cuentan las hojas, incluso si están plegadas. `owner` se hereda de contenedores y carriles. `module` acepta un nombre de subsistema. Si se omite, el motor usa el grupo más próximo fuera de la vista de árbol.
+- `"legend": { "colors": { "#50debd": "Mensajería" } }` da nombre a un color usado por las piezas. Sin etiqueta se muestran nombres de ejemplo. `legend.delta: false` oculta los cambios. `legend.delta: true` incluye también categorías sin piezas.
 - `legend.edges` reemplaza las filas de conexiones (`style`: `solid dashed dotted flow muted hero`, `color` opcional).
   Una fila puede llevar las puntas de su línea: `rel` (las de esa relación de UML, y su nombre si no trae `label`)
   o `head`, `tail` y `line` a mano. Sin `legend.edges`, un diagrama con `rel` lista solo las relaciones que usa;
@@ -478,15 +486,19 @@ la clase `gx-card`: hover, iluminado, selección, color de pieza y deltas funcio
 
 | Familia | Formas | Datos |
 |---|---|---|
-| flujo (texto dentro) | `rect rounded terminal subroutine datastore cylinder-h circle dcircle hexagon decision io io-l trapezoid trapezoid-t flag document cloud bang triangle triangle-down hourglass delay card text arrow-right arrow-left arrow-up arrow-down` | `label`, `subtitle` |
+| flujo (texto dentro) | `rect rounded terminal subroutine datastore cylinder-h circle dcircle hexagon decision io io-l trapezoid trapezoid-t flag chevron envelope document cloud bang triangle triangle-down hourglass delay card text arrow-right arrow-left arrow-up arrow-down` | `label`, `subtitle` |
 | marcas | `start end junction choice fork commit commit-merge commit-highlight commit-reverse` | `badge` (tag de un commit), `head: true` (late) |
 | notas | `note` | `label` (hasta 6 líneas) |
+| texto | `callout`, `quote` | `label` como título o autor, `summary` como cuerpo. `maxWidth` de 168 a 360 px (244 por defecto) y `maxRows` de 1 a 8 (4 por defecto). Sin `summary`, la cita usa `label` como texto. |
 | tablas | `table` (entidad de ER), `class` (UML), `requirement` | `rows: [{ name, type, keys, vis, section, static, abstract, badge }]`, `stereotype`, `maxRows`; `badge` es una cifra del miembro a la derecha de su fila: `"cc 3"` o `{ text, tone: warn \| crit \| good \| info \| muted }` |
 | UML | `component package uml-node artifact state object usecase interface boundary control entity collections signal-send signal-receive flow-final history history-deep` | `stereotype`; `rows` en `state` (`"entry / abrir"`) y `object` (`{ name, type }` → `nombre = valor`) — ver §7.4 |
+| símbolos | `emblem` | `icon` o `kind` eligen el símbolo, `iconSize` ajusta su escala y `color` fija el acento |
 | iconos | `tile` (servicio de arquitectura), `actor` | el icono sale de `kind`; el `actor` dibuja su `stereotype` sobre el nombre |
 | C4 | `person c4 c4-db c4-queue` | `subtitle` ([tipo]), `summary` (descripción dentro), `color` (relleno) |
 | tarjetas con datos | `bar` (gantt), `score` (journey), `ticket` (kanban), `flowbar` (sankey), `block` (treemap) | `span: { start, end, milestone, live }`, `score` 1–5, `badge` + `avatar`, `value` |
 | gráficos | `kpi` (cifra, variación y serie), `gauge` (indicador sobre un rango), `donut` (reparto) | `value`, `unit`, `decimals`, `change` (%) + `good: "down"`, `spark`; `min`, `max`, `thresholds: [aviso, crítico]` + `good: "high"`; `parts: [{ label, value, color }]` |
+| objetivo | `bullet` (barra), `dial` (esfera graduada) | `value`, `target` opcional y rango `min`–`max` (0–100 por defecto). La cifra conserva su valor aunque la barra o marca llegue a un extremo. |
+| variaciones | `diverging` | `parts: [{ label, value, color? }]`. Las primeras cinco filas comparten escala según el mayor valor absoluto visible. El panel del nodo pagina toda la serie cuando se carga `graphx-fx`. |
 
 Las aristas acaban en el contorno de la forma (el vértice del rombo, el borde del círculo, el punto
 del commit), no en su caja. Las barras de gantt comparten una pista de fechas (el rango del diagrama entero), con la tarea en
@@ -524,7 +536,7 @@ igual. El conversor de Mermaid lo pone solo:
 | `treemap` | teselado *squarified*: el área de cada hoja es proporcional a su `value` | treemap-beta |
 | `timeline` | periodos sobre un eje con sus eventos debajo; `section: true` marca las secciones | timeline |
 | `journey` | las tareas en fila y, debajo, la curva de emoción con una cara según su `score` | journey |
-| `grid` | la rejilla de block-beta: `grid: { r, c, span }` en cada pieza, `gridCols` en un contenedor y `layout.columns` en la raíz; aristas rectas o en L/U si chocan | block-beta |
+| `grid` | la rejilla de block-beta: `grid: { r, c, span }` en cada pieza, `gridCols` en un contenedor y `layout.columns` en la raíz. En rejillas sin coordenadas explícitas en la raíz, `layout.stackBelow` fija el ancho del contenedor en píxeles por debajo del cual se apilan en una columna | block-beta |
 | `axes` | la posición significa algo: bandas con nombre o números en cada eje (service blueprint, mapa de Wardley, matriz de interesados). Se elige solo si el JSON tiene `axes` (ver abajo) | — |
 
 **Ejes.** `axes: { preset, x, y }`. Un eje es de **bandas** (`bands: [{ id, label }]`, con `lines: [{ after, label }]`
@@ -697,7 +709,7 @@ Todo se configura con `fx`, en la raíz del JSON o en las opciones de montaje (`
 | `glow` | no | brillo en las aristas principales e iluminadas y en la pieza seleccionada |
 | `gradient` | no | cada arista, un degradado del color de su origen al de su destino |
 | `autoColor` | no | colores de la paleta donde no los hay: `"lanes"`, `"groups"`, `"kinds"` o `"auto"` (no en un diff) |
-| `skin` | — | una piel completa: `neon`, `blueprint` (oscuras, con su propio fondo) o `glass` (clara y oscura) |
+| `skin` | — | una piel completa: `neon`, `orbital`, `blueprint` (oscuras, con su propio fondo) o `glass` (clara y oscura) |
 | `owners` | si hay datos | equipos: iniciales en la tarjeta, botón «Equipos» para filtrar y colorear (§8.3) |
 | `blast` | sí | «✺ Impacto» en el panel: el radio de impacto de la pieza (§8.2) |
 | `blocks` | si hay datos | bloques ricos en el panel (§8.4) |
@@ -705,11 +717,13 @@ Todo se configura con `fx`, en la raíz del JSON o en las opciones de montaje (`
 | `attach` | sí | la serie y el progreso en las formas de Mermaid, en una franja con su sitio (§8.5) |
 | `sketch` | no | trazo a mano (lo enciende `look: handDrawn` de Mermaid) |
 
+El preset `orbital` activa una escena oscura con fondo estrellado, entrada en cascada y recorrido del flujo. El botón **Órbitas** desactiva el movimiento ambiental de los emblemas. La preferencia de movimiento reducido del sistema deja los símbolos estáticos. Las cajas `callout` admiten `kind: "test"` o `"ui"` para añadir un matraz o una pantalla.
+
 Presets: `vivid` (partículas, cascada, foco, brillo, degradado, colores automáticos y «▶ Flujo»), `neon`,
 `blueprint` y `glass` (lo mismo con su piel), `present` (foco, cascada, partículas y brillo), `calm` (lo de
 por defecto) y `off`. Todo respeta `prefers-reduced-motion` y las partículas se paran fuera de pantalla.
 
-**Datos en vivo.** `g.setData({ nodes: { id: { heat, spark, progress, alert, value, change, parts, … } },
+**Datos en vivo.** `g.setData({ nodes: { id: { heat, spark, progress, alert, value, target, change, parts, … } },
 edges: { id: { rate, weight, speed } } })` cambia los datos sin recolocar: cada pieza se rehace en su
 sitio y se anima de un dibujo al siguiente (las cifras cuentan, las series y los arcos se deslizan, el
 color de calor transita). Si el cambio mueve el layout (una etiqueta, una serie nueva), recoloca.
@@ -738,8 +752,10 @@ avanza fila a fila (1×, 2×, 4×) y aplica cada fila con `setData`: el diagrama
 }
 ```
 
+Con `timeline.compare: ["conversion", "entrega"]` se superponen dos series de `value` con la misma unidad. El rango vertical abarca el mínimo y el máximo de ambas. La línea continua y la discontinua diferencian las series sin depender del color. Las flechas del teclado mueven el cursor una muestra y las teclas Inicio y Fin saltan a los extremos. Si faltan valores numéricos o las unidades difieren, se conserva la vista habitual.
+
 - **Formato ancho** (una fila por instante): una columna de tiempo y una por serie, `<id>.<campo>`. Campos:
-  `heat`, `rate`, `value`, `progress`, `change`, `spark`, `weight`, `alert`. Un id sin campo es `heat` en una
+  `heat`, `rate`, `value`, `target`, `progress`, `change`, `spark`, `weight`, `alert`. Un id sin campo es `heat` en una
   pieza y `rate` en una arista. Una columna `event` pone un evento en esa fila.
 - **Formato largo**: columnas `time · id · field · value`, una fila por dato (lo que devuelve una consulta).
 - `data` puede ser TSV o CSV (el separador se detecta; coma decimal admitida) o `rows: [{…}]` o `columns` + `values`.
@@ -795,7 +811,7 @@ por uno o varios (lo de otros equipos se apaga y las dependencias entre equipos 
 | `stats` (`items`: `label`, `value`, `unit`, `change`, `good`, `spark`) · `spark` | cifras con su variación y su serie |
 | `chart` (`kind`: `line`, `area`, `bar`, `stack`; `series`, `labels`, `unit`) | gráfico con rejilla, ejes, leyenda y tooltip por punto; se dibuja al abrir |
 | `bars` · `progress` | un ranking y el avance por partes |
-| `gauge` · `donut` · `kpi` | las formas de gráfico (§7.1), dentro del panel |
+| `gauge` · `donut` · `kpi` · `dial` · `bullet` · `diverging` | las formas de gráfico (§7.1), dentro del panel |
 | `timeline` (`items`: `time`, `label`, `tone`) · `heatstrip` (`rows`, `labels`, `scheme`) | una línea de eventos y una tira de actividad |
 | `image` (`src`: `data:image/…` o `https://`) | una imagen con pie |
 

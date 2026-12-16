@@ -34,12 +34,13 @@
   const PRESETS = {
     calm: {}, off: OFF, none: OFF,
     vivid: VIVID,
+    orbital: { skin: 'orbital', grid: false, entrance: 'cascade', gradient: true, play: true },
     neon: Object.assign({}, VIVID, { skin: 'neon' }),
     blueprint: Object.assign({}, VIVID, { skin: 'blueprint', gradient: false }),
     glass: Object.assign({}, VIVID, { skin: 'glass' }),
     present: { spotlight: true, entrance: 'cascade', particles: true, glow: true }
   };
-  const SKINS = ['neon', 'blueprint', 'glass'];
+  const SKINS = ['neon', 'blueprint', 'glass', 'orbital'];
   /* capas: el JSON y luego las opciones de montaje; `false` u "off" en cualquiera lo apaga todo */
   function resolve(specFx, optFx) {
     let c = Object.assign({}, DEFAULTS);
@@ -200,6 +201,82 @@
 /* retícula que sigue a la cámara */
 .gx.gx-fx-grid > .gx-stage { background-size: var(--gx-gs, 22px) var(--gx-gs, 22px); background-position: var(--gx-gx, 0) var(--gx-gy, 0); }
 /* ---------- pieles ---------- */
+/* Orbital · símbolos encendidos sobre un fondo de estrellas. */
+:root .gx.gx-fx.gx-skin-orbital {
+  color-scheme: dark; --gx-bg: #0c1222; --gx-canvas: #080e1d; --gx-card: #101a2d; --gx-card-line: #2b3a54;
+  --gx-ink: #f0f5ff; --gx-line: #27344a; --gx-glyph-bg: #23304a; --gx-muted: #b4c3db; --gx-faint: #889fbe;
+  --gx-accent: #65e6cf; --gx-accent-soft: #55e4cb1c; --gx-neu: #8da1c7; --gx-mod: #ff997e;
+  --gx-add: #53e3ac; --gx-del: #ff8397; --gx-group: #131e31ee; --gx-note: #2c231e; --gx-note-line: #a27854;
+  --gx-shadow: 0 12px 32px #0006; background: var(--gx-bg); border-radius: 20px; padding: 14px;
+}
+.gx.gx-skin-orbital > .gx-stage {
+  background:
+    radial-gradient(circle at 17% 34%, #cbd9ff52 .65px, transparent 1px) 0 0/71px 63px,
+    radial-gradient(circle at 70% 22%, #d2e8ff40 .7px, transparent 1.2px) 0 0/123px 137px,
+    radial-gradient(circle at 30% 16%, #bcd8ff33 .6px, transparent 1px) 0 0/39px 43px,
+    radial-gradient(ellipse at 18% 8%, #7344ed26, transparent 43%),
+    radial-gradient(ellipse at 84% 3%, #00c6b81d, transparent 40%),
+    linear-gradient(175deg, #0d162e, #090f20 63%, #0c1425);
+  border-radius: 18px; border-color: #293650; box-shadow: inset 0 1px #ffffff08;
+}
+.gx-skin-orbital .gx-btn, .gx-skin-orbital .gx-search input { border-radius: 9px; }
+.gx-skin-orbital .gx-seg .gx-btn { border-radius: 0; }
+.gx-skin-orbital .gx-tml-play, .gx-skin-orbital .gx-primary { background: var(--gx-accent); color: #0a2331; }
+.gx-skin-orbital .gx-tml { background: #10192b; }
+.gx-skin-orbital .gx-tml-line { stroke-width: 2; }
+.gx-skin-orbital .gx-tml-area { fill: #65e6cf12; }
+.gx-skin-orbital .gx-tml-now b { color: var(--gx-accent); }
+.gx-skin-orbital .gx-tml-ax, .gx-skin-orbital .gx-g-mm { fill: #96acca; }
+.gx-skin-orbital .gx-card:not(.ghost) { stroke-width: 1; }
+.gx-skin-orbital .gx-node:is(.fam-chart,.sh-callout,.sh-quote) > .gx-card {
+  fill: color-mix(in srgb, var(--gx-c, #557894) 5%, var(--gx-card));
+  stroke: color-mix(in srgb, var(--gx-c, #7594bc) 16%, var(--gx-card-line));
+}
+.gx-skin-orbital .gx-node:is(:hover,.sel,.lit) > .gx-card:not(.ghost) { stroke: var(--gx-c, var(--gx-accent)); stroke-width: 1.6; }
+.gx-skin-orbital .gx-node.sh-emblem > .gx-card.ghost { stroke: transparent; fill: transparent; }
+.gx-skin-orbital .gx-node.sh-emblem:is(:focus-visible,.sel,:hover) .gx-orb-rim { stroke-width: 2; stroke-dasharray: 4 3; opacity: 1; }
+.gx-skin-orbital .gx-seal .gx-facets { filter: drop-shadow(0 6px 6px #0003) drop-shadow(0 0 9px color-mix(in srgb, currentColor 50%, transparent)); }
+.gx-skin-orbital .gx-dial-arc { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--gx-c, var(--gx-accent)) 65%, transparent)); }
+.gx-skin-orbital .gx-seal-label { letter-spacing: -.2px; }
+.gx-skin-orbital .gx-edge:not(.gx-in) .gx-eline { stroke-linecap: round; }
+.gx-skin-orbital .gx-dial-meta { fill: var(--gx-c, var(--gx-accent)); }
+.gx-skin-orbital .gx-nt { fill: #d3def0; }
+.gx-skin-orbital .gx-kpi-l { fill: #c1cfe5; }
+.gx-skin-orbital .gx-node.gx-wv.sh-emblem > .gx-card { animation: none; }
+.gx-skin-orbital .gx-node.sh-emblem .gx-card { pointer-events: fill; }
+.gx-skin-orbital .gx-search-list { background: var(--gx-card); }
+@keyframes gx-satellite { to { transform: rotate(360deg); } }
+@keyframes gx-twinkle { 0%,65%,100% { transform: scale(.5); opacity: .44; } 80% { transform: rotate(45deg) scale(1.17); opacity: 1; } }
+@keyframes gx-echo-out { 0% { transform: scale(.68); opacity: 0; } 24% { opacity: .8; } 92%,100% { transform: scale(1.24); opacity: 0; } }
+@keyframes gx-prism { 50% { transform: rotate(30deg) scale(.93); stroke-dashoffset: 68; } 100% { transform: rotate(60deg); stroke-dashoffset: 136; } }
+@keyframes gx-broadcast { 0%,60%,100% { opacity: .16; } 25% { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .gx-orbit-on .gx-glint { animation: gx-twinkle 3.4s ease-in-out infinite; }
+  .gx-orbit-on .gx-glint.b { animation-delay: -1s; }
+  .gx-orbit-on .gx-glint.c { animation-delay: -1.9s; }
+  .gx-orbit-on .gx-echo { animation: gx-echo-out 3.1s ease-out infinite; }
+  .gx-orbit-on .gx-echo.late { animation-delay: -1.55s; stroke-width: 2; }
+  .gx-orbit-on .gx-scanner { animation: gx-satellite 4.5s linear infinite; }
+  .gx-orbit-on .gx-comet { animation: gx-satellite 3.7s linear infinite reverse; }
+  .gx-orbit-on .gx-gem-ring { animation: gx-prism 7s ease-in-out infinite; }
+  .gx-orbit-on .gx-signal { animation: gx-broadcast 2.4s ease-out infinite; }
+  .gx-orbit-on .gx-signal.s1 { animation-delay: .26s; }
+  .gx-orbit-on .gx-signal.s2 { animation-delay: .52s; }
+}
+
+@keyframes gx-lift { 50% { transform: translateY(-4px); } }
+@keyframes gx-check { from { stroke-dashoffset: 22; } to { stroke-dashoffset: 0; } }
+@keyframes gx-send { 45% { transform: translate(7px,-5px) rotate(4deg); } }
+@keyframes gx-unpack { 50% { transform: translateY(-6px) scale(1.18); } }
+@media (prefers-reduced-motion: no-preference) {
+  .gx-orbit-on .gx-satellite { animation: gx-satellite 17s linear infinite; }
+  .gx-skin-orbital.gx-orbit-on .gx-seal .gx-satellite + .gx-facets { animation: gx-lift 5s ease-in-out infinite; }
+  .gx-skin-orbital.gx-orbit-on .gx-node:nth-child(3n+2) :is(.gx-satellite,.gx-facets) { animation-delay: -1.7s; }
+  .gx-skin-orbital.gx-orbit-on .gx-node:nth-child(3n) :is(.gx-satellite,.gx-facets) { animation-delay: -3.4s; }
+  .gx-skin-orbital.gx-orbit-on .gx-node:is(:hover,.sel,.gx-wv) .gx-symbol-mail { animation: gx-send .8s ease-in-out; }
+  .gx-skin-orbital.gx-orbit-on .gx-node:is(:hover,.sel,.gx-wv) .gx-f-check { stroke-dasharray: 22; animation: gx-check .65s ease-out; }
+  .gx-skin-orbital.gx-orbit-on .gx-node:is(:hover,.sel,.gx-wv) .gx-symbol-cart .gx-f-shine { animation: gx-unpack .75s ease-in-out; }
+}
 /* neon y blueprint son oscuras siempre: el diagrama entero (barra, recorrido) va sobre su fondo, no sobre el de la página */
 .gx.gx-skin-neon, .gx.gx-skin-blueprint { background: var(--gx-bg); padding: 12px; border-radius: 16px; color-scheme: dark; }
 .gx.gx-skin-neon.gx-present, .gx.gx-skin-blueprint.gx-present, .gx.gx-skin-neon.gx-expanded, .gx.gx-skin-blueprint.gx-expanded { border-radius: 0; }
@@ -268,7 +345,7 @@
 .gx-skin-glass .gx-leaf { filter: drop-shadow(0 6px 14px rgba(40, 50, 90, .13)); }
 .gx-skin-glass .gx-gbox { stroke-width: 1.4; }
 /* ---------- equipos ---------- */
-.gx-ob circle { fill: var(--gx-oc); stroke: var(--gx-card); stroke-width: 2; }
+.gx-ob circle { stroke: var(--gx-card); stroke-width: 2; }
 .gx-ob text { font: 700 7.5px system-ui, sans-serif; fill: #fff; text-anchor: middle; letter-spacing: .02em; pointer-events: none; }
 .gx-ownf .gx-node:not(.gx-own-on), .gx-ownf .gx-edge:not(.gx-own-on):not(.gx-own-half), .gx-ownf .gx-elabel:not(.gx-own-on) { opacity: .13; transition: opacity .25s; }
 .gx-ownf .gx-edge.gx-own-half { opacity: .45; }
@@ -349,6 +426,10 @@
 .gx-tml-now small { font: 11px var(--gx-mono); color: var(--gx-faint); }
 .gx-tml-lab { font-size: 12px; color: var(--gx-muted); margin-left: auto; }
 .gx-tml-plot { position: relative; cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
+.gx-tml-plot:focus-visible { outline: 2px solid var(--gx-accent); outline-offset: 3px; border-radius: 6px; }
+.gx-tml-channel { font-variant-numeric: tabular-nums; }
+.gx-tml-channel circle { transition: cx .25s, cy .25s; }
+.gx-tml-plot:has(.gx-tml-channel) .gx-tml-head { opacity: .43; }
 .gx-tml-svg { display: block; width: 100%; overflow: visible; }
 .gx-tml-area { fill: color-mix(in srgb, var(--gx-accent) 18%, transparent); }
 .gx-tml-line { fill: none; stroke: var(--gx-accent); stroke-width: 1.6; stroke-linejoin: round; }
@@ -404,6 +485,9 @@
 .gx-bk-check li.on i { background: var(--gx-add); border-color: var(--gx-add); box-shadow: inset 0 0 0 2px var(--gx-card); }
 .gx-bk-check li.on span { color: var(--gx-muted); text-decoration: line-through; }
 .gx-bk-tw { overflow-x: auto; border: 1px solid var(--gx-line); border-radius: 9px; }
+.gx-changes { overflow-wrap: anywhere; margin-top: 12px; }
+.gx-pages:not([hidden]) { display: flex; justify-content: space-between; align-items: center; font-variant-numeric: tabular-nums; }
+.gx-pages button:disabled { opacity: .4; cursor: default; }
 .gx-bk-table { border-collapse: collapse; width: 100%; font-size: 12px; }
 .gx-bk-table th, .gx-bk-table td { padding: 5px 8px; border-bottom: 1px solid var(--gx-line); text-align: left; }
 .gx-bk-table th { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--gx-faint); background: var(--gx-bg); }
@@ -479,7 +563,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
 .gx-bk-blast .gx-bk-stat { background: var(--gx-card); }
 @media (prefers-reduced-motion: reduce) {
   .gx-ring, .gx-ringt, .gx-bk-draw, .gx-bk-chart .bar, .gx-bk-bars .t i, .gx-bk-steps li.s-active i { animation: none; stroke-dashoffset: 0; }
-  .gx-tml-head { transition: none; }
+  .gx-tml-channel circle, .gx-tml-head { transition: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .gx-alert, .gx-shock, .gx-wpulse, .gx-node.gx-wv, .gx-node.gx-wv > .gx-card, .gx-fx-hover .gx-dim .gx-edge.lit > .gx-eline { animation: none; }
@@ -620,10 +704,10 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
           return `${ttl}<div class="gx-bk-bars">${it.map((x, i) => `<div class="r"><span class="l">${escH(x.label)}</span><span class="t"><i style="--f:${Math.max(0, Math.min(1, +x.value / mx)).toFixed(3)};${safeC(x.color) ? 'background:' + safeC(x.color) : ''};animation-delay:${i * 60}ms"></i></span><span class="v">${escH(fmtN(+x.value, lang))}${b.unit ? ' ' + escH(b.unit) : ''}</span></div>`).join('')}</div>`;
         }
         case 'progress': return `${ttl}<div class="gx-bk-bars">${(b.items || [b]).map((x, i) => { const f = Math.max(0, Math.min(1, +x.value > 1 ? +x.value / 100 : +x.value || 0)); return `<div class="r"><span class="l">${escH(x.label || '')}</span><span class="t p${f >= 1 ? ' done' : ''} t-${tone(x.tone)}"><i style="--f:${f.toFixed(3)};animation-delay:${i * 60}ms"></i></span><span class="v">${Math.round(f * 100)}%</span></div>`; }).join('')}</div>`;
-        case 'gauge': case 'donut': case 'kpi': {
+        case 'gauge': case 'donut': case 'kpi': case 'dial': case 'bullet': case 'diverging': {
           if (!SHP || !SHP.has(b.type)) return '';
           const n = Object.assign({ label: b.label || b.title || '', kind: b.kind || 'other' }, b, { shape: b.type }), lay = SHP.measure(n, { lang }), tr = SHP.render(n, lay.w, lay.h, { lang }, lay);
-          return `<svg class="gx-bk-shape" viewBox="-2 -2 ${lay.w + 4} ${lay.h + 4}" style="max-width:${lay.w + 4}px"><g class="gx-node gx-leaf gx-shape fam-chart sh-${b.type}">${tr.children.map(c => treeStr(c, icons)).join('')}</g></svg>`;
+          return `<svg class="gx-bk-shape" ${tr.ariaLabel ? `role="img" aria-label="${escH(tr.ariaLabel)}" ` : ''}viewBox="-2 -2 ${lay.w + 4} ${lay.h + 4}" style="max-width:${lay.w + 4}px"><g class="gx-node gx-leaf gx-shape fam-chart sh-${b.type}">${tr.children.map(c => treeStr(c, icons)).join('')}</g></svg>`;
         }
         case 'timeline': case 'events':
           return `${ttl}<ol class="gx-bk-tl">${(b.items || []).map(x => `<li class="t-${tone(x.tone || 'neutral')}"><time>${escH(x.time || '')}</time><span>${md(x.label || x.text || '')}</span></li>`).join('')}</ol>`;
@@ -822,9 +906,10 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       if (parts && cfg.progress) {
         const p = progOf(n);
         if (p != null) {
-          const ring = 'M31,12.5a18.5,18.5 0 1 1 0,37a18.5,18.5 0 1 1 0,-37';
+          const radius = Math.min(25, 4.5 + cl.iconSize / 2);
+          const ring = `M${17 + cl.iconSize / 2},${31-radius}a${radius},${radius} 0 1 1 0,${2*radius}a${radius},${radius} 0 1 1 0,${-2*radius}`;
           const gr = s('g', { class: 'gx-pr' }, g);
-          g.insertBefore(gr, g.querySelector('.gx-glyph'));
+          g.insertBefore(gr, g.querySelector('.gx-glyph,.gx-inset'));
           s('path', { class: 'gx-pr-t', d: ring }, gr);
           const a = s('path', { class: 'gx-pr-a' + (p >= 1 ? ' done' : ''), d: ring, pathLength: 1, 'data-m': 'fx-pr', style: `stroke-dasharray:1 1;stroke-dashoffset:${(1 - p).toFixed(3)}` }, gr);
           void a;
@@ -848,8 +933,9 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       const ow = OWN && ownerOf(n.id);
       if (ow) {
         g.dataset.own = ow.id; g.style.setProperty('--gx-oc', ow.cvar);
-        const b = s('g', { class: 'gx-ob', transform: parts ? 'translate(39,40)' : 'translate(-2,-2)' }, g);
-        s('circle', { r: 8.5 }, b); const t = s('text', { y: 3 }, b); t.textContent = ow.short;
+        const b = s('g', { class: 'gx-ob', transform: parts ? `translate(${14 + cl.iconSize},44)` : n.shape === 'emblem' ? `translate(${W / 2 + (H - 36) * .34},${(H - 36) * .82})` : 'translate(-2,-2)' }, g);
+        s('circle', { r: 8.5, fill: ow.cvar }, b);
+        const t = s('text', { y: 3 }, b); t.textContent = ow.short; if (ow.ink) t.style.fill = ow.ink;
         s('title', null, b).textContent = ow.label;
       }
       if (cfg.alerts) {
@@ -1091,7 +1177,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
 
     /* ---------- «▶ Flujo»: una onda que sale de los orígenes y recorre el grafo ---------- */
     let playing = null, playBtn = null;
-    if (PLAY && G.edges.length && A.spec.graphTab !== false) {
+    if (PLAY && !reduce && G.edges.length && A.spec.graphTab !== false) {
       playBtn = A.btn(A.tools, '▶ ' + L.play, L.playT, 'gx-graphonly gx-fx-play');
       A.tools.insertBefore(playBtn, A.bFit);
       playBtn.onclick = () => (playing ? stop() : play());
@@ -1141,7 +1227,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     }
 
     /* ---------- datos en vivo ---------- */
-    const NODE_KEYS = ['heat', 'spark', 'progress', 'alert', 'value', 'change', 'min', 'max', 'parts', 'metrics', 'summary', 'status', 'unit', 'subtitle', 'label', 'color', 'thresholds'];
+    const NODE_KEYS = ['iconColor', 'iconEffect', 'finish', 'icon', 'iconSize', 'heat', 'spark', 'progress', 'alert', 'value', 'change', 'min', 'max', 'target', 'parts', 'metrics', 'summary', 'status', 'unit', 'subtitle', 'label', 'color', 'thresholds'];
     const EDGE_KEYS = ['rate', 'weight', 'animated', 'speed', 'emphasis', 'label', 'summary'];
     function morph(old, el, ms) {
       const hOld = old.style.getPropertyValue('--gx-h'), hNew = el.style.getPropertyValue('--gx-h');
@@ -1150,7 +1236,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       const om = new Map(); old.querySelectorAll('[data-m]').forEach(x => om.set(x.getAttribute('data-m'), x));
       el.querySelectorAll('[data-m]').forEach(x => {
         const o = om.get(x.getAttribute('data-m')); if (!o) return;
-        ['d', 'transform', 'cx', 'cy', 'x', 'width'].forEach(a => {
+        ['d', 'transform', 'cx', 'cy', 'x', 'width', 'stroke-dasharray'].forEach(a => {
           const va = o.getAttribute(a), vb = x.getAttribute(a);
           if (va != null && vb != null && va !== vb) { attrs.push({ x, a, va, vb }); x.setAttribute(a, va); }
         });
@@ -1176,7 +1262,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       o = o || {};
       if (S.busy) return new Promise(res => setTimeout(() => res(setData(patch, o)), 90));
       const ms = o.duration != null ? o.duration : reduce ? 0 : 700;
-      let relay = false, themed = false;
+      let relay = false, themed = false, reindex = false;
       const touched = new Set();
       Object.entries((patch && patch.nodes) || {}).forEach(([id, d]) => {
         const n = M.get(id); if (!n || !d) return;
@@ -1184,13 +1270,21 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
         NODE_KEYS.forEach(k => {
           if (d[k] === undefined) return;
           n[k] = d[k];
-          if (k === 'label' || k === 'subtitle') { n._card = null; relay = true; }
+          if (k === 'icon' || k === 'iconSize' || k === 'label' || k === 'subtitle' || (k === 'summary' && (n.shape === 'quote' || n.shape === 'callout'))) {
+            n._card = null; relay = reindex = true;
+          }
+          if (k === 'finish' && n.shape === 'text') { n._card = null; relay = true; }
+          if (k === 'iconEffect' && d[k] && d[k] !== 'none') enableMotion(true);
+          if (k === 'status') themed = true;
+          if (k === 'iconColor') { n.ivar = A.colorVar(d.iconColor); themed = true; }
+          if (A.isGroup(id) && (k === 'iconColor' || k === 'iconEffect')) relay = true;
           if (k === 'color') { n.cvar = A.colorVar(d.color); themed = true; }
         });
         if (extraOf(n) !== before) { n._card = null; relay = true; }
         touched.add(id); A.ancestors(id).forEach(a => touched.add(a));
       });
-      if (themed) A.refreshTheme();
+      if (reindex) A.invalidateSearch?.();
+      if (themed || reindex) A.renderLegend();
       const eTouched = new Set();
       Object.entries((patch && patch.edges) || {}).forEach(([id, d]) => {
         const e = G.edges.find(x => x.id === id); if (!e || !d) return;
@@ -1223,6 +1317,10 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
           addParticles(x.g, flowOf(v));
         }
       }
+      if (touched.has(S.selected) && M.get(S.selected)?.shape === 'diverging') {
+        const table = A.panel.querySelector('.gx-changes');
+        if (table) showChanges(table, M.get(S.selected), +table.dataset.start);
+      }
       A.drawMini();
       applyOwners(); if (blast) applyBlast(false);
       return Promise.resolve();
@@ -1244,7 +1342,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
         const d = defs[k] || {}, label = String(d.label || k);
         const words = label.split(/[\s_/-]+/).filter(w => w && !STOP.test(w));
         const short = String(d.short || (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || k).slice(0, 2))).toUpperCase().slice(0, 3);
-        map.set(k, { id: k, label, short, cvar: A.colorVar(d.color) || A.colorVar(PAL[i % PAL.length]), contact: d.contact ? String(d.contact) : '', url: /^https?:\/\//i.test(d.url || '') ? d.url : '' });
+        map.set(k, { id: k, label, short, ink: /^#[0-9a-f]{6}$/i.test(d.color) ? inkOn(d.color) : null, cvar: A.colorVar(d.color) || A.colorVar(PAL[i % PAL.length]), contact: d.contact ? String(d.contact) : '', url: /^https?:\/\//i.test(d.url || '') ? d.url : '' });
       });
       A.refreshTheme();
       return map;
@@ -1260,7 +1358,6 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       ownBtn.onclick = ev => { ev.stopPropagation(); const on = !ownPop.classList.contains('on'); ownPop.classList.toggle('on', on); if (on) { renderOwnPop(); placePop(); } };
       ownPop.addEventListener('pointerdown', ev => ev.stopPropagation());
       document.addEventListener('pointerdown', closePop);
-      const lg = h('div', 'gx-lg-own', `<h4>${esc(L.owners)}</h4><ul>${[...OWN.values()].map(o => `<li><i class="gx-lg-sw on" style="--gx-pc:${o.cvar}"></i>${esc(o.label)}</li>`).join('')}</ul>`, A.legend); void lg;
     }
     function closePop(ev) { if (ownPop && ownPop.classList.contains('on') && !(ev && ownBtn.contains(ev.target))) ownPop.classList.remove('on'); }
     function placePop() {
@@ -1474,11 +1571,39 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       if (o) out += `<div class="gx-bk-own"><i style="--gx-oc:${o.cvar}">${esc(o.short)}</i><span><small>${esc(L.owner)}</small><b>${esc(o.label)}</b>${o.contact ? `<em>${esc(o.contact)}</em>` : ''}</span>${o.url ? `<a href="${esc(o.url)}" target="_blank" rel="noopener">↗</a>` : ''}</div>`;
       out += blastHTML(n);
       out += loopsHTML(n);
+      if (n.shape === 'diverging') out += '<div class="gx-changes"></div>';
       if (cfg.blocks && Array.isArray(n.blocks) && n.blocks.length) out += renderBlocks(n.blocks, { lang });
       return out;
     }
     function panelAct(a, id) { if (a === 'blast') toggleBlast(id); else if (a === 'unblast') clearBlast(); else if (typeof a === 'string' && a.startsWith('loop:')) pinLoop(a.slice(5)); }
-    function panelMount() { }
+    /* El panel permite leer todas las filas sin convertir la serie entera en DOM. */
+    function showChanges(el, n, start) {
+      const rows = Array.isArray(n.parts) ? n.parts : [], count = rows.length;
+      const i = clamp(start || 0, 0, 5 * Math.max(0, Math.ceil(count / 5) - 1));
+      el.dataset.start = i;
+      const page = rows.slice(i, i + 5), en = lang === 'en';
+      const body = page.map(p => {
+        const value = p?.value, text = (value > 0 ? '+' : '') + fmt(value, { unit: n.unit, dec: n.decimals });
+        return `<tr><td>${esc(p?.label || '—')}</td><td class="num">${esc(text)}</td></tr>`;
+      }).join('');
+      if (!el.firstChild) {
+        el.innerHTML = `<table class="gx-bk-table" aria-label="${esc(en ? 'Changes' : 'Variaciones')}"><tbody></tbody></table>
+          <div class="gx-pages"><button type="button" class="gx-btn" aria-label="${en ? 'Previous' : 'Anterior'}">←</button><span aria-live="polite"></span><button type="button" class="gx-btn" aria-label="${en ? 'Next' : 'Siguiente'}">→</button></div>`;
+        el.querySelectorAll('button').forEach((btn, j) => { btn.onclick = () => showChanges(el, n, +el.dataset.start + (j ? 5 : -5)); });
+      }
+      el.querySelector('tbody').innerHTML = body;
+      const nav = el.querySelector('.gx-pages');
+      nav.hidden = count <= 5;
+      nav.firstElementChild.disabled = i === 0;
+      nav.lastElementChild.disabled = i + 5 >= count;
+      nav.querySelector('span').textContent = `${i + 1}–${i + page.length} / ${count}`;
+    }
+    function panelMount(panel, n) {
+      if (n?.shape === 'diverging') {
+        const el = panel.querySelector('.gx-changes');
+        if (el) showChanges(el, n, 0);
+      }
+    }
 
     /* ---------- extras de las formas: sparkline y progreso en una franja bajo el contorno ---------- */
     const ATTACH_FAM = { flow: 1, tile: 1, c4: 1, table: 1, note: 1 };
@@ -1516,7 +1641,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     /* ---------- línea de tiempo: la actividad a lo largo del tiempo, desde una tabla ---------- */
     /* `timeline: { data: "TSV o CSV" | rows: [{…}] | columns + values, events: [{ time, label, tone, nodes }],
        label, window, step, loop, start: "end" | "start", strips: "heat" }`. Formato ancho: una columna de tiempo y
-       una por serie, `<id>.<campo>` (heat, rate, value, progress, change, spark, weight, alert); un id sin campo es
+       una por serie, `<id>.<campo>` (heat, rate, value, target, progress, change, spark, weight, alert); un id sin campo es
        `heat` en una pieza y `rate` en una arista. Formato largo: time · id · field · value. Una columna `event` pone
        un evento en esa fila. Reproducir avanza fila a fila y aplica cada una con setData. */
     const TL = cfg.timeline && spec.timeline ? buildTimeline(spec.timeline) : null;
@@ -1540,7 +1665,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       const iso = rows.every(r => /T\d{2}:\d{2}/.test(String(r[tcol])));
       const sameDay = iso && new Set(rows.map(r => String(r[tcol]).slice(0, 10))).size === 1;
       const labels = rows.map(r => { const v = String(r[tcol]); if (!iso) return v; const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/.exec(v); return m ? (sameDay ? m[4] : `${m[3]}/${m[2]} ${m[4]}`) : v; });
-      const edgeIds = new Set(G.edges.map(e => e.id)), FIELDS = /^(heat|rate|value|progress|change|spark|weight|alert)$/;
+      const edgeIds = new Set(G.edges.map(e => e.id)), FIELDS = /^(heat|rate|value|target|progress|change|spark|weight|alert)$/;
       const series = new Map();
       cols.concat(rows.flatMap(r => Object.keys(r))).forEach(k => {
         if (series.has(k) || k === tcol || k === ec || k === idc || k === vc || k === fc) return;
@@ -1562,7 +1687,11 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
         if (i >= 0) events.push({ i, label: String(ev.label || ''), tone: TONES[ev.tone] ? ev.tone : 'info', nodes: (ev.nodes || []).filter(id => M.has(id)) });
       });
       const seen = new Set(), evs = events.filter(ev => { const k = ev.i + '|' + ev.label; if (seen.has(k)) return false; seen.add(k); return true; });
-      return { labels, series, events: evs, n: rows.length, window: Math.max(2, ts.window || 12), step: Math.max(120, ts.step || 900), loop: ts.loop !== false, label: ts.label || '', start: ts.start || 'end', strips: ts.strips || 'heat', i: -1, speed: 1, timer: null };
+      /* Dos series numéricas sobre el mismo eje. La curva se recalcula solo al redimensionar. */
+      const pair = Array.isArray(ts.compare) && ts.compare.length === 2 && ts.compare.map(id => series.get(id + '.value'));
+      const compare = pair && pair.every(s => s && !s.edge && s.vals.every(Number.isFinite)) &&
+        pair[0] !== pair[1] && M.get(pair[0].id).unit === M.get(pair[1].id).unit ? pair : null;
+      return { labels, series, compare, events: evs, n: rows.length, window: Math.max(2, ts.window || 12), step: Math.max(120, ts.step || 900), loop: ts.loop !== false, label: ts.label || '', start: ts.start || 'end', strips: ts.strips || 'heat', i: -1, speed: 1, timer: null };
     }
     function patchAt(i) {
       const nodes = {}, edges = {}, W = TL.window;
@@ -1588,10 +1717,19 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       tlEl.querySelector('.gx-tml-play').onclick = () => (TL.timer ? tlPause() : tlPlay());
       tlEl.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { TL.speed = +b.dataset.k; tlEl.querySelectorAll('[data-k]').forEach(x => x.classList.toggle('on', x === b)); if (TL.timer) { tlPause(); tlPlay(); } });
       const plot = tlEl.querySelector('.gx-tml-plot');
+      plot.tabIndex = 0;
+      plot.setAttribute('role', 'slider'); plot.setAttribute('aria-label', TL.label || L.now);
+      plot.setAttribute('aria-valuemin', '1'); plot.setAttribute('aria-valuemax', TL.n);
+      plot.addEventListener('keydown', ev => {
+        const to = { ArrowRight: TL.i + 1, ArrowUp: TL.i + 1, ArrowLeft: TL.i - 1, ArrowDown: TL.i - 1, Home: 0, End: TL.n - 1 }[ev.key];
+        if (typeof to !== 'number') return;
+        ev.preventDefault(); ev.stopPropagation(); tlPause(); tlSeek(to, { dur: 170 });
+      });
       let drag = false;
       const at = ev => { const r = plot.getBoundingClientRect(); return clamp(Math.floor((ev.clientX - r.left - (TL.gut || 0)) / (TL.cw || 1)), 0, TL.n - 1); };
       plot.addEventListener('pointerdown', ev => { if (ev.target.closest('[data-go]')) return; drag = true; try { plot.setPointerCapture(ev.pointerId); } catch (_) { } tlPause(); tlSeek(at(ev), { dur: 160 }); });
       plot.addEventListener('pointermove', ev => { if (drag) tlSeek(at(ev), { dur: 120 }); });
+      plot.addEventListener('lostpointercapture', () => { drag = false; });
       plot.addEventListener('pointerup', () => { drag = false; });
       plot.addEventListener('click', ev => { const g = ev.target.closest('[data-go]'); if (g) A.select(g.getAttribute('data-go')); });
       if (typeof ResizeObserver === 'function') { TL.ro = new ResizeObserver(() => tlDraw()); TL.ro.observe(plot); }
@@ -1600,24 +1738,42 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     function tlDraw() {
       if (!tlEl) return;
       const plot = tlEl.querySelector('.gx-tml-plot'), svgT = tlEl.querySelector('.gx-tml-svg');
-      const W = Math.max(320, plot.clientWidth || 900), n = TL.n, GUT = W < 560 ? 84 : 128, RT = 10;
+      const W = Math.max(200, plot.clientWidth || 900), n = TL.n, GUT = TL.compare ? (W < 560 ? 84 : 186) : W < 560 ? 84 : 128, RT = 10;
       TL.gut = GUT;
       const cw = (W - GUT - RT) / n, X = i => GUT + (i + .5) * cw;
-      const rates = [...TL.series.values()].filter(x => x.edge && x.field === 'rate'), tot = rates.length ? rates : [...TL.series.values()].filter(x => !x.edge && (x.field === 'value' || x.field === TL.strips)).slice(0, 1);
-      const sum = Array.from({ length: n }, (_, i) => tot.reduce((a, x) => a + (+x.vals[i] || 0), 0)), mx = Math.max(1, ...sum);
-      const strips = [...TL.series.values()].filter(x => !x.edge && x.field === TL.strips).sort((a, b) => Math.max(...b.vals.map(v => +v || 0)) - Math.max(...a.vals.map(v => +v || 0))).slice(0, 8);
-      const AH = 46, SH = 13, H = AH + 10 + strips.length * (SH + 3) + 16;
-      let out = `<path class="gx-tml-grid" d="M${GUT},${AH}H${W - RT}"/>`;
-      const P = sum.map((v, i) => [X(i), 4 + (AH - 6) * (1 - v / mx)]), d = 'M' + P.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('L');
-      out += `<path class="gx-tml-area" d="${d}L${X(n - 1).toFixed(1)},${AH}L${X(0).toFixed(1)},${AH}Z"/><path class="gx-tml-line" d="${d}"/>`;
-      out += `<text class="gx-tml-ax" x="${GUT - 8}" y="14" text-anchor="end">${esc(fmt(mx))}</text><text class="gx-tml-k" x="${GUT - 8}" y="${AH - 4}" text-anchor="end">${esc(rates.length ? L.total : (tot[0] ? M.get(tot[0].id).label : ''))}</text>`;
-      strips.forEach((sr, k) => {
-        const y = AH + 10 + k * (SH + 3), vals = sr.vals.map(v => +v || 0), lo = Math.min(...vals), hi = Math.max(...vals);
-        const colr = v => (heat && sr.field === 'heat' ? heat.col(v) : scale('cool', (v - lo) / ((hi - lo) || 1)));
-        out += `<g class="gx-tml-row" data-go="${esc(sr.id)}"><text class="gx-tml-rl" x="${GUT - 8}" y="${y + SH - 3}" text-anchor="end">${esc(A.fitText(M.get(sr.id).label, GUT - 14, 10.5, 500))}</text>`
-          + vals.map((v, i) => `<rect x="${(GUT + i * cw + .5).toFixed(1)}" y="${y}" width="${Math.max(cw - 1, 1).toFixed(1)}" height="${SH}" rx="2" style="fill:${colr(v)}"><title>${esc(M.get(sr.id).label + ' · ' + TL.labels[i] + ' · ' + fmt(v))}</title></rect>`).join('') + '</g>';
-      });
-      const ticks = Math.min(n, W < 560 ? 4 : 7);
+      let out = '', H;
+      if (TL.compare) {
+        H = 82;
+        let lo = Infinity, hi = -Infinity;
+        TL.compare.forEach(sr => sr.vals.forEach(v => { lo = Math.min(lo, v); hi = Math.max(hi, v); }));
+        const Y = v => hi === lo ? 32 : 56 - 46 * (v - lo) / (hi - lo);
+        out = `<path class="gx-tml-grid" d="M${GUT},10H${W - RT}M${GUT},33H${W - RT}M${GUT},56H${W - RT}"/>`;
+        TL.compare.forEach((sr, j) => {
+          const node = M.get(sr.id), color = node.cvar || 'var(--gx-p' + j + ')', y = 16 + j * 30;
+          const d = sr.vals.map((v, k) => X(k).toFixed(1) + ',' + Y(v).toFixed(1)).join('L');
+          out += `<g class="gx-tml-channel" fill="${color}"><text x="0" y="${y - 4}" font-size="10.5">${esc(A.fitText(node.label, GUT - 9, 10.5, 500))}</text>
+            <text class="gx-tml-reading" x="0" y="${y + 10}" font-size="13" font-weight="650"></text>
+            <path d="M${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${j ? 'stroke-dasharray="6 4"' : ''}/>
+            <circle r="4" stroke="var(--gx-card)" stroke-width="1.5"/></g>`;
+        });
+        TL.Y = Y;
+      } else {
+        const rates = [...TL.series.values()].filter(x => x.edge && x.field === 'rate'), tot = rates.length ? rates : [...TL.series.values()].filter(x => !x.edge && (x.field === 'value' || x.field === TL.strips)).slice(0, 1);
+        const sum = Array.from({ length: n }, (_, i) => tot.reduce((a, x) => a + (+x.vals[i] || 0), 0)), mx = Math.max(1, ...sum);
+        const strips = [...TL.series.values()].filter(x => !x.edge && x.field === TL.strips).sort((a, b) => Math.max(...b.vals.map(v => +v || 0)) - Math.max(...a.vals.map(v => +v || 0))).slice(0, 8);
+        const AH = 46, SH = 13; H = AH + 10 + strips.length * (SH + 3) + 16;
+        out = `<path class="gx-tml-grid" d="M${GUT},${AH}H${W - RT}"/>`;
+        const P = sum.map((v, i) => [X(i), 4 + (AH - 6) * (1 - v / mx)]), d = 'M' + P.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('L');
+        out += `<path class="gx-tml-area" d="${d}L${X(n - 1).toFixed(1)},${AH}L${X(0).toFixed(1)},${AH}Z"/><path class="gx-tml-line" d="${d}"/>`;
+        out += `<text class="gx-tml-ax" x="${GUT - 8}" y="14" text-anchor="end">${esc(fmt(mx))}</text><text class="gx-tml-k" x="${GUT - 8}" y="${AH - 4}" text-anchor="end">${esc(A.fitText(rates.length ? L.total : (tot[0] ? M.get(tot[0].id).label : ''), GUT - 12, 10.5, 600))}</text>`;
+        strips.forEach((sr, k) => {
+          const y = AH + 10 + k * (SH + 3), vals = sr.vals.map(v => +v || 0), lo = Math.min(...vals), hi = Math.max(...vals);
+          const colr = v => (heat && sr.field === 'heat' ? heat.col(v) : scale('cool', (v - lo) / ((hi - lo) || 1)));
+          out += `<g class="gx-tml-row" data-go="${esc(sr.id)}"><text class="gx-tml-rl" x="${GUT - 8}" y="${y + SH - 3}" text-anchor="end">${esc(A.fitText(M.get(sr.id).label, GUT - 14, 10.5, 500))}</text>`
+            + vals.map((v, i) => `<rect x="${(GUT + i * cw + .5).toFixed(1)}" y="${y}" width="${Math.max(cw - 1, 1).toFixed(1)}" height="${SH}" rx="2" style="fill:${colr(v)}"><title>${esc(M.get(sr.id).label + ' · ' + TL.labels[i] + ' · ' + fmt(v))}</title></rect>`).join('') + '</g>';
+        });
+      }
+      const ticks = Math.min(n, W < 300 ? 3 : W < 560 ? 4 : 7);
       for (let k = 0; k < ticks; k++) { const i = Math.round(k * (n - 1) / Math.max(1, ticks - 1)); out += `<text class="gx-tml-ax" x="${X(i).toFixed(1)}" y="${H - 3}" text-anchor="${k === 0 ? 'start' : k === ticks - 1 ? 'end' : 'middle'}">${esc(TL.labels[i])}</text>`; }
       TL.events.forEach(ev => { const x = X(ev.i).toFixed(1); out += `<g class="gx-tml-ev t-${ev.tone}"><path d="M${x},2V${H - 14}"/><circle cx="${x}" cy="5" r="4"/><title>${esc(TL.labels[ev.i] + ' · ' + ev.label)}</title></g>`; });
       svgT.setAttribute('viewBox', `0 0 ${W} ${H}`); svgT.setAttribute('height', H); svgT.innerHTML = out;
@@ -1627,6 +1783,15 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     function tlHead() {
       if (!tlEl || TL.i < 0) return;
       const hd = tlEl.querySelector('.gx-tml-head'); hd.style.transform = `translateX(${TL.X(TL.i).toFixed(1)}px)`; hd.style.height = (TL.H - 14) + 'px';
+      const plot = hd.parentNode, desc = [TL.labels[TL.i]];
+      if (TL.compare) plot.querySelectorAll('.gx-tml-channel').forEach((el, j) => {
+        const sr = TL.compare[j], node = M.get(sr.id), value = sr.vals[TL.i], dot = el.querySelector('circle');
+        dot.setAttribute('cx', TL.X(TL.i)); dot.setAttribute('cy', TL.Y(value));
+        const text = fmt(value, { unit: node.unit, dec: node.decimals });
+        el.querySelector('.gx-tml-reading').textContent = A.fitText(text, TL.gut - 6, 13, 650);
+        desc.push(node.label + ' ' + text);
+      });
+      plot.setAttribute('aria-valuenow', TL.i + 1); plot.setAttribute('aria-valuetext', desc.join(' · '));
       const now = tlEl.querySelector('.gx-tml-now');
       now.querySelector('b').textContent = TL.labels[TL.i];
       now.querySelector('small').textContent = `${TL.i + 1} / ${TL.n}`;
@@ -1637,7 +1802,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       i = clamp(Math.round(i), 0, TL.n - 1);
       const prev = TL.i; if (i === prev && !o.force) return;
       TL.i = i;
-      setData(patchAt(i), { duration: o.dur != null ? o.dur : Math.min(TL.step * .8 / TL.speed, 650) });
+      setData(patchAt(i), { duration: reduce ? 0 : o.dur != null ? o.dur : Math.min(TL.step * .8 / TL.speed, 650) });
       tlHead();
       if (prev >= 0 && i > prev) TL.events.filter(ev => ev.i > prev && ev.i <= i).forEach(tlEvent);
     }
@@ -1672,14 +1837,34 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     }
 
     /* ---------- pausa fuera de pantalla ---------- */
-    let io = null;
-    const pauseSet = on => { try { if (on) svg.pauseAnimations && svg.pauseAnimations(); else svg.unpauseAnimations && svg.unpauseAnimations(); } catch (_) { } };
-    if (PT && typeof IntersectionObserver === 'function') {
-      io = new IntersectionObserver(es => es.forEach(e => pauseSet(!e.isIntersecting)));
+    const customMotion = spec.nodes?.some(n => n.iconEffect && n.iconEffect !== 'none');
+    const orbits = !reduce && (customMotion || (skin === 'orbital' && spec.nodes?.some(n => n.shape === 'emblem')));
+    let io = null, inView = true, motion = false, motionButton;
+    const syncMotion = () => {
+      const shown = inView && !document.hidden;
+      host.classList.toggle('gx-orbit-on', motion && shown);
+      if (PT) try { if (shown) svg.unpauseAnimations?.(); else svg.pauseAnimations?.(); } catch (_) { }
+    };
+    function enableMotion(custom) {
+      if (reduce || motionButton) return;
+      motion = true;
+      const label = custom ? (lang === 'en' ? 'Effects' : 'Efectos') : (lang === 'en' ? 'Orbits' : 'Órbitas');
+      const b = A.btn(A.tools, '◌ ' + label, label, 'gx-graphonly gx-orbit-toggle');
+      motionButton = b;
+      A.tools.insertBefore(b, A.bFit);
+      const sync = () => { b.setAttribute('aria-pressed', String(motion)); b.classList.toggle('on', motion); syncMotion(); };
+      b.onclick = () => { motion = !motion; sync(); };
+      watchVisibility();
+      sync();
+    }
+    function watchVisibility() {
+      document.addEventListener('visibilitychange', syncMotion);
+      if (io || typeof IntersectionObserver !== 'function') return;
+      io = new IntersectionObserver(es => es.forEach(e => { inView = e.isIntersecting; syncMotion(); }));
       io.observe(host);
     }
-    const onVis = () => pauseSet(typeof document !== 'undefined' && document.hidden);
-    if (PT && typeof document !== 'undefined') document.addEventListener('visibilitychange', onVis);
+    if (orbits) enableMotion(customMotion);
+    else if (PT) watchVisibility();
 
     function destroy() {
       stop();
@@ -1687,11 +1872,12 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       if (io) io.disconnect();
       if (TL) { tlPause(); if (TL.ro) TL.ro.disconnect(); }
       document.removeEventListener('pointerdown', closePop);
-      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVis);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', syncMotion);
+      host.classList.remove('gx-orbit-on');
     }
 
     const config = Object.assign({}, cfg);
-    return { config, cardExtra, shapeExtra, leaf, edge, beforeTween, afterLayout, cam, highlight, trace, select, step, tip, mini, setData, play, stop, destroy,
+    return { config, owners: OWN, cardExtra, shapeExtra, leaf, edge, beforeTween, afterLayout, cam, highlight, trace, select, step, tip, mini, setData, play, stop, destroy,
       panelActs, panelTop, panelAct, panelMount, edgeBlocks: e => (cfg.blocks && e && Array.isArray(e.blocks) && e.blocks.length ? renderBlocks(e.blocks, { lang }) : ''), timeline, blast: toggleBlast, clearBlast, filterOwners: ids => { ownSel = new Set([].concat(ids || [])); applyOwners(); }, colorOwners: on => { ownColor = !!on; applyOwners(); },
       wave: (ids, dir, o) => wave([].concat(ids).map(A.repOf), dir || 'out', o) };
   }

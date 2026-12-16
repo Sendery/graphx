@@ -372,7 +372,7 @@ const STEP_SCHEMA = {
   },
   required: ['title'],
 }
-const FX_SCHEMA = { description: 'Efectos: false, un preset ("calm", "vivid", "neon", "blueprint", "glass", "present") o un objeto { particles, heat: {label, unit, domain, scheme}, spark, progress, alerts, waves, play, spotlight, entrance, glow, gradient, autoColor, owners, blast, timeline, sketch }.' }
+const FX_SCHEMA = { description: 'Efectos: false, un preset ("calm", "vivid", "neon", "blueprint", "glass", "orbital", "present") o un objeto { particles, heat: {label, unit, domain, scheme}, spark, progress, alerts, waves, play, spotlight, entrance, glow, gradient, autoColor, owners, blast, timeline, sketch }.' }
 
 const TOOLS = [
   {
@@ -1243,7 +1243,7 @@ const help = () => tr(`GraphX · el mod (graphx-mod): el lienzo, el navegador y 
   /graphx-mod image        imagen nativa en kitty, Ghostty y hosts compatibles con libghostty
   /graphx-mod raster       foto en medios bloques · /graphx-mod cells vuelve al lienzo
   /graphx-mod caps         lo que se ha detectado del terminal; /graphx-mod caps color=256 glyphs=ascii motion=off theme=light lang=en … lo fuerza (reset)
-  /graphx-mod fx <preset>  efectos: calm, vivid, neon, blueprint, glass, present, off
+  /graphx-mod fx <preset>  efectos: calm, vivid, neon, blueprint, glass, orbital, present, off
   /graphx-mod demo [tipo]  una demo de cada tipo de diagrama
   /graphx-mod last         el último diagrama, aunque sea de otra sesión
   /graphx-mod export       el diagrama como Mermaid con sus anotaciones
@@ -1258,7 +1258,7 @@ Para pedir diagramas en lenguaje natural está la skill: /graphx (y /graphx help
   /graphx-mod image        native image in kitty, Ghostty and compatible libghostty hosts
   /graphx-mod raster       half-block photo · /graphx-mod cells returns to the canvas
   /graphx-mod caps         what was detected about the terminal; /graphx-mod caps color=256 glyphs=ascii motion=off theme=light lang=es … forces it (reset)
-  /graphx-mod fx <preset>  effects: calm, vivid, neon, blueprint, glass, present, off
+  /graphx-mod fx <preset>  effects: calm, vivid, neon, blueprint, glass, orbital, present, off
   /graphx-mod demo [type]  a demo of each diagram type
   /graphx-mod last         the last diagram, even from another session
   /graphx-mod export       the diagram as Mermaid with its annotations

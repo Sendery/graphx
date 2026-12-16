@@ -1028,6 +1028,8 @@ g.timeline.seek('13:00'); g.blast('antifraude'); g.filterOwners(['pagos']);</pre
       person: 'C4: Person(…)', c4: 'C4: System(…) · Container(…)', 'c4-db': 'C4: SystemDb(…)', 'c4-queue': 'C4: SystemQueue(…)',
       file: 'GraphX.tree.fromPaths([…])', folder: 'carpeta plegada', 'folder-open': 'carpeta abierta',
       bar: 'gantt: tarea :a1, 2026-09-08, 6d', gbar: 'gantt (layout): la sección', sbar: 'sankey-beta: A,B,10', score: 'journey: Tarea: 4: Yo', ticket: 'kanban: t1[…]@{ ticket, assigned }', flowbar: 'sankey-beta', block: 'treemap-beta: "Hoja": 7',
+      chevron: 'shape: chevron', envelope: 'shape: envelope', callout: 'label, summary, maxRows', quote: 'label, summary, maxWidth',
+      emblem: 'kind: cart | card | mail', dial: 'value, target, min, max', bullet: 'value, target, min, max', diverging: 'parts: [{ label, value }]',
       kpi: '"shape": "kpi", value, change, spark', gauge: '"shape": "gauge", value, thresholds', donut: 'pie · "shape": "donut", parts'
     };
     /* UML: cómo se pide desde PlantUML (o desde el JSON) */
@@ -1064,6 +1066,12 @@ g.timeline.seek('13:00'); g.blast('antifraude'); g.filterOwners(['pagos']);</pre
       if (name === 'block') { n.label = 'Salarios'; n.subtitle = '700'; n.value = 7; }
       if (name === 'gbar') { n.label = 'Backend'; n.kind = 'job'; n.span = { start: '2026-09-08', end: '2026-09-14', live: true }; }
       if (name === 'sbar') { n.label = 'Red'; n.subtitle = '105'; }
+      if (name === 'emblem') { n.kind = 'mail'; n.label = 'Enviar el recibo'; }
+      if (name === 'envelope') n.label = 'Enviar el recibo';
+      if (name === 'callout') Object.assign(n, { label: 'Siguiente paso', summary: 'Confirmar la entrega antes de cerrar el pedido.' });
+      if (name === 'quote') Object.assign(n, { label: 'Prueba de compra', summary: 'Quiero saber si el pedido está confirmado.' });
+      if (name === 'dial' || name === 'bullet') Object.assign(n, { label: 'Entregas a tiempo', value: 92, target: 95, unit: '%' });
+      if (name === 'diverging') Object.assign(n, { label: 'Cambio en compras', parts: [{ label: 'Web', value: 24 }, { label: 'Móvil', value: -16 }, { label: 'Tienda', value: 8 }] });
       if (name === 'kpi') { n.label = 'Pedidos por minuto'; n.kind = 'cart'; n.value = 1846; n.change = 6.4; n.spark = [1210, 1340, 1295, 1480, 1550, 1610, 1720, 1846]; }
       if (name === 'gauge') { n.label = 'CPU del clúster'; n.kind = 'cpu'; n.value = 72; n.unit = '%'; n.thresholds = [70, 90]; }
       if (name === 'donut') { n.label = 'Tráfico por canal'; n.unit = 'k req'; n.parts = [{ label: 'Web', value: 52 }, { label: 'App', value: 31 }, { label: 'Socios', value: 12 }, { label: 'API pública', value: 5 }]; }
@@ -1105,7 +1113,7 @@ g.timeline.seek('13:00'); g.blast('antifraude'); g.filterOwners(['pagos']);</pre
           h('h3', null, g[2], h('small', null, fams[g[0]] + ' formas')), h('p', null, g[3]),
           h('div', { className: 'cat-grid' }, S.names.filter(function (nm) { return S.families[nm] === g[0]; }).map(function (nm) {
             return h('figure', { className: 'cat-item', key: nm },
-              h('div', { className: 'cat-fig' }, h(RX.GraphXShape, { node: sampleNode(nm, g[0]), state: cat.state || undefined, delta: cat.delta, color: cat.color || undefined, dir: cat.dir, span: span, now: now, maxValue: 10 })),
+              h('div', { className: 'cat-fig' }, h(RX.GraphXShape, { lang: LANG, node: sampleNode(nm, g[0]), state: cat.state || undefined, delta: cat.delta, color: cat.color || undefined, dir: cat.dir, span: span, now: now, maxValue: 10 })),
               h('figcaption', null, h('div', { className: 'cat-name' }, nm), h('div', { className: 'cat-hint' }, HINTS[nm] || '')));
           })));
       });

@@ -9,8 +9,8 @@ Sin servidor, sin paso de compilación, sin framework. Funciona como fichero loc
 
 ![versión](https://img.shields.io/badge/versión-1.9.0-0b7480)
 ![mermaid](https://img.shields.io/badge/Mermaid-19%20tipos-ff3670)
-![formas](https://img.shields.io/badge/formas-61-3cc4cf)
-![efectos](https://img.shields.io/badge/efectos-29%20KB%20gzip-b45309)
+![formas](https://img.shields.io/badge/formas-85-3cc4cf)
+![efectos](https://img.shields.io/badge/efectos-35%20KiB%20gzip-b45309)
 ![dependencias](https://img.shields.io/badge/dependencias-solo%20ELK-142120)
 ![claude code](https://img.shields.io/badge/Claude%20Code-mod-d97757)
 
@@ -236,10 +236,16 @@ de cada pieza lleva bloques ricos: métricas, avisos, tablas, enlaces y su vecin
 </details>
 
 <details>
-<summary><h3>🧩 61 formas, en el motor y en React</h3></summary>
+<summary><h3>🧩 85 formas, en el motor y en React</h3></summary>
 
 Flowchart, C4, tablas de ER y UML, commits de git, barras de gantt, tickets de kanban, KPI, gauge, donut, ficheros
-y carpetas… y 12 puntas de arista, dibujadas por `GraphXShape` desde el mismo árbol SVG que usa el motor.
+y carpetas… y 18 puntas de arista, dibujadas por `GraphXShape` desde el mismo árbol SVG que usa el motor.
+
+El [mapa de pedidos](examples/fx/arquitectura.json) combina 56 símbolos configurables, módulos y equipos con una leyenda interactiva. Ejecuta `node examples/fx/iconos.mjs` y abre `examples/arquitectura.html` para probar tamaños, colores, efectos y acabados en tres vistas y copiar el JSON.
+
+[Del carrito al recibo](examples/fx/compra.json) combina el tema `orbital` con emblemas ilustrados
+(`emblem`), esferas graduadas (`dial`) y variaciones con signo (`diverging`). La [propuesta de UX](docs/ux-graficos.md)
+explica cómo probar la búsqueda, la vista móvil y el coste de cada pieza.
 
 ![El catálogo de formas en React](docs/gif/es/formas.gif)
 
@@ -358,7 +364,7 @@ open /tmp/onboarding.html
 
 El ensamblador valida antes de escribir (ids duplicados, extremos que no existen, colores no válidos, enlaces
 inseguros…) y acepta `.json`, `.mmd` y Markdown con un bloque ` ```mermaid `. Con `--strict` los avisos también
-fallan, `--mode lite` carga ELK de un CDN (≈135 KB con gzip) y `--lang en` genera los textos en inglés.
+fallan, `--mode lite` carga ELK de un CDN (≈174 KiB con gzip) y `--lang en` genera los textos en inglés.
 
 **El diagrama más pequeño**
 
@@ -399,9 +405,9 @@ const g = GraphX.mount(el, spec, { fx: 'neon', lang: 'es' });   // o GraphX.moun
 
 | Fichero | Qué es | Peso (gzip) |
 |---|---|---|
-| `dist/graphx.bundle.min.js` | todo en un `<script>`, ELK incluido, funciona sin red | 1,8 MB (564 KB) |
-| `dist/graphx.lite.min.js` | lo mismo sin ELK, que se carga de jsDelivr la primera vez | 396 KB (135 KB) |
-| `dist/graphx-fx.min.js` | el módulo de efectos suelto (los bundles ya lo llevan) | 87 KB (29 KB) |
+| `dist/graphx.bundle.min.js` | todo en un `<script>`, ELK incluido, funciona sin red | 1,89 MiB (603 KiB) |
+| `dist/graphx.lite.min.js` | lo mismo sin ELK, que se carga de jsDelivr la primera vez | 508 KiB (174 KiB) |
+| `dist/graphx-fx.min.js` | el módulo de efectos suelto (los bundles ya lo llevan) | 103 KiB (35 KiB) |
 | `graphx.js` · `graphx.css` | el motor y su tema por tokens (claro y oscuro) | |
 | `graphx-mermaid.js` | conversor de Mermaid → JSON de GraphX, sin depender de Mermaid | |
 | `graphx-plantuml.js` | conversor de PlantUML → JSON de GraphX (clases, objetos, componentes, despliegue, casos de uso, estados, actividad, secuencia), sin depender de PlantUML | |

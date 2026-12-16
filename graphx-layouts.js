@@ -317,7 +317,8 @@
   /* ---------- rejilla de block-beta: columnas, anchos y huecos ---------- */
   function grid(ctx) {
     const { M, roots, vis, vedges, textW } = ctx, { kids, open } = helpers(ctx);
-    const rects = new Map(), GAP = 14, PAD = 14;
+    const gap = ctx.spec.layout && ctx.spec.layout.gap;
+    const rects = new Map(), GAP = Number.isFinite(gap) ? Math.min(120, Math.max(0, gap)) : 14, PAD = 14;
     const ROUND = { circle: 1, dcircle: 1, start: 1, end: 1, junction: 1, choice: 1 };
     /* tamaño de un contenedor abierto: celdas de ancho uniforme; alto, el mayor de cada fila */
     const sizeOf = id => (open(id) ? layoutBox(id).size : ctx.size(id));
@@ -335,11 +336,12 @@
     const cellOf = c => cells.get(c) || { r: 0, c: 0, span: 1 };
     function layoutBox(id, list) {
       if (cache.has(id)) return cache.get(id);
-      const own = id != null ? M.get(id).gridCols : (ctx.spec.layout && ctx.spec.layout.columns);
+      const own = id != null ? M.get(id).gridCols : ctx.stacked ? 1 : (ctx.spec.layout && ctx.spec.layout.columns);
       const items = list || kids(id), cols = place0(items, own);
       const colW = Math.max(60, ...items.map(c => { const g = cellOf(c); return (sizeOf(c).w - (g.span - 1) * GAP) / g.span; }));
       const rowsN = Math.max(1, ...items.map(c => cellOf(c).r + 1));
-      const rowH = Array.from({ length: rowsN }, (_, r) => Math.max(40, ...items.filter(c => cellOf(c).r === r).map(c => sizeOf(c).h)));
+      const rowH = new Array(rowsN).fill(40);
+      for (const c of items) { const r = cellOf(c).r; rowH[r] = Math.max(rowH[r], sizeOf(c).h); }
       const head = id != null ? HEAD : 0;
       const size = { w: PAD * 2 + cols * colW + (cols - 1) * GAP, h: head + PAD + rowH.reduce((s, h) => s + h, 0) + (rowsN - 1) * GAP + PAD - (id != null ? 6 : 0) };
       const out = { size, items, colW, rowH, head };
@@ -371,10 +373,24 @@
       for (let t = 0; t <= 1; t += 1 / 24) { const x = p.x + (q.x - p.x) * t, y = p.y + (q.y - p.y) * t; if (x > x0 && x < x1 && y > y0 && y < y1) return true; }
       return false;
     });
-    const paths = new Map();
+    const paths = new Map(), rails = [], bends = [];
+    const bounds = bboxOf(rects);
     for (const v of vedges) {
       const a = rects.get(v.from), b = rects.get(v.to); if (!a || !b) continue;
       const pa = center(a), pb = center(b), skip = new Set([v.from, v.to]);
+      // En una sola columna, los saltos largos salen por carriles laterales.
+      if (ctx.stacked && pa.x === pb.x && crosses(pa, pb, skip)) {
+        const top = Math.min(pa.y, pb.y), bottom = Math.max(pa.y, pb.y);
+        let i = rails.findIndex(track => track.every(([t, b]) => bottom < t || top > b));
+        if (i < 0) i = rails.push([]) - 1;
+        rails[i].push([top, bottom]);
+        const off = 12 * Math.min(5, Math.floor(i / 2));
+        const x = i % 2 ? bounds.x + bounds.w + off : bounds.x - off;
+        const u = { x, y: pa.y }, w = { x, y: pb.y };
+        bends.push({ x, y: top, w: 0, h: bottom - top });
+        paths.set(v.id, { pts: [pa, u, w, pb], label: midLabel(v, u, w, textW) });
+        continue;
+      }
       /* y en U por debajo (o por encima) de lo que haya entre los dos, si las anteriores chocan */
       const lo = Math.min(pa.x, pb.x) - 4, hi = Math.max(pa.x, pb.x) + 4;
       const between = leaves.filter(([, r]) => r.x < hi && r.x + r.w > lo).map(([, r]) => r);
@@ -387,7 +403,7 @@
       ok.forEach((p, i) => { if (i) { const d = Math.hypot(p.x - ok[i - 1].x, p.y - ok[i - 1].y); if (d > best) { best = d; li = i; } } });
       paths.set(v.id, { pts: ok, label: midLabel(v, ok[li - 1], ok[li], textW) });
     }
-    return { rects, paths, bbox: bboxOf(rects), deco: [] };
+    return { rects, paths, bbox: bboxOf(rects, bends), deco: [] };
   }
 
   /* ---------- ejes: cuando la posición significa algo (blueprint, mapa de Wardley, matriz de interesados) ---------- */

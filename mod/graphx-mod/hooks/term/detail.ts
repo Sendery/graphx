@@ -5,7 +5,7 @@
  * checklist, steps, badges, table, stats, spark, chart, bars, progress, gauge, donut, kpi, timeline, heatstrip,
  * image), la vecindad (entradas · pieza · salidas), ficheros y enlaces. Devuelve las líneas ya dibujadas en una
  * rejilla del ancho del panel; el lienzo la desplaza. */
-import type { Detail, SNode, Scene } from '../../types'
+import type { Detail, Dual, SNode, Scene } from '../../types'
 import { BOLD, DIM, Grid, ITALIC, UNDER } from './grid'
 import { fit, strWidth, wrap, type Glyphs } from './glyphs'
 import { inkOn, type Painter } from './paint'
@@ -41,7 +41,7 @@ export function drawDetail(s: Scene, n: SNode | null, d: Detail | null, w: numbe
   }
   const node = n
   if (d?.path?.length) push((g, y) => { g.text(0, y, fit(d.path!.map(p => p.l).join(' › '), W), faint, bg, DIM) })
-  const icon = G.shapeIcons[node?.sh ?? d?.sh ?? ''] ?? G.icons[node?.sh ?? d?.sh ?? ''] ?? G.uml[node?.sh ?? d?.sh ?? ''] ?? G.icons[node?.kd ?? d?.kd ?? ''] ?? ''
+  const icon = G.icons[node?.ic ?? ''] ?? G.shapeIcons[node?.sh ?? d?.sh ?? ''] ?? G.icons[node?.sh ?? d?.sh ?? ''] ?? G.uml[node?.sh ?? d?.sh ?? ''] ?? G.icons[node?.kd ?? d?.kd ?? ''] ?? ''
   const title = `${icon ? icon + ' ' : ''}${d?.l ?? node?.l ?? ''}`
   for (const l of wrap(title, W, 3)) push((g, y) => { g.text(0, y, l, accent, bg, BOLD) })
   const sub = d?.s ?? node?.s
@@ -63,7 +63,7 @@ export function drawDetail(s: Scene, n: SNode | null, d: Detail | null, w: numbe
   if (d?.html) { gap(); text(d.html, muted) }
 
   /* los datos de los efectos */
-  if (node && (node.hv != null || node.sp || node.pr != null || node.v != null)) {
+  if (node && (node.hv != null || node.sp || node.pr != null || node.v != null || node.tg != null)) {
     head(tr('Datos', 'Data'))
     if (node.hv != null) push((g, y) => { const hc = P.heat(node.hv); const x = g.text(0, y, `${s.heat?.label ?? tr('Calor', 'Heat')}: `, muted, bg); g.text(x, y, ` ${fmtNum(node.hv!)}${s.heat?.unit ? ' ' + s.heat.unit : ''} `, P.c(inkOn(hc)), P.c(hc), BOLD) })
     if (node.sp && node.sp.length > 1) {
@@ -71,9 +71,14 @@ export function drawDetail(s: Scene, n: SNode | null, d: Detail | null, w: numbe
       else push((g, y) => { g.text(0, y, spark(node.sp!, Math.min(W - 8, 30), G), P.c(P.tok('accent')), bg); g.text(Math.min(W - 8, 30) + 1, y, fmtNum(node.sp![node.sp!.length - 1]!), ink, bg, BOLD) })
     }
     if (node.pr != null) push((g, y) => { const bw = Math.min(W - 6, 30), f = Math.round(Math.max(0, Math.min(1, node.pr!)) * bw); for (let x = 0; x < bw; x++) g.set(x, y, x < f ? G.bar.full : G.bar.empty, P.c(x < f ? (node.pr! >= 1 ? P.tok('add') : P.tok('accent')) : P.tok('line')), bg); g.text(bw + 1, y, `${Math.round(node.pr! * 100)}%`, ink, bg, BOLD) })
+    if (node.tg != null) text(tr('Meta', 'Target') + ' ' + fmtNum(node.tg, node.dc) + (node.u ?? ''), muted)
     if (node.v != null && !node.sp) text(`${tr('Valor', 'Value')}: ${fmtNum(node.v, node.dc)}${node.u ? ' ' + node.u : ''}${node.ch != null ? `  ${node.ch >= 0 ? G.up : G.down} ${Math.abs(node.ch)}%` : ''}`, ink, BOLD)
   }
-  if (node?.pt?.length) { head(tr('Reparto', 'Breakdown')); blockDonut(lines, { parts: node.pt.map(p => ({ label: p.l, value: p.v, color: P.dual(p.c) })) }, W, L) }
+  if (node?.sh === 'diverging') {
+    head(tr('Variaciones', 'Changes'))
+    for (const p of node.pt ?? []) text(p.l + '  ' + (p.v > 0 ? '+' : '') + fmtNum(p.v, node.dc) + (node.u ?? ''), ink)
+    if ((node.more ?? 0) > 7) text('+' + (node.more! - 7), muted)
+  } else if (node?.pt?.length) { head(tr('Reparto', 'Breakdown')); blockDonut(lines, { parts: node.pt.map(p => ({ label: p.l, value: p.v, color: P.dual(p.c) })) }, W, L) }
   if (node?.rw?.length && (node.sh === 'table' || node.sh === 'class' || node.sh === 'requirement' || node.sh === 'state' || node.sh === 'object')) {
     head(node.sh === 'class' ? tr('Miembros', 'Members') : node.sh === 'state' ? tr('Actividades', 'Activities') : node.sh === 'object' ? tr('Valores', 'Values') : tr('Atributos', 'Attributes'))
     for (const r of node.rw) push((g, y) => {
@@ -118,25 +123,35 @@ function legend(s: Scene, lines: Line[], W: number, L: Look) {
     push((g, y) => { g.text(0, y, (s.heat!.label ?? tr('Calor', 'Heat')).toUpperCase(), muted, bg, BOLD | DIM) })
     push((g, y) => { const n = Math.min(W - 12, 24); for (let x = 0; x < n; x++) g.set(x, y, G.bar.full, P.c(P.heat((s.heat!.domain?.[0] ?? 0) + ((s.heat!.domain?.[1] ?? 100) - (s.heat!.domain?.[0] ?? 0)) * (x / (n - 1)))), bg); g.text(n + 1, y, `${fmtNum(s.heat!.domain?.[0] ?? 0)}–${fmtNum(s.heat!.domain?.[1] ?? 100)}${s.heat!.unit ? ' ' + s.heat!.unit : ''}`, ink, bg) })
   }
-  if (s.statuses && Object.keys(s.statuses).length) {
+  const lg = s.legend as { edges?: LegendEdge[]; groups?: { label: string; rows: { label: string; color?: Dual; count: number }[] }[] } | null
+  for (const section of lg?.groups ?? []) {
+    push(() => { })
+    push((g, y) => { g.text(0, y, section.label.toUpperCase(), muted, bg, BOLD | DIM) })
+    for (const r of section.rows) push((g, y) => {
+      const count = String(r.count)
+      g.set(0, y, G.dot, P.c(P.dual(r.color) ?? P.tok('muted')), bg)
+      g.text(2, y, fit(r.label, Math.max(1, W - count.length - 3)), ink, bg)
+      g.text(W - count.length, y, count, muted, bg)
+    })
+  }
+  if (!lg?.groups && s.statuses && Object.keys(s.statuses).length) {
     push(() => { }); push((g, y) => { g.text(0, y, tr('ESTADOS', 'STATUSES'), muted, bg, BOLD | DIM) })
     for (const [, st] of Object.entries(s.statuses)) push((g, y) => { g.set(0, y, G.dot, P.c(P.dual(st.c) ?? P.tok('accent')), bg); g.text(2, y, fit(st.l, W - 2), ink, bg) })
   }
-  if (s.owners && Object.keys(s.owners).length && L.fx.owners) {
+  if (!lg?.groups && s.owners && Object.keys(s.owners).length && L.fx.owners) {
     push(() => { }); push((g, y) => { g.text(0, y, tr('EQUIPOS', 'TEAMS'), muted, bg, BOLD | DIM) })
     for (const [id, o] of Object.entries(s.owners)) push((g, y) => { const c = o.color ?? P.tok('accent'); const x = g.text(0, y, ` ${(o.short ?? id.slice(0, 2)).toUpperCase()} `, P.c(inkOn(c)), P.c(c), BOLD); g.text(x + 1, y, fit(o.label ?? id, W - x - 1), ink, bg) })
   }
-  const lg = s.legend as { edges?: LegendEdge[]; kinds?: Record<string, string> } | null
   if (lg?.edges?.length) {
     push(() => { }); push((g, y) => { g.text(0, y, tr('CONEXIONES', 'CONNECTIONS'), muted, bg, BOLD | DIM) })
     for (const e of lg.edges) push((g, y) => {
       /* una fila de UML: las puntas y el trazo de su relación (o los suyos), y su nombre si no trae etiqueta */
-      if (e.rel || e.line) { const u = umlLegend(e, G); g.text(0, y, u.glyph, P.c(e.color ?? P.tok('neu')), bg); g.text(6, y, fit(e.label ?? u.name, W - 6), ink, bg); return } const st = e.style ?? 'solid'; const glyph = st === 'dashed' ? '┄┄┄' : st === 'hero' ? '━━━' : st === 'flow' ? '─•─' : '───'; g.text(0, y, G.name === 'ascii' ? '---' : glyph, P.c(e.color ?? (st === 'hero' ? P.tok('accent') : P.tok('neu'))), bg, st === 'muted' ? DIM : 0); g.text(4, y, fit(e.label ?? '', W - 4), ink, bg) })
+      if (e.rel || e.head || e.tail || (e.line && !e.style)) { const u = umlLegend(e, G); g.text(0, y, u.glyph, P.c(P.dual(e.color) ?? P.tok('neu')), bg); g.text(6, y, fit(e.label ?? u.name, W - 6), ink, bg); return } const st = e.style ?? 'solid'; const glyph = st === 'dashed' ? '┄┄┄' : st === 'hero' ? '━━━' : st === 'flow' ? '─•─' : '───'; g.text(0, y, G.name === 'ascii' ? '---' : glyph, P.c(P.dual(e.color) ?? (st === 'hero' ? P.tok('accent') : P.tok('neu'))), bg, st === 'muted' ? DIM : 0); g.text(4, y, fit(e.label ?? '', W - 4), ink, bg) })
   }
 }
 
 /* ---------- la leyenda de UML ---------- */
-type LegendEdge = { label?: string; style?: string; color?: string; rel?: string; head?: string; tail?: string; line?: string }
+type LegendEdge = { label?: string; style?: string; color?: Dual; rel?: string; head?: string; tail?: string; line?: string }
 /* las puntas (cabeza, cola), el trazo y el nombre de cada relación de UML, como las pinta el motor */
 const UML_LEGEND: Record<string, [string, string, string | null, string, string]> = {
   generalization: ['triangle', 'solid', null, 'herencia', 'generalization'], realization: ['triangle', 'dashed', null, 'realización', 'realization'],
@@ -241,6 +256,14 @@ function block(lines: Line[], b: Record<string, unknown>, W: number, L: Look, s:
       break
     }
     case 'gauge': { const v = Number(b.value ?? 0), mn = Number(b.min ?? 0), mx = Number(b.max ?? 100); const t = Math.max(0, Math.min(1, (v - mn) / ((mx - mn) || 1))); push((g, y) => { const bw = W - 10; const f = Math.round(t * bw); for (let j = 0; j < bw; j++) g.set(j, y, j < f ? G.bar.full : G.bar.empty, P.c(j < f ? P.tok('accent') : P.tok('line')), bg); g.text(bw + 1, y, `${fmtNum(v)}${b.unit ?? ''}`, ink, bg, BOLD) }); break }
+    case 'dial': case 'bullet':
+      text([b.label, typeof b.value === 'number' ? fmtNum(b.value) + (b.unit ?? '') : '—'].join(' '), ink, BOLD)
+      if (typeof b.target === 'number') text(tr('Meta', 'Target') + ' ' + fmtNum(b.target) + (b.unit ?? ''), muted)
+      break
+    case 'diverging':
+      if (b.label) text(b.label, ink, BOLD)
+      if (Array.isArray(b.parts)) for (const p of b.parts.slice(0, 12)) if (p && typeof p.value === 'number') text(p.label + '  ' + (p.value > 0 ? '+' : '') + fmtNum(p.value) + (b.unit ?? ''), ink)
+      break
     case 'donut': blockDonut(lines, b, W, L); break
     case 'kpi': push((g, y) => { const x = g.text(0, y, `${fmtNum(Number(b.value ?? 0))}${b.unit ? ' ' + b.unit : ''}`, ink, bg, BOLD); if (typeof b.change === 'number') g.text(x + 1, y, `${b.change >= 0 ? G.up : G.down} ${Math.abs(b.change)}%`, P.c((b.change >= 0) === (b.good !== 'down') ? P.tok('add') : P.tok('del')), bg) }); if (Array.isArray(b.spark)) push((g, y) => { g.text(0, y, spark(b.spark as number[], Math.min(W, 30), G), accent, bg) }); break
     case 'timeline': for (const it of (b.items as Record<string, unknown>[] ?? []).slice(0, 14)) push((g, y) => { const c = P.c(P.tok(TONES[String(it.tone ?? 'info')] ?? 'accent')); const t = md(it.time); g.text(0, y, fit(t, 8), muted, bg); g.set(9, y, G.dot, c, bg); g.text(11, y, fit(md(it.label), W - 11), ink, bg) }); break

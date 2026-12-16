@@ -17,7 +17,7 @@ export interface GraphXRow {
 export type GraphXStereotype = string | string[];
 /** Marco de un contenedor: discontinuo, punteado, la pestaña de un paquete, el canto de un nodo de
     despliegue o las esquinas redondas de un estado compuesto. */
-export type GraphXFrame = 'solid' | 'dashed' | 'dotted' | 'package' | 'node' | 'rounded';
+export type GraphXFrame = 'solid' | 'dashed' | 'dotted' | 'package' | 'node' | 'rounded' | 'network';
 /** Puntas de arista (graphx-shapes.markers) y de mensaje. */
 export type GraphXMarker = 'arrow' | 'none' | 'line' | 'triangle' | 'diamond' | 'odiamond' | 'circle' | 'cross' | 'open' | 'lollipop' | 'socket' | 'contain'
   | 'square' | 'many' | 'one' | 'zero-one' | 'one-many' | 'zero-many' | 'half-top' | 'half-bottom';
@@ -44,6 +44,7 @@ export interface GraphXShapeNode {
   /** UML: estereotipo, tope de filas de una tabla o una clase (14 por defecto) y marco de un contenedor. */
   stereotype?: GraphXStereotype;
   maxRows?: number;
+  maxWidth?: number;
   frame?: GraphXFrame;
   /** Árbol de ficheros: ruta, extensión, su color, cambios y cuentas de una carpeta. */
   path?: string;
@@ -54,13 +55,14 @@ export interface GraphXShapeNode {
   renamed?: boolean;
   metrics?: { label: string; value: string }[];
   tree?: GraphXFolderStats;
-  /** Gráficos como piezas (`kpi`, `gauge`, `donut`) y datos de los efectos (graphx-fx). */
+  /** Gráficos como piezas (`kpi`, `gauge`, `donut`, `dial`, `bullet`, `diverging`) y datos de los efectos (graphx-fx). */
   unit?: string;
   decimals?: number;
   change?: number;
   good?: 'up' | 'down' | 'high' | 'low';
   min?: number;
   max?: number;
+  target?: number;
   thresholds?: [number, number];
   parts?: { label: string; value: number; color?: string }[];
   spark?: number[];
@@ -69,6 +71,12 @@ export interface GraphXShapeNode {
   alert?: 'crit' | 'warn' | 'info' | 'ok';
   /** Equipo dueño (una clave de `owners`) y bloques ricos para el panel (graphx-fx). */
   owner?: string;
+  icon?: string;
+  iconSize?: number;
+  iconColor?: string | { light: string; dark: string } | null;
+  iconEffect?: 'none' | 'orbit' | 'spark' | 'pulse' | 'sonar' | 'comet' | 'prism' | 'signal';
+  finish?: 'flat' | '3d' | 'sunken' | 'handwritten' | 'wireframe' | 'glass' | 'circuit';
+  module?: string;
   blocks?: GraphXBlock[];
 }
 
@@ -141,11 +149,11 @@ export interface GraphXMountOptions {
 }
 
 /** Un bloque del panel: text, callout, quote, code, kv, list, checklist, steps, badges, table, stats, spark,
-    chart, bars, progress, gauge, donut, kpi, timeline, heatstrip, image, heading o divider. */
+    chart, bars, progress, gauge, donut, kpi, dial, bullet, diverging, timeline, heatstrip, image, heading o divider. */
 export interface GraphXBlock { type: string; title?: string; [key: string]: unknown }
 
 /** Efectos de graphx-fx: un preset, un objeto con cada efecto o false (ninguno). */
-export type GraphXFxPreset = 'calm' | 'vivid' | 'neon' | 'blueprint' | 'glass' | 'present' | 'off';
+export type GraphXFxPreset = 'calm' | 'vivid' | 'neon' | 'blueprint' | 'glass' | 'orbital' | 'present' | 'off';
 export interface GraphXFxOptions {
   preset?: GraphXFxPreset;
   particles?: boolean | 'data' | 'flow' | 'all' | { mode?: 'data' | 'flow' | 'all'; speed?: number; density?: number; max?: number };
@@ -155,7 +163,7 @@ export interface GraphXFxOptions {
   play?: boolean | { hop?: number; loop?: boolean; from?: string | string[] };
   spotlight?: boolean; entrance?: boolean | 'cascade'; glow?: boolean; gradient?: boolean;
   autoColor?: boolean | 'auto' | 'lanes' | 'groups' | 'kinds';
-  skin?: 'neon' | 'blueprint' | 'glass' | null;
+  skin?: 'neon' | 'blueprint' | 'glass' | 'orbital' | null;
   sketch?: boolean;
   owners?: boolean;
   blast?: boolean | { mode?: 'auto' | 'callers' | 'downstream' | 'both' };
@@ -189,6 +197,7 @@ export interface GraphXFolderStats {
 }
 
 export interface GraphXShapeProps {
+  lang?: 'es' | 'en';
   node: GraphXShapeNode;
   shape?: string;
   width?: number;
@@ -207,6 +216,7 @@ export interface GraphXShapeProps {
   /** Relleno y color de texto propios. */
   fill?: string;
   textColor?: string;
+  iconColor?: string;
   icons?: Record<string, string>;
   className?: string;
   /** Tarjetas del árbol: el detalle abierto y las coincidencias de un filtro dentro de una carpeta. */

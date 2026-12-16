@@ -41,7 +41,7 @@ function mixAll(v) {
   let prev;
   do {
     prev = v;
-    v = v.replace(/color-mix\(in (?:srgb|oklab|oklch|lab|hsl),\s*([^,()]+(?:\([^()]*\))?)\s*(\d*\.?\d+)?%?,\s*([^()%]+?(?:\([^()]*\))?)\s*(\d*\.?\d+)?%?\)/g, (all, A, p, B, q) => {
+    v = v.replace(/color-mix\(in (?:srgb|oklab|oklch|lab|hsl),\s*([^,()]+?(?:\([^()]*\))?)\s*(?:(\d*\.?\d+)%)?,\s*([^()%]+?(?:\([^()]*\))?)\s*(?:(\d*\.?\d+)%)?\)/g, (all, A, p, B, q) => {
       const a = parseColor(A), b = parseColor(B); if (!a || !b) return A.trim();
       const t = p != null ? +p / 100 : q != null ? 1 - +q / 100 : 0.5, al = a[3] * t + b[3] * (1 - t);
       const ch = i => (al ? Math.round((a[i] * a[3] * t + b[i] * b[3] * (1 - t)) / al) : 0);
@@ -100,12 +100,24 @@ function specificity(sel) {
   return ids * 10000 + cls * 100 + els;
 }
 /* los tokens --gx-* que valen para el host en ese tema, por especificidad y después por orden (la cascada de CSS) */
+/* Las comas dentro de :is(), :not() y :where() pertenecen al selector. */
+function selectors(list) {
+  const parts = [];
+  let depth = 0, from = 0;
+  for (let i = 0; i < list.length; i++) {
+    if (list[i] === '(') depth++;
+    else if (list[i] === ')') depth--;
+    else if (list[i] === ',' && !depth) { parts.push(list.slice(from, i)); from = i + 1; }
+  }
+  parts.push(list.slice(from));
+  return parts;
+}
 function cascade(rules, host, theme) {
   const hits = [];
   rules.forEach((r, order) => {
     if (!r.sel || !mediaOk(r.media, theme) || !/--gx-[\w-]+\s*:/.test(r.body)) return;
     let best = -1;
-    for (const raw of r.sel.split(',')) {
+    for (const raw of selectors(r.sel)) {
       const s = themeSel(raw.trim(), theme);
       if (s == null) continue;
       let ok = !s;
@@ -179,6 +191,10 @@ export function standaloneSVG(w, host, src, opts = {}) {
   clone.querySelectorAll('.gx-ehit, .gx-shhit, .gx-mini, .gx-tip').forEach(el => el.remove());
   clone.querySelectorAll('[tabindex], [role]').forEach(el => { el.removeAttribute('tabindex'); el.removeAttribute('role'); });
   if (flat) clone.querySelectorAll('.gx-pt, animate, animateMotion, animateTransform, set').forEach(el => el.remove());
+  if (flat) clone.querySelectorAll('.gx-in').forEach(el => {
+    el.classList.remove('gx-in');
+    el.querySelector('.gx-eline')?.removeAttribute('pathLength');
+  });
   const cls = [...host.classList].concat((clone.getAttribute('class') || '').split(/\s+/)).filter(Boolean);
   clone.setAttribute('class', [...new Set(cls)].join(' '));
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
@@ -210,7 +226,7 @@ export function standaloneSVG(w, host, src, opts = {}) {
     if (r.kf || !r.sel || !mediaOk(r.media, theme) || /prefers-reduced-motion/.test(r.media || '')) continue;
     let body = r.body.replace(/--gx-[\w-]+\s*:[^;]+;?/g, '').trim();
     if (!body) continue;
-    const sels = r.sel.split(',').map(s => themeSel(s.trim(), theme)).filter(s => s != null && s && !/\.gx-(bar|stage|panel|tour|tl|legend|mini|tip|search|zoom|tools|views|btn)\b/.test(s) && !/^(html|body)\b/.test(s));
+    const sels = selectors(r.sel).map(s => themeSel(s.trim(), theme)).filter(s => s != null && s && !/\.gx-(bar|stage|panel|tour|tl|legend|mini|tip|search|zoom|tools|views|btn)\b/.test(s) && !/^(html|body)\b/.test(s));
     const hit = sels.filter(s => selectorHits(clone, s));
     if (!hit.length) continue;
     if (flat) body = body.replace(/(^|;)\s*(animation|transition)[\w-]*\s*:[^;]+/g, '$1').replace(/filter:\s*drop-shadow[^;]+;?/g, '');
@@ -223,11 +239,11 @@ export function standaloneSVG(w, host, src, opts = {}) {
   let css;
   if (flat) {
     /* rsvg no entiende variables: cada --gx-c/-f/-tc de un elemento pasa a una clase y sus reglas se duplican */
-    const VARS = { c: ['has-c', 'hc'], f: ['has-f', 'hf'], tc: ['has-t', 'ht'], h: ['has-h', 'hh'] };
+    const VARS = { ic: ['has-ic', 'hic'], c: ['has-c', 'hc'], f: ['has-f', 'hf'], tc: ['has-t', 'ht'], h: ['has-h', 'hh'] };
     const pairs = new Map();
     for (const el of clone.querySelectorAll('[style*="--gx-"]')) {
       const add = [];
-      const rest = el.getAttribute('style').replace(/--gx-(c|f|tc|h)\s*:\s*([^;]+);?/g, (m, k, v) => {
+      const rest = el.getAttribute('style').replace(/--gx-(ic|c|f|tc|h)\s*:\s*([^;]+);?/g, (m, k, v) => {
         const val = res(v.trim());
         const name = `${VARS[k][1]}-${Math.abs(hash(val)).toString(36)}`;
         pairs.set(name, { k, val });
@@ -239,15 +255,21 @@ export function standaloneSVG(w, host, src, opts = {}) {
     }
     let extra = '';
     for (const [name, { k, val }] of pairs) {
+      const resolveLocal = resolveWith({ ...tok, ['gx-' + k]: val });
       const has = new RegExp(`\\.${VARS[k][0]}\\b`), hasAll = new RegExp(`\\.${VARS[k][0]}\\b`, 'g');
       for (const r of kept) {
-        const sel = r.sel.split(',').filter(s => has.test(s)).map(s => s.replace(hasAll, `.${name}`)).join(',');
-        if (sel) extra += `${sel}{${r.body.replace(new RegExp(`var\\(--gx-${k}(,[^)]*)?\\)`, 'g'), val)}}`;
+        const sel = selectors(r.sel).filter(s => has.test(s)).map(s => s.replace(hasAll, `.${name}`)).join(',');
+        if (sel) extra += `${sel}{${resolveLocal(r.body)}}`;
       }
     }
-    for (const el of clone.querySelectorAll('[style*="var("]')) el.setAttribute('style', res(el.getAttribute('style')));
-    for (const el of clone.querySelectorAll('[fill*="var("], [stroke*="var("]')) { for (const a of ['fill', 'stroke']) { const v = el.getAttribute(a); if (v && v.includes('var(')) el.setAttribute(a, res(v)); } }
-    css = kept.map(r => `${r.sel}{${res(r.body)}}`).join('') + res(extra);
+    // Evita el paréntesis en el selector de atributo, que falla en el DOM de la exportación.
+    for (const el of clone.querySelectorAll('[style*="var"], [fill*="var"], [stroke*="var"]')) {
+      for (const attr of ['style', 'fill', 'stroke']) {
+        const value = el.getAttribute(attr);
+        if (value?.includes('var(')) el.setAttribute(attr, res(value));
+      }
+    }
+    css = kept.map(r => `${r.sel}{${res(r.body)}}`).join('') + extra;
   } else {
     const root = Object.entries(tok).filter(([k]) => k.startsWith('gx-')).map(([k, v]) => `--${k}:${v}`).join(';');
     css = `svg{${root}}` + kept.map(r => `${r.sel}{${r.body}}`).join('') + kfs.join('');

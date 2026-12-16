@@ -47,10 +47,16 @@ export const EFFECTS: Capability[] = [
   { id: 'spark', family: 'datos', what: 'serie', how: 'spark: [números] + unit', support: S('▁▂▃▄▅▆▇█ en la tarjeta; braille en el detalle') },
   { id: 'progress', family: 'datos', what: 'progreso', how: 'progress 0–1', support: S('el borde de abajo se llena ━ y el %') },
   { id: 'alerts', family: 'datos', what: 'alerta que late', how: 'alert: crit | warn | info | ok · statuses con pulse', support: S('el borde parpadea en el color de la gravedad y lleva su marca ⚠ ✕', 'CSS', 'quieto') },
+  { id: 'icons', family: 'datos', what: '56 símbolos SVG en tarjetas y emblemas', how: 'icon en siete colecciones (red y nube, actores y casos de uso, fábrica de software, arquitectura, operaciones, cotidianos y comercio). iconSize 12–44 px en tarjeta o 24–120 en emblem. iconColor independiente del borde', support: S('glifo compacto en celdas, planos de color en imagen y navegador') },
+  { id: 'icon-effects', family: 'estilo', what: 'movimiento de símbolos', how: 'iconEffect orbit | spark | pulse | sonar | comet | prism | signal | none. En web respeta el movimiento reducido y se puede pausar', support: S('símbolo estático', 'según visor', 'estático') },
+  { id: 'annotations', family: 'datos', what: 'avisos y citas', how: 'shape callout o quote, summary para el cuerpo, label para título o fuente, maxWidth para limitar el ancho', support: S('título y texto') },
+  { id: 'dashboard', family: 'datos', what: 'tableros adaptables y comparación de dos series', how: 'layout {mode: "grid", columns, gap, stackBelow} y timeline.compare con dos IDs de la misma unidad', support: S('datos por instante', 'comparación en web', 'instante fijo') },
+  { id: 'finishes', family: 'datos', what: 'acabados en tarjetas, notas y cajas de texto', how: 'finish 3d | sunken | handwritten | wireframe | glass | circuit | flat. frame network para grupos de red', support: S('se conserva el contenido en celdas', 'SVG', 'SVG') },
+  { id: 'legend', family: 'datos', what: 'leyenda por equipos, módulos, colores, estados y relaciones', how: 'owner, module, color, status, legend.colors { "#hex": "etiqueta" }', support: S('grupos con recuentos en el detalle, filtro desde la leyenda en web', 'solo visor web', 'solo visor web') },
   { id: 'owners', family: 'datos', what: 'equipos', how: 'owners en la raíz + owner en piezas o carriles', support: S('iniciales en la tarjeta; o filtra por equipo, c colorea') },
-  { id: 'blocks', family: 'datos', what: 'bloques ricos en el panel (24 tipos)', how: 'blocks: [{ type: text|callout|code|kv|table|stats|chart|bars|progress|gauge|donut|kpi|timeline|heatstrip|steps|checklist|… }]', support: S('en el panel de detalle (espacio): tablas, gráficos braille, barras, checklists…', 'Markdown') },
+  { id: 'blocks', family: 'datos', what: 'bloques ricos en el panel', how: 'blocks: [{ type: text|callout|code|kv|table|stats|chart|bars|progress|gauge|donut|kpi|bullet|diverging|timeline|heatstrip|steps|checklist|… }]', support: S('en el panel de detalle (espacio): tablas, gráficos braille, barras, checklists…', 'Markdown') },
   { id: 'timeline', family: 'datos', what: 'línea de tiempo desde TSV/CSV', how: 'timeline: { data, events, label, window, start }', support: S('banda con el área del caudal, eventos ▼, cursor; T reproduce, , . pasos, < > velocidad; los eventos hacen latir sus piezas', 'botones', 'por pasos') },
-  { id: 'kpi-gauge-donut', family: 'datos', what: 'gráficos como piezas', how: 'shape: kpi | gauge | donut con value, change, thresholds, parts', support: S('cifra con ▲▼, barra con umbrales, donut ▀▄') },
+  { id: 'kpi-gauge-donut', family: 'datos', what: 'gráficos como piezas', how: 'shape: kpi | gauge | donut | dial | bullet (value, target) | diverging (parts con signo)', support: S('cifra con ▲▼, barra con meta, variaciones con eje en cero, donut ▀▄') },
   { id: 'waves', family: 'lector', what: 'ondas al seleccionar y trazar', how: 'fx.waves (sí por defecto)', support: S('las aristas de la pieza marchan al seleccionarla') },
   { id: 'loops', family: 'lector', what: 'bucles causales: refuerzan (R) o equilibran (B), con retrasos', how: 'polarity "+"|"-" y delay en la arista; loops [{ edges, label, goal }]', support: S('el signo y «‖ retraso» en la etiqueta de cada arista; insignias R/B en el navegador') },
   { id: 'blast', family: 'lector', what: 'radio de impacto', how: '«✺ Impacto» · guide blast', support: S('b: piezas teñidas por salto (rojo, naranja, ámbar) y el fallo viajando hacia quien depende') },
@@ -63,16 +69,17 @@ export const EFFECTS: Capability[] = [
   { id: 'levels', family: 'lector', what: 'niveles y contenedores plegables', how: 'parent, levels, initialDepth', support: S('1–9 profundidad, Intro abre o pliega') },
   { id: 'lod', family: 'lectura', what: 'zoom semántico', how: 'fx.lod', support: S('+ − pasan de tarjetas a fichas, a compacto y a la vista general; lejos, los contenedores grandes') },
   { id: 'grid', family: 'lectura', what: 'retícula viva', how: 'fx.grid', support: S('· que se mueve con la cámara') },
-  { id: 'minimap', family: 'lectura', what: 'minimapa', how: 'minimap', support: S('m: el diagrama en medios bloques con la ventana', 'no', 'no') },
+  { id: 'minimap', family: 'lectura', what: 'minimapa', how: 'minimap: false lo pliega al borde. En web usa la pestaña, la chincheta, arrastre o m', support: S('m: el diagrama en medios bloques con la ventana', 'no', 'no') },
   { id: 'entrance', family: 'estilo', what: 'cascada de entrada', how: 'fx.entrance: cascade', support: S('las piezas entran en orden de lectura') },
   { id: 'glow', family: 'estilo', what: 'brillo', how: 'fx.glow', support: S('bordes gruesos en la selección y lo iluminado') },
   { id: 'gradient', family: 'estilo', what: 'degradado en las aristas', how: 'fx.gradient', support: S('color verdadero: del origen al destino; si no, el del origen') },
   { id: 'autoColor', family: 'estilo', what: 'colores automáticos', how: 'fx.autoColor: auto | lanes | groups | kinds', support: S('la paleta p0–p7 del tema') },
-  { id: 'skin', family: 'estilo', what: 'pieles neon · blueprint · glass', how: 'fx: "neon" | "blueprint" | "glass"', support: S('la paleta y el fondo de la piel (con 256 colores o más)') },
+  { id: 'skin', family: 'estilo', what: 'pieles neon · blueprint · glass · orbital', how: 'fx: "neon" | "blueprint" | "glass" | "orbital"', support: S('la paleta y el fondo de la piel (con 256 colores o más)') },
   { id: 'sketch', family: 'estilo', what: 'trazo a mano', how: 'look: handDrawn (Mermaid) · fx.sketch', support: S('contornos discontinuos') },
 ]
 
 export const SURFACES = `Superficies:
+- Terax, si su conector está disponible en la sesión: documento GraphX navegable (open_graphx), Mermaid y PlantUML convertibles (convert_to_graphx), pizarra Excalidraw editable (open_sketch) o visor web con el motor del mod (open_preview con la URL local de view). Consulta sketch_library antes de trasladar formas a la pizarra. Para Orbital y el catálogo de iconos usa la vista web. /graphx terax da ejemplos si está instalada la skill.
 - navegador: el motor de verdad, interactivo (abre con /graphx-mod open o view: browser).
 - escritorio, editor, móvil: el SVG del motor con sus animaciones (partículas SMIL, latidos CSS) y controles; el detalle en Markdown. También el lienzo de caracteres.
 - terminal: el lienzo de caracteres con todos los efectos animados; se adapta a 4 tamaños (micro < 40 col., estrecho < 64, normal, ancho ≥ 132 con panel lateral), a 4 profundidades de color (truecolor, 256, 16, sin color), a 3 juegos de caracteres (unicode con braille, básico, ASCII) y al ratón. «i» abre la imagen del motor con el protocolo de kitty o la foto en medios bloques.`
@@ -117,7 +124,7 @@ export const REFERENCE = `# GraphX · referencia rápida
   "lanes": [{ "id", "label", "subtitle", "color", "owner" }],
   "levels": [{ "depth": 0, "label": "Área" }],
   "nodes": [{ "id", "label", "summary", "kind", "parent", "lane", "subtitle", "shape", "color", "delta", "status", "notes", "metrics", "tags", "links",
-              "heat", "spark", "unit", "progress", "alert", "owner", "value", "change", "good", "min", "max", "thresholds", "parts", "blocks",
+              "heat", "spark", "unit", "progress", "alert", "owner", "module", "icon", "iconSize", "iconColor", "iconEffect", "finish", "maxWidth", "value", "target", "change", "good", "min", "max", "thresholds", "parts", "blocks",
               "stereotype", "abstract", "rows", "frame" }],
   "edges": [{ "id", "from", "to", "label", "kind", "summary", "data", "trigger", "animated", "emphasis", "head", "tail", "headLabel", "tailLabel", "rate", "speed", "weight", "curve", "polarity": "+|-", "delay": "6 semanas", "rel", "line": "solid|dashed|dotted", "width", "stereotype" }],
   "loops": [{ "edges": ["e1", "e2"], "label", "goal" }],
@@ -131,16 +138,19 @@ export const REFERENCE = `# GraphX · referencia rápida
 - Jerarquía con "parent": el contenedor se pliega; escribe las aristas en el nivel más profundo.
 - "axes" solo cuando la posición significa algo (service blueprint, mapa de Wardley, poder × interés): cada pieza con "at": { "x": id de banda o número, "y": … }; "bands": "lanes" usa los carriles. Sin "at", la pieza va aparte («sin posición»).
 - "lane": carril raíz (una frontera: equipo, sistema, runtime). "summary" siempre: es lo que se lee al pasar y en el panel.
+- icon independiente de kind, en tarjeta o shape emblem. iconSize: 12–44 px en tarjeta, 24–120 en emblema. Arquitectura: gateway api server database cache queue container cloud network layers. Operaciones: terminal monitor shield lock key browser. Comunes: team calendar clock pin chat folder document chart. Comercio: cart card mail gem.
+- Red y nube (grupos con frame network) · firewall router switch balancer subnet vpc vpn dns cdn bucket cluster region. Actores · actor customer operator developer robot partner usecase approval. Entrega · factory pipeline repository build testbench deploy release rollback.
+- iconColor tiñe solo el símbolo. iconEffect admite orbit, spark, pulse, sonar, comet, prism, signal o none. finish en tarjetas, text, rect, rounded, note, quote y callout admite 3d, sunken, handwritten, wireframe, glass, circuit o flat.
 - kind de pieza (icono): service app module function method class file route job queue datastore cache external ui config test package user mobile cloud lock key shield card cart search mail bell cpu bug branch chart gauge other.
 - kind de arista: call http rpc event queue data dependency render async other (event/queue/async discontinuas; el impacto baja por ellas y sube por las llamadas).
 - emphasis: "hero" (1–2) · "muted". animated: la que cuenta la historia. rate: caudal (partículas).
-- shape: rect rounded terminal subroutine datastore cylinder-h circle dcircle hexagon decision io io-l trapezoid trapezoid-t flag document cloud bang triangle triangle-down hourglass delay card text arrow-right/left/up/down note start end junction choice fork commit commit-merge commit-highlight commit-reverse table class requirement tile actor person c4 c4-db c4-queue bar score ticket flowbar block kpi gauge donut file folder; de UML: component package uml-node artifact state object usecase interface boundary control entity signal-send signal-receive flow-final history history-deep collections.
-- fx: false · "calm" · "vivid" · "neon" · "blueprint" · "glass" · "present" · { particles, heat: {label, unit, domain, scheme}, spark, progress, alerts, waves, play, spotlight, entrance: "cascade", glow, gradient, autoColor, owners, blast, timeline, sketch }.
-- blocks (panel): text heading divider quote callout code kv list checklist steps badges table stats spark chart bars progress gauge donut kpi timeline heatstrip image.
+- shape: rect rounded terminal subroutine datastore cylinder-h circle dcircle hexagon decision io io-l trapezoid trapezoid-t flag chevron envelope emblem document cloud bang triangle triangle-down hourglass delay card text arrow-right arrow-left arrow-up arrow-down note callout quote start end junction choice fork commit commit-merge commit-highlight commit-reverse table class requirement tile actor person c4 c4-db c4-queue bar score ticket flowbar block kpi gauge donut dial bullet diverging file folder folder-open gbar sbar. UML · component package uml-node artifact state object usecase interface boundary control entity signal-send signal-receive flow-final history history-deep collections.
+- fx: false · "calm" · "vivid" · "neon" · "blueprint" · "glass" · "orbital" · "present" · { particles, heat: {label, unit, domain, scheme}, spark, progress, alerts, waves, play, spotlight, entrance: "cascade", glow, gradient, autoColor, owners, blast, timeline, sketch }.
+- blocks (panel): text heading divider quote callout code kv list checklist steps badges table stats spark chart bars progress gauge donut kpi dial bullet diverging timeline heatstrip image.
 
 ## UML
 - Piezas: "shape" de UML (arriba) y "stereotype": "interface" o ["entity", "root"] (el motor pone «»; va encima del nombre). Clase: "rows": [{ "name", "type", "vis": "+|-|#|~", "section": "attr|method", "static", "abstract", "badge": "cc 3" | { "text", "tone": "warn|crit|good|info|muted" } }], "abstract": true. Estado: "rows": ["entry / abrir"]. Objeto: rows { name, type } → nombre = valor.
-- Contenedores: "frame": "package" (pestaña) · "node" (canto de despliegue) · "rounded" (estado compuesto) · "dashed" (frontera del sistema).
+- Contenedores: "frame": "package" (pestaña) · "node" (canto de despliegue) · "rounded" (estado compuesto) · "dashed" (frontera del sistema) · "network" (perímetro de una red).
 - Aristas: "rel" pone puntas y trazo; lo que declare la arista (head, tail, line) manda. from es quien hereda o implementa; en agregación y composición, from es el todo.
   generalization ▷ (inherits, extends) · realization ▷ discontinua (implements) · association sin punta · navigable › · aggregation ◇ en from · composition ◆ en from · dependency › discontinua · usage «use» · include «include» · extend «extend» · import «import» · provides ○ (la bola) · requires ( (el enchufe) · containment ⊕ en from.
 - "headLabel"/"tailLabel": multiplicidades (1, 0..*). "line": solid | dashed | dotted. "width": grosor en px (0,5–12). "stereotype" en una arista: «HTTPS» delante de la etiqueta.

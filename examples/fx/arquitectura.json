@@ -1,0 +1,45 @@
+{
+  "title": "Viaje de un pedido",
+  "lang": "es",
+  "summary": "Del navegador a la entrega · Elige un equipo en Leyenda para seguir sus servicios",
+  "layout": { "mode": "grid", "columns": 4, "gap": 38, "stackBelow": 690 },
+  "fx": "orbital",
+  "iconSize": 28,
+  "minimap": false,
+  "owners": {
+    "web": { "label": "Experiencia", "short": "EX", "color": "#ffbc76" },
+    "infra": { "label": "Plataforma", "short": "PL", "color": "#72bfff" },
+    "ops": { "label": "Logística", "short": "LG", "color": "#57dfc2" }
+  },
+  "legend": {
+    "colors": { "#b59aff": "Interacción", "#6db9ff": "Procesamiento", "#50debd": "Persistencia y eventos" },
+    "kinds": { "app": "Aplicación", "route": "Ruta", "service": "Servicio", "queue": "Cola", "datastore": "Almacén", "job": "Proceso" }
+  },
+  "nodes": [
+    { "id":"web", "iconEffect":"orbit", "label":"Tienda", "kind":"app", "icon":"browser", "iconSize":54, "shape":"emblem", "owner":"web", "module":"Canal de venta", "color":"#b59aff", "summary":"Envía el pedido con una clave de idempotencia." },
+    { "id":"edge", "iconEffect":"signal", "label":"Puerta de enlace", "kind":"route", "icon":"gateway", "iconSize":54, "shape":"emblem", "owner":"infra", "module":"Acceso", "color":"#6db9ff", "summary":"Valida la sesión y dirige la petición a la API." },
+    { "id":"api", "iconEffect":"prism", "label":"API de pedidos", "kind":"service", "icon":"api", "iconSize":54, "shape":"emblem", "owner":"ops", "module":"Pedidos", "color":"#6db9ff", "summary":"Guarda el pedido y su evento en una transacción." },
+    { "id":"db", "iconEffect":"pulse", "label":"Registro", "kind":"datastore", "icon":"database", "iconSize":54, "shape":"emblem", "owner":"infra", "module":"Pedidos", "color":"#50debd", "summary":"Conserva el estado y los eventos pendientes de publicar." },
+    { "id":"cart", "finish":"3d", "summary":"Recoge los artículos y las cantidades del pedido.", "label":"Carrito", "subtitle":"Estado local", "kind":"app", "icon":"cart", "iconSize":32, "owner":"web", "module":"Canal de venta", "color":"#b59aff" },
+    { "id":"auth", "finish":"glass", "summary":"Comprueba que la sesión esté activa.", "label":"Identidad", "subtitle":"Sesión", "kind":"service", "icon":"shield", "owner":"infra", "module":"Acceso", "color":"#6db9ff" },
+    { "id":"worker", "label":"Publicador", "subtitle":"Outbox", "kind":"job", "icon":"server", "owner":"ops", "module":"Pedidos", "color":"#6db9ff", "summary":"Lee los eventos guardados y reintenta los envíos pendientes." },
+    { "id":"queue", "finish":"wireframe", "summary":"Entrega cada evento de creación a los consumidores.", "label":"Eventos", "subtitle":"Pedido creado", "kind":"queue", "icon":"queue", "owner":"infra", "module":"Mensajería", "color":"#50debd" },
+    { "id":"receipt", "finish":"handwritten", "summary":"Envía una única confirmación de envío por pedido.", "label":"Recibo", "subtitle":"Correo", "kind":"service", "icon":"mail", "owner":"web", "module":"Canal de venta", "color":"#b59aff" },
+    { "id":"progress", "finish":"sunken", "summary":"Muestra el estado actualizado en la tienda.", "label":"Seguimiento", "subtitle":"En tránsito", "kind":"app", "icon":"pin", "owner":"web", "module":"Canal de venta", "color":"#b59aff" },
+    { "id":"shipping", "finish":"3d", "summary":"Prepara la entrega cuando la reserva está confirmada.", "label":"Despacho", "subtitle":"Preparación", "kind":"job", "icon":"container", "owner":"ops", "module":"Envíos", "color":"#6db9ff" },
+    { "id":"inventory", "finish":"glass", "summary":"Reserva las unidades antes de autorizar el despacho.", "label":"Inventario", "subtitle":"Reserva", "kind":"service", "icon":"layers", "owner":"ops", "module":"Envíos", "color":"#50debd" }
+  ],
+  "edges": [
+    { "id":"e1", "from":"cart", "to":"web", "kind":"data" },
+    { "id":"e2", "from":"web", "to":"edge", "kind":"http" },
+    { "id":"e3", "from":"edge", "to":"auth", "kind":"rpc" },
+    { "id":"e4", "from":"edge", "to":"api", "kind":"http" },
+    { "id":"e5", "from":"api", "to":"db", "kind":"data" },
+    { "id":"e6", "from":"db", "to":"worker", "kind":"data" },
+    { "id":"e7", "from":"worker", "to":"queue", "kind":"event" },
+    { "id":"e8", "from":"queue", "to":"inventory", "kind":"event" },
+    { "id":"e9", "from":"inventory", "to":"shipping", "kind":"rpc" },
+    { "id":"e10", "from":"shipping", "to":"progress", "kind":"event" },
+    { "id":"e11", "from":"progress", "to":"receipt", "kind":"event" }
+  ]
+}

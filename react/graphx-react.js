@@ -77,8 +77,8 @@
     const node = Object.assign({ kind: 'other', label: '' }, p.node, p.shape ? { shape: p.shape } : null, p.open != null ? { _open: !!p.open } : null, p.hits != null ? { _hits: p.hits } : null);
     const ctx = useMemo(() => {
       const est = S && S.estW;
-      return { textW: (t, sz, w, m) => { const v = textW(t, sz, w, m); return v == null ? est(t, sz, w, m) : v; }, dir: p.dir || 'right', span: p.span || null, maxValue: p.maxValue || 1, now: p.now != null ? p.now : Date.now() };
-    }, [p.dir, p.span, p.maxValue, p.now, S]);
+      return { textW: (t, sz, w, m) => { const v = textW(t, sz, w, m); return v == null ? est(t, sz, w, m) : v; }, lang: p.lang, dir: p.dir || 'right', span: p.span || null, maxValue: p.maxValue || 1, now: p.now != null ? p.now : Date.now() };
+    }, [p.lang, p.dir, p.span, p.maxValue, p.now, S]);
     if (!S || !S.has(node.shape)) return null;
     const lay = S.measure(node, ctx);
     const w = p.width || lay.w, hh = p.height || lay.h;
@@ -89,14 +89,15 @@
     const COLOR = /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla|oklch|oklab|lab|lch)\([0-9.,%\s/+-]+(deg|turn|rad)?[0-9.,%\s/+-]*\)|[a-z]{3,20})$/i;
     const safe = v => (typeof v === 'string' && COLOR.test(v.trim()) ? v.trim() : null);
     const pick = v => safe(typeof v === 'string' ? v : v && v.light);
+    const tint = safe(p.iconColor) || pick(node.iconColor);
     const color = safe(p.color) || pick(node.color), fill = safe(p.fill) || pick(node.fill), text = safe(p.textColor) || pick(node.textColor);
-    const cls = ['gx-node', 'gx-leaf', 'gx-shape', 'fam-' + tree.family, 'sh-' + node.shape, 'd-' + (p.delta || node.delta || 'unchanged'), p.state || '', color ? 'has-c' : '', fill ? 'has-f' : '', text ? 'has-t' : '', p.className || ''].filter(Boolean).join(' ');
-    const style = color || fill || text ? Object.assign({}, color ? { '--gx-c': color } : null, fill ? { '--gx-f': fill } : null, text ? { '--gx-tc': text } : null) : undefined;
+    const cls = ['gx-node', 'gx-leaf', 'gx-shape', 'fam-' + tree.family, 'sh-' + node.shape, 'd-' + (p.delta || node.delta || 'unchanged'), p.state || '', S.finishOf(node) ? 'gx-finish-' + node.finish : '', tint ? 'has-ic' : '', color ? 'has-c' : '', fill ? 'has-f' : '', text ? 'has-t' : '', p.className || ''].filter(Boolean).join(' ');
+    const style = color || fill || text || tint ? Object.assign({}, tint ? { '--gx-ic': tint } : null, color ? { '--gx-c': color } : null, fill ? { '--gx-f': fill } : null, text ? { '--gx-tc': text } : null) : undefined;
     const pad = p.pad != null ? p.pad : 6;
-    const g = h('g', { className: cls, style, transform: `translate(${pad},${pad})`, onClick: p.onClick, tabIndex: p.onClick ? 0 : undefined, role: p.onClick ? 'button' : undefined, 'aria-label': node.label },
+    const g = h('g', { className: cls, style, transform: `translate(${pad},${pad})`, onClick: p.onClick, tabIndex: p.onClick ? 0 : undefined, role: p.onClick ? 'button' : undefined, 'aria-label': tree.ariaLabel || node.label },
       tree.children.map((c, i) => toReact(c, i, icons)));
     if (p.asGroup) return g;
-    return h('svg', { className: 'gx-svg gx-shape-svg', width: w + pad * 2, height: hh + pad * 2, viewBox: `0 0 ${w + pad * 2} ${hh + pad * 2}`, role: 'img', 'aria-label': node.label }, g);
+    return h('svg', { className: 'gx-svg gx-shape-svg', width: w + pad * 2, height: hh + pad * 2, viewBox: `0 0 ${w + pad * 2} ${hh + pad * 2}`, role: 'img', 'aria-label': tree.ariaLabel || node.label }, g);
   }
 
   /* los tokens de color de GraphX (claro y oscuro) para formas fuera de un diagrama */

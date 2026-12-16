@@ -1,0 +1,33 @@
+{
+  "title": "De la fábrica a la nube",
+  "lang": "es",
+  "summary": "Explora la red privada, la entrega de software y quién aprueba cada cambio.",
+  "fx": "orbital",
+  "minimap": false,
+  "layout": { "mode": "grid", "columns": 3, "gap": 60, "stackBelow": 720 },
+  "initialDepth": 2,
+  "nodes": [
+    { "id":"users", "label":"Personas", "kind":"module", "gridCols":1, "icon":"team", "color":"#b9a2ff", "summary":"Personas que participan en la entrega de un cambio." },
+    { "id":"dev", "parent":"users", "label":"Desarrollo", "subtitle":"Propone cambios", "kind":"actor", "icon":"developer", "color":"#b9a2ff", "summary":"Prepara un cambio pequeño y una prueba." },
+    { "id":"review", "parent":"users", "label":"Revisión", "subtitle":"Autoriza la versión", "kind":"actor", "icon":"operator", "color":"#b9a2ff", "summary":"Comprueba que se han cumplido los criterios de aceptación." },
+    { "id":"use", "parent":"users", "label":"Validar compra", "subtitle":"Caso de uso", "kind":"usecase", "icon":"usecase", "color":"#b9a2ff", "finish":"glass", "summary":"Comprueba que se puede comprar sin duplicar un cargo." },
+    { "id":"factory", "label":"Fábrica de software", "kind":"module", "gridCols":1, "icon":"factory", "color":"#ffba80", "summary":"Del código fuente al despliegue aprobado." },
+    { "id":"repo", "parent":"factory", "label":"Repositorio", "subtitle":"Cambio propuesto", "kind":"service", "icon":"repository", "color":"#ffba80", "summary":"Recibe el cambio enviado desde desarrollo." },
+    { "id":"ci", "parent":"factory", "label":"Pruebas", "subtitle":"Suite de CI", "kind":"job", "icon":"testbench", "iconEffect":"spark", "iconSize":36, "color":"#ffba80", "summary":"Ejecuta el plan de pruebas y publica el resultado." },
+    { "id":"ship", "parent":"factory", "label":"Despliegue", "subtitle":"Versión aprobada", "kind":"job", "icon":"deploy", "iconEffect":"comet", "iconColor":"#92e8fa", "iconSize":36, "color":"#ffba80", "finish":"3d", "summary":"Publica el artefacto aprobado en la red privada." },
+    { "id":"vpc", "label":"Red privada", "kind":"module", "frame":"network", "gridCols":1, "icon":"vpc", "color":"#54ddca", "summary":"Perímetro lógico que contiene el enrutamiento y los servicios privados." },
+    { "id":"fw", "parent":"vpc", "label":"Firewall", "subtitle":"Perímetro", "kind":"service", "icon":"firewall", "iconColor":"#ff8673", "iconSize":34, "color":"#54ddca", "summary":"Separa la red privada del exterior." },
+    { "id":"rt", "parent":"vpc", "label":"Router", "subtitle":"Red de servicios", "kind":"route", "icon":"router", "iconEffect":"signal", "iconSize":36, "color":"#54ddca", "summary":"Entrega la petición al servicio de destino." },
+    { "id":"cluster", "parent":"vpc", "label":"Clúster", "subtitle":"Servicio de compra", "kind":"service", "icon":"cluster", "iconEffect":"prism", "iconSize":36, "color":"#54ddca", "finish":"circuit", "summary":"Ejecuta la nueva versión del servicio de compra." }
+  ],
+  "edges": [
+    { "id":"change", "from":"dev", "to":"repo", "kind":"data" },
+    { "id":"test", "from":"repo", "to":"ci", "kind":"event" },
+    { "id":"assess", "from":"ci", "to":"review", "kind":"event" },
+    { "id":"accept", "from":"review", "to":"use", "kind":"call" },
+    { "id":"approve", "from":"use", "to":"ship", "kind":"event" },
+    { "id":"deploy", "from":"ship", "to":"cluster", "kind":"data" },
+    { "id":"entry", "from":"fw", "to":"rt", "kind":"http" },
+    { "id":"route", "from":"rt", "to":"cluster", "kind":"http" }
+  ]
+}

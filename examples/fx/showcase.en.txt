@@ -577,3 +577,13 @@
 => { label: 'Partners', value: edges['e-soc-gw'].rate }
 @@ '">Ver →</button>'
 => '">See →</button>'
+@@ n.label = 'Enviar el recibo';
+=> n.label = 'Send the receipt';
+@@ Object.assign(n, { label: 'Siguiente paso', summary: 'Confirmar la entrega antes de cerrar el pedido.' });
+=> Object.assign(n, { label: 'Next step', summary: 'Confirm delivery before closing the order.' });
+@@ Object.assign(n, { label: 'Prueba de compra', summary: 'Quiero saber si el pedido está confirmado.' });
+=> Object.assign(n, { label: 'Checkout test', summary: 'I want to know if my order is confirmed.' });
+@@ Object.assign(n, { label: 'Entregas a tiempo', value: 92, target: 95, unit: '%' });
+=> Object.assign(n, { label: 'On-time deliveries', value: 92, target: 95, unit: '%' });
+@@ Object.assign(n, { label: 'Cambio en compras', parts: [{ label: 'Web', value: 24 }, { label: 'Móvil', value: -16 }, { label: 'Tienda', value: 8 }] });
+=> Object.assign(n, { label: 'Change in orders', parts: [{ label: 'Web', value: 24 }, { label: 'Mobile', value: -16 }, { label: 'Store', value: 8 }] });

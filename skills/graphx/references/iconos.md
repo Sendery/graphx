@@ -1,0 +1,77 @@
+# Símbolos y lectura de una arquitectura
+
+Usa `kind` para el papel en el modelo, `icon` para el símbolo y `shape` para la geometría. Una tarjeta admite un icono en su interior. Para un hito aislado usa `shape: "emblem"`. Elige el tamaño en píxeles de diseño con `iconSize` en la raíz o por nodo. El valor local tiene prioridad. Las tarjetas admiten 12–44 px (28 de inicio) y los emblemas 24–120 px (64 de inicio). El zoom escala el conjunto. Una misma pieza mantiene su significado al cambiar de dibujo.
+
+| Colección | Nombres de `icon` |
+|---|---|
+| Red y nube | `firewall router switch balancer subnet vpc vpn dns cdn bucket cluster region` |
+| Actores y casos de uso | `actor customer operator developer robot partner usecase approval` |
+| Fábrica de software | `factory pipeline repository build testbench deploy release rollback` |
+| Arquitectura | `gateway api server database cache queue container cloud network layers` |
+| Operaciones y acceso | `terminal monitor shield lock key browser` |
+| Cotidianos | `team calendar clock pin chat folder document chart` |
+| Comercio | `cart card mail gem` |
+
+Para diagramas densos prueba 18–24 px, reserva el emblema para pocas etapas y escribe siempre una etiqueta legible. En celdas se usa un glifo compacto. Los gráficos vectoriales se ven en el visor web y en sus exportaciones. En Mermaid enriquecido usa una línea como `%% @gx api {"icon":"server","iconSize":24,"module":"Pedidos"}` después de declarar la pieza.
+
+## Elegir un efecto y una superficie
+
+- `color` identifica el módulo. `iconColor` tiñe el símbolo y su efecto. Acepta un color o un par `{"light":"#005974","dark":"#65e6cf"}`. Omítelo para heredar el acento. En una actualización usa `iconColor: null` para volver a heredarlo.
+- Elige un movimiento que signifique algo en el proceso. Prueba `spark` al aprobar, `pulse` para una señal de vida, `sonar` al observar, `comet` durante una entrega, `prism` para el clúster, `signal` al emitir y `orbit` para un hito. Ponlo en `iconEffect`. Con `none` se oculta incluso la órbita habitual del emblema. Usa `fx: "orbital"` en el visor web y limita el movimiento a los puntos que importan. El PNG conserva una versión estática.
+- Usa `finish` en tarjetas, `rect`, `rounded`, `text`, `callout`, `quote` y `note`. Para destacar una decisión elige `3d`, para un dato almacenado `sunken`, para una hipótesis `handwritten`, para una pantalla en diseño `wireframe`, para una capa superpuesta `glass` y para una pieza de infraestructura `circuit`. Restaura la cara original con `flat`.
+- En un grupo con hijos, `frame: "network"` dibuja el perímetro de red con puertos laterales. Elige `icon: "vpc"` o `"subnet"` según el alcance. Conecta las aristas con sus servicios para conservar el recorrido tras plegar. Usa `shape: "actor"` o `"usecase"` para la notación UML y `icon` para representar esos conceptos dentro de tarjetas.
+
+```json
+{
+  "title": "Entrada de la red",
+  "lang": "es",
+  "fx": "orbital",
+  "initialDepth": 2,
+  "nodes": [
+    {"id":"net","label":"Red privada","summary":"Agrupa la entrada y el enrutamiento del servicio.","frame":"network","icon":"vpc","color":"#52dfbf"},
+    {"id":"fw","parent":"net","label":"Firewall","summary":"Delimita el acceso a la red privada.","icon":"firewall","iconColor":"#ff8673","iconSize":26,"color":"#52dfbf","finish":"circuit"},
+    {"id":"r","parent":"net","label":"Router","summary":"Dirige las solicitudes a su destino.","icon":"router","iconEffect":"signal","iconSize":32,"color":"#52dfbf"}
+  ],
+  "edges": [{"id":"route","from":"fw","to":"r","kind":"http"}]
+}
+```
+
+## Cambiar una pieza existente
+
+Si el usuario quiere cambiar el estilo de una caja sin perder el contexto, conserva su `id`. Para el router del modelo anterior puedes usar estas opciones.
+
+- Mod de Claude, herramienta `patch` con `{"update":[{"id":"r","iconColor":"#ffbd82","iconEffect":"sonar","finish":"glass"}]}`.
+- API web con efectos activos, `await gx.setData({nodes:{r:{iconColor:"#ffbd82",iconEffect:"sonar",finish:"glass"}}})`.
+- Para restablecerlo usa `{"iconColor":null,"iconEffect":"signal","finish":"flat"}`. En una pieza sin movimiento usa `"none"`.
+
+Para comparar notas, conserva `label` y `summary` al cambiar el acabado de `{"shape":"callout","label":"Antes de publicar","summary":"Comprueba que se puede volver a la versión anterior.","icon":"rollback","finish":"handwritten"}`. Para explorar las combinaciones en directo, abre el [estudio de iconos](terax.md#estudio-de-iconos-en-la-vista-web).
+
+## Ejemplo ilustrativo para el visor web
+
+```json
+{
+  "title": "Alta de un pedido",
+  "lang": "es",
+  "fx": "orbital",
+  "iconSize": 24,
+  "minimap": false,
+  "owners": {
+    "app": { "label": "Canales", "short": "CA", "color": "#ffbc76" },
+    "infra": { "label": "Plataforma", "short": "PL", "color": "#72bfff" }
+  },
+  "legend": {
+    "kinds": { "service": "Servicio", "queue": "Cola" },
+    "colors": { "#b59aff": "Petición", "#50debd": "Mensajería" }
+  },
+  "nodes": [
+    { "id": "api", "label": "Pedidos", "kind": "service", "icon": "api", "module": "Venta", "owner": "app", "color": "#b59aff", "summary": "Acepta el pedido y publica el evento." },
+    { "id": "bus", "label": "Eventos", "kind": "queue", "icon": "queue", "module": "Distribución", "owner": "infra", "color": "#50debd", "summary": "Entrega los eventos pendientes." }
+  ],
+  "edges": [{ "id": "publicar", "from": "api", "to": "bus", "kind": "event", "label": "Pedido creado" }]
+}
+```
+
+- Deriva responsables, módulos y relaciones de las fuentes disponibles. No inventes equipos reales. Declara `owner` en la pieza, grupo o carril para heredarlo. `module` agrupa piezas que pertenecen a un subsistema sin exigir otro nivel de cajas. Con `parent` se pueden plegar además.
+- Etiqueta el significado de los colores con `legend.colors`. La leyenda web cuenta las piezas y permite resaltarlas por fila. Conserva el trazo discontinuo para eventos cuando ayude a leer el flujo sin color. Define `legend.edges` solo si hay una convención específica que explicar.
+- Para un tablero usa `layout: {"mode":"grid","columns":3,"gap":24,"stackBelow":740}` con colocación automática. Para comparar métricas usa `dial` con `value`, `unit` y `target`, o `bullet` en una franja. `diverging` muestra cambios positivos y negativos con `parts`. Comparte unidad entre los dos IDs de `timeline.compare`. `callout` sirve para una acción y `quote` para una cita con su fuente.
+- El minimapa web se abre desde la pestaña del borde o con `m`. La chincheta lo pliega o fija. Las flechas desplazan la vista cuando el minimapa tiene el foco.

@@ -268,7 +268,7 @@
     (spec.lanes || []).forEach((l, i) => M.set(l.id, Object.assign({}, l, { kind: 'lane', isLane: true, parent: null, order: i, children: [] })));
     (spec.nodes || []).forEach((n, i) => {
       if (M.has(n.id)) { warn.push('id duplicado: ' + n.id); return; }
-      const o = Object.assign({ kind: 'other', delta: 'unchanged' }, n, { order: 1000 + i, children: [] });
+      const o = Object.assign({ kind: 'other', delta: 'unchanged', iconSize: spec.iconSize }, n, { order: 1000 + i, children: [] });
       /* el estereotipo lo dibuja la forma si sabe (clases, formas de flujo y de UML); si no, encabeza el subtítulo */
       const st = guil(o), SH = global.GraphX && global.GraphX.shapes;
       if (st) { o.st = st; if (o.shape && SH && SH.stereoNative && SH.stereoNative(o.shape)) o.stNative = true; else o.subtitle = o.subtitle ? st + ' · ' + o.subtitle : st; }
@@ -365,7 +365,7 @@
     /* paleta: tokens del tema + un color por carril/pieza/arista/mensaje que lo declare */
     const palette = new Map();
     /* iconos propios del JSON (`icons`): trazos de 16×16; solo comandos de path, nada de marcado */
-    const IC = Object.assign({}, ICON);
+    const IC = Object.assign(Object.create(null), ICON);
     const ICFILL = new Set();
     Object.entries(spec.icons || {}).forEach(([k, v]) => {
       const d = typeof v === 'string' ? v : v && v.path;
@@ -409,6 +409,9 @@
     const searchIn = h('input', null, null, searchWrap);
     searchIn.type = 'search'; searchIn.placeholder = T.search; searchIn.setAttribute('aria-label', T.search);
     const searchList = h('div', 'gx-search-list', null, searchWrap);
+    searchList.id = I + '-results'; searchList.setAttribute('role', 'listbox');
+    searchIn.setAttribute('role', 'combobox'); searchIn.setAttribute('aria-autocomplete', 'list');
+    searchIn.setAttribute('aria-controls', searchList.id); searchIn.setAttribute('aria-expanded', 'false');
     const filterPill = h('div', 'gx-filter gx-graphonly', null, tools);
     const bOnly = btn(tools, T.onlyChanges, T.onlyChanges, 'gx-toggle gx-graphonly');
     /* sin ningún `delta` en el JSON no hay cambios que filtrar */
@@ -416,7 +419,6 @@
     const filterSeg = h('div', 'gx-seg gx-filters gx-graphonly', null, tools);
     const bFrames = btn(tools, T.frames, T.frames, 'gx-toggle gx-graphonly');
     const bLegend = btn(tools, T.legend, T.legend, 'gx-toggle');
-    const bMini = btn(tools, T.minimap, T.minimap, 'gx-toggle gx-graphonly gx-mini-b');
     const bDir = btn(tools, '↦', T.orient, 'gx-graphonly');
     const bFiles = btn(tools, T.filesBtn, T.changedFiles, 'gx-graphonly');
     const bFit = btn(tools, '◎', T.fit);
@@ -453,7 +455,7 @@
     const mini = h('div', 'gx-mini', null, stage);
     const miniSvg = s('svg', { class: 'gx-mini-svg' }, mini);
     /* plegado, el minimapa es una pestaña en el borde: al pasar se despliega y la chincheta lo deja fijo */
-    const miniTab = h('div', 'gx-mini-tab', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4l4-1.5 4 1.5 4-1.5v9.5l-4 1.5-4-1.5-4 1.5zM6 2.5v9.5M10 4v9.5"/></svg>', mini);
+    const miniTab = h('button', 'gx-mini-tab', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4l4-1.5 4 1.5 4-1.5v9.5l-4 1.5-4-1.5-4 1.5zM6 2.5v9.5M10 4v9.5"/></svg>', mini);
     const miniPin = h('button', 'gx-mini-pin', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5l4 4-2 1-2.5 2.5.5 2.5-1 1-3-3-3.5 3.5M7.5 7.5l-3-3 1-1 2.5.5L10.5 1.5"/></svg>', mini);
     miniPin.type = 'button';
     const hint = h('div', 'gx-hint', esc(T.zoomHint), stage);
@@ -465,10 +467,9 @@
     const tourBox = h('div', 'gx-tour', null, host);
     const themeEl = h('style', null, null, host);
     for (const n of M.values()) {
-      const src = (spec.nodes || []).find(x => x.id === n.id) || {};
-      n.status = src.status && STATUSES[src.status] ? src.status : null;
+      n.status = !n.isLane && n.status && STATUSES[n.status] ? n.status : null;
       n.cvar = colorVar(n.color || (n.status ? STATUSES[n.status].color : null));
-      n.fvar = colorVar(n.fill); n.tvar = colorVar(n.textColor);
+      n.ivar = colorVar(n.iconColor); n.fvar = colorVar(n.fill); n.tvar = colorVar(n.textColor);
     }
     const statusCvar = k => colorVar(STATUSES[k] && STATUSES[k].color);
     G.edges.forEach(e => { e.cvar = colorVar(e.color); });
@@ -486,7 +487,12 @@
     };
     const paint = (el, cvar) => { if (cvar) { el.classList.add('has-c'); el.style.setProperty('--gx-c', cvar); } };
     /* relleno y color de texto propios (fill / textColor, p. ej. de un classDef de Mermaid) */
+    const paintIcon = (el, n) => {
+      if (n.ivar) { el.classList.add('has-ic'); el.style.setProperty('--gx-ic', n.ivar); }
+    };
     const paintFill = (el, n) => {
+      paintIcon(el, n);
+      if (SHP?.finishOf(n)) el.classList.add('gx-finish-' + n.finish);
       if (n.fvar) { el.classList.add('has-f'); el.style.setProperty('--gx-f', n.fvar); }
       if (n.tvar) { el.classList.add('has-t'); el.style.setProperty('--gx-tc', n.tvar); }
     };
@@ -552,6 +558,7 @@
       const d = currentDepth();
       depthSeg.querySelectorAll('.gx-seg-b').forEach(b => b.classList.toggle('on', +b.dataset.depth === d));
     }
+    if (![...M.values()].some(n => n.children.length && !n.isLane)) bExpand.style.display = bCollapse.style.display = 'none';
     bExpand.onclick = () => { dropFocus(); setDepthSet(G.maxDepth + 1); relayout({ fit: true }); };
     bCollapse.onclick = () => { dropFocus(); setDepthSet(0); relayout({ fit: true }); };
 
@@ -608,7 +615,8 @@
     const isGroup = id => { if (FLAT) return false; const n = M.get(id); return n.children.length > 0 && S.expanded.has(id) && S.visible.has(id); };
     /* Tarjetas más estrechas y más altas: el título parte en dos líneas antes que ensanchar
        la caja, así cuatro piezas enlazadas caben en pantalla sin bajar el zoom. */
-    const CARD_MIN = 140, CARD_MAX = 212, PADX = 66;
+    const CARD_MIN = 140, CARD_MAX = 212;
+    const cardIcon = n => SHP ? SHP.iconSize(n, 28, 44) : 28;
     function wrap2(text, w1, w2) {
       const toks = String(text).split(/(?<=[\s#:_./-])/);
       let l1 = '', i = 0;
@@ -619,6 +627,7 @@
     }
     /* El ancho que pide el texto de una tarjeta (sin forma), sin contar con las demás */
     function cardFit(n) {
+      const PADX = 38 + cardIcon(n);
       const chipW = n.delta && n.delta !== 'unchanged' ? textW(T.deltaShort[n.delta], 9.5, 700) + 16 : 0;
       const full = textW(n.label, 13, 600), sub = n.subtitle ? textW(n.subtitle, 11, 400, true) : 0;
       /* un micro-gráfico (sparkline de graphx-fx) pide su franja debajo del subtítulo */
@@ -638,7 +647,7 @@
     function cardLayout(n) {
       if (hasShape(n)) return shapeLayout(n);
       if (n._card) return n._card;
-      const c = cardFit(n);
+      const c = cardFit(n); c.iconSize = cardIcon(n);
       if (evenCards) {
         if (cardW == null) { cardW = CARD_MIN; for (const m of M.values()) if (!m.isLane && !hasShape(m)) cardW = Math.max(cardW, m === n ? c.w : cardFit(m).w); }
         /* un nombre que cambia en vivo (graphx-fx) y ya no cabe ensancha a todas en el siguiente layout */
@@ -716,6 +725,10 @@
     /* un JSON con `axes` y sin `layout.mode` se coloca sobre sus ejes */
     const wantMode = (spec.layout && spec.layout.mode) || (spec.axes ? 'axes' : null);
     const MODE = wantMode && LAYOUTS && LAYOUTS.has && LAYOUTS.has(wantMode) ? wantMode : null;
+    /* Las rejillas automáticas pueden pasar a una columna en contenedores estrechos.
+       Las coordenadas explícitas se respetan incluso si cambia el ancho. */
+    const stackBelow = MODE === 'grid' && !G.roots.some(id => M.get(id).grid) && spec.layout.stackBelow;
+    let stacked = false;
     const FLAT = !!(MODE && LAYOUTS.flat && LAYOUTS.flat(MODE));
     /* en el árbol, el botón de orientación cambia entre sangrado (↓, como `tree`) y columnas (→) */
     /* un layout propio no tiene marcos de carril: los carriles, si los hay, los coloca él */
@@ -726,7 +739,8 @@
          acción (Detener, un paso nuevo) puede haber cambiado lo que está abierto */
       const exp = new Set(S.expanded);
       if (MODE) {
-        const out = LAYOUTS[MODE]({ M, roots: G.roots, vis, exp, vedges, size: id => leafSize(M.get(id)), textW, spec, now: Date.now(), cvar: id => (M.get(id) || {}).cvar || null, lang, dir: S.dir, hidden: hidden || new Map(), rootsKey: ROOTS });
+        stacked = !!stackBelow && viewSize().w < stackBelow;
+        const out = LAYOUTS[MODE]({ stacked, M, roots: G.roots, vis, exp, vedges, size: id => leafSize(M.get(id)), textW, spec, now: Date.now(), cvar: id => (M.get(id) || {}).cvar || null, lang, dir: S.dir, hidden: hidden || new Map(), rootsKey: ROOTS });
         vedges.forEach(v => { v.back = false; });
         clipPaths(out.rects, out.paths, vedges, vis, exp);
         return { rects: out.rects, paths: out.paths, bbox: out.bbox, deco: out.deco || [], wires: out.wires || [], heads: out.heads || null, order: out.order || null, pos: out.pos || null };
@@ -922,9 +936,13 @@
     function glyph(parent, kind, x, y, size) {
       const g = s('g', { class: 'gx-glyph', transform: `translate(${x},${y})` }, parent);
       s('rect', { width: size, height: size, rx: size * .28, class: 'gx-glyph-bg' }, g);
-      const sc = (size - 10) / 16;
-      s('path', { d: IC[kind] || IC.other, transform: `translate(5,5) scale(${sc})`, class: 'gx-glyph-ic' + (ICFILL.has(kind) ? ' fill' : '') }, g);
+      const inset = Math.min(5, size * .18), sc = (size - 2 * inset) / 16;
+      s('path', { d: IC[kind] || IC.other, transform: `translate(${inset},${inset}) scale(${sc})`, class: 'gx-glyph-ic' + (ICFILL.has(kind) ? ' fill' : '') }, g);
       return g;
+    }
+    function nodeIcon(g, n, cx, cy, size) {
+      if (SHP && (n.icon || n.iconEffect) && !Object.prototype.hasOwnProperty.call(spec.icons || {}, n.icon)) toSVG(SHP.iconAt(n, cx, cy, size), g);
+      else glyph(g, n.icon || n.kind, cx - size / 2, cy - size / 2, size);
     }
     /* árbol de graphx-shapes → nodos SVG */
     function toSVG(node, parent) {
@@ -944,7 +962,7 @@
       const cl = shapeLayout(n), W = size ? size.w : cl.w, H = size ? size.h : cl.h, sh = effShape(n), xh = cl.xh || 0;
       const open = FLAT && n.children.length > 0 && S.expanded.has(n.id);
       const tree = SHP.render(shapeNode(n), W, H - xh, shapeCtx, cl.lay);
-      const g = s('g', { class: `gx-node gx-leaf gx-shape fam-${tree.family} sh-${sh} d-${n.delta}${n._open ? ' det' : ''}`, 'data-id': n.id, tabindex: 0, role: 'button', 'aria-label': `${n.label}${n.delta !== 'unchanged' ? ' — ' + (T.delta[n.delta] || '') : ''}`, 'aria-expanded': n.children.length && FLAT ? String(open) : null });
+      const g = s('g', { class: `gx-node gx-leaf gx-shape fam-${tree.family} sh-${sh} d-${n.delta}${n._open ? ' det' : ''}`, 'data-id': n.id, tabindex: 0, role: 'button', 'aria-label': `${tree.ariaLabel || n.label}${n.delta !== 'unchanged' ? ' — ' + (T.delta[n.delta] || '') : ''}`, 'aria-expanded': n.children.length && FLAT ? String(open) : null });
       paint(g, n.cvar || (n.laneId && !n.isLane && M.get(n.laneId).cvar && spec.layout && spec.layout.inheritLaneColor ? M.get(n.laneId).cvar : null));
       if (n.status) g.classList.add('st-' + String(n.status).replace(/[^\w-]/g, ''));
       paintFill(g, n);
@@ -995,13 +1013,19 @@
       const hasKids = n.children.length > 0;
       const parts = {};
       if (hasKids) { parts.stack2 = s('rect', { class: 'gx-stack', rx: 10 }, g); parts.stack1 = s('rect', { class: 'gx-stack', rx: 10 }, g); }
-      parts.box = s('rect', { class: 'gx-card', rx: 10 }, g);
+      const finish = SHP?.finishOf(n);
+      if (finish) g._finishSize = size || cardLayout(n);
+      const layers = finish && SHP.finishLayers(finish, g._finishSize.w, g._finishSize.h);
+      if (layers) layers.back.forEach(c => toSVG(c, g));
+      parts.box = s('rect', { class: finish ? 'gx-card gx-surface' : 'gx-card', rx: ['wireframe','handwritten'].includes(finish) ? 2 : 10 }, g);
+      if (layers) layers.front.forEach(c => toSVG(c, g));
       parts.accent = s('rect', { class: 'gx-accent', x: 7, y: 12, width: 3, rx: 1.5 }, g);
-      glyph(g, n.kind, 17, 17, 28);
+      const sizeIcon = cardIcon(n), x = 27 + sizeIcon;
+      nodeIcon(g, n, 17 + sizeIcon / 2, 31, sizeIcon);
       const cl = cardLayout(n);
-      parts.title = s('text', { class: 'gx-t', x: 55, y: 26 }, g);
-      parts.title2 = s('text', { class: 'gx-t', x: 55, y: 42 }, g);
-      parts.sub = s('text', { class: 'gx-st', x: 55, y: cl.lines.length > 1 ? 58 : 42 }, g);
+      parts.title = s('text', { class: 'gx-t', x, y: 26 }, g);
+      parts.title2 = s('text', { class: 'gx-t', x, y: 42 }, g);
+      parts.sub = s('text', { class: 'gx-st', x, y: cl.lines.length > 1 ? 58 : 42 }, g);
       if (n.delta && n.delta !== 'unchanged') { parts.chip = s('g', { class: 'gx-chip' }, g); parts.chipR = s('rect', { rx: 4, height: 15, y: 9 }, parts.chip); parts.chipT = s('text', { y: 20 }, parts.chip); parts.chipT.textContent = T.deltaShort[n.delta]; }
       if (n.stat && (n.stat.additions || n.stat.deletions)) {
         parts.dbar = s('g', { class: 'gx-dbar' }, g);
@@ -1071,11 +1095,11 @@
       if (g._w !== Math.round(r.w)) {
         g._w = Math.round(r.w);
         const cl = cardLayout(n);
-        p.title.textContent = cl.lines.length > 1 ? cl.lines[0] : fitText(n.label, r.w - 66 - (chipW ? chipW + 6 : 0), 13, 600);
+        p.title.textContent = cl.lines.length > 1 ? cl.lines[0] : fitText(n.label, r.w - 38 - cardIcon(n) - (chipW ? chipW + 6 : 0), 13, 600);
         p.title2.textContent = cl.lines[1] || '';
         const par = n.parent != null ? M.get(n.parent) : null;
         const fallback = n.children.length ? nItems(n.children.length) : (par && !par.isLane ? par.label : kindName(n.kind));
-        p.sub.textContent = fitText(n.subtitle || fallback, r.w - 66, 11, 400, true);
+        p.sub.textContent = fitText(n.subtitle || fallback, r.w - 38 - cardIcon(n), 11, 400, true);
       }
       if (p.chip) { p.chipR.setAttribute('x', r.w - chipW - 9); p.chipR.setAttribute('width', chipW); p.chipT.setAttribute('x', r.w - chipW / 2 - 9); }
       if (p.dbar) p.dbar.setAttribute('transform', `translate(55,${r.h - 12})`);
@@ -1090,20 +1114,21 @@
     }
     function makeGroup(n) {
       const g = s('g', { class: `gx-group ${n.isLane ? 'gx-lane' : ''} d-${n.delta} depth-${Math.min(n.depth, 4)}${n.frame ? ' fr-' + String(n.frame).replace(/[^\w-]/g, '') : ''}`, 'data-id': n.id });
-      paint(g, n.cvar);
+      paint(g, n.cvar); paintIcon(g, n);
       const parts = {};
       /* marcos de UML: `package` lleva la pestaña del paquete; `node`, el canto de un nodo de despliegue */
       const uml = !n.isLane && (n.frame === 'package' || n.frame === 'node');
       if (uml) parts.deco = s('path', { class: 'gx-gdeco' }, g);
       /* `rounded`: las esquinas muy redondas de un estado compuesto */
       parts.box = s('rect', { class: 'gx-gbox', rx: n.isLane ? 16 : uml ? 4 : n.frame === 'rounded' ? 28 : 13 }, g);
+      if (n.frame === 'network') parts.ports = s('path', { class: 'gx-net-ports' }, g);
       parts.head = s('g', { class: 'gx-ghead', tabindex: 0, role: 'button', 'aria-label': n.label }, g);
       parts.hit = s('rect', { class: 'gx-ghit', height: 40, rx: 12 }, parts.head);
       if (n.isLane) {
         parts.title = s('text', { class: 'gx-lt', x: 18, y: 26 }, parts.head);
         parts.sub = s('text', { class: 'gx-lst', y: 26 }, parts.head);
       } else {
-        glyph(parts.head, n.kind, 14, 10, 22);
+        nodeIcon(parts.head, n, 25, 21, Math.min(26, n.iconSize ? cardIcon(n) : 22));
         parts.title = s('text', { class: 'gx-gt', x: 44, y: 26 }, parts.head);
         parts.sub = s('text', { class: 'gx-gst', y: 26 }, parts.head);
         if (n.delta && n.delta !== 'unchanged') { parts.chip = s('g', { class: 'gx-chip' }, parts.head); parts.chipR = s('rect', { rx: 4, height: 15, y: 13 }, parts.chip); parts.chipT = s('text', { y: 24 }, parts.chip); parts.chipT.textContent = T.deltaShort[n.delta]; }
@@ -1120,6 +1145,7 @@
       g.setAttribute('transform', `translate(${r.x},${r.y})`);
       p.box.setAttribute('width', r.w); p.box.setAttribute('height', r.h);
       p.hit.setAttribute('width', r.w);
+      if (p.ports) p.ports.setAttribute('d', `M0 40H${r.w}M0 14V6L6 0H19M${r.w-19} ${r.h}h13l6 -6v-8M-3 ${r.h/2-3}h6v6h-6ZM${r.w-3} ${r.h/2-3}h6v6h-6Z`);
       if (p.deco) {
         const tab = Math.round(clamp(r.w * .3, 64, 150));
         p.deco.setAttribute('d', n.frame === 'package' ? `M0,1V-9a5,5 0 0 1 5,-5H${tab - 5}a5,5 0 0 1 5,5V1Z` : `M0,0l10,-10H${r.w + 10}V${r.h - 10}l-10,10V0ZM${r.w},0l10,-10`);
@@ -1418,6 +1444,10 @@
       if (L.deco && L.deco.length && !reduce) { gDeco.classList.remove('gx-in'); raf(() => gDeco.classList.add('gx-in')); }
       syncDepthUI();
 
+      if (stackBelow) {
+        stage.classList.toggle('gx-stacked', stacked);
+        if (stacked) stage.style.setProperty('--gx-stack-h', Math.min(1200, Math.ceil(L.bbox.h) + 52) + 'px');
+      }
       /* cámara: la pieza que se abre o se cierra se queda donde estaba en pantalla */
       let camTo = null;
       if (o.anchor && prevRects.has(o.anchor) && L.rects.has(o.anchor)) {
@@ -1445,7 +1475,8 @@
           else if (!FLAT && (off || el._side !== n.labelSide)) { reshaped = el._r; el.remove(); el = null; }
         }
         /* datos nuevos que cambian el dibujo de una tarjeta (una serie de graphx-fx): se rehace y se anima desde donde estaba */
-        if (el && n._stale && kind === 'leaf') { reshaped = el._r; el.remove(); el = null; }
+        if (el && el._finishSize && (Math.abs(el._finishSize.w - r.w) > .5 || Math.abs(el._finishSize.h - r.h) > .5)) n._stale = true;
+        if (el && n._stale && (kind === 'leaf' || n.children.length)) { reshaped = el._r; el.remove(); el = null; }
         n._stale = false;
         const fresh = !el;
         if (fresh) {
@@ -1582,6 +1613,9 @@
       }
       applyHighlight();
       drawMini();
+      const agg = S.vedges.find(e => e.list.length > 1);
+      legend.querySelector('.gx-lg-bundle')?.remove();
+      if (agg) h('div', 'gx-lg-bundle', `<span class="gx-lg-agg">+${agg.list.length - 1}</span> ${esc(T.edgeKinds.agg)}`, legend);
       if (FX) FX.afterLayout();
       if (focusId && (!document.activeElement || !host.contains(document.activeElement) || document.activeElement === host)) {
         const el = S.els.get(focusId) || (M.has(focusId) ? S.els.get(repOf(focusId)) : null);
@@ -1647,6 +1681,7 @@
     /* Encuadre del diagrama entero. Un árbol largo, encajado entero, deja tarjetas ilegibles: si no cabe
        a un tamaño que se lea, se encaja a lo ancho y se empieza por arriba (el resto, desplazando). */
     function fitCam(b) {
+      if (stacked) return camFor(b, 16, null, 1.15);
       if (!FLAT || !b) return camFor(b);
       const all = camFor(b, null, null, 1.1);
       if (all.k >= .72) return all;
@@ -1662,9 +1697,11 @@
       const x1 = Math.max(...R.map(r => r.x + r.w)), y1 = Math.max(...R.map(r => r.y + r.h));
       const p = 40; return { x: x0 - p, y: y0 - p, w: x1 - x0 + 2 * p, h: y1 - y0 + 2 * p };
     }
+    let camEpoch = 0;
     function animateCam(to, which) {
+      const epoch = ++camEpoch;
       const from = Object.assign({}, which === 'seq' ? S.seqCam : S.cam);
-      return tween(t => (which === 'seq' ? setSeqCam : setCam)(lerpCam(from, to, t)), dur);
+      return tween(t => epoch === camEpoch && (which === 'seq' ? setSeqCam : setCam)(lerpCam(from, to, t)), dur);
     }
     function zoomAt(f, cx, cy, which) {
       const c = which === 'seq' ? S.seqCam : S.cam;
@@ -1723,7 +1760,7 @@
       if (hoverSet && !(ev.target.closest && ev.target.closest('.gx-node,.gx-ghead,.gx-bandhead,.gx-edge,.gx-elabel,.gx-fpill'))) { hideTip(); hoverLit(null); }
     });
     stage.addEventListener('wheel', ev => {
-      if (ev.target.closest && ev.target.closest('.gx-panel,.gx-legend,.gx-search-list,.gx-seqctl,.gx-sticky')) return;
+      if (ev.target.closest && ev.target.closest('.gx-panel,.gx-legend,.gx-mini,.gx-search-list,.gx-seqctl,.gx-sticky')) return;
       if (!(S.engaged || S.present || ev.ctrlKey || ev.metaKey)) { hint.classList.add('on'); clearTimeout(hint._t); hint._t = setTimeout(() => hint.classList.remove('on'), 1400); return; }
       ev.preventDefault();
       const r = stage.getBoundingClientRect();
@@ -2175,7 +2212,7 @@
     function clearFilter() {
       clearTimeout(S.qT);
       if (!S.focus) return;
-      if (searchIn.value) searchIn.value = '';
+      if (searchIn.value) { searchIn.value = ''; hideHits(); }
       const F = S.focus;
       if (F.base) { S.focus = null; setFocus(F.base.ids, Object.assign({}, F.base.o)); S.focus.prev = F.prev; return relayout({ fit: true }); }
       dropFocus(); S.expanded = new Set(F.prev);
@@ -2208,13 +2245,75 @@
     }
 
     /* --- búsqueda --- */
-    const index = [...M.values()].map(n => ({ id: n.id, key: fold([n.label, n.id, n.st, n.subtitle, n.path, (n.tags || []).join(' ')].join(' ')), name: fold([n.label, n.subtitle, (n.tags || []).join(' ')].join(' ')), path: fold(n.path || ''), n }));
-    /* el filtro del árbol busca en el nombre; en la ruta, solo si la consulta lleva «/» (si no, «s» casaría con todo src/) */
-    const MAX_HITS = 400;
-    const matchQ = q => index.filter(x => !x.n.isLane && (q.includes('/') ? x.path.includes(q) || x.name.includes(q) : x.name.includes(q))).slice(0, MAX_HITS).map(x => x.id);
+    /* Solo se normaliza al buscar. Las métricas en vivo no cambian el índice. */
+    let searchIndex;
+    function candidates() {
+      if (!searchIndex) searchIndex = Array.from(M.values(), n => {
+        const label = fold(n.label), id = fold(n.id), path = fold(n.path);
+        const summary = n.shape === 'callout' || n.shape === 'quote' ? n.summary : '';
+        const tags = (n.tags || []).join(' ');
+        return { n, id: n.id, label, key: id, path, summary,
+          name: fold([n.label, n.subtitle, tags, summary].join(' ')),
+          fields: fold([n.st, n.subtitle, n.path, tags, summary].join(' ')) };
+      });
+      return searchIndex;
+    }
+    function matchQ(q) {
+      const out = [], byPath = q.includes('/');
+      for (const x of candidates()) {
+        if (!x.n.isLane && (x.name.includes(q) || (byPath && x.path.includes(q)))) out.push(x.id);
+        if (out.length === 400) break;
+      }
+      return out;
+    }
+    /* Ocho resultados en orden estable, sin ordenar ni guardar todas las coincidencias. */
+    function ranked(q) {
+      const groups = [[], [], [], []];
+      for (const x of candidates()) {
+        const group = x.label === q || x.key === q ? 0 : x.label.startsWith(q) || x.key.startsWith(q) ? 1 :
+          x.label.includes(q) || x.key.includes(q) ? 2 : x.fields.includes(q) ? 3 : -1;
+        if (group >= 0 && groups[group].length < 8) groups[group].push(x);
+        if (groups[0].length === 8) break;
+      }
+      return groups.flat().slice(0, 8);
+    }
     let hits = [], hitI = 0;
-    searchIn.addEventListener('input', () => {
+    function hideHits() {
+      hits = []; searchList.classList.remove('on');
+      searchIn.setAttribute('aria-expanded', 'false'); searchIn.removeAttribute('aria-activedescendant');
+    }
+    function activateHit(i) {
+      hitI = i;
+      Array.from(searchList.children).forEach((b, j) => {
+        b.classList.toggle('on', j === i); b.setAttribute('aria-selected', String(j === i));
+      });
+      const el = searchList.children[i];
+      searchIn.setAttribute('aria-activedescendant', el.id);
+      if (i === 0) searchList.scrollTop = 0;
+      else if (el.offsetTop < searchList.scrollTop || el.offsetTop + el.offsetHeight > searchList.scrollTop + searchList.clientHeight)
+        el.scrollIntoView?.({ block: 'nearest' });
+    }
+    function showHits() {
       const q = fold(searchIn.value.trim());
+      hideHits();
+      if (!q) return;
+      hits = ranked(q);
+      searchList.innerHTML = hits.length ? hits.map((x, i) => {
+        const hint = x.summary || ancestors(M, x.id).reverse().map(a => M.get(a).label).join(' › ') || x.n.subtitle || x.id;
+        return `<button type="button" role="option" tabindex="-1" id="${I}-hit-${i}" data-go="${esc(x.id)}">${iconHTML(x.n.kind)}<span><b>${esc(x.n.label)}</b><small>${esc(hint)}</small></span></button>`;
+      }).join('') : `<div class="gx-nomatch" role="status">${esc(T.noMatch)}</div>`;
+      searchList.classList.add('on');
+      searchIn.setAttribute('aria-expanded', 'true');
+      if (hits.length) activateHit(0);
+    }
+    searchList.addEventListener('mousedown', ev => ev.preventDefault());
+    searchList.addEventListener('click', ev => {
+      const row = ev.target.closest('[data-go]');
+      if (row && hits.length) pickHit(row.dataset.go);
+    });
+    searchIn.addEventListener('focus', showHits);
+    searchIn.addEventListener('input', () => {
+      showHits();
       /* en el árbol, buscar también filtra: quedan abiertas solo las ramas con coincidencias */
       if (FLAT) {
         clearTimeout(S.qT);
@@ -2226,23 +2325,17 @@
           filter(matchQ(q2), { label: '“' + raw + '”', key: 'search' });
         }, 260);
       }
-      if (!q) { searchList.classList.remove('on'); return; }
-      hits = index.filter(x => x.key.includes(q)).slice(0, 8); hitI = 0;
-      searchList.innerHTML = hits.length ? hits.map((x, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" data-go="${esc(x.id)}">${iconHTML(x.n.kind)}<span><b>${esc(x.n.label)}</b><small>${esc(ancestors(M, x.id).reverse().map(a => M.get(a).label).join(' › '))}</small></span></button>`).join('') : `<div class="gx-nomatch">${esc(T.noMatch)}</div>`;
-      searchList.classList.add('on');
-      searchList.querySelectorAll('[data-go]').forEach(b => b.onmousedown = ev => { ev.preventDefault(); pickHit(b.dataset.go); });
     });
     searchIn.addEventListener('keydown', ev => {
       if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
         ev.preventDefault(); if (!hits.length) return;
-        hitI = (hitI + (ev.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length;
-        searchList.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === hitI));
+        activateHit((hitI + (ev.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length);
       } else if (ev.key === 'Enter' && hits[hitI]) { ev.preventDefault(); pickHit(hits[hitI].id); }
-      else if (ev.key === 'Escape') { clearTimeout(S.qT); searchIn.value = ''; searchList.classList.remove('on'); if (S.focus && S.focus.key === 'search') clearFilter(); }
+      else if (ev.key === 'Escape') { clearTimeout(S.qT); searchIn.value = ''; hideHits(); if (S.focus && S.focus.key === 'search') clearFilter(); }
       ev.stopPropagation();
     });
-    searchIn.addEventListener('blur', () => setTimeout(() => searchList.classList.remove('on'), 120));
-    function pickHit(id) { clearTimeout(S.qT); searchList.classList.remove('on'); searchIn.value = ''; searchIn.blur(); reveal(id); }
+    searchIn.addEventListener('blur', hideHits);
+    function pickHit(id) { clearTimeout(S.qT); hideHits(); searchIn.value = ''; searchIn.blur(); reveal(id); }
 
     /* --- filtros, leyenda, ajustar --- */
     const syncDir = () => { bDir.innerHTML = S.dir === 'down' ? '↧' : '↦'; bDir.title = `${T.orient}: ${S.dir === 'down' ? '↓' : '→'}`; };
@@ -2284,11 +2377,7 @@
     const showMore = m => { const id = m.getAttribute('data-more'); S.unpruned.add(id); relayout({ anchor: id }); };
     gDeco.addEventListener('click', ev => { const m = moreOf(ev); if (m) { ev.stopPropagation(); showMore(m); } });
     gDeco.addEventListener('keydown', ev => { const m = moreOf(ev); if (m && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); ev.stopPropagation(); showMore(m); } });
-    const kindsUsed = [...new Set([...M.values()].filter(n => !n.isLane).map(n => n.kind))];
     const LG = spec.legend || {};
-    const swatches = Object.keys(STATUSES).length
-      ? Object.entries(STATUSES).map(([k, v]) => `<li><i class="gx-lg-sw on" style="--gx-pc:${statusCvar(k) || 'var(--gx-neu)'}"></i>${esc(v.label || k)}</li>`).join('')
-      : (LG.delta === false || (!HAS_DELTA && LG.delta !== true)) ? '' : ['added', 'modified', 'removed', 'unchanged'].map(d => `<li><i class="gx-lg-sw d-${d}"></i>${esc(T.delta[d])}</li>`).join('');
     const EST = { solid: '', dashed: ' dashed', dotted: ' dotted', hero: ' hero', flow: ' flow', muted: ' muted' };
     /* una fila de la leyenda: la línea con su trazo y, si las declara (o las trae su `rel`), sus puntas */
     const lgEdge = e => {
@@ -2299,47 +2388,149 @@
         return `<path class="gx-lg-m ${m.fill === 'solid' ? 'solid' : m.fill === 'line' ? 'line' : 'hollow'}" transform="${flip ? 'translate(12,0) scale(-.5,.5)' : 'translate(24,0) scale(.5)'}" d="${m.d}"${cv ? ` style="--gx-lgc:${cv}"` : ''}/>`;
       };
       const h = end(head), t = end(tail, true);
-      return `<li><svg viewBox="0 0 36 10"><path class="gx-lg-e${EST[e.style] || ''}${EST[line] && !e.style ? EST[line] : ''}" d="M${t ? 11 : 2} 5H${h ? 25 : 34}"${cv ? ` style="stroke:${cv}"` : ''}/>${t}${h}</svg>${esc(e.label || (k ? T.rel[k] : ''))}</li>`;
+      return `<li><svg viewBox="0 0 36 10"><path class="gx-lg-e${EST[e.style] || ''}${EST[line] && e.style !== line && e.style !== 'flow' ? EST[line] : ''}" d="M${t ? 11 : 2} 5H${h ? 25 : 34}"${cv ? ` style="stroke:${cv}"` : ''}/>${t}${h}</svg>${esc(e.label || (k ? T.rel[k] : ''))}</li>`;
     };
-    const relsUsed = [...new Set(G.edges.map(e => e.rel).filter(Boolean))];
-    const edgeRows = Array.isArray(LG.edges) && LG.edges.length
-      ? LG.edges.map(lgEdge).join('')
-      : relsUsed.length && G.edges.every(e => e.rel) ? relsUsed.map(k => lgEdge({ rel: k })).join('')
-      : `${relsUsed.map(k => lgEdge({ rel: k })).join('')}<li><svg viewBox="0 0 36 10"><path class="gx-lg-e" d="M2 5h32"/></svg>${esc(T.edgeKinds.sync)}</li>
-      <li><svg viewBox="0 0 36 10"><path class="gx-lg-e dashed" d="M2 5h32"/></svg>${esc(T.edgeKinds.async)}</li>
-      <li><svg viewBox="0 0 36 10"><path class="gx-lg-e hero" d="M2 5h32"/></svg>${esc(T.edgeKinds.hero)}</li>
-      <li><svg viewBox="0 0 36 10"><path class="gx-lg-e flow" d="M2 5h32"/></svg>${esc(T.edgeKinds.animated)}</li>`;
-    legend.innerHTML = `<h4>${esc(T.legend)}</h4>${swatches ? `<ul>${swatches}</ul>` : ''}<ul>
-      ${edgeRows}
-      <li><span class="gx-lg-agg">+2</span>${esc(T.edgeKinds.agg)}</li></ul><ul class="gx-lg-k">
-      ${kindsUsed.map(k => `<li>${iconHTML(k)}${esc(kindLabel(k))}</li>`).join('')}</ul>`;
-    bLegend.onclick = () => { legend.classList.toggle('on'); bLegend.classList.toggle('on', legend.classList.contains('on')); };
+    const legendBody = h('div', 'gx-lg-body', null, legend);
+    const en = lang === 'en';
+    const sections = {
+      teams: en ? 'Teams' : 'Equipos', modules: en ? 'Modules' : 'Módulos', lanes: en ? 'Lanes' : 'Carriles',
+      colors: en ? 'Assigned colors' : 'Colores asignados', status: en ? 'Status' : 'Estados',
+      delta: en ? 'Changes' : 'Cambios', kinds: en ? 'Node types' : 'Tipos de nodo'
+    };
+    const edgeNames = { call: T.edgeKinds.sync, event: en ? 'Event' : 'Evento', async: T.edgeKinds.async, queue: en ? 'Queue' : 'Cola',
+      dependency: en ? 'Dependency' : 'Dependencia', http: 'HTTP', rpc: 'RPC', data: en ? 'Data' : 'Datos', render: 'Render' };
+    const legendRows = [], legendGroups = [];
+    let legendEdges = [];
+    function renderLegend() {
+      legendGroups.length = legendRows.length = 0;
+      const buckets = Object.fromEntries(Object.keys(sections).map(k => [k, new Map()]));
+      function add(group, key, label, cv, n, glyph) {
+        const map = buckets[group];
+        if (!map.has(key)) map.set(key, { label, cv, glyph, ids: [], samples: [] });
+        const row = map.get(key);
+        if (row.cv !== cv) row.cv = null;
+        if (n) {
+          row.ids.push(n.id);
+          if (group === 'colors' && row.samples.length < 2) row.samples.push(n.label || n.id);
+        }
+      }
+      const colorLabels = new Map();
+      for (const [c, label] of Object.entries(LG.colors || {})) {
+        const cv = colorVar(c); if (cv) colorLabels.set(cv, label);
+      }
+      for (const n of M.values()) {
+        if (n.isLane) continue;
+        const leaf = !n.children.length;
+        if (n.status && STATUSES[n.status]) add('status', n.status, STATUSES[n.status].label || n.status, statusCvar(n.status), n);
+        if (LG.delta !== false && HAS_DELTA && T.delta[n.delta]) add('delta', n.delta, T.delta[n.delta], null, n);
+        if (n.kind && n.kind !== 'other') add('kinds', n.kind, kindLabel(n.kind), null, n, n.kind);
+        if (LG.kinds && LG.kinds.other && n.kind === 'other') add('kinds', 'other', LG.kinds.other, null, n, 'other');
+        const cv = n.cvar || (spec.layout?.inheritLaneColor && M.get(n.laneId)?.cvar);
+        if (cv && (n.color || !n.status)) add('colors', cv, colorLabels.get(cv), cv, n);
+        if (n.ivar && n.ivar !== cv && n.ivar !== n.fvar) add('colors', n.ivar, colorLabels.get(n.ivar), n.ivar, n);
+        if (n.fvar && n.fvar !== cv) add('colors', n.fvar, colorLabels.get(n.fvar), n.fvar, n);
+        if (!leaf) continue;
+        let team, mod, modColor;
+        for (let a = n; a; a = M.get(a.parent)) {
+          if (!team) team = a.owner;
+          if (!mod && a.module) mod = a.module;
+          if (!mod && !a.isLane && (a.kind === 'module' || (!FLAT && a.children.length))) {
+            mod = a.label || a.id; modColor = a.cvar;
+          }
+        }
+        if (team) {
+          const o = FX?.owners?.get(team) || spec.owners?.[team] || {};
+          add('teams', team, o.label || team, o.cvar || colorVar(o.color), n);
+        }
+        if (mod) add('modules', mod, mod, modColor || n.cvar, n);
+        const lane = M.get(n.laneId);
+        if (lane) add('lanes', lane.id, lane.label || lane.id, lane.cvar, n);
+      }
+      if (LG.delta === true) for (const d of Object.keys(T.delta)) add('delta', d, T.delta[d], null);
+      const paletteColors = new Map([...palette.values()].map(({i,c}) => ['var(--gx-u' + i + ')', c]));
+      const html = [];
+      for (const [group, map] of Object.entries(buckets)) {
+        if (!map.size) continue;
+        const rows = [];
+        for (const [key, r] of map) {
+          if (group === 'colors' && !r.label) r.label = r.samples.join(' · ') + (r.ids.length > 2 ? ' …' : '');
+          const mark = r.glyph ? iconHTML(r.glyph) : group === 'delta' ? '<i class="gx-lg-sw d-' + esc(key) + '"></i>'
+            : r.cv ? '<i class="gx-lg-sw on" style="--gx-pc:' + r.cv + '"></i>' : '<i class="gx-lg-sw"></i>';
+          const index = legendRows.push(r) - 1;
+          rows.push(`<li><button type="button" data-row="${index}" ${r.ids.length ? '' : 'disabled'}>${mark}<span>${esc(r.label)}</span><b>${r.ids.length}</b></button></li>`);
+        }
+        legendGroups.push({ label: sections[group], rows: [...map.values()].map(r => ({ label: r.label, color: paletteColors.get(r.cv), count: r.ids.length })) });
+        html.push(`<h4>${sections[group]}</h4><ul class="gx-lg-${group}">${rows.join('')}</ul>`);
+      }
+      const unique = new Map();
+      for (const e of G.edges) {
+        const style = e.animated ? 'flow' : e.emphasis && e.emphasis !== 'normal' ? e.emphasis : lineOf(e);
+        const key = JSON.stringify([e.rel || e.kind, style, e.cvar, e.head, e.tail, lineOf(e)]);
+        if (!unique.has(key)) {
+          const label = e.rel ? T.rel[e.rel] : edgeNames[e.kind] || e.kind;
+          unique.set(key, { label, style, color: e.color, rel: e.rel, line: lineOf(e), head: e.head, tail: e.tail });
+        }
+      }
+      legendEdges = Array.isArray(LG.edges) ? LG.edges : [...unique.values()];
+      if (legendEdges.length) html.push(`<h4>${en ? 'Connections' : 'Conexiones'}</h4><ul>${legendEdges.map(lgEdge).join('')}</ul>`);
+      legendBody.innerHTML = html.join('');
+      themeEl.textContent = themeCSS();
+    }
+    const showLegend = on => {
+      legend.classList.toggle('on', on); bLegend.classList.toggle('on', on);
+      bLegend.setAttribute('aria-expanded', String(on));
+    };
+    bLegend.onclick = () => showLegend(!legend.classList.contains('on'));
+    legendBody.addEventListener('click', ev => {
+      const row = ev.target.closest('[data-row]');
+      if (!row) return;
+      const { ids, label } = legendRows[+row.dataset.row];
+      if (S.view !== 'graph') showView('graph');
+      showLegend(false);
+      filter(ids, { label, prune: false });
+    });
+    showLegend(false);
     bFit.onclick = () => S.view === 'graph' ? animateCam(fitCam(S.bbox)) : animateCam(camFor(S.seq.bbox, 30, seqSvg), 'seq');
 
     /* --- minimapa --- */
     const miniWorld = s('g', null, miniSvg), miniView = s('rect', { class: 'gx-mini-v' }, miniSvg);
-    /* visible salvo `minimap: false` en las opciones de montaje o en el JSON; oculto no se redibuja */
     const miniOpt = opts.minimap != null ? opts.minimap : spec.minimap;
     S.minimap = !(miniOpt === false || miniOpt === 'false');
+    miniTab.type = 'button';
+    miniTab.title = T.minimap;
+    miniTab.setAttribute('aria-label', T.miniPin);
+    miniSvg.setAttribute('aria-label', T.minimap);
+    let miniDrag = null;
     function setMinimap(on) {
       S.minimap = !!on;
+      S.miniPeek = false; miniDrag = null;
+      mini.classList.remove('peek');
       host.classList.toggle('gx-nomini', !S.minimap);
-      bMini.classList.toggle('on', S.minimap); bMini.setAttribute('aria-pressed', S.minimap);
       miniPin.classList.toggle('on', S.minimap);
-      miniPin.title = miniPin.ariaLabel = S.minimap ? T.miniUnpin : T.miniPin;
+      miniPin.title = S.minimap ? T.miniUnpin : T.miniPin;
       miniPin.setAttribute('aria-label', miniPin.title);
+      miniPin.setAttribute('aria-pressed', String(S.minimap));
+      miniPin.tabIndex = S.minimap ? 0 : -1;
+      miniTab.tabIndex = S.minimap ? -1 : 0;
+      miniTab.setAttribute('aria-expanded', String(S.minimap));
+      miniSvg.setAttribute('tabindex', S.minimap ? '0' : '-1');
       if (S.minimap) drawMini();
     }
-    bMini.onclick = () => setMinimap(!S.minimap);
-    miniPin.addEventListener('click', ev => { ev.stopPropagation(); setMinimap(!S.minimap); S.miniPeek = false; mini.classList.remove('peek'); });
-    miniPin.addEventListener('pointerdown', ev => ev.stopPropagation());
-    /* asomarse: plegado, pasar por encima lo despliega (y lo dibuja) hasta que el puntero se va */
-    mini.addEventListener('pointerenter', ev => { if (S.minimap || ev.pointerType === 'touch') return; S.miniPeek = true; mini.classList.add('peek'); drawMini(); });
-    mini.addEventListener('pointerleave', () => { if (!S.miniPeek) return; S.miniPeek = false; mini.classList.remove('peek'); });
+    miniTab.onclick = () => { setMinimap(true); miniSvg.focus?.({ preventScroll: true }); };
+    miniPin.onclick = () => { setMinimap(!S.minimap); if (!S.minimap) miniTab.focus({ preventScroll: true }); };
+    mini.addEventListener('pointerenter', ev => {
+      if (S.minimap || ev.pointerType === 'touch') return;
+      S.miniPeek = true; mini.classList.add('peek'); drawMini();
+    });
+    mini.addEventListener('pointerleave', () => {
+      if (!S.miniPeek || miniDrag) return;
+      S.miniPeek = false; mini.classList.remove('peek');
+    });
     function drawMini() {
       if (!S.bbox || !(S.minimap || S.miniPeek)) return;
       miniWorld.innerHTML = '';
-      const b = S.bbox; miniSvg.setAttribute('viewBox', `${b.x} ${b.y} ${b.w} ${b.h}`);
+      const b = S.bbox, pad = Math.max(b.w, b.h) * .035;
+      miniSvg.setAttribute('viewBox', `${b.x-pad} ${b.y-pad} ${b.w+2*pad} ${b.h+2*pad}`);
       S.bands.forEach(bd => s('rect', { x: bd.x, y: bd.y, width: bd.w, height: bd.h, class: 'gx-mini-band' + (bd.i % 2 ? ' alt' : '') }, miniWorld));
       for (const [id, r] of S.rects) {
         const n = M.get(id);
@@ -2351,23 +2542,57 @@
     }
     function drawMiniView() {
       if (!S.bbox || !(S.minimap || S.miniPeek)) return;
-      const v = viewSize(), c = S.cam;
-      miniView.setAttribute('x', -c.x / c.k); miniView.setAttribute('y', -c.y / c.k);
-      miniView.setAttribute('width', v.w / c.k); miniView.setAttribute('height', v.h / c.k);
-      miniView.setAttribute('stroke-width', Math.max(S.bbox.w, S.bbox.h) / 90);
+      const v = viewSize(svg), c = S.cam, b = S.bbox;
+      const x = clamp(-c.x / c.k, b.x, b.x + b.w), y = clamp(-c.y / c.k, b.y, b.y + b.h);
+      miniView.setAttribute('x', x); miniView.setAttribute('y', y);
+      miniView.setAttribute('width', clamp((v.w - c.x) / c.k - x, 0, b.w));
+      miniView.setAttribute('height', clamp((v.h - c.y) / c.k - y, 0, b.h));
     }
-    mini.addEventListener('pointerdown', ev => {
-      if (!S.minimap && !S.miniPeek) return;
-      const go = e2 => {
-        const r = miniSvg.getBoundingClientRect(), b = S.bbox, v = viewSize();
-        const sc = Math.max(b.w / r.width, b.h / r.height);
-        const wx = b.x + (e2.clientX - r.left - (r.width - b.w / sc) / 2) * sc, wy = b.y + (e2.clientY - r.top - (r.height - b.h / sc) / 2) * sc;
-        setCam({ k: S.cam.k, x: v.w / 2 - wx * S.cam.k, y: v.h / 2 - wy * S.cam.k });
-      };
-      go(ev); ev.stopPropagation();
-      const mv = e2 => go(e2), up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); };
-      document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
+    function miniCenter(x, y) {
+      const v = viewSize(svg), b = S.bbox, k = S.cam.k;
+      camEpoch++;
+      setCam({ k, x: v.w / 2 - clamp(x, b.x, b.x + b.w) * k, y: v.h / 2 - clamp(y, b.y, b.y + b.h) * k });
+    }
+    miniSvg.addEventListener('keydown', ev => {
+      const dir = { ArrowLeft: [-1,0], ArrowRight: [1,0], ArrowUp: [0,-1], ArrowDown: [0,1] }[ev.key];
+      if (!dir || !S.bbox) return;
+      ev.preventDefault(); ev.stopPropagation();
+      const v = viewSize(svg), c = S.cam;
+      miniCenter((v.w * (.5 + .2 * dir[0]) - c.x) / c.k, (v.h * (.5 + .2 * dir[1]) - c.y) / c.k);
     });
+    /* La matriz del SVG incluye tanto el margen de la vista como la escala de la página. */
+    const miniPoint = ev => {
+      const matrix = miniSvg.getScreenCTM?.();
+      if (!matrix) return null;
+      const p = miniSvg.createSVGPoint();
+      p.x = ev.clientX; p.y = ev.clientY;
+      return p.matrixTransform(matrix.inverse());
+    };
+    miniSvg.addEventListener('pointerdown', ev => {
+      if (!S.bbox || miniDrag || ev.button !== 0 || !(S.minimap || S.miniPeek)) return;
+      const p = miniPoint(ev); if (!p) return;
+      ev.stopPropagation(); miniSvg.setPointerCapture(ev.pointerId);
+      const v = viewSize(svg), c = S.cam;
+      miniDrag = { id: ev.pointerId, x: (v.w / 2 - c.x) / c.k - p.x, y: (v.h / 2 - c.y) / c.k - p.y, moved: false };
+      if (ev.target !== miniView) {
+        miniDrag.x = miniDrag.y = 0; miniDrag.moved = true;
+        miniCenter(p.x, p.y);
+      }
+    });
+    miniSvg.addEventListener('pointermove', ev => {
+      if (miniDrag?.id !== ev.pointerId) return;
+      const p = miniPoint(ev); if (!p) return;
+      miniDrag.moved = true; miniCenter(p.x + miniDrag.x, p.y + miniDrag.y);
+    });
+    const miniEnd = ev => {
+      if (miniDrag?.id !== ev.pointerId) return;
+      if (!miniDrag.moved && ev.type === 'pointerup') {
+        const p = miniPoint(ev); if (p) miniCenter(p.x, p.y);
+      }
+      miniDrag = null;
+      if (S.miniPeek && !mini.matches(':hover')) setMinimap(false);
+    };
+    for (const evt of ['pointerup', 'pointercancel', 'lostpointercapture']) miniSvg.addEventListener(evt, miniEnd);
 
     /* --- vista de secuencia --- */
     function setSeqCam(c) { S.seqCam = c; seqWorld.setAttribute('transform', `translate(${c.x},${c.y}) scale(${c.k})`); }
@@ -2513,9 +2738,10 @@
         else {
           s('rect', { class: 'gx-card', rx: 10, width: colW, height: 56 }, g);
           s('rect', { class: 'gx-accent', x: 7, y: 12, width: 3, height: 32, rx: 1.5 }, g);
-          glyph(g, n.kind, 17, 14, 28);
-          const t = s('text', { class: 'gx-t', x: 55, y: 30 }, g); t.textContent = fitText(lab(p), colW - 66, 13, 600);
-          const st = s('text', { class: 'gx-st', x: 55, y: 45 }, g); st.textContent = fitText(n.subtitle || (n.kind !== 'other' ? kindName(n.kind) : ''), colW - 66, 11, 400, true);
+          const x = 27 + cardIcon(n);
+          nodeIcon(g, n, 17 + cardIcon(n) / 2, 28, cardIcon(n));
+          const t = s('text', { class: 'gx-t', x, y: 30 }, g); t.textContent = fitText(lab(p), colW - x - 11, 13, 600);
+          const st = s('text', { class: 'gx-st', x, y: 45 }, g); st.textContent = fitText(n.subtitle || (n.kind !== 'other' ? kindName(n.kind) : ''), colW - x - 11, 11, 400, true);
         }
         g.addEventListener('pointerenter', ev => showTip(nodeTip(n), ev)); g.addEventListener('pointermove', moveTip); g.addEventListener('pointerleave', hideTip);
         /* sin vista de grafo no hay a donde saltar: el clic ilumina los mensajes de ese participante */
@@ -2742,6 +2968,7 @@
       if (ev.target.tagName === 'INPUT') return;
       const k = ev.key;
       /* árbol: las flechas mueven el cursor por las tarjetas, abren y pliegan (fuera del recorrido) */
+      if (k === 'Escape' && legend.classList.contains('on')) { showLegend(false); bLegend.focus(); return; }
       if (FLAT && S.view === 'graph' && S.tour < 0 && !S.present && /^Arrow(Up|Down|Left|Right)$/.test(k)) { ev.preventDefault(); treeKey(k); return; }
       if (FLAT && k === 'Escape' && S.focus && !S.selected && !S.present && !S.expanded2 && S.tour < 0) { clearFilter(); return; }
       if ((k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && S.present)) && (S.tour >= 0 || S.present)) { ev.preventDefault(); goStep(S.tour + 1); }
@@ -2760,7 +2987,10 @@
       clearTimeout(roT);
       roT = setTimeout(() => {
         const w0 = stage.getBoundingClientRect().width;
-        if (w0 && !lastW && !S.touched) {
+        if (w0 && stackBelow && (w0 < stackBelow) !== stacked) {
+          lastW = w0; relayout({ fit: true }); return;
+        }
+        if (w0 && (!lastW || (stackBelow && w0 !== lastW)) && !S.touched) {
           if (S.view !== 'graph' && S.seq) setSeqCam(camFor(S.seq.bbox, 30, seqSvg));
           else if (S.bbox) setCam(fitCam(S.bbox));
         }
@@ -2776,12 +3006,13 @@
       const old = S.els.get(id), n = M.get(id), r = S.rects.get(id);
       if (!old || !r || old._kind !== 'leaf' || !old.parentNode) return null;
       if (hasShape(n)) n._card = null;
+      const focused = document.activeElement === old;
       const el = makeLeaf(n, r);
       old.parentNode.replaceChild(el, old);
       bindNode(el, id); placeLeaf(el, r, n); el._r = r;
       ['lit', 'sel', 'faded', 'hit', 'off'].forEach(c => el.classList.toggle(c, old.classList.contains(c)));
       S.els.set(id, el);
-      if (document.activeElement === old && el.focus) try { el.focus({ preventScroll: true }); } catch (_) { }
+      if (focused && el.focus) try { el.focus({ preventScroll: true }); } catch (_) { }
       return { old, el };
     }
     /* el módulo es opcional: sin él, o con `fx: false`, el diagrama es exactamente el de siempre */
@@ -2792,10 +3023,11 @@
         S, M, G, s, h, esc, btn, textW, fitText, colorVar, paint, isGroup, hasShape, repOf, descendantsOf, ancestors: id => ancestors(M, id),
         viewSize, camFor, animateCam, relayout, select, applyHighlight, rerender, drawMini, framed, renderPanel, toSVG, reveal, iconHTML,
         clearSelection: () => clearSelection(), panel, mini,
-        refreshTheme: () => { themeEl.textContent = themeCSS(); }
+        invalidateSearch: () => { searchIndex = null; if (document.activeElement === searchIn) showHits(); },
+        renderLegend, refreshTheme: () => { themeEl.textContent = themeCSS(); }
       });
     }
-    renderTour(); syncTabs(); setMinimap(S.minimap);
+    renderLegend(); renderTour(); syncTabs(); setMinimap(S.minimap);
     /* `focus` del JSON: el diagrama se abre ya filtrado (los cambios de un diff, una búsqueda) */
     const applyInitialFocus = () => { if (spec.focus && typeof spec.focus === 'object') setFocus(resolveFilter(spec.focus), { label: spec.focus.label, key: spec.focus.key || 'initial', prune: spec.focus.prune }); };
     applyInitialFocus();
@@ -2803,6 +3035,7 @@
     if (homeView !== 'graph') showView(homeView);
 
     return {
+      legendData: () => ({ groups: legendGroups, edges: legendEdges }),
       ready, diffReady, model: G, state: S, setExplore, resetView, focusNode,
       setDirection: d => { S.dir = d === 'down' ? 'down' : 'right'; syncDir(); S.frameBox = null; return relayout({ fit: true }); },
       expandTo: d => { dropFocus(); setDepthSet(d); return relayout({ fit: true }); },

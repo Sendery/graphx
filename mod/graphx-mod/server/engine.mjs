@@ -207,11 +207,15 @@ export function createEngine(root, { log = () => { } } = {}) {
     if (typeof n.value === 'number') o.v = n.value;
     if (typeof n.change === 'number') o.ch = n.change;
     if (n.good) o.gd = n.good;
+    if (Number.isFinite(n.target)) o.tg = n.target;
     if (typeof n.min === 'number') o.mn = n.min;
     if (typeof n.max === 'number') o.mx = n.max;
     if (Array.isArray(n.thresholds)) o.th = nums(n.thresholds);
     if (typeof n.decimals === 'number') o.dc = n.decimals;
-    if (Array.isArray(n.parts)) o.pt = n.parts.slice(0, 12).map(p => ({ l: clip(p.label, 24), v: +p.value || 0, c: colorOf(p.color) }));
+    if (Array.isArray(n.parts)) {
+      o.pt = n.parts.slice(0, 12).map(p => ({ l: clip(p?.label, 24), v: +p?.value || 0, c: colorOf(p?.color) }));
+      if (n.shape === 'diverging' && n.parts.length > 5) o.more = n.parts.length - 5;
+    }
     if (n.span && typeof n.span === 'object') o.sn = { s: n.span.start, e: n.span.end, m: !!n.span.milestone, lv: !!n.span.live };
     if (n.score != null) o.sc = +n.score;
     if (n.badge != null) o.b = clip(n.badge, 12);
@@ -263,7 +267,7 @@ export function createEngine(root, { log = () => { } } = {}) {
       if (kids) o.k = kids;
       if (n.parent != null) o.p = n.parent;
       if (n.laneId) o.la = n.laneId;
-      if (n.kind) o.kd = n.kind;
+      if (n.kind) o.kd = n.kind; if (n.icon) o.ic = n.icon; if (n.iconColor) o.icc = colorOf(n.iconColor);
       if (n.shape) o.sh = n.shape;
       if (n.delta && n.delta !== 'unchanged') o.dl = n.delta;
       const c = colorOf(n.color); if (c) o.c = c;
@@ -389,7 +393,7 @@ export function createEngine(root, { log = () => { } } = {}) {
     const parts = (f.participants || []).map(id => {
       const n = M.get(id) || (spec.nodes || []).find(x => x.id === id) || { id, label: id };
       const o = { i: id, l: clip(n.label || id, 40) };
-      if (n.shape) o.sh = n.shape; if (n.kind) o.kd = n.kind;
+      if (n.shape) o.sh = n.shape; if (n.kind) o.kd = n.kind; if (n.icon) o.ic = n.icon; if (n.iconColor) o.icc = colorOf(n.iconColor);
       const c = colorOf(n.color); if (c) o.c = c;
       if (n.lane) o.box = n.lane;
       if (n.summary) o.sm = clip(plainMd(n.summary), 160);
@@ -562,6 +566,9 @@ export function createEngine(root, { log = () => { } } = {}) {
       return { w: Math.max(14, Math.min(40, Math.max(lw + 4, sty, ...rows.map(r => rowCells(n, r))))), h: Math.min(12, rows.length + 4 + (n.s ? 1 : 0) + (n.sty ? 1 : 0)) };
     }
     if (n.sty) { const z = leafCells(Object.assign({}, n, { sty: undefined }), density); return { w: Math.max(z.w, Math.min(40, sty)), h: Math.min(7, z.h + 1) }; }
+    if (n.sh === 'bullet' || n.sh === 'dial') return { w: 32, h: 5 };
+    if (n.sh === 'diverging') return { w: 36, h: 3 + Math.max(1, Math.min(5, n.pt?.length || 0)) };
+    if (n.sh === 'quote' || n.sh === 'callout') return { w: 34, h: n.sm ? 7 : 3 };
     if (n.sh === 'donut') return { w: 30, h: Math.max(6, Math.min(8, (n.pt || []).length + 2)) };
     if (n.sh === 'kpi' || n.sh === 'gauge') return { w: Math.max(18, Math.min(30, lw + 4)), h: 4 + (n.sh === 'kpi' && n.sp ? 1 : 0) };
     if (n.sh === 'person' || n.sh === 'c4' || n.sh === 'c4-db' || n.sh === 'c4-queue') return { w: Math.max(18, Math.min(34, lw + 4)), h: 3 + (n.s ? 1 : 0) + (n.sm ? Math.min(3, Math.ceil(cw(n.sm) / 28)) : 0) };
@@ -680,13 +687,18 @@ export function createEngine(root, { log = () => { } } = {}) {
     const signs = (board.signs || []).filter(s => s.step == null || s.step === g.at).map((s, i) => ({ i: s.id, pin: s.pin || String((board.signs || []).indexOf(s) + 1), tn: s.tone || 'info', t: s.title, x: clip(GXBoard.plain(s.text), 200), at: s.at ? visibleOf(s.at) : null, in: s.at ? visibleOf(s.at) !== s.at : false }));
     const view = S.view || 'graph';
     const flat = !!(spec && spec.layout && spec.layout.mode === 'tree');
+    const lg = inst.legendData?.();
+    const legend = lg ? {
+      groups: lg.groups.map(g => ({ label: g.label, rows: g.rows.map(r => ({ ...r, color: colorOf(r.color) })) })),
+      edges: lg.edges.map(e => ({ ...e, color: colorOf(e.color) }))
+    } : spec.legend || null;
     const base = {
       v: 1, rev, mountRev, title: board.title || (spec && spec.title) || '', sm: spec && spec.summary ? clip(plainMd(spec.summary), 240) : undefined,
       diagram: type, dir: S.dir, step, signs, banner: board.banner || null, warnings: warnings.length,
       depth: S.depthSet != null ? S.depthSet : undefined, maxDepth: inst.model.maxDepth, levels: (inst.model.levels || []).map(l => (typeof l === 'string' ? l : l && l.label)).slice(0, 8),
       fx: fx ? Object.fromEntries(Object.entries(fx).map(([k, v]) => [k, v && typeof v === 'object' ? (Array.isArray(v) ? v : Object.assign({}, v)) : v])) : null,
       heat: heatLut(), owners: spec.owners || null, statuses: spec.statuses ? Object.fromEntries(Object.entries(spec.statuses).map(([k, v]) => [k, { l: v.label || k, c: colorOf(v.color), pu: v.pulse ? 1 : undefined }])) : null,
-      legend: spec.legend || null, theme: themeScene(), skin: fx && fx.skin || null,
+      legend, theme: themeScene(), skin: fx && fx.skin || null,
       flows: (spec.flows || []).map(f => ({ i: f.id, t: clip(f.title || f.id, 40) })), graphTab: spec.graphTab !== false,
       tour: g.steps && g.steps.length ? { t: g.title || tr('Recorrido', 'Tour'), steps: g.steps.map((s, i) => ({ t: clip(s.title || tr(`Paso ${i + 1}`, `Step ${i + 1}`), 60), n: s.nodes || [], e: s.edges || [] })) } : (spec.tour && spec.tour.steps ? { t: spec.tour.title || tr('Recorrido', 'Tour'), steps: spec.tour.steps.map(s => ({ t: clip(s.title, 60), b: clip(plainMd(s.body_html || ''), 400), n: (s.focus && s.focus.nodes) || [], e: (s.focus && s.focus.edges) || [] })), own: 1 } : null),
       timeline: timelineScene(), model: modelScene(), view, rsvg

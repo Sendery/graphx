@@ -1614,12 +1614,12 @@
   /* ---------- datos ricos: los mismos que una pieza de GraphX, desde Mermaid ---------- */
   /* En `A@{ shape: rect, heat: 310, spark: "1 2 3", owner: pagos }` (las claves que Mermaid no conoce) o en un
      comentario `%% @gx A { "blocks": [ … ] }` (JSON). `%% @gx { … }` sin id va a la raíz: fx, owners, timeline… */
-  const NODE_RICH = ['heat', 'spark', 'unit', 'progress', 'alert', 'owner', 'value', 'change', 'good', 'min', 'max', 'thresholds', 'decimals', 'parts', 'summary', 'subtitle', 'metrics', 'blocks', 'links', 'notes', 'status', 'color', 'tags', 'kind', 'files', 'delta',
+  const NODE_RICH = ['icon', 'iconSize', 'iconColor', 'iconEffect', 'finish', 'module', 'heat', 'spark', 'unit', 'progress', 'alert', 'owner', 'value', 'change', 'good', 'min', 'max', 'target', 'thresholds', 'decimals', 'parts', 'summary', 'subtitle', 'metrics', 'blocks', 'links', 'notes', 'status', 'color', 'tags', 'kind', 'files', 'delta',
     /* la forma y sus datos, para lo que Mermaid no sabe dibujar (kpi, gauge, tablas…): solo desde `%% @gx id {…}` */
-    'shape', 'rows', 'span', 'score', 'badge', 'avatar', 'fill', 'textColor', 'frame', 'details_html'];
+    'shape', 'maxWidth', 'maxRows', 'rows', 'span', 'score', 'badge', 'avatar', 'fill', 'textColor', 'frame', 'details_html'];
   const EDGE_RICH = ['rate', 'speed', 'weight', 'emphasis', 'summary', 'data', 'trigger', 'animated', 'label', 'delta', 'color', 'head', 'tail', 'headLabel', 'tailLabel', 'links', 'curve'];
-  const ROOT_RICH = ['fx', 'owners', 'timeline', 'statuses', 'tour', 'filters', 'legend', 'title', 'summary', 'initialDepth', 'focus', 'flows'];
-  const NUMERIC = { heat: 1, progress: 1, value: 1, change: 1, min: 1, max: 1, decimals: 1, rate: 1, weight: 1 };
+  const ROOT_RICH = ['iconSize', 'fx', 'owners', 'timeline', 'statuses', 'tour', 'filters', 'legend', 'title', 'summary', 'initialDepth', 'focus', 'flows'];
+  const NUMERIC = { iconSize: 1, heat: 1, progress: 1, value: 1, change: 1, min: 1, max: 1, target: 1, decimals: 1, rate: 1, weight: 1 };
   const toNums = v => (Array.isArray(v) ? v : String(v).replace(/[[\]]/g, '').split(/[\s,;]+/)).map(Number).filter(x => isFinite(x));
   function richVal(k, v) {
     if (typeof v !== 'string') return v;
@@ -1629,7 +1629,7 @@
     if (k === 'animated') return /^(true|1|yes|sí|si)$/i.test(v);
     return v;
   }
-  const GX_ONLY = new Set(['shape', 'rows', 'span', 'score', 'badge', 'avatar', 'fill', 'textColor', 'frame', 'details_html']);
+  const GX_ONLY = new Set(['shape', 'maxWidth', 'maxRows', 'rows', 'span', 'score', 'badge', 'avatar', 'fill', 'textColor', 'frame', 'details_html']);
   function richNode(n, meta) { NODE_RICH.forEach(k => { if (meta[k] != null && k !== 'label' && !GX_ONLY.has(k)) { const v = richVal(k, meta[k]); if (v !== undefined) n[k] = v; } }); }
   function richEdge(e, meta) { EDGE_RICH.forEach(k => { if (meta[k] != null && !(k === 'animated' && e.animated)) { const v = richVal(k, meta[k]); if (v !== undefined) e[k] = v; } }); }
   function applyGx(spec, list, warn, alias) {

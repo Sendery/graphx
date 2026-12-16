@@ -352,6 +352,7 @@ const loadReact = () => reactP || (reactP = (window.React && window.ReactDOM ? P
 const GROUPS = [
   ['flow', 'Flowchart, mindmap y bloques', 'El texto va dentro de la forma. Con color, el contorno y un relleno suave toman el de la pieza.'],
   ['dot', 'Marcas: estados, uniones y commits', 'Piezas pequeñas: inicio y fin de un estado, elección, bifurcación, uniones de arquitectura y commits de git (el HEAD late).'],
+  ['chart', 'Indicadores y comparaciones', 'Usa bullet para marcar una meta y diverging para comparar cambios positivos y negativos sobre el mismo eje.'],
   ['note', 'Notas', 'Las notas de clases, estados y flowcharts son piezas propias, unidas por una línea sin flecha.'],
   ['table', 'Tablas: ER, clases y requisitos', 'Filas con claves (PK, FK, UK), visibilidad UML y compartimentos. Pasa el ratón por una fila.'],
   ['tile', 'Iconos: arquitectura y actores', 'Una baldosa con el icono grande y la etiqueta debajo.'],
@@ -375,6 +376,13 @@ const HINTS = {
 const LABELS = { flow: 'Revisar pedido', dot: 'v1.0', note: 'Se guarda 30 días y luego se borra', table: 'CLIENTE', tile: 'Base de datos', c4: 'Banca online', card: 'Preparar envío' };
 const sampleNode = (name, fam) => {
   const n = { id: name, shape: name, label: name === 'decision' ? '¿Stock?' : name.startsWith('commit') ? 'feat-login' : LABELS[fam] || name, kind: 'other' };
+  if (name === 'emblem') Object.assign(n, { label: 'Enviar el recibo', kind: 'mail' });
+  if (name === 'envelope') n.label = 'Enviar el recibo';
+  if (name === 'callout') Object.assign(n, { label: 'Siguiente paso', summary: 'Confirmar la entrega antes de cerrar el pedido.' });
+  if (name === 'quote') Object.assign(n, { label: 'Prueba de compra', summary: 'Quiero saber si el pedido está confirmado.' });
+  if (name === 'kpi') Object.assign(n, { label: 'Pedidos', value: 318, change: 8, spark: [180, 251, 213, 302, 318] });
+  if (name === 'bullet' || name === 'gauge' || name === 'dial') Object.assign(n, { label: 'Entregas a tiempo', value: 92, unit: '%', target: 95 });
+  if (name === 'donut' || name === 'diverging') Object.assign(n, { label: name === 'donut' ? 'Compras' : 'Cambio en compras', parts: [{ label: 'Web', value: 24 }, { label: 'Móvil', value: name === 'donut' ? 16 : -16 }, { label: 'Tienda', value: 8 }] });
   if (fam === 'table') {
     if (name === 'class') { n.label = 'Pedido'; n.subtitle = '«entity»'; n.rows = [{ name: 'String id', vis: '+', section: 'attr' }, { name: 'List<Linea> lineas', vis: '-', section: 'attr' }, { name: 'total()', type: 'Money', vis: '+', section: 'method' }, { name: 'validar()', type: 'bool', vis: '#', section: 'method', abstract: true }]; }
     else if (name === 'requirement') { n.label = 'tiempo_respuesta'; n.subtitle = '«performanceRequirement»'; n.rows = [{ name: 'Id', type: '1.2' }, { name: 'Responde en menos de 200 ms' }, { name: 'Riesgo', type: 'high' }]; }

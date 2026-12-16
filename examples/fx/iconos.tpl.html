@@ -1,0 +1,152 @@
+<style>
+#symbols { border-top: 1px solid #26314a; padding-top: 16px; color: #b7c5df; font-size: 13px; }
+#symbols header, #symbols nav, #symbols label, #symbols aside { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+#symbols h2 { font-size: 18px; letter-spacing: -.025em; color: #f0f4ff; margin: 0 auto 0 0; }
+#symbols select, #symbols button, #views-nav button { border-radius: 8px; border: 1px solid #293751; background: #101a2d; color: inherit; font: inherit; padding: 6px 10px; cursor: pointer; }
+#symbols input[type=range] { accent-color: #6ae4cf; width: 110px; }
+#symbols nav { margin: 12px 0; gap: 6px; }
+#symbols nav button { background: transparent; border-color: transparent; }
+#symbols nav button[aria-pressed=true], #symbols button:hover, #symbols button:focus-visible { background: #142a36; border-color: #3a877f; color: #75eedb; }
+#symbols article { display: grid; grid-template-columns: repeat(auto-fit,minmax(86px,1fr)); gap: 8px; }
+#symbols article button { display: grid; justify-items: center; gap: 7px; padding: 10px 0; font-size: 12px; }
+#symbols article button[aria-pressed=true] { border-color: var(--gx-c); color: var(--gx-c); }
+#symbols svg { width: 34px; height: 34px; }
+#symbols aside { margin-top: 14px; justify-content: flex-start; }
+#symbols code { margin-right: auto; font-size: 12px; color: #a7bddf; overflow-wrap:anywhere; }
+#symbols output { min-width: 46px; font-variant-numeric: tabular-nums; }
+#views-nav { display:flex; flex-wrap:wrap; gap:5px; font-size:13px; color:#b7c5df; }
+#views-nav button[aria-pressed=true] { color:#80e7d6; border-color:#4bcbb6; background:#102a31; }
+#symbols input[type=color] { width:32px; height:28px; padding:0; border:0; background:none; cursor:pointer; }
+#symbols input[type=color]::-webkit-color-swatch { border-radius:8px; border:1px solid #fff4; }
+#symbols .fields { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+#symbols [hidden] { display:none !important; }
+@media (min-width: 950px) {
+ main > header { padding-right:320px; }
+ #views-nav { position:absolute; top:10px; right:0; }
+}
+@media (max-width: 949px) { #views-nav { margin:12px 0 0 -50px; } }
+</style>
+<section id="symbols" aria-label="Catálogo de iconos">
+  <header>
+    <h2>Estudio de iconos</h2>
+    <div class="fields">
+    <label>Pieza <select></select></label>
+    <label>Tamaño <input type="range"><output></output></label>
+    <label>Color <input type="color" aria-label="Color del icono"></label>
+    <button class="inherit" type="button">Heredar</button>
+    <label>Efecto <select id="effect"></select></label>
+    <label>Acabado <select id="finish"></select></label>
+    </div>
+  </header>
+  <nav aria-label="Colecciones"></nav>
+  <article></article>
+  <aside><code></code><button type="button">Copiar JSON</button></aside>
+</section>
+<script>
+document.querySelector('main').append(document.getElementById('symbols'));
+window.addEventListener('load', async () => {
+  const host = document.querySelector('[data-gx]'), views = JSON.parse(document.getElementById('views').textContent);
+  const tabs = document.createElement('nav');
+  tabs.id = 'views-nav'; tabs.setAttribute('aria-label','Ejemplos'); document.querySelector('main > header').append(tabs);
+  let gx = host._gx;
+  await gx.ready;
+  const shapes = GraphX.shapes, sets = shapes.iconSets;
+  const q = sel => document.querySelector('#symbols ' + sel);
+  const target = q('select'), range = q('input'), copy = q('aside button');
+  const color = q('input[type=color]'), effect = q('#effect'), finish = q('#finish');
+  const effects = { none:'Sin efecto', orbit:'Órbita', spark:'Destellos', pulse:'Pulsos', sonar:'Radar', comet:'Cometa', prism:'Prisma', signal:'Ondas' };
+  const finishes = { flat:'Plano', '3d':'Volumen 3D', sunken:'Bajorrelieve', handwritten:'A mano', wireframe:'Boceto', glass:'Cristal', circuit:'Circuito' };
+  for (const [k,v] of Object.entries(effects)) effect.add(new Option(v,k));
+  for (const [k,v] of Object.entries(finishes)) finish.add(new Option(v,k));
+  const node = () => gx.model.M.get(target.value);
+  const names = { networking:'Red y nube', actors:'Actores y casos de uso', delivery:'Fábrica de software', architecture: 'Arquitectura', operations: 'Operaciones', everyday: 'Cotidianos', commerce: 'Comercio' };
+  const accents = ['#7abbff','#b59aff','#52dfbf','#ffbd82'];
+  const button = (where, label, action) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+    b.onclick = action; q(where).append(b); return b;
+  };
+  let original;
+  const snapshot = n => ({ icon: n.icon, iconSize: n.iconSize || (n.shape === 'emblem' ? 64 : n.shape === 'callout' ? 20 : 28),
+    iconColor: n.iconColor || null, iconEffect: n.iconEffect || (n.shape === 'emblem' ? 'orbit' : 'none'), finish: n.finish || 'flat' });
+  function populate(index) {
+    target.replaceChildren();
+    for (const n of gx.model.M.values()) if (!n.children.length) target.add(new Option(n.label, n.id));
+    target.value = ['worker','fw','volume'][index];
+    original = defaults[index];
+    for (const [i,b] of [...tabs.children].entries()) b.setAttribute('aria-pressed', i === index);
+    target.onchange();
+  }
+  for (const [index,title] of ['Pedidos','Red privada','Acabados'].entries()) {
+    const b = document.createElement('button'); b.type='button'; b.textContent=title; tabs.append(b);
+    b.onclick = async () => {
+      if (b.getAttribute('aria-pressed') === 'true') return;
+      const view = views[index];
+      for (const n of gx.model.M.values()) if (original.has(n.id)) Object.assign(views[current].nodes.find(m => m.id === n.id),snapshot(n));
+      current = index;
+      gx.destroy(); host._gx = gx = GraphX.mount(host, view, { height: 446 });
+      document.querySelector('main > header h1').textContent = document.title = view.title;
+      document.querySelector('main > header p').textContent = view.summary;
+      populate(index);
+      await gx.ready;
+    };
+  }
+  const defaults = views.map(v => new Map(v.nodes.map(n => [n.id,snapshot({...n,iconSize:n.iconSize || v.iconSize})])));
+  let current = 0;
+  function refresh() {
+    const n = node(), emblem = n.shape === 'emblem';
+    const state = snapshot(n);
+    range.min = emblem ? 24 : 12; range.max = emblem ? 120 : n.shape === 'callout' ? 32 : 44;
+    range.value = state.iconSize; q('output').value = state.iconSize + ' px';
+    effect.value = state.iconEffect; finish.value = state.finish; finish.parentNode.hidden = emblem;
+    color.value = n.iconColor || n.color || '#65e6cf';
+    q('.inherit').disabled = !n.iconColor;
+    const json = { ...(n.shape ? {shape:n.shape} : {}), ...state };
+    if (!n.iconColor) delete json.iconColor;
+    if (json.finish === 'flat') delete json.finish;
+    if (json.iconEffect === (emblem ? 'orbit' : 'none')) delete json.iconEffect;
+    q('code').textContent = JSON.stringify(json);
+    for (const b of q('article').children) b.setAttribute('aria-pressed', b.textContent === n.icon);
+    copy.textContent = 'Copiar JSON';
+  }
+  function change(patch) {
+    const active = gx;
+    return gx.setData({ nodes: { [target.value]: patch } }, {duration:0}).then(() => { if (gx === active) refresh(); });
+  }
+  function collection(key) {
+    for (const b of q('nav').children) b.setAttribute('aria-pressed', b.dataset.set === key);
+    q('article').replaceChildren();
+    sets[key].forEach((icon,i) => {
+      const b = button('article', icon, () => change({ icon }));
+      b.style.setProperty('--gx-c', accents[i % accents.length]);
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox','-48 -48 96 96'); svg.setAttribute('aria-hidden','true');
+      for (const layer of shapes.iconAt({ icon }, 0, 0, 88).children[0].children) {
+        const path = document.createElementNS(svg.namespaceURI, 'path');
+        path.setAttribute('d',layer.attrs.d); path.setAttribute('class',layer.attrs.class); svg.append(path);
+      }
+      svg.style.color = 'var(--gx-c)'; svg.classList.add('gx-facets'); b.prepend(svg);
+    });
+    refresh();
+  }
+  for (const [k,v] of Object.entries(names)) button('nav', v, () => collection(k)).dataset.set = k;
+  target.onchange = () => collection(Object.keys(sets).find(k => sets[k].includes(node().icon)));
+  range.oninput = () => { q('output').value = range.value + ' px'; };
+  range.onchange = () => change({ iconSize: +range.value });
+  button('aside', 'Restaurar pieza', async () => { await change(original.get(target.value)); target.onchange(); });
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(q('code').textContent); copy.textContent = 'Copiado'; }
+    catch { window.getSelection().selectAllChildren(q('code')); copy.textContent = 'Seleccionado'; }
+  };
+  color.oninput = () => {
+    const el = gx.state.els.get(target.value);
+    if (el) { el.classList.add('has-ic'); el.style.setProperty('--gx-ic', color.value); }
+  };
+  color.onchange = () => change({ iconColor:color.value });
+  q('.inherit').onclick = () => change({ iconColor:null });
+  effect.onchange = () => change({ iconEffect:effect.value });
+  finish.onchange = () => change({ finish:finish.value });
+  populate(0);
+  if (location.hash === "#acabados") tabs.children[2].click();
+  if (location.hash === "#red") tabs.children[1].click();
+});
+</script>

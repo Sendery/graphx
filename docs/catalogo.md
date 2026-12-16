@@ -7,8 +7,8 @@ campos del JSON la activan y dónde verla. Los efectos (cómo se comporta lo dib
 | Familia | Qué es | Se activa con |
 |---|---|---|
 | [1. Tarjetas](#1-tarjetas) | la pieza por defecto | nada: es lo que sale si no se dice otra cosa |
-| [2. Formas](#2-formas) | 74 formas: las de Mermaid, tablas, UML, C4, marcas, tarjetas con datos y ficheros | `shape` |
-| [3. Gráficos como piezas](#3-gráficos-como-piezas) | KPI, gauge y donut | `shape: "kpi" \| "gauge" \| "donut"` |
+| [2. Formas](#2-formas) | 85 formas de Mermaid y GraphX, tablas, UML, C4, marcas, tarjetas con datos y ficheros | `shape` |
+| [3. Gráficos como piezas](#3-gráficos-como-piezas) | Indicadores, repartos, objetivos y variaciones | `kpi gauge donut bullet dial diverging` |
 | [4. Contenedores](#4-contenedores-carriles-grupos-y-niveles) | carriles, grupos plegables y niveles | `lanes`, `parent`, `levels` |
 | [5. Aristas](#5-aristas) | conexiones con tipo, énfasis, caudal y puntas | `edges` |
 | [6. Iconos](#6-iconos) | 35 tipos de pieza | `kind`, `icons` |
@@ -45,9 +45,10 @@ se ven igual en el motor y en React.
 
 | Grupo | Formas | Para qué |
 |---|---|---|
-| Flujo | `rect rounded terminal subroutine datastore cylinder-h circle dcircle hexagon decision io io-l trapezoid trapezoid-t flag document cloud bang triangle triangle-down hourglass delay card text arrow-right arrow-left arrow-up arrow-down` | procesos y diagramas de flujo |
+| Flujo | `rect rounded terminal subroutine datastore cylinder-h circle dcircle hexagon decision io io-l trapezoid trapezoid-t flag chevron envelope document cloud bang triangle triangle-down hourglass delay card text arrow-right arrow-left arrow-up arrow-down` | procesos y diagramas de flujo |
 | Marcas | `start end junction choice fork commit commit-merge commit-highlight commit-reverse` | estados, uniones, ramas de git |
-| Notas | `note` | aclaraciones dentro del diagrama |
+| Símbolos | `emblem` | [56 símbolos](../skills/graphx/references/iconos.md) en siete colecciones. `icon`, `iconSize`, `iconColor` e `iconEffect` también se pueden usar dentro de tarjetas |
+| Notas | `note`, `callout`, `quote` | aclaraciones, avisos y citas con autor |
 | Tablas | `table` (entidad de ER), `class` (UML), `requirement` | modelos de datos y de dominio |
 | UML | `component package uml-node artifact state object usecase interface boundary control entity collections signal-send signal-receive flow-final history history-deep` | componentes, despliegue, estados, casos de uso, actividad, robustez ([referencia §7.4](referencia.md#74--uml)) |
 | Iconos | `tile` (servicio de arquitectura), `actor` | arquitectura y casos de uso |
@@ -83,6 +84,12 @@ y con datos en vivo (`setData` o la línea de tiempo) se animan de un valor al s
 | `kpi` | `value`, `unit`, `decimals`, `change` (%) con `good: "down"` si bajar es bueno, `spark` | una cifra con su tendencia: pedidos por minuto, altas del día |
 | `gauge` | `value`, `min`, `max`, `unit`, `thresholds: [aviso, crítico]` con `good: "high"` si lo alto es bueno | un valor contra un límite: CPU, SLO, presupuesto de error |
 | `donut` | `parts: [{ label, value, color }]`, `unit` | un reparto: tráfico por canal, coste por equipo; un `pie` de Mermaid se convierte en un donut |
+| `bullet` y `dial` | `value`, `target`, `min`, `max`, `unit` | comprobar si se alcanza una meta |
+| `diverging` | `parts: [{ label, value, color }]`, `unit` | comparar subidas y bajadas desde un cero común |
+
+[Del carrito al recibo](ux-graficos.md) muestra el tema Orbital y las piezas nuevas, con un ejemplo interactivo y mediciones.
+
+![Flujo de compra con dos metas, una comparación por canales, avisos y una cita](img/compra.png)
 
 ## 4. Contenedores: carriles, grupos y niveles
 
@@ -135,7 +142,7 @@ colores y las URLs solo pasan si son válidos. Fuera de un diagrama, `GraphX.fx.
 | Texto | `text` (`style`: `lead`, `muted`, `small`), `heading`, `divider`, `quote` | explicar con formato: **negrita**, *cursiva*, `código`, enlaces |
 | Avisos | `callout` (`tone`: `info`, `warn`, `good`, `crit`), `badges` | lo que hay que saber antes de tocar |
 | Datos | `kv`, `table` (celdas `{ v, tone }`), `stats` (con `change` y `spark`) | ficha técnica, estados, cifras con su variación |
-| Gráficos | `chart` (`kind`: `line`, `area`, `bar`, `stack`), `spark`, `bars`, `progress`, `gauge`, `donut`, `kpi`, `heatstrip` | tendencias, rankings, avance, repartos y actividad por día y hora |
+| Gráficos | `chart` (`kind`: `line`, `area`, `bar`, `stack`), `spark`, `bars`, `progress`, `gauge`, `donut`, `kpi`, `bullet`, `dial`, `diverging`, `heatstrip` | tendencias, rankings, avance, repartos y actividad por día y hora |
 | Procesos | `checklist`, `steps` (`done`, `active`, `todo`), `timeline` | runbooks, rollouts, cronologías |
 | Código y medios | `code` (`lang`), `image` (`data:image/…` o `https://`) | comandos, configuración, consultas, capturas |
 

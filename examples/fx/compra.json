@@ -1,0 +1,37 @@
+{
+  "title": "Del carrito al recibo",
+  "lang": "es",
+  "summary": "Conversión y entrega por hora · Canales al cierre · Datos simulados",
+  "layout": { "mode": "grid", "columns": 3, "stackBelow": 740 },
+  "minimap": false,
+  "legend": { "colors": { "#ae94ff": "Carrito", "#6bbaff": "Pago", "#4bdfbe": "Entrega" } },
+  "fx": "orbital",
+  "nodes": [
+    { "id": "carrito", "shape": "emblem", "label": "Revisar el carrito", "kind": "cart", "color": "#ae94ff", "summary": "El precio incluye los gastos de envío antes de iniciar el pago." },
+    { "id": "pago", "shape": "emblem", "label": "Confirmar el pago", "kind": "card", "color": "#6bbaff", "summary": "Cada intento conserva el mismo identificador de pedido.",
+      "blocks": [{ "type": "bullet", "label": "Pagos al primer intento", "value": 93, "target": 95, "unit": "%" }] },
+    { "id": "recibo", "shape": "emblem", "label": "Enviar el recibo", "kind": "mail", "color": "#4bdfbe", "summary": "Se envía un único correo tras confirmar el cobro." },
+    { "id": "conversion", "shape": "dial", "label": "Conversión del carrito", "value": 74, "target": 70, "unit": "%", "color": "#ae94ff", "summary": "Compras por cada 100 carritos iniciados en la última hora." },
+    { "id": "canales", "shape": "diverging", "label": "Compras de hoy frente a ayer", "parts": [
+      { "label": "Búsqueda", "value": 32 }, { "label": "Directo", "value": 17 }, { "label": "Redes", "value": -21 }, { "label": "Correo", "value": 8 }, { "label": "Afiliados", "value": -6 },
+      { "label": "Aplicación", "value": 4 }, { "label": "Otros", "value": -4 }
+    ], "summary": "Al cierre hay 30 compras más que ayer. La búsqueda aporta el mayor aumento. Redes registra la mayor caída." },
+    { "id": "entrega", "shape": "dial", "label": "Recibos en menos de 1 minuto", "value": 97, "target": 98, "min": 80, "max": 100, "unit": "%", "color": "#4bdfbe", "summary": "Porcentaje de recibos entregados durante el primer minuto tras el pago. La escala empieza en el 80 %." },
+    { "id": "hipotesis", "kind": "test", "shape": "callout", "label": "Próximo experimento", "maxWidth": 268, "color": "#ae94ff", "summary": "Mostrar la fecha de entrega junto al precio antes de pasar al pago." },
+    { "id": "voz", "shape": "quote", "label": "Prueba de compra · sesión 04", "maxWidth": 268, "color": "#6bbaff", "summary": "Pagué y volví al carrito para ver si el pedido se había guardado." },
+    { "id": "accion", "kind": "ui", "shape": "callout", "label": "Confirmación inmediata", "maxWidth": 268, "color": "#4bdfbe", "summary": "Mostrar el número de pedido en la web mientras llega el correo." }
+  ],
+  "edges": [
+    { "id": "a", "from": "carrito", "to": "pago", "color": "#a88aff" },
+    { "id": "b", "from": "pago", "to": "recibo", "color": "#51d9d4" }
+  ],
+  "timeline": {
+    "label": "Seguimiento por hora",
+    "compare": ["conversion", "entrega"],
+    "columns": ["time", "conversion.value", "entrega.value"],
+    "values": [["09:00", 61, 93], ["10:00", 65, 92], ["11:00", 67, 94], ["12:00", 69, 97], ["13:00", 72, 99], ["14:00", 71, 98], ["15:00", 73, 99], ["16:00", 72, 96], ["17:00", 74, 97]],
+    "start": "end",
+    "step": 1300,
+    "events": [{ "time": "13:00", "label": "Se alcanzan ambas metas", "nodes": ["conversion", "entrega"] }]
+  }
+}

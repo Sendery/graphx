@@ -45,9 +45,9 @@ export type GraphxLive = { viewers: number; step: number; asks: number; lastSeen
 export type Dual = string | [string, string]
 export type SNode = {
   i: string; l: string; s?: string; x: number; y: number; w: number; h: number; d: number
-  g?: 1; ln?: 1; o?: 1; k?: number; p?: string; la?: string; kd?: string; sh?: string; dl?: string
+  g?: 1; ln?: 1; o?: 1; k?: number; p?: string; la?: string; kd?: string; ic?: string; icc?: Dual; sh?: string; dl?: string
   c?: Dual; f?: Dual; tc?: Dual; st?: string; stc?: Dual; pu?: 1; fr?: string; sm?: string; bl?: number; lk?: number; nt?: string[]; fl?: number
-  hv?: number; hr?: 1; sp?: number[]; u?: string; pr?: number; al?: string; ow?: string; v?: number; ch?: number; gd?: string; mn?: number; mx?: number
+  hv?: number; hr?: 1; sp?: number[]; u?: string; pr?: number; al?: string; ow?: string; v?: number; ch?: number; gd?: string; mn?: number; mx?: number; tg?: number; more?: number
   th?: number[]; dc?: number; pt?: { l: string; v: number; c?: Dual }[]; sn?: { s?: string; e?: string; m?: boolean; lv?: boolean }; sc?: number; b?: string; av?: string
   rw?: { n: string; t?: string; k?: string; s?: string; vi?: string; ss?: 1; ab?: 1; b?: string; bt?: string }[]; hd?: 1
   /* UML: el estereotipo (sin «») y si es abstracta */
@@ -89,7 +89,7 @@ export type Scene = {
   cells?: { right: Record<'cards' | 'chips' | 'mini', CellLayout | null>; down: Record<'cards' | 'chips' | 'mini', CellLayout | null> }
 }
 export type Detail = {
-  i: string; edge?: 1; l?: string; s?: string; kd?: string; sh?: string; sty?: string; sm?: string; html?: string; st?: string; dl?: string
+  i: string; edge?: 1; l?: string; s?: string; kd?: string; ic?: string; icc?: Dual; sh?: string; sty?: string; sm?: string; html?: string; st?: string; dl?: string
   path?: { i: string; l: string }[]; ins?: { i: string; l?: string; k?: string; e?: string }[]; outs?: { i: string; l?: string; k?: string; e?: string }[]
   metrics?: { label: string; value: unknown }[]; notes?: { tone?: string; text: string }[]; links?: { k?: string; l?: string; u?: string; st?: string; nt?: string }[]
   files?: { path: string; additions?: number; deletions?: number; lines?: number }[]; blocks?: Record<string, unknown>[] | null; tags?: string[]

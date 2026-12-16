@@ -1,0 +1,37 @@
+{
+  "title": "From cart to receipt",
+  "lang": "en",
+  "summary": "Hourly conversion and delivery · Channels at close · Simulated data",
+  "layout": { "mode": "grid", "columns": 3, "stackBelow": 740 },
+  "minimap": false,
+  "legend": { "colors": { "#ae94ff": "Cart", "#6bbaff": "Payment", "#4bdfbe": "Delivery" } },
+  "fx": "orbital",
+  "nodes": [
+    { "id": "carrito", "shape": "emblem", "label": "Review cart", "kind": "cart", "color": "#ae94ff", "summary": "The price includes shipping before checkout." },
+    { "id": "pago", "shape": "emblem", "label": "Confirm payment", "kind": "card", "color": "#6bbaff", "summary": "Every attempt uses the same order ID.",
+      "blocks": [{ "type": "bullet", "label": "First-attempt payments", "value": 93, "target": 95, "unit": "%" }] },
+    { "id": "recibo", "shape": "emblem", "label": "Send receipt", "kind": "mail", "color": "#4bdfbe", "summary": "Send a single email after payment is confirmed." },
+    { "id": "conversion", "shape": "dial", "label": "Cart conversion", "value": 74, "target": 70, "unit": "%", "color": "#ae94ff", "summary": "Purchases per 100 carts started in the last hour." },
+    { "id": "canales", "shape": "diverging", "label": "Orders today vs. yesterday", "parts": [
+      { "label": "Search", "value": 32 }, { "label": "Direct", "value": 17 }, { "label": "Social", "value": -21 }, { "label": "Email", "value": 8 }, { "label": "Affiliates", "value": -6 },
+      { "label": "App", "value": 4 }, { "label": "Other", "value": -4 }
+    ], "summary": "The store closed with 30 more orders than yesterday. Search saw the largest increase and social saw the steepest drop." },
+    { "id": "entrega", "shape": "dial", "label": "Receipts within one minute", "value": 97, "target": 98, "min": 80, "max": 100, "unit": "%", "color": "#4bdfbe", "summary": "Share of receipts delivered within one minute of payment. The scale starts at 80%." },
+    { "id": "hipotesis", "kind": "test", "shape": "callout", "label": "Next experiment", "maxWidth": 268, "color": "#ae94ff", "summary": "Show the delivery date next to the price before checkout." },
+    { "id": "voz", "shape": "quote", "label": "Checkout test · session 04", "maxWidth": 268, "color": "#6bbaff", "summary": "I paid and went back to the cart to check whether my order had gone through." },
+    { "id": "accion", "kind": "ui", "shape": "callout", "label": "Instant confirmation", "maxWidth": 268, "color": "#4bdfbe", "summary": "Show the order number on the site while the email is on its way." }
+  ],
+  "edges": [
+    { "id": "a", "from": "carrito", "to": "pago", "color": "#a88aff" },
+    { "id": "b", "from": "pago", "to": "recibo", "color": "#51d9d4" }
+  ],
+  "timeline": {
+    "label": "Hourly results",
+    "compare": ["conversion", "entrega"],
+    "columns": ["time", "conversion.value", "entrega.value"],
+    "values": [["09:00", 61, 93], ["10:00", 65, 92], ["11:00", 67, 94], ["12:00", 69, 97], ["13:00", 72, 99], ["14:00", 71, 98], ["15:00", 73, 99], ["16:00", 72, 96], ["17:00", 74, 97]],
+    "start": "end",
+    "step": 1300,
+    "events": [{ "time": "13:00", "label": "Both targets reached", "nodes": ["conversion", "entrega"] }]
+  }
+}
