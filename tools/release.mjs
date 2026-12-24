@@ -10,6 +10,7 @@
  *   Agent Flow               graphx-<v>-agent-flow.zip     módulo React y visor offline
  *   por módulos               graphx-<v>-modules.zip        cada pieza minificada suelta, con sus estilos
  *   kit                       graphx-<v>-kit.zip            fuentes, dist/, react/, ELK y el ensamblador
+ *   Excalidraw                graphx-<v>-excalidraw.zip     las bibliotecas de piezas editables y sus escenas de ejemplo
  *   Claude Code               graphx-claude-<v del mod>.zip la skill graphx, el mod graphx-mod montado (con su bundle y
  *                                                           jsdom) y el instalador: se descomprime y `node install.mjs`
  *
@@ -97,6 +98,11 @@ execFileSync(process.execPath, ['examples/fx/iconos.mjs'], { cwd: kit, stdio: 'i
 execFileSync(process.execPath, [r('examples', 'icons', 'explorador.mjs'), path.join(OUT, `graphx-${V}-icons.html`)], { stdio: ['ignore', 'ignore', 'inherit'] });
 fs.renameSync(path.join(kit, 'examples', 'arquitectura.html'), path.join(OUT, `graphx-${V}-studio.html`));
 zip(`graphx-${V}-kit.zip`, kit);
+
+/* Excalidraw: las bibliotecas y las escenas, tal como están versionadas */
+const excal = path.join(STAGE, `graphx-${V}-excalidraw`);
+copy(r('excalidraw'), excal);
+zip(`graphx-${V}-excalidraw.zip`, excal);
 
 /* Claude Code: la skill, el mod montado y el instalador, listos para `node install.mjs` (sin npm ni compilar) */
 const cc = path.join(STAGE, `graphx-claude-${MV}`);

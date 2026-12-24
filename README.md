@@ -474,6 +474,7 @@ The full documentation is written in Spanish:
 | [docs/efectos.md](docs/efectos.md) | the effects, classified by what they do, with recipes |
 | [docs/demo.md](docs/demo.md) · [docs/ejemplos.md](docs/ejemplos.md) | the showcase tab by tab, and every example |
 | [docs/agent-flow.md](docs/agent-flow.md) | the Agent Flow renderer: the document, the standalone page and the React component |
+| [excalidraw/README.md](excalidraw/README.md) | the Excalidraw libraries: importing them, what each piece maps to, known differences (in Spanish) |
 | [mod/README.md](mod/README.md) | the Claude Code mod |
 
 </details>
@@ -486,6 +487,13 @@ Agent Flow pages and provides a React entry point shared with Terax AI.
 
 <img src="docs/img/ej-agent-flow.webp" alt="An agent map drawn by Agent Flow">
 
+### Excalidraw
+
+Sketch by hand with the same pieces. [`excalidraw/graphx.excalidrawlib`](excalidraw/README.md) holds 220 native,
+editable elements: cards, shapes, data panels, connectors and sequence parts. Five more libraries add icons, themes,
+whole diagrams, every card kind and Agent Flow, and `excalidraw/examples/` has six scenes to start from. In Excalidraw,
+open **Library → ⋮ → Open** and pick the file.
+
 <details>
 <summary><h3>🛠 Develop</h3></summary>
 
@@ -497,6 +505,7 @@ node tools/verify-shapes.mjs && node tools/verify-tree.mjs && node tools/verify-
 node tools/verify-uml.mjs && node tools/verify-plantuml.mjs && npm run verify:agent-flow
 PLAYWRIGHT=… CHROMIUM=… npm run verify:dist                 # size budgets, ESM, and page parity in a real browser
 PLAYWRIGHT=… CHROMIUM=… npm run bench -- --json before.json  # load, mount, expand, camera and memory
+npm run excalidraw && npm run verify:excalidraw             # regenerate the Excalidraw libraries and check them
 node examples/fx/build.mjs docs/demo/index.html --standalone --lang en   # rebuild the live demo
 node tools/capture-gifs.mjs                                 # re-record the GIFs (Playwright + ffmpeg)
 node mod/tools/capture-media.mjs                            # re-record the Claude Code mod's captures (ffmpeg)

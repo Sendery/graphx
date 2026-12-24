@@ -472,6 +472,7 @@ algoritmo `layered`; el original está en `vendor/elk.bundled.js` y la transform
 | [docs/efectos.md](docs/efectos.md) | los efectos, clasificados por lo que hacen, con recetas |
 | [docs/demo.md](docs/demo.md) · [docs/ejemplos.md](docs/ejemplos.md) | el showcase pestaña a pestaña y cada ejemplo |
 | [docs/agent-flow.md](docs/agent-flow.md) | el visor Agent Flow: el documento, la página autocontenida y el componente de React (en inglés) |
+| [excalidraw/README.md](excalidraw/README.md) | las bibliotecas de Excalidraw: cómo importarlas, a qué corresponde cada pieza y las diferencias conocidas |
 | [mod/README.md](mod/README.md) | el mod de Claude Code |
 
 </details>
@@ -484,6 +485,13 @@ compartida con Terax AI.
 
 <img src="docs/img/ej-agent-flow.webp" alt="Un mapa de agentes con Agent Flow">
 
+### Excalidraw
+
+Boceta a mano con las mismas piezas. [`excalidraw/graphx.excalidrawlib`](excalidraw/README.md) lleva 220 elementos
+nativos y editables: tarjetas, formas, paneles de datos, conectores y piezas de secuencia. Otras cinco bibliotecas añaden
+iconos, temas, diagramas enteros, cada tipo de tarjeta y Agent Flow, y en `excalidraw/examples/` hay seis escenas para
+empezar. En Excalidraw, abre **Biblioteca → ⋮ → Abrir** y elige el fichero.
+
 <details>
 <summary><h3>🛠 Desarrollo</h3></summary>
 
@@ -495,6 +503,7 @@ node tools/verify-shapes.mjs && node tools/verify-tree.mjs && node tools/verify-
 node tools/verify-uml.mjs && node tools/verify-plantuml.mjs && npm run verify:agent-flow
 PLAYWRIGHT=… CHROMIUM=… npm run verify:dist                 # topes de peso, ESM y paridad de las páginas en un navegador
 PLAYWRIGHT=… CHROMIUM=… npm run bench -- --json antes.json  # carga, montaje, desplegar, cámara y memoria
+npm run excalidraw && npm run verify:excalidraw             # regenera las bibliotecas de Excalidraw y las comprueba
 node examples/fx/build.mjs docs/demo/es/index.html --standalone --lang es   # regenera la demo
 node tools/capture-gifs.mjs                                 # vuelve a grabar los GIF (Playwright + ffmpeg)
 node mod/tools/capture-media.mjs                            # vuelve a grabar las capturas del mod de Claude Code (ffmpeg)
