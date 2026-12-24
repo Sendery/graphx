@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="__lang__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GraphX · __title__</title>
+<style>
+:root { --s-canvas: #f6f7f9; --s-card: #fff; --s-ink: #1b2028; --s-muted: #56606d; --s-line: #d5dae1; --s-accent: #0b5fcc; --s-on: #fff; --s-font: system-ui, sans-serif; --s-r: 10px; color-scheme: light; }
+:root[data-theme=dark] { --s-canvas: #0f1319; --s-card: #181d25; --s-ink: #eef1f5; --s-muted: #a3adba; --s-line: #343c48; --s-accent: #7fb3ff; --s-on: #0b1220; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--s-canvas); color: var(--s-ink); font: 15px/1.5 var(--s-font); }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 24px 20px 64px; }
+h1 { font-size: clamp(26px, 4vw, 38px); line-height: 1.1; margin: 0; letter-spacing: -.02em; }
+h2 { font-size: 22px; line-height: 1.2; margin: 0 0 4px; } h3 { font-size: 15px; margin: 0; }
+p { margin: 0; } .muted { color: var(--s-muted); max-width: 68ch; }
+.top { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: end; justify-content: space-between; margin-bottom: 20px; }
+.top .muted { margin-top: 8px; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+button, select { font: inherit; color: inherit; }
+.seg button, .btn, select { min-height: 36px; padding: 0 13px; border: 1px solid var(--s-line); border-radius: min(var(--s-r), 18px); background: var(--s-card); cursor: pointer; }
+.seg button[aria-pressed=true], .btn.main { background: var(--s-accent); border-color: var(--s-accent); color: var(--s-on); font-weight: 600; }
+:is(button, select, input):focus-visible { outline: 2px solid var(--s-accent); outline-offset: 2px; }
+.studio { display: grid; grid-template-columns: 296px minmax(0, 1fr); gap: 20px; align-items: start; }
+.side { display: grid; gap: 22px; } .side > section { display: grid; gap: 10px; }
+.side .gx-tp { grid-template-columns: 1fr 1fr; }
+.cols { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cols input { width: 46px; height: 38px; padding: 2px; border: 1px solid var(--s-line); border-radius: 8px; background: var(--s-card); cursor: pointer; }
+.sq { min-width: 38px; min-height: 38px; padding: 0; }
+label.f { display: flex; gap: 10px; align-items: center; } label.f select { flex: 1; min-width: 0; }
+.main > .seg { margin-bottom: 10px; }
+#stage { --gx-h: min(68vh, 660px); min-width: 0; }
+.out { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; margin-top: 16px; }
+.out > div { min-width: 0; display: grid; gap: 8px; align-content: start; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+pre { margin: 0; padding: 12px 14px; border: 1px solid var(--s-line); border-radius: min(var(--s-r), 12px); background: var(--s-card); font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; } td, th { text-align: right; padding: 5px 0 5px 10px; border-bottom: 1px solid var(--s-line); font-variant-numeric: tabular-nums; } td:first-child, th:first-child { text-align: left; padding-left: 0; } th { font-weight: 600; color: var(--s-muted); }
+.block { margin-top: 52px; } .grid { display: grid; gap: 18px; margin-top: 16px; }
+.themes { grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr)); } .sigs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
+.cell { min-width: 0; display: grid; gap: 8px; align-content: start; }
+.cell .host { --gx-h: 230px; min-height: 230px; } .sigs .host { --gx-h: 176px; min-height: 176px; }
+.cell .gx-stage { height: 230px; min-height: 0; } .sigs .gx-stage { height: 176px; }
+.cell .gx-bar, .cell .gx-mini, .cell .gx-tour, .cell .gx-legend { display: none; }
+.cell .muted { font-size: 13.5px; } .cell .btn { min-height: 32px; font-size: 13.5px; }
+.cell code { font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.name { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; } .name code { color: var(--s-muted); }
+@media (max-width: 960px) { .studio { grid-template-columns: minmax(0, 1fr); } .main { order: -1; } .side .gx-tp { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); } .out { grid-template-columns: minmax(0, 1fr); } #stage { --gx-h: 440px; } }
+@media (max-width: 520px) { .wrap { padding: 18px 12px 48px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><h1>__title__</h1><p class="muted">__lead__</p></div>
+    <div class="seg" id="mode" role="group" aria-label="__mode__"><button type="button" data-m="auto">__auto__</button><button type="button" data-m="light">__light__</button><button type="button" data-m="dark">__dark__</button></div>
+  </header>
+  <div class="studio">
+    <aside class="side">
+      <section><h2>__theme__</h2><div id="picker"></div></section>
+      <section><h2>__brand__</h2><p class="muted">__brandHelp__</p>
+        <div class="cols" id="cols"></div>
+        <label class="f">__base__ <select id="base"></select></label>
+        <button type="button" class="btn main" id="apply">__apply__</button>
+      </section>
+    </aside>
+    <main class="main">
+      <div class="seg" id="tabs" role="group" aria-label="__diagram__"></div>
+      <div id="stage"></div>
+      <div class="out">
+        <div><div class="row"><h3>__json__</h3><button type="button" class="btn" id="copy">__copy__</button></div><pre id="json" tabindex="0"></pre></div>
+        <div><h3>__contrast__</h3><table><thead><tr><th></th><th>__min__</th><th>__light__</th><th>__dark__</th></tr></thead><tbody id="ratios"></tbody></table></div>
+      </div>
+    </main>
+  </div>
+  <section class="block"><h2>__all__</h2><p class="muted">__allHelp__</p><div class="grid themes" id="themes"></div></section>
+  <section class="block"><h2>__sig__</h2><p class="muted">__sigHelp__</p><div class="grid sigs" id="sigs"></div></section>
+</div>
+<script>/*ENGINE*/</script>
+<script>
+(function () {
+  'use strict';
+  var D = /*DATA*/null, X = D.text, GX = window.GraphX, TH = GX.themes, C = TH.color, $ = function (id) { return document.getElementById(id); }, root = document.documentElement;
+  var el = function (tag, props, kids) { var n = Object.assign(document.createElement(tag), props || {}); (kids || []).forEach(function (k) { n.append(k); }); return n; };
+  var mq = matchMedia('(prefers-color-scheme: dark)'), st = { mode: 'auto', diagram: 'arch', theme: 'atardecer' }, gx = null, pick = null, small = [];
+  if (GX.injectCSS) GX.injectCSS();
+
+  var specOf = function (d) { return d.mermaid ? GX.fromMermaid(d.mermaid, { lang: D.lang }).spec : JSON.parse(JSON.stringify(d)); };
+  var mount = function (host, spec, theme, on) { spec.theme = theme; return GX.mount(host, spec, { lang: D.lang, on: on }); };
+  var dark = function () { return st.mode === 'auto' ? mq.matches : st.mode === 'dark'; };
+
+  /* la página se viste con el tema elegido */
+  function dress() {
+    var t = TH.tokens(st.theme, dark() ? 'dark' : 'light'), R = TH.resolve(st.theme), s = root.style;
+    var map = { canvas: t && t.canvas, card: t && t.card, ink: t && t.ink, muted: t && t.muted, line: t && t.line, accent: t && t.accent, on: t && t.on, font: R.def && TH.fonts[R.def.font], r: R.def && R.def.r + 'px' };
+    Object.keys(map).forEach(function (k) { if (map[k]) s.setProperty('--s-' + k, map[k]); else s.removeProperty('--s-' + k); });
+    $('json').textContent = JSON.stringify({ theme: st.theme || 'graphx' }, null, 2);
+    var rows = [['cText', 'ink', 4.5], ['cMuted', 'muted', 4.5], ['cAccent', 'accent', 4.5], ['cColour', null, 3], ['cEdge', 'neu', 3]];
+    var body = $('ratios'); body.textContent = '';
+    if (!t) return;
+    rows.forEach(function (r) {
+      var tr = el('tr', {}, [el('td', { textContent: X[r[0]] }), el('td', { textContent: String(r[2]).replace('.', D.lang === 'es' ? ',' : '.') })]);
+      ['light', 'dark'].forEach(function (m) {
+        var k = TH.tokens(st.theme, m), on = r[1] === 'neu' ? k.canvas : k.card, v = r[1] ? C.contrast(k[r[1]], on) : Math.min.apply(null, [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return C.contrast(k['p' + i], k.card); }));
+        tr.append(el('td', { textContent: (Math.floor(v * 10) / 10).toLocaleString(D.lang) + ':1' }));
+      });
+      body.append(tr);
+    });
+  }
+  function follow(t) { st.theme = t; dress(); small.forEach(function (x) { if (x.follow && x.gx) x.gx.setTheme(t); }); }
+  function setTheme(t) { follow(t); if (gx) gx.setTheme(t); }
+  /* el selector cambia el diagrama grande: la página y las señales van detrás */
+  function heard(name, d) { if (name !== 'theme' || d.name === 'brand') return; var t = d.name === 'graphx' ? null : d.name; if (t !== st.theme) follow(t); }
+  function setMode(m) {
+    st.mode = m; root.setAttribute('data-theme', dark() ? 'dark' : 'light');
+    [].forEach.call($('mode').children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.m === m)); });
+    dress(); if (pick) pick.redraw();
+  }
+  function show(k) {
+    st.diagram = k; [].forEach.call($('tabs').children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.k === k)); });
+    if (pick) pick.destroy(); if (gx) gx.destroy();
+    $('stage').textContent = ''; gx = mount($('stage'), specOf(D.diagrams[k]), st.theme, heard);
+    pick = gx.mountThemePicker($('picker'), { lang: D.lang }); pick.sync();
+  }
+
+  ['arch', 'seq', 'cls', 'gantt', 'board', 'tree'].filter(function (k) { return D.diagrams[k]; }).forEach(function (k) { var b = el('button', { type: 'button', textContent: X[k], onclick: function () { show(k); } }); b.dataset.k = k; $('tabs').append(b); });
+  [].forEach.call($('mode').children, function (b) { b.onclick = function () { setMode(b.dataset.m); }; });
+  mq.addEventListener('change', function () { if (st.mode === 'auto') setMode('auto'); });
+
+  /* marca */
+  var brand = ['#6b2fd6', '#ff7a00'];
+  function drawCols() {
+    var box = $('cols'); box.textContent = '';
+    brand.forEach(function (c, i) { box.append(el('input', { type: 'color', value: c, ariaLabel: X.colour + ' ' + (i + 1), oninput: function () { brand[i] = this.value; if (st.theme && st.theme.brand) applyBrand(); } })); });
+    if (brand.length < 4) box.append(el('button', { type: 'button', className: 'btn sq', textContent: '+', title: X.add, ariaLabel: X.add, onclick: function () { brand.push(['#0a8f6a', '#d6336c'][brand.length - 2] || '#0a8f6a'); drawCols(); } }));
+    if (brand.length > 2) box.append(el('button', { type: 'button', className: 'btn sq', textContent: '−', title: X.remove, ariaLabel: X.remove, onclick: function () { brand.pop(); drawCols(); } }));
+  }
+  function applyBrand() { var t = { brand: brand.slice() }; if ($('base').value) t.base = $('base').value; setTheme(t); }
+  $('base').append(el('option', { value: '', textContent: X.baseOwn })); TH.list(D.lang).forEach(function (t) { $('base').append(el('option', { value: t.name, textContent: t.label })); });
+  $('base').onchange = function () { if (st.theme && st.theme.brand) applyBrand(); }; $('apply').onclick = applyBrand; drawCols();
+
+  $('copy').onclick = function () {
+    var b = this, t = $('json').textContent, ok = function () { b.textContent = X.copied; setTimeout(function () { b.textContent = X.copy; }, 1600); };
+    var old = function () { var r = document.createRange(); r.selectNodeContents($('json')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); try { if (document.execCommand('copy')) ok(); } catch (_) { /* queda seleccionado */ } };
+    if (navigator.clipboard && isSecureContext) navigator.clipboard.writeText(t).then(ok, old); else old();
+  };
+
+  /* los diagramas pequeños se montan al acercarse */
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) return; io.unobserve(e.target); e.target._go(); }); }, { rootMargin: '300px' });
+  function later(host, x) { small.push(x); host._go = function () { x.gx = mount(host, x.spec, x.follow ? st.theme : x.theme); }; io.observe(host); }
+  TH.list(D.lang).forEach(function (t) {
+    var host = el('div', { className: 'host' }), spec = specOf(D.sample); spec.title = t.label;
+    $('themes').append(el('div', { className: 'cell' }, [el('div', { className: 'row' }, [el('div', { className: 'name' }, [el('h3', { textContent: t.label }), el('code', { textContent: t.alias && D.lang === 'en' ? t.alias : t.name })]), el('button', { type: 'button', className: 'btn', textContent: X.use, ariaLabel: X.use + ': ' + t.label, onclick: function () { setTheme(t.name); $('stage').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } })]), host, el('p', { className: 'muted', textContent: t.about })]));
+    later(host, { spec: spec, theme: t.name });
+  });
+  D.signals.forEach(function (s) {
+    var host = el('div', { className: 'host' }), x = { spec: Object.assign({ minimap: false, title: s.t, lang: D.lang }, s.s), follow: true }, kids = [el('h3', { textContent: s.t }), host, el('p', { className: 'muted', textContent: s.d }), el('code', { textContent: s.j })];
+    if (s.live) { var v = 40; kids.push(el('div', {}, [el('button', { type: 'button', className: 'btn', textContent: X.update, onclick: function () { v = v > 150 ? 40 : v + 60; if (x.gx) x.gx.setData({ nodes: { b: { queue: { value: v, max: 200 } } } }, { highlight: true }); } })])); }
+    $('sigs').append(el('div', { className: 'cell' }, kids)); later(host, x);
+  });
+  setMode('auto'); show('arch');
+})();
+</script>
+</body>
+</html>

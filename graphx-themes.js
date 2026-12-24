@@ -402,16 +402,16 @@
 /* un modo fijado puede no ser el de la página: el diagrama entero va sobre su propio fondo */
 .gx.gx-pin { background: var(--gx-bg); padding: 12px; border-radius: 16px; }
 .gx.gx-pin:is(.gx-present, .gx-expanded, .gx-r0) { border-radius: 0; }
-/* el lienzo */
-.gx.gx-cv-plain > .gx-stage { background-image: none; }
-.gx.gx-cv-mm > .gx-stage { background-image: ${lines('color-mix(in srgb, var(--gx-grid) 38%, transparent)', '1px')}, ${lines('color-mix(in srgb, var(--gx-grid) 16%, transparent)', '1px')};
+/* el lienzo: con más peso que la cuadrícula de los efectos, que puede llegar después */
+.gx.gx-themed.gx-cv-plain > .gx-stage { background-image: none; }
+.gx.gx-themed.gx-cv-mm > .gx-stage { background-image: ${lines('color-mix(in srgb, var(--gx-grid) 38%, transparent)', '1px')}, ${lines('color-mix(in srgb, var(--gx-grid) 16%, transparent)', '1px')};
   background-size: ${g5} ${g5}, ${g5} ${g5}, ${gs} ${gs}, ${gs} ${gs}; background-position: ${at}; }
-.gx.gx-cv-glow > .gx-stage { background-image: radial-gradient(90% 75% at 8% 100%, var(--gx-g1), transparent 70%), radial-gradient(80% 70% at 62% 112%, var(--gx-g2), transparent 70%), radial-gradient(85% 80% at 100% 0, var(--gx-g3), transparent 72%);
+.gx.gx-themed.gx-cv-glow > .gx-stage { background-image: radial-gradient(90% 75% at 8% 100%, var(--gx-g1), transparent 70%), radial-gradient(80% 70% at 62% 112%, var(--gx-g2), transparent 70%), radial-gradient(85% 80% at 100% 0, var(--gx-g3), transparent 72%);
   background-size: 100% 100%; background-position: 0 0; }
-.gx.gx-cv-smudge > .gx-stage { background-image: radial-gradient(48% 30% at 22% 26%, color-mix(in srgb, var(--gx-ink) 5%, transparent), transparent 70%), radial-gradient(52% 34% at 78% 68%, color-mix(in srgb, var(--gx-ink) 6%, transparent), transparent 72%), radial-gradient(30% 16% at 60% 12%, color-mix(in srgb, var(--gx-ink) 4%, transparent), transparent 70%);
+.gx.gx-themed.gx-cv-smudge > .gx-stage { background-image: radial-gradient(48% 30% at 22% 26%, color-mix(in srgb, var(--gx-ink) 5%, transparent), transparent 70%), radial-gradient(52% 34% at 78% 68%, color-mix(in srgb, var(--gx-ink) 6%, transparent), transparent 72%), radial-gradient(30% 16% at 60% 12%, color-mix(in srgb, var(--gx-ink) 4%, transparent), transparent 70%);
   background-size: 100% 100%; background-position: 0 0; }
-.gx.gx-cv-scan > .gx-stage { background-image: repeating-linear-gradient(0deg, color-mix(in srgb, var(--gx-grid) 9%, transparent) 0 1px, transparent 1px 4px); background-size: auto; background-position: 0 0; }
-.gx.gx-cv-halftone > .gx-stage { background-image: radial-gradient(circle, color-mix(in srgb, var(--gx-grid) 42%, transparent) 2.1px, transparent 2.5px), radial-gradient(circle, color-mix(in srgb, var(--gx-grid) 42%, transparent) 2.1px, transparent 2.5px);
+.gx.gx-themed.gx-cv-scan > .gx-stage { background-image: repeating-linear-gradient(0deg, color-mix(in srgb, var(--gx-grid) 9%, transparent) 0 1px, transparent 1px 4px); background-size: auto; background-position: 0 0; }
+.gx.gx-themed.gx-cv-halftone > .gx-stage { background-image: radial-gradient(circle, color-mix(in srgb, var(--gx-grid) 42%, transparent) 2.1px, transparent 2.5px), radial-gradient(circle, color-mix(in srgb, var(--gx-grid) 42%, transparent) 2.1px, transparent 2.5px);
   background-size: ${gs} ${gs}; background-position: ${at}, calc(var(--gx-gx, 0px) + ${gs} / 2) calc(var(--gx-gy, 0px) + ${gs} / 2); }
 /* tarjetas y formas: relleno suave del color de la pieza, contorno del tema */
 .gx-themed .gx-card:not(.ghost), .gx-themed .gx-shape > .gx-card:not(.ghost) { stroke-width: calc(var(--gx-sw) * 1px); }
