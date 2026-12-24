@@ -1,0 +1,360 @@
+{
+  "title": "Checkout latency incident",
+  "theme": "light",
+  "agentFlow": {
+    "direction": "down",
+    "arrangement": "fit",
+    "branches": [
+      {
+        "run": { "key": "lead", "tabTitle": "Incident lead", "marker": "coordinator" },
+        "start": 1773133200000,
+        "end": 1773134790000,
+        "actor": { "name": "Incident lead", "label": "Done", "tone": "complete", "model": "large" },
+        "tasks": [],
+        "events": [
+          {
+            "at": 1773133200000,
+            "kind": "state",
+            "label": "Working",
+            "tone": "active",
+            "usage": { "tokens": 4000, "cost": 0.03, "context": { "input": 6000, "window": 200000 } }
+          },
+          {
+            "at": 1773133220000,
+            "kind": "message",
+            "label": "Agent reply",
+            "text": "Checkout p95 went from 400 ms to 3.1 s at 08:52. Splitting into traces, database and a mitigation."
+          },
+          {
+            "at": 1773133750000,
+            "kind": "message",
+            "label": "Agent reply",
+            "text": "Cause confirmed: a missing index after last night’s migration. Mitigate first, then fix.",
+            "usage": { "tokens": 26000, "cost": 0.24, "context": { "input": 31000, "window": 200000 } }
+          },
+          {
+            "at": 1773134225000,
+            "kind": "message",
+            "label": "Agent reply",
+            "text": "The first index build failed on a lock. Retrying concurrently.",
+            "usage": { "tokens": 41000, "cost": 0.4, "context": { "input": 46000, "window": 200000 } }
+          },
+          {
+            "at": 1773134790000,
+            "kind": "return",
+            "label": "Done",
+            "tone": "complete",
+            "text": "p95 is back to 380 ms.",
+            "usage": { "tokens": 58000, "cost": 0.57, "context": { "input": 61000, "window": 200000 } }
+          },
+          { "at": 1773134790000, "kind": "message", "label": "Agent reply", "text": "Resolved. p95 is back to 380 ms and the write-up is in review." }
+        ]
+      },
+      {
+        "run": { "key": "traces", "tabTitle": "Read the traces", "color": "#5aa9e6" },
+        "start": 1773133230000,
+        "end": 1773133740000,
+        "actor": { "name": "Trace analyst", "label": "Done", "tone": "complete", "model": "medium" },
+        "events": [
+          { "at": 1773133230000, "kind": "state", "label": "Working", "tone": "active" },
+          { "at": 1773133260000, "kind": "tool", "label": "Search", "text": "service:checkout p95" },
+          {
+            "at": 1773133330000,
+            "kind": "message",
+            "label": "Agent reply",
+            "text": "92% of the extra time sits in one query: cart totals.",
+            "usage": { "tokens": 19000, "cost": 0.15, "context": { "input": 24000, "window": 200000 } }
+          },
+          { "at": 1773133350000, "kind": "branch", "label": "Delegated", "text": "Compare with yesterday" },
+          {
+            "at": 1773133600000,
+            "kind": "tool",
+            "label": "Read",
+            "file": "services/cart/totals.sql",
+            "usage": { "tokens": 33000, "cost": 0.28, "context": { "input": 41000, "window": 200000 } }
+          },
+          {
+            "at": 1773133730000,
+            "kind": "message",
+            "label": "Agent reply",
+            "text": "The query stopped using an index at 08:52, right after the migration.",
+            "usage": { "tokens": 47000, "cost": 0.41, "context": { "input": 55000, "window": 200000 } }
+          },
+          { "at": 1773133740000, "kind": "return", "label": "Done", "tone": "complete" }
+        ],
+        "tasks": [
+          {
+            "id": "compare",
+            "at": 1773133350000,
+            "returnedAt": 1773133580000,
+            "actor": { "name": "Compare with yesterday", "label": "Returned", "tone": "complete", "model": "small" },
+            "events": [
+              { "at": 1773133350000, "kind": "state", "label": "Working", "tone": "active" },
+              { "at": 1773133380000, "kind": "tool", "label": "Bash", "text": "diff-traces --since 24h" },
+              {
+                "at": 1773133550000,
+                "kind": "message",
+                "label": "Agent reply",
+                "text": "Same traffic, same payloads. Only the query plan changed.",
+                "usage": { "tokens": 14000, "cost": 0.06, "context": { "input": 18000, "window": 200000 } }
+              },
+              { "at": 1773133580000, "kind": "return", "label": "Returned", "tone": "complete" }
+            ]
+          }
+        ]
+      },
+      {
+        "run": { "key": "database", "tabTitle": "Fix the database", "color": "#b98af0" },
+        "start": 1773133260000,
+        "end": 1773134680000,
+        "actor": { "name": "Database agent", "label": "Done", "tone": "complete", "model": "large" },
+        "events": [
+          { "at": 1773133260000, "kind": "state", "label": "Working", "tone": "active" },
+          { "at": 1773133320000, "kind": "tool", "label": "Bash", "text": "explain analyze totals.sql" },
+          {
+            "at": 1773133470000,
+            "kind": "message",
+            "label": "Agent reply",
+            "text": "Sequential scan over 8.4 million rows. An index is missing.",
+            "usage": { "tokens": 24000, "cost": 0.21, "context": { "input": 29000, "window": 200000 } }
+          },
+          {
+            "at": 1773133760000,
+            "kind": "message",
+            "label": "Agent reply",
+            "text": "Confirmed with the trace analyst. Preparing the index.",
+            "usage": { "tokens": 38000, "cost": 0.35, "context": { "input": 47000, "window": 200000 } }
+          },
+          { "at": 1773133800000, "kind": "tool", "label": "Edit", "file": "db/migrations/0412_cart_index.sql" },
+          {
+            "at": 1773133860000,
+            "kind": "attention",
+            "label": "Waiting for approval",
+            "tone": "waiting",
+            "text": "Approval to run a migration in production"
+          },
+          { "at": 1773134020000, "kind": "state", "label": "Working", "tone": "active", "text": "Approved" },
+          {
+            "at": 1773134220000,
+            "kind": "message",
+            "label": "Agent reply",
+            "text": "The build hit a lock timeout. Retrying with a concurrent build.",
+            "usage": { "tokens": 61000, "cost": 0.6, "context": { "input": 78000, "window": 200000 } }
+          },
+          {
+            "at": 1773134660000,
+            "kind": "message",
+            "label": "Agent reply",
+            "text": "Index in place. The query takes 6 ms again.",
+            "usage": { "tokens": 83000, "cost": 0.84, "context": { "input": 104000, "window": 200000 } }
+          },
+          { "at": 1773134680000, "kind": "return", "label": "Done", "tone": "complete" }
+        ],
+        "tasks": [
+          {
+            "id": "build-1",
+            "at": 1773134030000,
+            "returnedAt": 1773134210000,
+            "actor": { "name": "Build the index", "label": "Failed", "tone": "error", "model": "small" },
+            "events": [
+              { "at": 1773134030000, "kind": "state", "label": "Working", "tone": "active" },
+              { "at": 1773134040000, "kind": "tool", "label": "Bash", "text": "migrate up 0412" },
+              {
+                "at": 1773134210000,
+                "kind": "state",
+                "label": "Failed",
+                "tone": "error",
+                "text": "Lock timeout after 120 s on table cart_items",
+                "usage": { "tokens": 9000, "cost": 0.04, "context": { "input": 12000, "window": 200000 } }
+              }
+            ]
+          },
+          {
+            "id": "build-2",
+            "at": 1773134240000,
+            "returnedAt": 1773134640000,
+            "attempt": 2,
+            "actor": { "name": "Build the index", "label": "Returned", "tone": "complete", "model": "small" },
+            "events": [
+              { "at": 1773134240000, "kind": "state", "label": "Working", "tone": "active" },
+              { "at": 1773134250000, "kind": "tool", "label": "Edit", "file": "db/migrations/0412_cart_index.sql" },
+              { "at": 1773134280000, "kind": "tool", "label": "Bash", "text": "migrate up 0412 --concurrent" },
+              {
+                "at": 1773134460000,
+                "kind": "message",
+                "label": "Agent reply",
+                "text": "62% built, no locks held.",
+                "usage": { "tokens": 12000, "cost": 0.05, "context": { "input": 16000, "window": 200000 } }
+              },
+              {
+                "at": 1773134640000,
+                "kind": "return",
+                "label": "Returned",
+                "tone": "complete",
+                "usage": { "tokens": 15000, "cost": 0.07, "context": { "input": 19000, "window": 200000 } }
+              }
+            ]
+          },
+          {
+            "id": "locks",
+            "at": 1773134240000,
+            "returnedAt": 1773134650000,
+            "process": { "kind": "monitor", "state": "listening", "cadence": "Locks on cart_items" },
+            "actor": { "name": "Watch locks", "label": "Ended", "tone": "complete" }
+          }
+        ]
+      },
+      {
+        "run": { "key": "mitigation", "tabTitle": "Mitigate", "color": "#50c990" },
+        "start": 1773133755000,
+        "end": 1773134130000,
+        "actor": { "name": "Mitigation agent", "label": "Done", "tone": "complete", "model": "medium" },
+        "events": [
+          { "at": 1773133755000, "kind": "state", "label": "Working", "tone": "active" },
+          { "at": 1773133780000, "kind": "tool", "label": "Read", "file": "services/cart/cache.ts" },
+          {
+            "at": 1773133880000,
+            "kind": "tool",
+            "label": "Edit",
+            "file": "services/cart/cache.ts",
+            "usage": { "tokens": 21000, "cost": 0.17, "context": { "input": 27000, "window": 200000 } }
+          },
+          { "at": 1773133950000, "kind": "tool", "label": "Bash", "text": "npm test -- cart" },
+          {
+            "at": 1773134040000,
+            "kind": "message",
+            "label": "Agent reply",
+            "text": "Totals are cached for 30 s behind a flag. p95 drops to 900 ms.",
+            "usage": { "tokens": 34000, "cost": 0.29, "context": { "input": 42000, "window": 200000 } }
+          },
+          { "at": 1773134130000, "kind": "return", "label": "Done", "tone": "complete" }
+        ],
+        "tasks": []
+      },
+      {
+        "run": { "key": "status", "tabTitle": "Status updates", "color": "#e0a458" },
+        "start": 1773133290000,
+        "end": 1773134760000,
+        "actor": { "name": "Comms agent", "label": "Done", "tone": "complete", "model": "small" },
+        "events": [
+          { "at": 1773133290000, "kind": "state", "label": "Working", "tone": "active" },
+          {
+            "at": 1773133340000,
+            "kind": "message",
+            "label": "Agent reply",
+            "text": "First update sent: checkout is slow, orders are not lost.",
+            "usage": { "tokens": 6000, "cost": 0.02, "context": { "input": 8000, "window": 200000 } }
+          },
+          { "at": 1773133360000, "kind": "state", "label": "Idle", "tone": "idle" },
+          { "at": 1773134060000, "kind": "state", "label": "Working", "tone": "active" },
+          {
+            "at": 1773134100000,
+            "kind": "message",
+            "label": "Agent reply",
+            "text": "Second update sent: mitigated, permanent fix in progress.",
+            "usage": { "tokens": 9000, "cost": 0.03, "context": { "input": 12000, "window": 200000 } }
+          },
+          { "at": 1773134110000, "kind": "state", "label": "Idle", "tone": "idle" },
+          { "at": 1773134690000, "kind": "state", "label": "Working", "tone": "active" },
+          {
+            "at": 1773134750000,
+            "kind": "message",
+            "label": "Agent reply",
+            "text": "Final update sent.",
+            "usage": { "tokens": 12000, "cost": 0.05, "context": { "input": 15000, "window": 200000 } }
+          },
+          { "at": 1773134760000, "kind": "return", "label": "Done", "tone": "complete" }
+        ],
+        "tasks": []
+      },
+      {
+        "run": { "key": "report", "tabTitle": "Write the report", "color": "#ec7f9b" },
+        "start": 1773134280000,
+        "end": 1773134770000,
+        "actor": { "name": "Report writer", "label": "Done", "tone": "complete", "model": "medium" },
+        "events": [
+          { "at": 1773134280000, "kind": "state", "label": "Working", "tone": "active" },
+          { "at": 1773134320000, "kind": "tool", "label": "Read", "text": "timeline of 5 agents" },
+          {
+            "at": 1773134470000,
+            "kind": "tool",
+            "label": "Write",
+            "file": "reports/checkout-latency.md",
+            "usage": { "tokens": 27000, "cost": 0.22, "context": { "input": 33000, "window": 200000 } }
+          },
+          {
+            "at": 1773134720000,
+            "kind": "message",
+            "label": "Agent reply",
+            "text": "Draft ready: cause, timeline and a check that blocks migrations that drop an index.",
+            "usage": { "tokens": 39000, "cost": 0.33, "context": { "input": 48000, "window": 200000 } }
+          },
+          { "at": 1773134770000, "kind": "return", "label": "Done", "tone": "complete" }
+        ],
+        "tasks": [
+          {
+            "id": "facts",
+            "at": 1773134490000,
+            "returnedAt": 1773134670000,
+            "actor": { "name": "Check the facts", "label": "Returned", "tone": "complete", "model": "small" },
+            "events": [
+              { "at": 1773134490000, "kind": "state", "label": "Working", "tone": "active" },
+              { "at": 1773134520000, "kind": "tool", "label": "Grep", "text": "08:52" },
+              {
+                "at": 1773134650000,
+                "kind": "message",
+                "label": "Agent reply",
+                "text": "All 14 times match the traces.",
+                "usage": { "tokens": 11000, "cost": 0.05, "context": { "input": 14000, "window": 200000 } }
+              },
+              { "at": 1773134670000, "kind": "return", "label": "Returned", "tone": "complete" }
+            ]
+          }
+        ]
+      }
+    ],
+    "relations": [
+      { "key": "start-traces", "from": "lead", "to": "traces", "kind": "relay", "coordinator": true, "label": "Started", "at": 1773133230000 },
+      { "key": "start-database", "from": "lead", "to": "database", "kind": "relay", "coordinator": true, "label": "Started", "at": 1773133260000 },
+      { "key": "start-status", "from": "lead", "to": "status", "kind": "relay", "coordinator": true, "label": "Started", "at": 1773133290000 },
+      { "key": "start-mitigation", "from": "lead", "to": "mitigation", "kind": "relay", "coordinator": true, "label": "Started", "at": 1773133755000 },
+      { "key": "start-report", "from": "lead", "to": "report", "kind": "relay", "coordinator": true, "label": "Started", "at": 1773134280000 },
+      {
+        "key": "cause",
+        "from": "traces",
+        "to": "database",
+        "kind": "relay",
+        "label": "Root cause",
+        "description": "The trace analyst hands the slow query over to the database agent.",
+        "at": 1773133740000
+      },
+      {
+        "key": "totals",
+        "from": "traces",
+        "to": "mitigation",
+        "kind": "file",
+        "label": "totals.sql",
+        "description": "Both agents read services/cart/totals.sql.",
+        "at": 1773133780000
+      },
+      {
+        "key": "news",
+        "from": "mitigation",
+        "to": "status",
+        "kind": "relay",
+        "label": "Mitigated",
+        "description": "Mitigation tells comms that latency is down.",
+        "at": 1773134050000
+      },
+      {
+        "key": "evidence",
+        "from": "database",
+        "to": "report",
+        "kind": "relay",
+        "label": "Evidence",
+        "description": "Plans before and after the index.",
+        "at": 1773134670000
+      }
+    ]
+  }
+}

@@ -46,7 +46,7 @@ const list = [];
     else if (/\.(json|mmd|puml)$/.test(d.name)) list.push(path.relative(ROOT, p));
   }
 })(path.join(ROOT, 'examples'));
-const chosen = list.filter(f => f !== 'examples/agent-flow.json' && (!filters.length || filters.some(x => f.includes(x)))).sort();
+const chosen = list.filter(f => !f.startsWith('examples/agent-flow') && (!filters.length || filters.some(x => f.includes(x)))).sort();
 
 const { chromium } = await import(process.env.PLAYWRIGHT ? pathToFileURL(process.env.PLAYWRIGHT).href : 'playwright').then(m => m.chromium ? m : m.default);
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
