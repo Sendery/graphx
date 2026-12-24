@@ -4,7 +4,7 @@
  * fila del cursor, sus conexiones de entrada y de salida. */
 import type { SNode, SRow, SSign, Scene } from '../../types'
 import { BOLD, DIM, Grid, INV, ITALIC, UNDER } from './grid'
-import { fit, strWidth } from './glyphs'
+import { fit, panelFit, panelLine, strWidth } from './glyphs'
 import { inkOn } from './paint'
 import { fmtNum, spark } from './charts'
 import { blastColor, edgeRate, nodeColor, type Look } from './graph'
@@ -164,6 +164,7 @@ export function drawOutline(s: Scene, rows: OutRow[], cols: number, h: number, t
     if (L.fx.heat && n.hv != null) { const hc = P.heat(n.hv); bits.push({ t: ` ${fmtNum(n.hv)} `, fg: P.c(inkOn(hc)), bg: P.c(hc), a: BOLD }) }
     if (L.fx.spark && n.sp && n.sp.length > 1) bits.push({ t: ' ' + spark(n.sp, 8, G), fg: P.c(col ?? P.tok('accent')) })
     if (n.v != null && (n.sh === 'kpi' || n.sh === 'gauge' || (n.sh === 'bullet' || n.sh === 'dial'))) bits.push({ t: ` ${fmtNum(n.v, n.dc)}${n.u ?? ''}`, fg: ink, a: BOLD })
+    if (n.tx?.[0]) bits.push({ t: ' ' + panelLine(panelFit(n.tx, n.tn, 22)[0]!.t, G), fg: ink })
     if (L.fx.progress && n.pr != null) bits.push({ t: ` ${Math.round(n.pr * 100)}%`, fg: P.c(n.pr >= 1 ? P.tok('add') : P.tok('accent')) })
     if (L.fx.owners && n.ow) { const o = s.owners?.[n.ow]; const oc = o?.color ?? P.tok('p2', P.tok('accent')); bits.push({ t: ` ${(o?.short ?? n.ow.slice(0, 2)).toUpperCase()} `, fg: P.c(inkOn(oc)), bg: P.c(oc), a: BOLD }) }
     if (n.dl) bits.push({ t: ` ${n.dl === 'added' ? '+' : n.dl === 'removed' ? '−' : '~'}`, fg: P.c(P.tok(n.dl === 'added' ? 'add' : n.dl === 'removed' ? 'del' : 'mod')), a: BOLD })

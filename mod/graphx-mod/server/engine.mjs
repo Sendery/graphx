@@ -81,7 +81,7 @@ export function createEngine(root, { log = () => { } } = {}) {
   const rsvg = hasRsvg();
 
   let inst = null, host = null, key = null, spec = null, type = null, warnings = [], error = null;
-  let viewSeq = -1, guideSeq = -1, mountRev = 0, dataKey = null, uiKey = null;
+  let viewSeq = -1, guideSeq = -1, mountRev = 0, dataKey = null, uiKey = null, uiLang = 'es';
   let tokenCache = new Map();
   let timelineCache = null;
 
@@ -93,7 +93,8 @@ export function createEngine(root, { log = () => { } } = {}) {
     try {
       const r = GXBoard.buildSpec(board);
       spec = r.spec; warnings = r.warnings; type = r.type;
-      inst = GraphX.mount(host, spec, { lang: spec.lang || GXBoard.langOf(board), minimap: false });
+      uiLang = spec.lang || GXBoard.langOf(board);
+      inst = GraphX.mount(host, spec, { lang: uiLang, minimap: false });
       await inst.ready;
       if (board.direction) await inst.setDirection(board.direction);
       (inst.model.warn || []).forEach(x => warnings.push(x));
@@ -194,9 +195,22 @@ export function createEngine(root, { log = () => { } } = {}) {
     return { lut, domain: heatDomain(), label: cfg.label, unit: cfg.unit, rollup: cfg.rollup === undefined ? 'max' : cfg.rollup };
   }
 
+  /* los paneles de datos (graphx-panels.js) llegan ya dibujados en texto: líneas con su tono */
+  const isPanel = shape => !!(GraphX.panels && GraphX.panels.has(shape));
+  const panelText = (n, w, rows) => GraphX.panels.text(n, { lang: uiLang, w, rows }).map(x => (x.tone ? { t: x.t, tone: x.tone } : { t: x.t }));
+
   /* los datos de una pieza que dibujan sus efectos y su forma, en claves cortas */
   function nodeData(n) {
     const o = {};
+    if (isPanel(n.shape)) {
+      o.tx = panelText(n, 34, 6);
+      /* si no cabe entero, las mismas líneas más estrechas: la cifra va a la derecha y es lo primero que se cortaría */
+      for (const w of [22, 14]) { const last = o.tn ? o.tn[o.tn.length - 1] : o.tx; if (last.some(x => cw(x.t) > w)) (o.tn = o.tn || []).push(panelText(n, w, 6)); }
+      if (typeof n.heat === 'number') o.hv = n.heat;
+      if (n.alert) o.al = String(n.alert);
+      if (n.owner) o.ow = String(n.owner);
+      return o;
+    }
     if (typeof n.heat === 'number') o.hv = n.heat;
     if (Array.isArray(n.spark)) o.sp = nums(n.spark).slice(-48);
     else if (typeof n.spark === 'string') o.sp = n.spark.split(/[\s,;]+/).map(Number).filter(Number.isFinite).slice(-48);
@@ -566,6 +580,7 @@ export function createEngine(root, { log = () => { } } = {}) {
       return { w: Math.max(14, Math.min(40, Math.max(lw + 4, sty, ...rows.map(r => rowCells(n, r))))), h: Math.min(12, rows.length + 4 + (n.s ? 1 : 0) + (n.sty ? 1 : 0)) };
     }
     if (n.sty) { const z = leafCells(Object.assign({}, n, { sty: undefined }), density); return { w: Math.max(z.w, Math.min(40, sty)), h: Math.min(7, z.h + 1) }; }
+    if (n.tx) return { w: Math.max(18, Math.min(38, Math.max(lw + 4, ...n.tx.map(x => cw(x.t) + 4)))), h: n.tx.length + 3 };
     if (n.sh === 'bullet' || n.sh === 'dial') return { w: 32, h: 5 };
     if (n.sh === 'diverging') return { w: 36, h: 3 + Math.max(1, Math.min(5, n.pt?.length || 0)) };
     if (n.sh === 'quote' || n.sh === 'callout') return { w: 34, h: n.sm ? 7 : 3 };
@@ -734,7 +749,8 @@ export function createEngine(root, { log = () => { } } = {}) {
       i: id, l: n.label, s: n.subtitle, kd: n.kind, sh: n.shape, sty: stereo(n) || undefined, sm: plainMd(n.summary || ''), html: n.details_html ? clip(plainMd(n.details_html), 2000) : undefined,
       st: st ? (st.label || n.status) : n.status, dl: n.delta, path, ins: ins.slice(0, 40), outs: outs.slice(0, 40),
       metrics: n.metrics, notes: n.notes, links: (n.links || []).slice(0, 20).map(l => { try { const r = GraphX.resolveLink(l, spec.links || {}); return { k: l.kind, l: r && r.label || l.label || l.key || l.url, u: r && r.url || l.url, st: l.status, nt: l.note }; } catch (_) { return { k: l.kind, l: l.label || l.url, u: l.url }; } }),
-      files: (n.files || []).slice(0, 30), blocks: n.blocks || null, tags: n.tags, rows: n.rows,
+      files: (n.files || []).slice(0, 30), blocks: n.blocks ? n.blocks.map(b => (b && isPanel(b.type) ? { type: b.type, title: b.title || b.label, tx: panelText(b, 40, 12) } : b)) : null, tags: n.tags, rows: n.rows,
+      tx: isPanel(n.shape) ? panelText(n, 40, 12) : undefined,
       owner: owner ? { i: n.owner, l: owner.label || n.owner, c: owner.contact, u: owner.url } : n.owner ? { i: n.owner, l: n.owner } : null,
       data: nodeData(n), steps: [...steps].slice(0, 12), kids: (n.children || []).length
     };
@@ -794,7 +810,7 @@ export function createEngine(root, { log = () => { } } = {}) {
     },
     /* un diagrama suelto (un bloque ```mermaid de una respuesta), sin tocar el del lienzo */
     async inline(text, theme = 'light', lang = 'en') {
-      const saved = { inst, host, key, spec, type, warnings, error, viewSeq, guideSeq, mountRev, dataKey, uiKey, tokenCache, timelineCache };
+      const saved = { inst, host, key, spec, type, warnings, error, viewSeq, guideSeq, mountRev, dataKey, uiKey, tokenCache, timelineCache, uiLang };
       inst = null; host = null;
       try {
         const board = { source: { kind: 'mermaid', text: String(text || '') }, lang: lang === 'es' ? 'es' : 'en', patches: [], signs: [], banner: null, guide: { steps: [], at: -1, seq: 0 }, view: { seq: 0 } };
@@ -807,7 +823,7 @@ export function createEngine(root, { log = () => { } } = {}) {
       } finally {
         try { if (inst) inst.destroy(); } catch (_) { }
         if (host) host.remove();
-        ({ inst, host, key, spec, type, warnings, error, viewSeq, guideSeq, mountRev, dataKey, uiKey, tokenCache, timelineCache } = saved);
+        ({ inst, host, key, spec, type, warnings, error, viewSeq, guideSeq, mountRev, dataKey, uiKey, tokenCache, timelineCache, uiLang } = saved);
       }
     },
     async act(a) {

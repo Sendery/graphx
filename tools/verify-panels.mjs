@@ -91,6 +91,13 @@ for (const k of P.names) {
 }
 ok(P.names.every(k => hard[k].every(d => { const n = { label: 'x', shape: k, ...d }; P.table(n, {}); return P.text(n, { lang: 'en', w: 30 }).length > 0; })), 'los casos vacíos y extremos también tienen texto');
 
+{ const t = (n, w) => P.text({ label: 'x', ...n }, { lang: 'es', w }).map(x => x.t).join('\n');
+  ok(/▓ alto {2}█ bajo/.test(t({ shape: 'states', tracks: [{ label: 'a', values: ['alto', 'bajo'] }] }, 30)), 'los estados sin tono llevan una trama cada uno y la línea que las explica');
+  ok(/^▲ 95%  ↑ 3/.test(t({ shape: 'stat', value: 95, unit: '%', change: 3, thresholds: [90, 98] }, 30)), 'en texto, el aviso es ▲ y la variación ↑'); }
+{ vm.runInContext(R('graphx-mermaid.js'), box);
+  const n = box.GraphX.fromMermaid('flowchart LR\n  a --> b\n  %% @gx a { "shape": "timeseries", "step": "5m", "series": [{ "label": "p95", "values": [1, 2] }] }\n  %% @gx b { "series": [] }').spec.nodes;
+  ok(n[0].series && n[0].step === '5m' && !n[1].series, 'un panel entra por `%% @gx` en Mermaid; sus campos no pasan a otras formas'); }
+
 console.log('— validación —');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gx-panels-'));
 const check = spec => { const f = path.join(tmp, 'a.json'); fs.writeFileSync(f, JSON.stringify(spec)); const r = spawnSync(process.execPath, [path.join(ROOT, 'graphx-build.mjs'), f, '--check'], { encoding: 'utf8' }); return { code: r.status, out: r.stdout + r.stderr }; };

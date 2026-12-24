@@ -25,8 +25,10 @@ await take('tree', { kind: 'paths', entries: ['src/app.ts', { path: 'src/ui/Boto
 await take('uml', { kind: 'spec', spec: JSON.parse(R('examples/uml/clases.json')) });
 await take('state', { kind: 'spec', spec: JSON.parse(R('examples/uml/estados.json')) });
 await take('plantuml', { kind: 'plantuml', text: R('examples/plantuml/class.puml') });
+/* paneles de datos: el tablero de un servicio, con sus líneas ya dibujadas en texto */
+await take('panels', { kind: 'spec', spec: JSON.parse(R('examples/panels/servicio.json')) });
 const detail = eng.detail('gateway');
 const file = path.join(MOD, 'tests', 'fixtures.ts');
-fs.writeFileSync(file, `/* Escenas del motor de verdad (node mod/tools/gen-fixtures.mjs): lo que el servidor le da al lienzo. */\nimport type { Detail, Scene } from '../types'\n\nexport const SCENES: Record<'graph' | 'seq' | 'gantt' | 'tree' | 'uml' | 'state' | 'plantuml', Scene> = ${JSON.stringify(out)} as unknown as Record<'graph' | 'seq' | 'gantt' | 'tree' | 'uml' | 'state' | 'plantuml', Scene>\nexport const DETAIL: Detail = ${JSON.stringify(detail)} as unknown as Detail\n`);
+fs.writeFileSync(file, `/* Escenas del motor de verdad (node mod/tools/gen-fixtures.mjs): lo que el servidor le da al lienzo. */\nimport type { Detail, Scene } from '../types'\n\nexport const SCENES: Record<'graph' | 'seq' | 'gantt' | 'tree' | 'uml' | 'state' | 'plantuml' | 'panels', Scene> = ${JSON.stringify(out)} as unknown as Record<'graph' | 'seq' | 'gantt' | 'tree' | 'uml' | 'state' | 'plantuml', Scene>\nexport const DETAIL: Detail = ${JSON.stringify(detail)} as unknown as Detail\n`);
 console.log('→', path.relative(ROOT, file), (fs.statSync(file).size / 1024).toFixed(0), 'KB');
 process.exit(0);

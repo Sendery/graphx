@@ -104,6 +104,7 @@ function autoTour(s: Scene): TourStep[] {
     if (n.al) data.push(tr(`Alerta: ${n.al}`, `Alert: ${n.al}`))
     if (n.pr != null) data.push(tr(`Progreso: ${Math.round(n.pr * 100)} %`, `Progress: ${Math.round(n.pr * 100)}%`))
     if (n.v != null && (n.sh === 'kpi' || n.sh === 'gauge' || (n.sh === 'bullet' || n.sh === 'dial'))) data.push(`${tr('Valor', 'Value')}: ${fmtNum(n.v, n.dc)}${n.u ? ' ' + n.u : ''}`)
+    if (n.tx) data.push(...n.tx.slice(0, 4).map(x => x.t))
     if ((n.sh === 'bullet' || n.sh === 'dial') && n.tg != null) data.push(tr('Meta', 'Target') + ' ' + fmtNum(n.tg, n.dc) + (n.u ?? ''))
     if (n.ow) data.push(`${tr('Equipo', 'Team')}: ${s.owners?.[n.ow]?.label ?? n.ow}`)
     const rel = [ins.length ? `${tr('Recibe de', 'Receives from')} ${[...new Set(ins.map(e => labels.get(e.a) ?? e.a))].slice(0, 4).join(', ')}` : '', outs.length ? `${tr('envía a', 'sends to')} ${[...new Set(outs.map(e => labels.get(e.b) ?? e.b))].slice(0, 4).join(', ')}` : ''].filter(Boolean).join(tr(' y ', ' and '))

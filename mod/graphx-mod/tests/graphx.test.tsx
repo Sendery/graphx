@@ -6,6 +6,7 @@ import { SCENES, DETAIL } from './fixtures'
 import { detectCaps, withOverrides } from '../hooks/term/caps'
 import { pickLang } from '../hooks/i18n'
 import { outlineRows } from '../hooks/term/lists'
+import { panelFit } from '../hooks/term/glyphs'
 // @ts-expect-error: módulo del servidor en JS, sin tipos
 import { annotations, toMermaid } from '../server/mermaid-out.mjs'
 
@@ -44,7 +45,7 @@ function fakeServer(on: On, env: Record<string, string> = { TERM_PROGRAM: 'iTerm
     const src = b?.source
     /* UML: el PlantUML de clases, y en JSON el diagrama de clases o la máquina de estados (por su título) */
     const umlOf = (t: unknown) => (/clases/i.test(String(t ?? '')) ? SCENES.uml : /estados/i.test(String(t ?? '')) ? SCENES.state : null)
-    const sc = !src ? { v: 1, kind: 'empty' } : src.kind === 'paths' ? SCENES.tree : src.kind === 'plantuml' ? SCENES.plantuml : src.kind === 'spec' && umlOf(src.spec?.title) ? umlOf(src.spec?.title)! : /sequenceDiagram/.test(src.text ?? '') ? { ...SCENES.seq, tour: null, step: { at: -1, n: 0 } } : /gantt/.test(src.text ?? '') ? SCENES.gantt : SCENES.graph
+    const sc = !src ? { v: 1, kind: 'empty' } : /tablero/i.test(String(src.spec?.title ?? '')) ? SCENES.panels : src.kind === 'paths' ? SCENES.tree : src.kind === 'plantuml' ? SCENES.plantuml : src.kind === 'spec' && umlOf(src.spec?.title) ? umlOf(src.spec?.title)! : /sequenceDiagram/.test(src.text ?? '') ? { ...SCENES.seq, tour: null, step: { at: -1, n: 0 } } : /gantt/.test(src.text ?? '') ? SCENES.gantt : SCENES.graph
     /* el paso del recorrido, como lo pondría el motor */
     const at = b?.guide?.at ?? -1
     const tour = (sc as { tour?: { steps: { t: string; b?: string }[] } | null }).tour
@@ -133,6 +134,11 @@ describe('Mermaid de ida y vuelta', () => {
     expect(text).toContain('"shape":"bullet"')
     expect(text).toContain('"value":-3')
     expect(text).toContain('"shape":"diverging"')
+  })
+  test('un panel de datos viaja entero en su anotación', () => {
+    const { text } = toMermaid({ nodes: [{ id: 'l', label: 'Latencia', shape: 'timeseries', unit: 'ms', step: '5m', series: [{ label: 'p95', values: [120, null, 180] }], bands: [{ from: 1, to: 2 }] }, { id: 'a', label: 'API', items: [1] }], edges: [] })
+    for (const k of ['"shape":"timeseries"', '"step":"5m"', '"series":[{"label":"p95","values":[120,null,180]}]', '"bands":[{']) expect(text).toContain(k)
+    expect(text).not.toContain('"items"')
   })
   test('expresa un JSON de GraphX como Mermaid con sus datos', async () => {
     const r = toMermaid({ title: 'Pagos', lanes: [{ id: 'b', label: 'Borde' }], nodes: [{ id: 'api-gw', label: 'API', lane: 'b', heat: 120, spark: [1, 2, 3], blocks: [{ type: 'text', text: 'x' }] }, { id: 'k', label: 'KPI', shape: 'kpi', value: 3 }], edges: [{ id: 'e1', from: 'api-gw', to: 'k', rate: 300, kind: 'event' }], fx: 'neon' })
@@ -513,6 +519,35 @@ describe('el panel', () => {
     await ui.press({ key: 'k-r' })
     expect(JSON.stringify(await ui.drawn({ in: 'canvas' }))).toContain('r exits')
     await ui.unmount()
+  })
+})
+
+describe('paneles de datos', () => {
+  const show = async ($: Engine, on: On, env?: Record<string, string>) => {
+    fakeServer(on, env)
+    await start($)
+    await $.tool.call({ tool: 'mcp__graphx-mod__show', spec: { title: 'Tablero de un servicio', nodes: [] } } as never)
+    const ui = await $.ui.mount({ ...PANE(150, 60), surface: 'terminal' })
+    await ui.advance(2000)
+    const drawn = JSON.stringify(await ui.drawn({ in: 'canvas' }))
+    await ui.unmount()
+    return drawn
+  }
+  test('cada panel se lee en el terminal: series, umbrales, estados y registro', async ($, on) => {
+    const drawn = await show($, on)
+    for (const k of ['p95 ', '260 ms', '◆ 99,21%  ↓ 0,7%', '14:52:03', 'Pasarela']) expect(drawn).toContain(k)
+    expect(drawn).toMatch(/[▁▂▃▄▅▆▇]{3}/)
+  })
+  test('en ASCII, sin bloques ni marcas Unicode', async ($, on) => {
+    const drawn = await show($, on, { TERM: 'dumb' })
+    expect(drawn).toContain('x 99,21%')
+    expect(drawn).not.toMatch(/[▁▂▃▄▅▆▇█░▒▓─◆▲▼✓●]/)
+  })
+  test('si el panel es estrecho se acorta el dibujo, no la cifra', () => {
+    const wide = [{ t: 'p95 ▁▁▂▂▃▃▄▄▅▅ 260 ms' }], narrow = [[{ t: 'p95 260 ms' }]]
+    expect(panelFit(wide, narrow, 40)).toBe(wide)
+    expect(panelFit(wide, narrow, 12)).toBe(narrow[0]!)
+    expect(panelFit(wide, undefined, 5)).toBe(wide)
   })
 })
 

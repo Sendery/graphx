@@ -1642,7 +1642,8 @@
       if (!o || typeof o !== 'object') { warn(`línea ${it.n}: %% @gx con JSON no válido`); continue; }
       if (!it.target) { ROOT_RICH.forEach(k => { if (o[k] !== undefined && k !== 'fx') spec[k] = o[k]; }); if (o.fx !== undefined) fxs.push(o.fx); continue; }
       const id = it.target, n = byId.get(id) || byId.get(safe(id)) || lanes.get(id), e = edges.get(id);
-      if (n) NODE_RICH.forEach(k => { if (o[k] !== undefined) n[k] = o[k]; });
+      const P = global.GraphX && global.GraphX.panels, data = n && P && P.has(o.shape || n.shape) ? P.keys : [];
+      if (n) NODE_RICH.concat(data).forEach(k => { if (o[k] !== undefined) n[k] = o[k]; });
       else if (e) EDGE_RICH.forEach(k => { if (o[k] !== undefined) e[k] = o[k]; });
       else warn(`línea ${it.n}: %% @gx apunta a «${id}», que no es ninguna pieza ni arista`);
     }
