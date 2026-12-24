@@ -147,7 +147,7 @@ export const AREAS = [
     algorithm         Algorithm                  algoritmo / procedure
     flowchart         GxFlowchart                diagrama de flujo / flow diagram
     git-commit        GitCommit                  confirmación / commit
-    git-merge         GitMerge                   fusión de ramas / merge
+    git-merge         GitMerge                   fusión de ramas / merge, git
     git-fork          GitFork                    bifurcación / fork
     git-pull-request  GitPullRequest             petición de cambios, pull request / pull request, merge request
     git-compare       GitCompare                 comparación de ramas / diff
@@ -207,7 +207,7 @@ export const AREAS = [
     check             CheckmarkCircle02          correcto, hecho / done, success
     cancel            CancelCircle               cancelado, error / error, failure
     plus              PlusSignCircle             añadir, más / add, new
-    gamepad           GameController01           mando de juego, videojuego / video game, controller`],
+    gamepad           GameController01           mando de juego, videojuego, juego / video game, controller, game`],
 
   ['business', 'Negocio y finanzas', 'Business and finance', `
     bank              Bank                       banco, entidad / financial institution
@@ -251,7 +251,7 @@ export const AREAS = [
     user-check        UserCheck01                persona validada / approved user
     user-search       UserSearch01               búsqueda de candidatos, selección / recruiting
     user-settings     UserSettings01             preferencias de persona / user preferences
-    users             UserMultiple               personas, usuarios / members, people
+    users             UserMultiple               personas, usuarios, familia / members, people, family
     user-group        UserGroup                  grupo, comunidad / community, audience
     manager           Manager                    responsable, gerente / lead, boss
     customer-support  CustomerSupport            atención al cliente, soporte / helpdesk, support agent
@@ -260,7 +260,7 @@ export const AREAS = [
     conference        PresentationPodium         conferencia, atril, ponencia / lectern, talk
     job-search        JobSearch                  búsqueda de empleo / hiring
     onboarding        Mentoring                  incorporación, mentoría / mentoring
-    idea              Idea01                     idea, bombilla / light bulb, insight
+    idea              Idea01                     idea, bombilla / light bulb, insight, bulb
     innovation        AiInnovation01             innovación / breakthrough
     roadmap           Route01                    hoja de ruta / product plan
     kanban            Kanban                     tablero kanban / board
@@ -388,7 +388,7 @@ export const AREAS = [
     package-search    PackageSearch              localización de paquete / parcel lookup
     package-return    DeliveryReturn01           devolución / return
     forklift          Forklift                   carretilla elevadora / lift truck
-    cargo-ship        CargoShip                  buque de carga, naviera, barco de carga / freight ship
+    cargo-ship        CargoShip                  buque de carga, naviera, barco de carga / freight ship, ship
     crane             GxCrane                    grúa, puerto / port crane, tower crane
     excavator         Crane                      excavadora / digger, earthworks
     conveyor          GxConveyor                 cinta transportadora, línea de producción / conveyor belt, production line
@@ -405,7 +405,7 @@ export const AREAS = [
     tape-measure      TapeMeasure                cinta métrica, dimensiones / dimensions
     pulley            Pulley                     polea / hoist
     anvil             Anvil                      yunque, forja / forge
-    tractor           Tractor                    tractor, agricultura / farming
+    tractor           Tractor                    tractor, agricultura, agricultor, granjero / farming, farmer
     barn              Barns                      granero, granja / farm
     wheat             Wheat                      trigo, cosecha / harvest, cereal
     paint             PaintBrush04               pintura, acabado / painting
@@ -414,10 +414,10 @@ export const AREAS = [
     supply-chain      PackageMoving              cadena de suministro, distribución logística / distribution`],
 
   ['energy', 'Energía y clima', 'Energy and climate', `
-    solar-panel       SolarPanel01               placa solar, fotovoltaica / photovoltaic
+    solar-panel       SolarPanel01               placa solar, fotovoltaica / photovoltaic, solar
     wind-turbine      WindPower03                aerogenerador, eólica / wind power
     hydro-power       Dam                        presa, hidroeléctrica / hydroelectric dam
-    nuclear-power     NuclearPower               central nuclear / nuclear plant
+    nuclear-power     NuclearPower               central nuclear / nuclear plant, nuclear
     power-tower       ElectricTower01            torre eléctrica, red eléctrica / power grid, pylon
     utility-pole      UtilityPole                poste eléctrico / power line
     battery           BatteryFull                batería, pila / accumulator
@@ -433,7 +433,7 @@ export const AREAS = [
     renewable         RenewableEnergy            energía renovable / renewable energy
     recycle           Recycle01                  reciclaje, circular / recycling
     leaf              Leaf01                     hoja, sostenibilidad / sustainability
-    plant             Plant01                    planta, brote / sprout, seedling
+    plant             Plant01                    planta, brote, flor / sprout, seedling, flower
     tree              Tree06                     árbol, bosque / forest
     pine              PineTree                   pino, conífera / conifer
     water             Droplet                    agua, gota / drop
@@ -455,7 +455,7 @@ export const AREAS = [
     scales            JusticeScale01             balanza, justicia / justice, balance
     gavel             Gavel                      mazo, sentencia / ruling, verdict
     court             CourtHouse                 juzgado, tribunal / courthouse
-    judge             Judge                      juez, magistratura / magistrate
+    judge             Judge                      juez, magistratura, abogado / magistrate, lawyer
     law               CourtLaw                   ley, jurisprudencia / case law
     legal-document    LegalDocument01            documento legal, escritura notarial / deed
     signature         Signature                  firma / sign
@@ -587,7 +587,7 @@ export const AREAS = [
     island            Island                     isla / islet`],
 
   ['leisure', 'Deporte y ocio', 'Sports and leisure', `
-    football          Football                   fútbol, balón / soccer
+    football          Football                   fútbol, balón, pelota / soccer, ball
     football-pitch    FootballPitch              campo de fútbol / soccer field
     basketball        Basketball01               baloncesto / hoops ball
     tennis            TennisRacket               tenis, raqueta / racket
@@ -620,7 +620,7 @@ export const AREAS = [
     pizza             Pizza01                    pizza, comida rápida / fast food
     drink             Drink                      bebida, cóctel / cocktail
     chef              ChefHat                    cocina, gorro de cocina / cooking
-    pet               Cat                        mascota, gato / cat, animal`]
+    pet               Cat                        mascota, gato, perro, gato / cat, animal, dog`]
 ];
 
 /* Los nombres que GraphX ya dibuja (emblemas y tipos). Aquí solo está su versión en trazo, para que

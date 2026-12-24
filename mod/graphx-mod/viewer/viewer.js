@@ -80,13 +80,6 @@
   }
 
   /* ---------- montaje ---------- */
-  function fitHeight() {
-    const el = host.firstElementChild; if (!el) return;
-    /* lo que el motor pone alrededor del lienzo: la barra, los controles cuando van debajo y el recorrido sin empezar */
-    const around = [...el.children].filter(c => c.matches('.gx-bar, .gx-tools, .gx-tour:not(.on)') && c.offsetHeight);
-    const h = Math.max(240, stage.clientHeight - (around.length ? around.reduce((t, c) => t + c.offsetHeight + 10, 0) : 58) - 12);
-    el.style.setProperty('--gx-h', h + 'px');
-  }
   async function mount(b) {
     const { spec, warnings } = buildSpec(b);
     const prev = inst ? { expanded: [...inst.state.expanded], dir: inst.state.dir } : null;
@@ -94,8 +87,7 @@
     host.innerHTML = '';
     const el = document.createElement('div'); host.appendChild(el);
     $('lv-empty').hidden = !!(spec.nodes && spec.nodes.length);
-    inst = GraphX.mount(el, spec, { lang: spec.lang || 'en' });
-    fitHeight();
+    inst = GraphX.mount(el, spec, { lang: spec.lang || 'en', height: 480 }); /* el alto de verdad lo pone viewer.css: lo que dejan la barra y el recorrido */
     await inst.ready;
     if (prev) {
       /* lo que la persona tenía abierto sigue abierto si sigue existiendo */
@@ -209,7 +201,6 @@
     bn.style.setProperty('--c', `var(--lv-${tone(ban.tone)})`);
     bn.innerHTML = `<span class="lv-pin">${ICON[tone(ban.tone)]}</span><div>${ban.title ? `<b>${esc(ban.title)}</b> ` : ''}${md(ban.text).replace(/^<p>|<\/p>$/g, '')}</div><button type="button" class="lv-btn lv-x" title="${tr('Ocultar', 'Hide')}">✕</button>`;
     bn.querySelector('.lv-x').onclick = () => { bannerClosed = bkey; bn.hidden = true; };
-    fitHeight();
   }
 
   /* ---------- cartelería ---------- */
@@ -330,7 +321,7 @@
     }
   }
   (function loop() { if (placed.length) position(); requestAnimationFrame(loop); })();
-  window.addEventListener('resize', () => { fitHeight(); position(); });
+  window.addEventListener('resize', position);
 
   /* Alt+clic en una pieza: la pregunta vuelve a Claude Code con la pieza ya citada */
   host.addEventListener('pointerdown', ev => {

@@ -1163,7 +1163,7 @@
     function subOf(n) {
       if (n.subtitle) return n.subtitle;
       const par = n.parent != null ? M.get(n.parent) : null;
-      return n.children.length ? nItems(n.children.length) : (par && !par.isLane ? par.label : kindName(n.kind));
+      return n.children.length ? nItems(n.children.length) : (par && !par.isLane ? par.label : n.kind === 'other' ? '' : kindName(n.kind));
     }
     /* El texto de una tarjeta (sin forma) de ancho `w`: título y subtítulo completos, en las líneas que hagan falta */
     function cardText(n, w) {
@@ -1768,8 +1768,10 @@
         /* una celda más ancha que la tarjeta (rejilla) reparte el texto en su ancho de verdad */
         const t = r.w > cardLayout(n).w ? cardAt(n, r.w) : cardLayout(n);
         p.text.innerHTML = '';
-        t.lines.forEach((l, i) => { s('text', { class: 'gx-t', x: p.textX, y: 26 + i * 16 }, p.text).textContent = l; });
-        t.sub.forEach((l, i) => { s('text', { class: 'gx-st', x: p.textX, y: 26 + t.lines.length * 16 + i * 14 }, p.text).textContent = l; });
+        /* sin subtítulo, el nombre va a la altura del icono */
+        const bare = !t.sub.some(Boolean), y0 = bare && !p.chip && !p.dbar ? 36 : 26;
+        t.lines.forEach((l, i) => { s('text', { class: 'gx-t', x: p.textX, y: y0 + i * 16 }, p.text).textContent = l; });
+        if (!bare) t.sub.forEach((l, i) => { s('text', { class: 'gx-st', x: p.textX, y: 26 + t.lines.length * 16 + i * 14 }, p.text).textContent = l; });
       }
       if (p.chip) { p.chipR.setAttribute('x', r.w - chipW - 9); p.chipR.setAttribute('width', chipW); p.chipT.setAttribute('x', r.w - chipW / 2 - 9); }
       if (p.dbar) p.dbar.setAttribute('transform', `translate(55,${r.h - 12})`);

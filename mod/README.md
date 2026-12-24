@@ -77,7 +77,7 @@ mod no arrancaría (el mod lee ese fichero antes de lanzar `node`).
 
 ```sh
 node tools/build-dist.mjs          # si dist/ no está al día
-node mod/build.mjs                 # copia el bundle al visor y empaqueta jsdom para el servidor (ignorados por git)
+node mod/build.mjs                 # copia el bundle y los iconos al visor y empaqueta jsdom para el servidor (ignorados por git)
 claude --plugin-dir mod/graphx-mod # o: node mod/build.mjs --to <carpeta de mods de la sesión> [--watch]
 ```
 

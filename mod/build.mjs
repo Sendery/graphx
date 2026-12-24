@@ -3,7 +3,7 @@
  *
  *   node mod/build.mjs [--to <carpeta>] [--watch]
  *
- * Copia dist/graphx.bundle.min.js (el motor completo, con ELK) al visor
+ * Copia dist/graphx.bundle.min.js (el motor completo, con ELK) y graphx-icons.min.js (los iconos) al visor
  * del mod, en mod/graphx-mod/viewer/vendor/, que git ignora: el bundle se genera con
  * `node tools/build-dist.mjs`. Empaqueta jsdom (del node_modules del repo: `npm install`) en
  * server/vendor/jsdom.cjs, con el que el servidor monta GraphX sin navegador para el terminal, el
@@ -24,8 +24,9 @@ const args = process.argv.slice(2);
 const opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const to = opt('--to') ? path.resolve(opt('--to').replace(/^~(?=\/|$)/, process.env.HOME)) : null;
 
-const bundle = path.join(ROOT, 'dist', 'graphx.bundle.min.js');
-if (!fs.existsSync(bundle)) { console.error('✗ falta dist/graphx.bundle.min.js: ejecuta `node tools/build-dist.mjs`'); process.exit(1); }
+/* el motor completo y la biblioteca de iconos, que el bundle no lleva */
+const ENGINE = ['graphx.bundle.min.js', 'graphx-icons.min.js'];
+for (const f of ENGINE) if (!fs.existsSync(path.join(ROOT, 'dist', f))) { console.error(`✗ falta dist/${f}: ejecuta \`node tools/build-dist.mjs\``); process.exit(1); }
 const hashFile = path.join(ROOT, 'dist', 'SOURCE_HASH');
 const hash = fs.existsSync(hashFile) ? fs.readFileSync(hashFile, 'utf8').trim() : 'sin-hash';
 
@@ -85,10 +86,12 @@ function build() {
   bundleJsdom();
   const vendor = path.join(MOD, 'viewer', 'vendor');
   fs.mkdirSync(vendor, { recursive: true });
-  const dst = path.join(vendor, 'graphx.bundle.min.js');
-  if (!fs.existsSync(dst) || !fs.readFileSync(dst).equals(fs.readFileSync(bundle))) fs.copyFileSync(bundle, dst);
+  for (const f of ENGINE) {
+    const from = path.join(ROOT, 'dist', f), dst = path.join(vendor, f);
+    if (!fs.existsSync(dst) || !fs.readFileSync(dst).equals(fs.readFileSync(from))) fs.copyFileSync(from, dst);
+  }
   fs.writeFileSync(path.join(vendor, 'SOURCE_HASH'), hash + '\n');
-  if (!to) { console.log(`✓ ${path.relative(ROOT, dst)} (${(fs.statSync(dst).size / 1024).toFixed(0)} KB)`); return; }
+  if (!to) { ENGINE.forEach(f => console.log(`✓ ${path.join(path.relative(ROOT, vendor), f)} (${(fs.statSync(path.join(vendor, f)).size / 1024).toFixed(0)} KB)`)); return; }
   fs.mkdirSync(to, { recursive: true });
   const n = copyTree(MOD, to), gone = prune(MOD, to);
   console.log(`✓ mod copiado a ${to} (${n} fichero${n === 1 ? '' : 's'} nuevo${n === 1 ? '' : 's'} o cambiado${n === 1 ? '' : 's'}${gone ? `, ${gone} retirado${gone === 1 ? '' : 's'}` : ''})`);

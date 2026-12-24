@@ -40,7 +40,11 @@ body { background: var(--lv-bg); color: var(--lv-ink); font: 14px/1.45 -apple-sy
 
 .lv-stage { position: relative; flex: 1; min-height: 0; }
 .lv-host { position: absolute; inset: 0; }
-.lv-host > .gx { height: 100%; }
+.lv-host > .gx { height: 100%; box-sizing: border-box; padding: 10px 12px 12px; display: flex; flex-direction: column; }
+.lv-host > .gx:not(.gx-expanded):not(.gx-present) > .gx-stage { flex: 1 1 0; height: auto; min-height: 200px; }
+.lv-host > .gx > :not(.gx-stage) { flex: none; }
+/* el título ya está en la barra del visor */
+.lv-host > .gx:not(.gx-present) .gx-title { display: none; }
 .lv-leaders { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 5; }
 .lv-leaders path { fill: none; stroke-width: 1.5; stroke-dasharray: 4 3; opacity: .85; }
 .lv-leaders circle { stroke: var(--lv-panel); stroke-width: 2; }

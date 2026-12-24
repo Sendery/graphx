@@ -67,6 +67,7 @@ function offsetOf(el, stop) {
 export function createEngine(root, { log = () => { } } = {}) {
   const jsdomFile = path.join(root, 'server', 'vendor', 'jsdom.cjs');
   const bundleFile = path.join(root, 'viewer', 'vendor', 'graphx.bundle.min.js');
+  const iconsFile = path.join(root, 'viewer', 'vendor', 'graphx-icons.min.js');
   const boardFile = path.join(root, 'viewer', 'board.js');
   if (!fs.existsSync(jsdomFile) || !fs.existsSync(bundleFile)) return null;
   const { JSDOM } = createRequire(import.meta.url)(jsdomFile);
@@ -76,6 +77,7 @@ export function createEngine(root, { log = () => { } } = {}) {
   w.HTMLCanvasElement.prototype.getContext = () => null;
   w.console.warn = () => { }; w.console.log = () => { };
   w.eval(fs.readFileSync(bundleFile, 'utf8'));
+  if (fs.existsSync(iconsFile)) w.eval(fs.readFileSync(iconsFile, 'utf8'));
   w.eval(fs.readFileSync(boardFile, 'utf8'));
   const { GraphX, GXBoard } = w;
   const rsvg = hasRsvg();

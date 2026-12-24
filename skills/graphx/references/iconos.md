@@ -41,6 +41,8 @@ Cincuenta y seis dibujos con volumen que van en el núcleo.
 | Viajes y lugares | `travel` | `plane train bicycle hotel map compass bridge` |
 | Deporte y ocio | `leisure` | `football running yoga guitar pizza party` |
 
+El mod de Claude Code trae la biblioteca entera: en `show.spec` y `patch` basta el nombre o un sinónimo en español o inglés (`"icon": "barco"`).
+
 Para encontrar uno, abre el explorador (`node examples/icons/explorador.mjs` crea `examples/iconos.html`). Busca por texto y área, cambia el estilo y copia el nombre, el JSON o la línea de Mermaid. Desde código usa `GraphX.iconLib.search("puerto", {"area":"industry"})`. Un nombre que no existe se rechaza al validar, con los más parecidos.
 
 ## Estilo del dibujo
