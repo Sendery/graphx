@@ -151,6 +151,8 @@
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const lum = h => { const [r, g, b] = rgb(h).map(v => v / 255); return .2126 * r + .7152 * g + .0722 * b; };
   const blend = (h, to, t) => { const a = rgb(h), b = rgb(to); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+  /* un color vivo de fondo a media pantalla se aclara: el tono se reconoce y el texto se lee */
+  const soften = hex => { const v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), c = (Math.max(...v) - Math.min(...v)) / 255; return c > .3 ? blend(hex, '#ffffff', Math.min(.82, .4 + c * .45)) : hex; };
   /* Un color de PlantUML (`#AABBCC`, `#LightBlue`, `#back:x;line:y`) → acento y relleno de la pieza.
      El fondo de PlantUML es un relleno: se usa tal cual en claro y, mezclado hacia el lienzo, en oscuro;
      el acento (la barra y el borde) es ese mismo tono, oscurecido si es pastel. */
@@ -930,7 +932,7 @@
         const d = parseDecl(m[1]);
         box = b.lane('\u0000box' + n, { label: clean(d.name) || ' ' });
         const c = d.color && colorSpec(d.color), hx = c && c.back && toHex(c.back);
-        if (hx) box.color = { light: hx, dark: blend(hx, '#0d1117', .72) };
+        if (hx) box.color = { light: soften(hx), dark: blend(hx, '#0d1117', .72) };
         continue;
       }
       if (/^end\s*box$/i.test(t)) { box = null; continue; }

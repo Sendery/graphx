@@ -880,9 +880,8 @@ html.gx-noscroll, html.gx-noscroll body { overflow: hidden; }
 .gx-rc { font-size: 11px; font-style: italic; fill: var(--gx-muted); }
 /* cajas de `box` en una secuencia y el aspa de `destroy` */
 .gx-seq-box rect { fill: color-mix(in srgb, var(--gx-glyph-bg) 55%, transparent); stroke: var(--gx-line); stroke-width: 1; }
-.gx-seq-box.has-c rect { fill: color-mix(in srgb, var(--gx-c) 11%, transparent); stroke: color-mix(in srgb, var(--gx-c) 38%, transparent); }
 .gx-seq-boxt { font-size: 11px; font-weight: 700; letter-spacing: .1em; fill: var(--gx-muted); }
-.gx-seq-box.has-c .gx-seq-boxt { fill: color-mix(in srgb, var(--gx-c) 70%, var(--gx-ink)); }
+.gx-seq-box.has-c .gx-seq-boxt { fill: color-mix(in srgb, var(--gx-c) 25%, var(--gx-ink)); }
 .gx-seq-x { fill: none; stroke: var(--gx-ink); stroke-width: 2.2; stroke-linecap: round; }
 /* relleno y texto propios de una pieza (fill / textColor): mandan sobre los tonos derivados del color */
 .gx-node.gx-leaf.has-f > .gx-card, .gx-node.gx-leaf.has-f > .gx-shhead { fill: var(--gx-f); }

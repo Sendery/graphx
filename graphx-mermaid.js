@@ -195,6 +195,8 @@
     const a = p(hex), b = p(to);
     return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('');
   };
+  /* un color vivo (`Aqua`) puesto de fondo a media pantalla se aclara: el tono se reconoce y el texto se lee */
+  const soften = hex => { if (hex.length < 7) hex = '#' + hex.slice(1, 4).replace(/./g, '$&$&'); const v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), c = (Math.max(...v) - Math.min(...v)) / 255; return c > .3 ? blend(hex, '#ffffff', Math.min(.82, .4 + c * .45)) : hex; };
   const darken = (hex, t) => {
     let h = /^#([0-9a-f]{3,8})$/i.exec(hex)[1]; if (h.length <= 4) h = h.split('').map(c => c + c).join('');
     return '#' + [0, 2, 4].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - t)).toString(16).padStart(2, '0')).join('');
@@ -753,9 +755,9 @@
         const cm = /^(rgba?\([^)]*\)|hsla?\([^)]*\)|#[0-9a-f]{3,8}\b|[a-z]+\b)\s*(.*)$/i.exec(rest);
         if (cm && safeColor(cm[1]) && (cm[2] || /^(rgb|hsl|#)/i.test(cm[1]) || /^(aqua|blue|red|green|yellow|orange|purple|pink|gray|grey|lightblue|lightgreen|lightyellow|transparent|white|black|teal|navy|olive|maroon|silver|lime|fuchsia|cyan|magenta)$/i.test(cm[1]))) { color = cm[1]; rest = cm[2]; }
         box = b.lane('\u0000box' + n, { label: clean(rest) || ' ' });
-        /* el tono de `box` es un fondo: se usa tal cual, también los pastel (en oscuro, hacia el lienzo) */
+        /* el tono de `box` es un fondo: los pastel, tal cual; los vivos, aclarados (en oscuro, hacia el lienzo) */
         const hex = color && safeColor(color) ? toHex(safeColor(color)) : null;
-        if (hex && /^#/.test(hex) && !/^transparent$/i.test(color)) box.color = { light: hex, dark: blend(hex, '#0d1117', .72) };
+        if (hex && /^#/.test(hex) && !/^transparent$/i.test(color)) box.color = { light: soften(hex), dark: blend(hex, '#0d1117', .72) };
         blocks.push({ type: 'box' }); continue;
       }
       /* bloques: un marco con su tipo en una pestaña y la condición al lado; `else`/`and`/`option`
