@@ -1,0 +1,108 @@
+{
+  "title": "Un proyecto de aula sobre el huerto",
+  "lang": "es",
+  "summary": "Las materias que se cruzan en un trimestre y el producto final de cada una.",
+  "iconSize": 34,
+  "minimap": false,
+  "nodes": [
+    {
+      "id": "huerto",
+      "label": "El huerto de la escuela",
+      "icon": "plant",
+      "color": "#2f9e62",
+      "summary": "El hilo del trimestre: plantar, medir y contarlo.",
+      "iconSize": 40,
+      "subtitle": "un trimestre"
+    },
+    {
+      "id": "cien",
+      "label": "Ciencias",
+      "icon": "microscope",
+      "color": "#138a9e",
+      "summary": "Germinación, suelo y clima.",
+      "subtitle": "medir y observar"
+    },
+    {
+      "id": "mat",
+      "label": "Matemáticas",
+      "icon": "ruler",
+      "color": "#2f7de1",
+      "summary": "Medir parcelas y representar el crecimiento.",
+      "subtitle": "áreas y gráficas"
+    },
+    {
+      "id": "len",
+      "label": "Lengua",
+      "icon": "pencil",
+      "color": "#8a5cf0",
+      "summary": "Diario de observación y entrevistas.",
+      "subtitle": "diario del huerto"
+    },
+    {
+      "id": "art",
+      "label": "Plástica",
+      "icon": "palette",
+      "color": "#d9730d",
+      "summary": "Carteles y cuaderno de campo ilustrado.",
+      "subtitle": "carteles"
+    },
+    {
+      "id": "feria",
+      "label": "Feria de primavera",
+      "icon": "party",
+      "color": "#e5484d",
+      "summary": "Las familias visitan el huerto y ven los trabajos.",
+      "subtitle": "fin de trimestre"
+    }
+  ],
+  "edges": [
+    {
+      "id": "huerto-cien",
+      "from": "huerto",
+      "to": "cien",
+      "kind": "call"
+    },
+    {
+      "id": "huerto-mat",
+      "from": "huerto",
+      "to": "mat",
+      "kind": "call"
+    },
+    {
+      "id": "huerto-len",
+      "from": "huerto",
+      "to": "len",
+      "kind": "call"
+    },
+    {
+      "id": "huerto-art",
+      "from": "huerto",
+      "to": "art",
+      "kind": "call"
+    },
+    {
+      "id": "cien-feria",
+      "from": "cien",
+      "to": "feria",
+      "kind": "call"
+    },
+    {
+      "id": "mat-feria",
+      "from": "mat",
+      "to": "feria",
+      "kind": "call"
+    },
+    {
+      "id": "len-feria",
+      "from": "len",
+      "to": "feria",
+      "kind": "call"
+    },
+    {
+      "id": "art-feria",
+      "from": "art",
+      "to": "feria",
+      "kind": "call"
+    }
+  ]
+}

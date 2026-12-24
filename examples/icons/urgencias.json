@@ -1,0 +1,132 @@
+{
+  "title": "Un paciente en urgencias",
+  "lang": "es",
+  "summary": "De la ambulancia al alta: qué pruebas se piden y dónde se decide el ingreso.",
+  "iconSize": 34,
+  "minimap": false,
+  "nodes": [
+    {
+      "id": "ambulancia",
+      "label": "Ambulancia",
+      "icon": "ambulance",
+      "color": "#e5484d",
+      "summary": "Estabiliza al paciente y avisa al hospital de la llegada.",
+      "subtitle": "minuto 9"
+    },
+    {
+      "id": "triaje",
+      "label": "Triaje",
+      "icon": "stethoscope",
+      "color": "#d9730d",
+      "summary": "Enfermería asigna una prioridad del 1 al 5 según la gravedad.",
+      "subtitle": "prioridad 1–5"
+    },
+    {
+      "id": "ecg",
+      "label": "Electrocardiograma",
+      "icon": "cardiogram",
+      "color": "#2f7de1",
+      "summary": "Descarta un problema cardiaco en los primeros diez minutos.",
+      "subtitle": "10 minutos"
+    },
+    {
+      "id": "analitica",
+      "label": "Analítica",
+      "icon": "test-tubes",
+      "color": "#2f7de1",
+      "summary": "Sangre y marcadores; el laboratorio responde en menos de una hora.",
+      "subtitle": "50 minutos"
+    },
+    {
+      "id": "rx",
+      "label": "Radiografía",
+      "icon": "x-ray",
+      "color": "#2f7de1",
+      "summary": "Imagen de tórax cuando hay dificultad para respirar.",
+      "subtitle": "20 minutos"
+    },
+    {
+      "id": "medico",
+      "label": "Decisión médica",
+      "icon": "doctor",
+      "color": "#8a5cf0",
+      "summary": "Reúne los resultados y decide entre alta, observación o ingreso.",
+      "subtitle": "médico adjunto"
+    },
+    {
+      "id": "ingreso",
+      "label": "Ingreso en planta",
+      "icon": "hospital-bed",
+      "color": "#138a9e",
+      "summary": "Se asigna cama y se traspasa la historia clínica.",
+      "subtitle": "planta 4"
+    },
+    {
+      "id": "alta",
+      "label": "Alta con receta",
+      "icon": "prescription",
+      "color": "#2f9e62",
+      "summary": "El paciente vuelve a casa con tratamiento y cita de revisión.",
+      "subtitle": "mismo día"
+    }
+  ],
+  "edges": [
+    {
+      "id": "ambulancia-triaje",
+      "from": "ambulancia",
+      "to": "triaje",
+      "kind": "call",
+      "label": "entrega"
+    },
+    {
+      "id": "triaje-ecg",
+      "from": "triaje",
+      "to": "ecg",
+      "kind": "call"
+    },
+    {
+      "id": "triaje-analitica",
+      "from": "triaje",
+      "to": "analitica",
+      "kind": "call"
+    },
+    {
+      "id": "triaje-rx",
+      "from": "triaje",
+      "to": "rx",
+      "kind": "call"
+    },
+    {
+      "id": "ecg-medico",
+      "from": "ecg",
+      "to": "medico",
+      "kind": "call"
+    },
+    {
+      "id": "analitica-medico",
+      "from": "analitica",
+      "to": "medico",
+      "kind": "call"
+    },
+    {
+      "id": "rx-medico",
+      "from": "rx",
+      "to": "medico",
+      "kind": "call"
+    },
+    {
+      "id": "medico-ingreso",
+      "from": "medico",
+      "to": "ingreso",
+      "kind": "call",
+      "label": "grave"
+    },
+    {
+      "id": "medico-alta",
+      "from": "medico",
+      "to": "alta",
+      "kind": "call",
+      "label": "leve"
+    }
+  ]
+}

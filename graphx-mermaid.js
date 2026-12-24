@@ -1392,6 +1392,12 @@
   }
 
   /* ================= architecture-beta ================= */
+  /* el nombre de GraphX de un icono (`gavel`, `fa:truck`, `logos:server`), o null si no lo hay */
+  function knownIcon(name) {
+    const G = global.GraphX || {}, bare = String(name).trim().replace(/^[\w-]+:(fa-)?/, '');
+    if (G.shapes && G.shapes.hasFacet(bare)) return bare;
+    return (G.iconLib && G.iconLib.resolve(name.trim())) || null;
+  }
   function parseArchitecture(P, b) {
     const T = b.T;
     b.direction = 'right';
@@ -1404,6 +1410,9 @@
         const nd = b.node(m[2], { label: clean(m[4] || m[2]), kind: m[1] === 'group' ? 'group' : kindOf(m[3]) });
         if (m[1] === 'group') { nd.frame = 'dashed'; if (m[3]) { nd.kind = kindOf(m[3]); b.kinds.add(nd.kind); } } else nd.shape = 'tile';
         if (m[3] && m[1] === 'service') nd.subtitle = m[3];
+        /* los cinco iconos de Mermaid siguen siendo tipos; cualquier otro nombre que GraphX sepa dibujar, su icono */
+        const icon = m[3] && !ICON_KIND[m[3].toLowerCase()] && knownIcon(m[3]);
+        if (icon) nd.icon = icon;
         if (m[5]) pend.push([nd.id, m[5]]);
         continue;
       }
@@ -1614,11 +1623,11 @@
   /* ---------- datos ricos: los mismos que una pieza de GraphX, desde Mermaid ---------- */
   /* En `A@{ shape: rect, heat: 310, spark: "1 2 3", owner: pagos }` (las claves que Mermaid no conoce) o en un
      comentario `%% @gx A { "blocks": [ … ] }` (JSON). `%% @gx { … }` sin id va a la raíz: fx, owners, timeline… */
-  const NODE_RICH = ['icon', 'iconSize', 'iconColor', 'iconEffect', 'finish', 'module', 'heat', 'spark', 'unit', 'progress', 'alert', 'owner', 'value', 'change', 'good', 'min', 'max', 'target', 'thresholds', 'decimals', 'parts', 'summary', 'subtitle', 'metrics', 'blocks', 'links', 'notes', 'status', 'color', 'tags', 'kind', 'files', 'delta',
+  const NODE_RICH = ['icon', 'iconSize', 'iconColor', 'iconEffect', 'iconStyle', 'finish', 'module', 'heat', 'spark', 'unit', 'progress', 'alert', 'owner', 'value', 'change', 'good', 'min', 'max', 'target', 'thresholds', 'decimals', 'parts', 'summary', 'subtitle', 'metrics', 'blocks', 'links', 'notes', 'status', 'color', 'tags', 'kind', 'files', 'delta',
     /* la forma y sus datos, para lo que Mermaid no sabe dibujar (kpi, gauge, tablas…): solo desde `%% @gx id {…}` */
     'shape', 'maxWidth', 'maxRows', 'rows', 'span', 'score', 'badge', 'avatar', 'fill', 'textColor', 'frame', 'details_html'];
   const EDGE_RICH = ['rate', 'speed', 'weight', 'emphasis', 'summary', 'data', 'trigger', 'animated', 'label', 'delta', 'color', 'head', 'tail', 'headLabel', 'tailLabel', 'links', 'curve'];
-  const ROOT_RICH = ['iconSize', 'fx', 'owners', 'timeline', 'statuses', 'tour', 'filters', 'legend', 'title', 'summary', 'initialDepth', 'focus', 'flows'];
+  const ROOT_RICH = ['iconSize', 'iconStyle', 'icons', 'fx', 'owners', 'timeline', 'statuses', 'tour', 'filters', 'legend', 'title', 'summary', 'initialDepth', 'focus', 'flows'];
   const NUMERIC = { iconSize: 1, heat: 1, progress: 1, value: 1, change: 1, min: 1, max: 1, target: 1, decimals: 1, rate: 1, weight: 1 };
   const toNums = v => (Array.isArray(v) ? v : String(v).replace(/[[\]]/g, '').split(/[\s,;]+/)).map(Number).filter(x => isFinite(x));
   function richVal(k, v) {
@@ -1742,6 +1751,13 @@
       fxs.concat(opts.fx != null ? [opts.fx] : []).forEach(f => { if (typeof f === 'string') fx.preset = f; else if (f && typeof f === 'object') Object.assign(fx, f); });
       if (Object.keys(fx).length) spec.fx = fx;
     }
+    /* `icon: "fa:user"`: el de GraphX con ese nombre; si no lo hay, la pieza se queda con el de su forma */
+    spec.nodes.forEach(n => {
+      if (typeof n.icon !== 'string' || !/^[\w-]+:/.test(n.icon)) return;
+      const icon = knownIcon(n.icon);
+      if (icon) n.icon = icon;
+      else if (global.GraphX && global.GraphX.iconLib) { b.warnings.push(`${n.id}: no hay un icono equivalente a «${n.icon}»`); delete n.icon; }
+    });
     if (opts.effects !== undefined) spec.effects = opts.effects;
     if (opts.insights !== undefined) spec.insights = opts.insights;
     return { spec, type: sub, warnings: b.warnings };

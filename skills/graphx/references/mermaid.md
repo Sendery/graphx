@@ -70,13 +70,13 @@ e1@{ rate: 900, speed: fast, summary: "Cobros con tarjeta" }
 - **Una sola línea** por comentario: `%% @gx { … }` o `%% @gx <id> { … }`. El JSON puede ser laxo (comillas simples,
   claves sin comillas, coma final), pero no puede partirse en varias líneas. Varios `%% @gx` se suman.
 - **Raíz** (sin id): `fx`, `owners`, `timeline`, `statuses`, `tour`, `filters`, `legend`, `title`, `summary`,
-  `initialDepth`, `focus`, `flows`, `iconSize`. `fx` se mezcla (un texto es un preset; `false`/`"off"` lo apaga).
-  **Se ignoran en la raíz**: `levels`, `layout`, `theme`, `icons`, `links`, `collapsed`, `minimap`, `direction`,
+  `initialDepth`, `focus`, `flows`, `iconSize`, `iconStyle`, `icons`. `fx` se mezcla (un texto es un preset; `false`/`"off"` lo apaga).
+  **Se ignoran en la raíz**: `levels`, `layout`, `theme`, `links`, `collapsed`, `minimap`, `direction`,
   `lanes`, `initialView`. Si los necesitas, el diagrama pide un spec JSON (o `patch` con `set` en el lienzo).
 - **Con id**: el id de una pieza, un carril/subgraph o una arista (un id desconocido da aviso). Una pieza admite todo
   lo de arriba **y** lo estructurado: `blocks`, `metrics`, `parts`, `links`, `notes`, `files`, `shape` de GraphX
   (`kpi`, `gauge`, `donut`, `table`…), `rows`, `span`, `score`, `badge`, `avatar`, `fill`, `textColor`, `frame`,
-  `icon`, `iconSize`, `iconColor`, `iconEffect`, `finish`, `module`, `target`, `maxWidth`,
+  `icon`, `iconSize`, `iconColor`, `iconEffect`, `iconStyle`, `finish`, `module`, `target`, `maxWidth`,
   `details_html`. No se cambian aquí: el `label` de una pieza, su `parent`/`lane` ni el tipo de una arista.
 
 Para mostrar [símbolos y acabados](iconos.md) en una red, conserva los identificadores de Mermaid. El comentario raíz fija el tamaño y los comentarios de nodo ajustan el estilo de cada pieza.

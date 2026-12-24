@@ -28,6 +28,7 @@ esb(r('graphx-plantuml.js'), path.join(DIST, 'graphx-plantuml.min.js'));
 esb(r('graphx-shapes.js'), path.join(DIST, 'graphx-shapes.min.js'));
 esb(r('graphx-layouts.js'), path.join(DIST, 'graphx-layouts.min.js'));
 esb(r('graphx-tree.js'), path.join(DIST, 'graphx-tree.min.js'));
+esb(r('graphx-icons.js'), path.join(DIST, 'graphx-icons.min.js')); // opcional: no va en los bundles
 /* los estilos de los efectos van dentro del módulo (se inyectan solos): esbuild no toca una plantilla,
    así que se compactan aquí antes (comentarios fuera, espacios mínimos) */
 {

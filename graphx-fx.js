@@ -1227,7 +1227,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     }
 
     /* ---------- datos en vivo ---------- */
-    const NODE_KEYS = ['iconColor', 'iconEffect', 'finish', 'icon', 'iconSize', 'heat', 'spark', 'progress', 'alert', 'value', 'change', 'min', 'max', 'target', 'parts', 'metrics', 'summary', 'status', 'unit', 'subtitle', 'label', 'color', 'thresholds'];
+    const NODE_KEYS = ['iconColor', 'iconEffect', 'iconStyle', 'finish', 'icon', 'iconSize', 'heat', 'spark', 'progress', 'alert', 'value', 'change', 'min', 'max', 'target', 'parts', 'metrics', 'summary', 'status', 'unit', 'subtitle', 'label', 'color', 'thresholds'];
     const EDGE_KEYS = ['rate', 'weight', 'animated', 'speed', 'emphasis', 'label', 'summary'];
     function morph(old, el, ms) {
       const hOld = old.style.getPropertyValue('--gx-h'), hNew = el.style.getPropertyValue('--gx-h');
@@ -1270,7 +1270,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
         NODE_KEYS.forEach(k => {
           if (d[k] === undefined) return;
           n[k] = d[k];
-          if (k === 'icon' || k === 'iconSize' || k === 'label' || k === 'subtitle' || (k === 'summary' && (n.shape === 'quote' || n.shape === 'callout'))) {
+          if (k === 'icon' || k === 'iconSize' || k === 'iconStyle' || k === 'label' || k === 'subtitle' || (k === 'summary' && (n.shape === 'quote' || n.shape === 'callout'))) {
             n._card = null; relay = reindex = true;
           }
           if (k === 'finish' && n.shape === 'text') { n._card = null; relay = true; }

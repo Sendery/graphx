@@ -1022,6 +1022,24 @@ html.gx-noscroll, html.gx-noscroll body { overflow: hidden; }
 .gx .has-ic .gx-f-light, .gx-node.has-ic .gx-f-light { fill: color-mix(in srgb, var(--gx-ic) 45%, white); }
 .gx .has-ic .gx-f-mid, .gx-node.has-ic .gx-f-mid { fill: color-mix(in srgb, var(--gx-ic) 69%, #182756); }
 .gx .has-ic .gx-f-shade, .gx-node.has-ic .gx-f-shade { fill: color-mix(in srgb, var(--gx-ic) 35%, #101632); }
+/* Iconos en trazo (graphx-icons.js). Salen del acento de la pieza o de `iconColor`, como los emblemas.
+   La tinta de encima es blanca; donde hay color relativo, casi negra si el acento es claro. */
+.gx-i { fill: none; stroke: none; stroke-width: 1.5; }
+.gx-i-l, .gx-i-r { stroke: currentColor; } .gx-i-l.b { stroke-width: 2.4; } .gx-i .own { stroke-width: 1; } .gx-i .own.b { stroke-width: 1.6; }
+.gx-i-t, .gx-i-h { fill: currentColor; fill-opacity: .24; } .gx-i-h { fill: none; stroke: currentColor; stroke-width: 5; stroke-opacity: .2; }
+.gx-i-f { fill: currentColor; }
+.gx-i-k { stroke: white; } .gx-i-g { fill: white; fill-opacity: .2; }
+@supports (color: oklch(from red l c h)) {
+  .gx-i-k { stroke: oklch(from currentColor clamp(.17, (.72 - l) * 999, 1) .02 h); } .gx-i-g { fill: oklch(from currentColor clamp(.17, (.72 - l) * 999, 1) .02 h); }
+}
+.gx-i-e { stroke-width: 1.8; }
+.has-c .gx-i-e, .gx-i-e { fill: color-mix(in srgb, var(--gx-c, var(--gx-accent)) 42%, #101632); stroke: color-mix(in srgb, var(--gx-c, var(--gx-accent)) 42%, #101632); }
+.has-c .gx-i-m, .gx-i-m { fill: color-mix(in srgb, var(--gx-c, var(--gx-accent)) 74%, #182756); }
+.has-c .gx-i-u, .gx-i-u { fill: color-mix(in srgb, var(--gx-c, var(--gx-accent)) 72%, white); }
+.gx .has-ic .gx-i-e, .gx-node.has-ic .gx-i-e { fill: color-mix(in srgb, var(--gx-ic) 42%, #101632); stroke: color-mix(in srgb, var(--gx-ic) 42%, #101632); }
+.gx .has-ic .gx-i-m, .gx-node.has-ic .gx-i-m { fill: color-mix(in srgb, var(--gx-ic) 74%, #182756); }
+.gx .has-ic .gx-i-u, .gx-node.has-ic .gx-i-u { fill: color-mix(in srgb, var(--gx-ic) 72%, white); }
+.gx .gx-i .gx-i-e.s { fill: none; }
 .gx-glint { fill: currentColor; stroke: white; stroke-width: 1.4; }
 .gx-echo, .gx-gem-ring, .gx-prism-axis, .gx-signal { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .gx-echo { opacity: .5; }

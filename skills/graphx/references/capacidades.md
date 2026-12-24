@@ -25,7 +25,7 @@ Para abrir una vista dentro de Terax consulta [Terax](terax.md). Para el catálo
 
 | Qué | Campos |
 |---|---|
-| Símbolos | `icon` elige entre [56 símbolos](iconos.md) de red y nube, actores y casos de uso, fábrica de software, arquitectura, operaciones, cotidianos y comercio. `iconSize` en la raíz o por nodo. `iconColor` independiente de `color`. `shape: "emblem"` para un icono exento. |
+| Símbolos | `icon` elige entre [56 símbolos](iconos.md) de red y nube, actores y casos de uso, fábrica de software, arquitectura, operaciones, cotidianos y comercio, y entre los 569 de la [biblioteca por áreas](iconos.md#biblioteca-por-áreas) (ciencia, salud, industria, legal, viajes…). `iconStyle` cambia el dibujo entre `relief`, `line`, `duotone`, `solid` y `badge`. `iconSize` en la raíz o por nodo. `iconColor` independiente de `color`. `shape: "emblem"` para un icono exento. |
 | Acabados | `finish` en tarjetas, `text`, `rect`, `rounded`, `note`, `quote` y `callout`. Valores `3d`, `sunken`, `handwritten`, `wireframe`, `glass`, `circuit` y `flat` para restaurar. |
 | Equipos y módulos | `owner` identifica al responsable y `module` agrupa el subsistema. Etiqueta los colores con `legend.colors`. En web se puede resaltar cada conjunto desde la leyenda. |
 | Indicadores con meta | `dial` muestra la aguja y `bullet` la barra. Usa `value`, `target`, `min`, `max` y `unit`. Para comparar cambios positivos y negativos usa `diverging` con `parts: [{label, value}]`. El panel web permite recorrer las filas restantes. |

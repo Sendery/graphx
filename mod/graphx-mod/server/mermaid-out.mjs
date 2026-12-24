@@ -48,11 +48,11 @@ const edgeLabel = e => { const k = relOf(e), st = stereoOf(e) || (k && UML_REL[k
 /* las claves de una pieza que viajan en `@{ … }` (escalares) y las que van en `%% @gx id {json}` */
 const NODE_SCALAR = ['heat', 'unit', 'progress', 'alert', 'owner', 'value', 'change', 'good', 'min', 'max', 'target', 'decimals', 'status', 'kind', 'delta', 'subtitle'];
 const NODE_LIST = ['spark', 'thresholds', 'tags'];
-const NODE_JSON = ['icon', 'iconSize', 'iconColor', 'iconEffect', 'finish', 'module', 'blocks', 'metrics', 'links', 'notes', 'files', 'parts', 'maxWidth', 'maxRows', 'rows', 'span', 'score', 'badge', 'avatar', 'color', 'fill', 'textColor', 'summary', 'frame', 'details_html', 'abstract'];
+const NODE_JSON = ['icon', 'iconSize', 'iconColor', 'iconEffect', 'iconStyle', 'finish', 'module', 'blocks', 'metrics', 'links', 'notes', 'files', 'parts', 'maxWidth', 'maxRows', 'rows', 'span', 'score', 'badge', 'avatar', 'color', 'fill', 'textColor', 'summary', 'frame', 'details_html', 'abstract'];
 const EDGE_SCALAR = ['rate', 'speed', 'weight', 'emphasis', 'kind', 'delta'];
 const EDGE_JSON = ['summary', 'data', 'trigger', 'color', 'head', 'tail', 'headLabel', 'tailLabel', 'links', 'line', 'width'];
-const ROOT_JSON = ['iconSize', 'fx', 'owners', 'timeline', 'statuses', 'tour', 'filters', 'legend', 'summary', 'initialDepth', 'focus', 'levels', 'theme', 'links', 'icons', 'collapsed'];
-const RICH = new Set(['icon', 'iconSize', 'iconColor', 'iconEffect', 'finish', 'module', 'heat', 'spark', 'unit', 'progress', 'alert', 'owner', 'value', 'change', 'good', 'min', 'max', 'target', 'thresholds', 'decimals', 'parts', 'summary', 'subtitle', 'metrics', 'blocks', 'links', 'notes', 'status', 'color', 'tags', 'kind', 'files', 'delta', 'rate', 'speed', 'weight', 'emphasis', 'data', 'trigger', 'animated']);
+const ROOT_JSON = ['iconSize', 'iconStyle', 'fx', 'owners', 'timeline', 'statuses', 'tour', 'filters', 'legend', 'summary', 'initialDepth', 'focus', 'levels', 'theme', 'links', 'icons', 'collapsed'];
+const RICH = new Set(['icon', 'iconSize', 'iconColor', 'iconEffect', 'iconStyle', 'finish', 'module', 'heat', 'spark', 'unit', 'progress', 'alert', 'owner', 'value', 'change', 'good', 'min', 'max', 'target', 'thresholds', 'decimals', 'parts', 'summary', 'subtitle', 'metrics', 'blocks', 'links', 'notes', 'status', 'color', 'tags', 'kind', 'files', 'delta', 'rate', 'speed', 'weight', 'emphasis', 'data', 'trigger', 'animated']);
 
 /* ---------- recoger ---------- */
 export function annotations(text, lang) {

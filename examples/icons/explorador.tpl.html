@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iconos de GraphX</title>
+<style>/*CSS*/</style>
+<style>
+* { box-sizing: border-box; }
+html { background: #fbfbfc; }
+html[data-theme="dark"] { background: #0d1117; color-scheme: dark; }
+@media (prefers-color-scheme: dark) { html:not([data-theme="light"]) { background: #0d1117; color-scheme: dark; } }
+body { margin: 0; }
+.gx.app { display: grid; gap: 0; grid-template: "head head head" auto "areas main detail" 1fr / 232px minmax(0, 1fr) 320px; min-height: 100vh; background: var(--gx-canvas); }
+.app button, .app select, .app input { font: inherit; color: inherit; }
+.app button, .app select { cursor: pointer; }
+.app :focus-visible { outline: 2px solid var(--gx-accent); outline-offset: 2px; }
+.app [hidden] { display: none !important; }
+
+.app .head { grid-area: head; position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 20px; background: var(--gx-canvas); border-bottom: 1px solid var(--gx-line); }
+.head h1 { margin: 0; font-size: 18px; letter-spacing: -.01em; }
+.search { flex: 1 1 260px; max-width: 520px; height: 38px; padding: 0 12px; border: 1px solid var(--gx-line); border-radius: 9px; background: var(--gx-card); }
+.search::placeholder { color: var(--gx-muted); }
+.ctl { display: inline-flex; align-items: center; gap: 8px; color: var(--gx-muted); font-size: 13px; }
+.app .plain { min-height: 34px; padding: 0 11px; border: 1px solid var(--gx-line); border-radius: 8px; background: var(--gx-card); font-size: 13px; }
+.app .plain:hover { border-color: var(--gx-faint); }
+.seg { display: inline-flex; padding: 2px; border-radius: 9px; background: var(--gx-glyph-bg); }
+.seg button { min-height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: none; font-size: 13px; }
+.seg button[aria-pressed="true"] { background: var(--gx-card); box-shadow: 0 1px 2px rgba(0, 0, 0, .18); font-weight: 600; }
+input[type=range] { width: 96px; accent-color: var(--gx-accent); }
+.dots { display: inline-flex; gap: 2px; }
+.dots button { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle, var(--c) 0 8px, transparent 8.6px); }
+.dots button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--gx-ink); }
+
+.app .areas { grid-area: areas; position: sticky; top: var(--top, 63px); align-self: start; max-height: calc(100vh - var(--top, 63px)); overflow: auto; padding: 12px 8px 24px 12px; display: flex; flex-direction: column; gap: 1px; }
+.areas button { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: none; text-align: left; font-size: 13.5px; }
+.areas button:hover { background: var(--gx-glyph-bg); }
+.areas button[aria-pressed="true"] { background: var(--gx-accent-soft); color: var(--gx-ink); font-weight: 600; }
+.areas i { font-style: normal; font-weight: 400; font-size: 12px; color: var(--gx-muted); font-variant-numeric: tabular-nums; }
+.areas button:disabled { opacity: .5; cursor: default; background: none; }
+
+.app main { grid-area: main; padding: 14px 20px 40px; min-width: 0; border-left: 1px solid var(--gx-line); border-right: 1px solid var(--gx-line); }
+.app main h2 { margin: 18px 0 8px; font-size: 14px; }
+.app main section:first-child h2 { margin-top: 0; }
+.app main section { content-visibility: auto; contain-intrinsic-size: auto 480px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(92px, calc(var(--size) * 1px + 28px)), 1fr)); gap: 4px; }
+.grid button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 9px; min-width: 0; padding: 12px 4px 9px; border: 1px solid transparent; border-radius: 10px; background: none; font-size: 11.5px; line-height: 1.25; }
+.grid button:hover { background: var(--gx-glyph-bg); }
+.grid button[aria-pressed="true"] { border-color: var(--gx-accent); background: var(--gx-accent-soft); }
+.grid span { max-width: 100%; overflow-wrap: anywhere; color: var(--gx-ink); }
+.app svg.pic { display: block; overflow: visible; color: var(--gx-c); }
+.empty { padding: 40px 0; color: var(--gx-muted); }
+.empty button { margin: 0 4px; }
+
+.app .detail { grid-area: detail; position: sticky; top: var(--top, 63px); align-self: start; max-height: calc(100vh - var(--top, 63px)); overflow: auto; padding: 18px 20px 28px; }
+.stage { display: grid; place-items: center; height: 176px; border-radius: 12px; background: var(--gx-card); border: 1px solid var(--gx-line); }
+.detail h2 { margin: 14px 0 0; font-size: 18px; overflow-wrap: anywhere; }
+.detail p { margin: 4px 0 0; color: var(--gx-muted); font-size: 13px; }
+.styles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 14px 0; }
+.styles button { display: grid; justify-items: center; gap: 6px; padding: 8px 0 6px; border: 1px solid transparent; border-radius: 9px; background: none; font-size: 11px; }
+.styles button:hover { background: var(--gx-glyph-bg); }
+.styles button[aria-pressed="true"] { border-color: var(--gx-accent); background: var(--gx-accent-soft); }
+.detail pre { margin: 12px 0 8px; padding: 10px 12px; border-radius: 9px; background: var(--gx-glyph-bg); font: 12px/1.5 var(--gx-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.app .acts .main { background: var(--gx-ink); border-color: var(--gx-ink); color: var(--gx-canvas); font-weight: 600; }
+.close { display: none; }
+.lic { margin-top: 22px; font-size: 12px; color: var(--gx-muted); }
+.lic pre { max-height: 180px; overflow: auto; font-size: 11px; }
+.lic summary { cursor: pointer; }
+.say { position: fixed; left: 50%; bottom: 22px; z-index: 9; transform: translate(-50%, 14px); padding: 9px 14px; border-radius: 9px; background: var(--gx-ink); color: var(--gx-canvas); font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .16s ease-out, transform .16s ease-out; }
+.say.on { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 1120px) {
+  .gx.app { grid-template: "head head" auto "areas main" 1fr / 210px minmax(0, 1fr); }
+  .app main { border-right: 0; }
+  .app:has(.detail:not([hidden])) main { padding-right: 344px; }
+  .app .detail { position: fixed; top: auto; right: 12px; bottom: 12px; z-index: 5; width: 320px; max-height: 78vh; border: 1px solid var(--gx-line); border-radius: 14px; background: var(--gx-canvas); box-shadow: 0 10px 34px rgba(0, 0, 0, .24); }
+  .close { display: block; position: absolute; top: 24px; right: 26px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--gx-glyph-bg); font-size: 18px; line-height: 1; }
+}
+@media (max-width: 720px) {
+  .gx.app { grid-template: "head" auto "areas" auto "main" 1fr / minmax(0, 1fr); }
+  .app .head { position: static; padding: 12px 14px; }
+  .search { order: 1; flex-basis: 100%; max-width: none; height: 44px; font-size: 16px; }
+  .opt { order: 2; }
+  .head h1 { flex: 1; }
+  .app .areas { position: sticky; top: 0; z-index: 2; flex-direction: row; max-height: none; gap: 4px; padding: 8px 14px; background: var(--gx-canvas); border-bottom: 1px solid var(--gx-line); scrollbar-width: none; }
+  .areas button { flex: none; min-height: 40px; }
+  .app main { border: 0; padding: 14px 14px 40px; }
+  .app:has(.detail:not([hidden])) main { padding: 14px 14px 60vh; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(max(76px, calc(var(--size) * 1px + 18px)), 1fr)); }
+  .app .detail { left: 0; right: 0; bottom: 0; width: auto; max-height: 62vh; border-width: 1px 0 0; border-radius: 14px 14px 0 0; padding: 14px; }
+  .stage { height: 116px; }
+  .app .stage svg { width: 92px; height: 92px; }
+  .areas button:disabled { display: none; }
+  .grid button { scroll-margin: 70px 0 64vh; }
+  .close { top: 20px; right: 20px; width: 40px; height: 40px; }
+  .seg button, .app .plain { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { .say { transition: none; } }
+</style>
+</head>
+<body>
+<div class="gx app">
+  <header class="head">
+    <h1 data-t="title"></h1>
+    <input class="search" type="search" autocomplete="off" spellcheck="false">
+    <div class="seg opt" id="style" role="group"></div>
+    <label class="ctl opt"><span data-t="size"></span><input id="size" type="range" min="16" max="96" step="8" value="48"></label>
+    <div class="dots opt" id="color" role="group"></div>
+    <button class="plain" id="lang" type="button"></button>
+    <button class="plain" id="theme" type="button"></button>
+  </header>
+  <nav class="areas"></nav>
+  <main></main>
+  <aside class="detail" hidden></aside>
+  <div class="say" role="status"></div>
+</div>
+<script>/*SHAPES*/</script>
+<script>/*ICONS*/</script>
+<script>
+(() => {
+  const S = GraphX.shapes, L = GraphX.iconLib, $ = s => document.querySelector(s);
+  const TEXT = {
+    es: { title: 'Iconos de GraphX', search: 'Buscar: puerto, vacuna, contrato…', size: 'Tamaño', all: 'Todas las áreas', own: 'Emblemas propios', light: 'Claro', dark: 'Oscuro', other: 'English',
+      byArea: 'Color por área', color: 'Color', style: 'Estilo', areas: 'Áreas', effect: 'Efecto', name: 'Copiar nombre', json: 'Copiar JSON', mermaid: 'Copiar Mermaid', copied: 'Copiado: ', none: 'Ningún icono coincide con', near: '¿Buscabas', close: 'Cerrar', license: 'Licencia de los trazos',
+      ownNote: 'Dibujo con volumen propio de GraphX. Va en el núcleo.', styles: { relief: 'Relieve', line: 'Línea', duotone: 'Duotono', solid: 'Sólido', badge: 'Placa' },
+      effects: { none: 'Ninguno', orbit: 'Órbita', spark: 'Destellos', pulse: 'Pulsos', sonar: 'Radar', comet: 'Cometa', prism: 'Prisma', signal: 'Ondas' } },
+    en: { title: 'GraphX icons', search: 'Search: harbour, vaccine, contract…', size: 'Size', all: 'All areas', own: 'GraphX emblems', light: 'Light', dark: 'Dark', other: 'Español',
+      byArea: 'Colour by area', color: 'Colour', style: 'Style', areas: 'Areas', effect: 'Effect', name: 'Copy name', json: 'Copy JSON', mermaid: 'Copy Mermaid', copied: 'Copied: ', none: 'No icon matches', near: 'Did you mean', close: 'Close', license: 'Licence of the strokes',
+      ownNote: 'GraphX own drawing with volume. Part of the core.', styles: { relief: 'Relief', line: 'Line', duotone: 'Duotone', solid: 'Solid', badge: 'Badge' },
+      effects: { none: 'None', orbit: 'Orbit', spark: 'Sparks', pulse: 'Pulse', sonar: 'Sonar', comet: 'Comet', prism: 'Prism', signal: 'Signal' } }
+  };
+  const OWN = Object.values(S.iconSets).flat(), AREAS = [{ id: 'graphx', names: OWN }].concat(L.areas);
+  const COLORS = [0, 1, 2, 3, 4, 5, 6, 7].map(i => `var(--gx-p${i})`), areaOf = new Map(AREAS.flatMap((a, i) => a.names.map(n => [n, i])));
+  const st = { lang: /^es/i.test(navigator.language) ? 'es' : 'en', q: '', area: '', style: 'relief', size: 48, color: '', effect: 'none', pick: '' };
+  const t = k => TEXT[st.lang][k], title = a => a.id === 'graphx' ? t('own') : a[st.lang];
+  const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+  const svg = n => `<${n.tag}${Object.entries(n.attrs || {}).filter(e => e[1] != null).map(([k, v]) => ` ${k}="${esc(v)}"`).join('')}>${(n.children || []).map(svg).join('')}</${n.tag}>`;
+  const tint = name => st.color || COLORS[areaOf.get(name) % 8];
+  function pic(name, size, style, effect) {
+    const n = { icon: name, iconEffect: effect }; if (style !== 'relief') n.iconStyle = style;
+    return `<svg class="pic" width="${size}" height="${size}" viewBox="-46 -46 92 92" style="--gx-c:${tint(name)}" aria-hidden="true">${svg(S.iconAt(n, 0, 0, 88, true))}</svg>`;
+  }
+  const ownHits = q => { const k = q.trim().toLowerCase().replace(/\s+/g, '-'); return OWN.filter(n => n.includes(k)); };
+
+  function hits() {
+    const found = st.q ? new Set(ownHits(st.q).concat(L.search(st.q))) : null;
+    return AREAS.map(a => ({ a, names: found ? a.names.filter(n => found.has(n)) : a.names }));
+  }
+  function grid() {
+    const groups = hits(), total = groups.reduce((n, g) => n + g.names.length, 0);
+    $('.areas').innerHTML = [`<button type="button" data-area="" aria-pressed="${!st.area}">${t('all')}<i>${total}</i></button>`]
+      .concat(groups.map(g => `<button type="button" data-area="${g.a.id}" aria-pressed="${st.area === g.a.id}"${g.names.length ? '' : ' disabled'}>${esc(title(g.a))}<i>${g.names.length}</i></button>`)).join('');
+    const show = groups.filter(g => g.names.length && (!st.area || st.area === g.a.id));
+    const main = $('main'); main.style.setProperty('--size', st.size);
+    main.innerHTML = show.map(g => `<section><h2>${esc(title(g.a))}</h2><div class="grid">${g.names.map(n => `<button type="button" data-icon="${n}" tabindex="-1" aria-pressed="${n === st.pick}">${pic(n, st.size, st.style)}<span>${n}</span></button>`).join('')}</div></section>`).join('')
+      || `<div class="empty">${t('none')} «${esc(st.q)}». ${L.suggest(st.q, 3).length ? t('near') + ' ' + L.suggest(st.q, 3).map(n => `<button type="button" class="plain" data-try="${n}">${n}</button>`).join('') + '?' : ''}</div>`;
+    const first = main.querySelector('[data-icon][aria-pressed="true"]') || main.querySelector('[data-icon]'); if (first) first.tabIndex = 0;
+  }
+  const node = () => { const o = { id: st.pick, label: st.pick, icon: st.pick }; if (st.style !== 'relief') o.iconStyle = st.style; if (st.effect !== 'none') o.iconEffect = st.effect; return o; };
+  const snippets = () => { const { id, label, ...rest } = node(), k = st.pick.replace(/-/g, '_'); return { name: st.pick, json: JSON.stringify(node(), null, 1).replace(/\n\s*/g, ' '), mermaid: `${k}[${label}]\n%% @gx ${k} ${JSON.stringify(rest)}` }; };
+  function detail() {
+    const box = $('.detail'); box.hidden = !st.pick; if (!st.pick) return;
+    const x = L.info(st.pick), own = areaOf.get(st.pick) === 0;
+    box.innerHTML = `<div class="stage">${pic(st.pick, 128, st.style, st.effect)}</div><button type="button" class="close" aria-label="${t('close')}">×</button>
+      <h2>${st.pick}</h2><p>${own ? t('ownNote') : esc(x[st.lang].concat(x[st.lang === 'es' ? 'en' : 'es']).join(' · '))}</p>
+      <div class="styles" role="group" aria-label="${t('style')}">${S.iconStyles.map(s => `<button type="button" data-style="${s}" aria-pressed="${s === st.style}">${pic(st.pick, 34, s)}${t('styles')[s]}</button>`).join('')}</div>
+      <label class="ctl">${t('effect')} <select id="effect" class="plain">${S.iconEffects.map(e => `<option value="${e}"${e === st.effect ? ' selected' : ''}>${t('effects')[e] || e}</option>`).join('')}</select></label>
+      <pre>${esc(snippets().json)}</pre>
+      <div class="acts"><button type="button" class="plain main" data-copy="name">${t('name')}</button><button type="button" class="plain" data-copy="json">${t('json')}</button><button type="button" class="plain" data-copy="mermaid">${t('mermaid')}</button></div>
+      <details class="lic"><summary>${t('license')}</summary><pre>${esc(L.license)}</pre></details>`;
+  }
+  function chrome() {
+    document.documentElement.lang = st.lang; document.title = t('title');
+    document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
+    const s = $('.search'); s.placeholder = t('search'); s.setAttribute('aria-label', t('search'));
+    $('.areas').setAttribute('aria-label', t('areas')); $('#lang').textContent = t('other'); $('#theme').textContent = dark() ? t('light') : t('dark');
+    $('#style').setAttribute('aria-label', t('style')); $('#color').setAttribute('aria-label', t('color'));
+    $('#style').innerHTML = S.iconStyles.map(k => `<button type="button" data-style="${k}" aria-pressed="${k === st.style}">${t('styles')[k]}</button>`).join('');
+    $('#color').innerHTML = [''].concat(COLORS).map((c, i) => `<button type="button" data-color="${c}" aria-pressed="${c === st.color}" aria-label="${c ? t('color') + ' ' + i : t('byArea')}" title="${c ? t('color') + ' ' + i : t('byArea')}" style="--c:${c || 'transparent'}${c ? '' : ';background:conic-gradient(' + COLORS.join(',') + ');background-clip:content-box;padding:4px'}"></button>`).join('');
+    $('.gx').style.setProperty('--top', $('.head').offsetHeight + 'px');
+  }
+  const dark = () => { const v = document.documentElement.dataset.theme; return v ? v === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+  const draw = () => { chrome(); grid(); detail(); };
+  let timer;
+  async function copy(kind) {
+    const text = snippets()[kind];
+    try { await navigator.clipboard.writeText(text); }
+    catch (_) { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
+    const say = $('.say'); say.textContent = t('copied') + (kind === 'name' ? text : t(kind).replace(/^\S+ /, '')); say.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => say.classList.remove('on'), 1600);
+  }
+  function choose(name) {
+    st.pick = name; try { history.replaceState(null, '', '#' + name); } catch (_) { /* página incrustada, sin dirección propia */ }
+    document.querySelectorAll('main [data-icon]').forEach(b => { const on = b.dataset.icon === name; b.setAttribute('aria-pressed', on); b.tabIndex = on ? 0 : -1; });
+    detail(); const at = name && $(`main [data-icon="${name}"]`); if (at) at.scrollIntoView({ block: 'nearest' });
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.icon) choose(d.icon);
+    else if (d.area != null) { st.area = d.area; grid(); scrollTo(0, 0); $(`.areas [data-area="${d.area}"]`).focus(); }
+    else if (d.style) { const at = b.parentNode.id; st.style = d.style; draw(); (at ? $('#style') : $('.styles')).querySelector(`[data-style="${d.style}"]`).focus(); }
+    else if (d.color != null) { st.color = d.color; draw(); [...$('#color').children].find(c => c.dataset.color === d.color).focus(); }
+    else if (d.copy) copy(d.copy);
+    else if (d.try) { $('.search').value = st.q = d.try; grid(); }
+    else if (b.className === 'close') { const n = st.pick; choose(''); const c = $(`[data-icon="${n}"]`); if (c) c.focus(); }
+    else if (b.id === 'lang') { st.lang = st.lang === 'es' ? 'en' : 'es'; draw(); }
+    else if (b.id === 'theme') { document.documentElement.dataset.theme = dark() ? 'light' : 'dark'; chrome(); }
+  });
+  $('.search').addEventListener('input', e => { st.q = e.target.value.trim(); grid(); });
+  $('#size').addEventListener('input', e => { st.size = +e.target.value; grid(); });
+  document.addEventListener('change', e => { if (e.target.id === 'effect') { st.effect = e.target.value; detail(); $('#effect').focus(); } });
+  /* flechas para recorrer la rejilla, «/» para buscar, Escape para cerrar la ficha */
+  document.addEventListener('keydown', e => {
+    if (e.key === '/' && !/INPUT|SELECT/.test(e.target.tagName)) { e.preventDefault(); $('.search').focus(); return; }
+    if (e.key === 'Escape' && st.pick) { const n = st.pick; choose(''); const c = $(`[data-icon="${n}"]`); if (c) c.focus(); return; }
+    if (e.key === 'ArrowDown' && e.target === $('.search')) { const f = $('main [tabindex="0"]'); if (f) { e.preventDefault(); f.focus(); } return; }
+    if (!e.target.dataset || !e.target.dataset.icon || !/^Arrow|^Home$|^End$/.test(e.key)) return;
+    const all = [...document.querySelectorAll('main [data-icon]')], i = all.indexOf(e.target), r = e.target.getBoundingClientRect();
+    let to = { ArrowRight: all[i + 1], ArrowLeft: all[i - 1], Home: all[0], End: all[all.length - 1] }[e.key];
+    if (/Up|Down/.test(e.key)) {
+      const s = e.key === 'ArrowDown' ? 1 : -1;
+      for (let j = i + s; all[j]; j += s) { const q = all[j].getBoundingClientRect(); if (s * (q.top - r.top) > 4 && q.left < r.right && q.right > r.left) { to = all[j]; break; } }
+    }
+    if (to) { e.preventDefault(); e.target.tabIndex = -1; to.tabIndex = 0; to.focus(); to.scrollIntoView({ block: 'nearest' }); }
+  });
+  addEventListener('resize', () => $('.gx').style.setProperty('--top', $('.head').offsetHeight + 'px'));
+  const start = decodeURIComponent(location.hash.slice(1)); if (areaOf.has(start)) st.pick = start; else if (innerWidth > 1120) st.pick = 'atom';
+  draw();
+})();
+</script>
+</body>
+</html>

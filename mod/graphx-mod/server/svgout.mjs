@@ -283,17 +283,18 @@ export function standaloneSVG(w, host, src, opts = {}) {
   clone.insertBefore(bgEl, clone.firstChild);
   clone.insertBefore(styleEl, clone.firstChild);
   let out = clone.outerHTML;
-  /* más corto: números con un decimal */
-  out = out.replace(/(\d+\.\d)\d+/g, '$1');
+  /* más corto: números con un decimal; los iconos en rejilla de 24, relativos, se deformarían */
+  const short = (s, re) => s.replace(new RegExp('(<path[^>]*gx-i-[^>]*>)|' + re.source, 'g'), (_, icon, n) => icon || n);
+  out = short(out, /(\d+\.\d)\d+/);
   let trimmed = [];
   if (out.length > maxChars && !flat) {
     /* sin partículas ni animaciones, si no cabe */
     clone.querySelectorAll('.gx-pt, animate, animateMotion, animateTransform, set').forEach(el => el.remove());
-    out = clone.outerHTML.replace(/(\d+\.\d)\d+/g, '$1'); trimmed.push('animaciones');
+    out = short(clone.outerHTML, /(\d+\.\d)\d+/); trimmed.push('animaciones');
   }
   if (out.length > maxChars) {
     clone.querySelectorAll('title, desc').forEach(el => el.remove());
-    out = clone.outerHTML.replace(/(\d+\.\d)\d+/g, '$1').replace(/(\d+)\.\d/g, '$1'); trimmed.push('tooltips');
+    out = short(short(clone.outerHTML, /(\d+\.\d)\d+/), /(\d+)\.\d/); trimmed.push('tooltips');
   }
   return { svg: out, chars: out.length, fits: out.length <= maxChars, trimmed, w: Math.round(vb[2]), h: Math.round(vb[3]), bg };
 }

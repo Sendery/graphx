@@ -35,6 +35,7 @@
     <label>Color <input type="color" aria-label="Color del icono"></label>
     <button class="inherit" type="button">Heredar</button>
     <label>Efecto <select id="effect"></select></label>
+    <label>Estilo <select id="istyle"></select></label>
     <label>Acabado <select id="finish"></select></label>
     </div>
   </header>
@@ -51,12 +52,14 @@ window.addEventListener('load', async () => {
   let gx = host._gx;
   await gx.ready;
   const shapes = GraphX.shapes, sets = shapes.iconSets;
+  shapes.addIcons(views[0].iconData);
   const q = sel => document.querySelector('#symbols ' + sel);
   const target = q('select'), range = q('input'), copy = q('aside button');
-  const color = q('input[type=color]'), effect = q('#effect'), finish = q('#finish');
+  const color = q('input[type=color]'), effect = q('#effect'), finish = q('#finish'), look = q('#istyle');
   const effects = { none:'Sin efecto', orbit:'Órbita', spark:'Destellos', pulse:'Pulsos', sonar:'Radar', comet:'Cometa', prism:'Prisma', signal:'Ondas' };
   const finishes = { flat:'Plano', '3d':'Volumen 3D', sunken:'Bajorrelieve', handwritten:'A mano', wireframe:'Boceto', glass:'Cristal', circuit:'Circuito' };
   for (const [k,v] of Object.entries(effects)) effect.add(new Option(v,k));
+  for (const [k,v] of Object.entries({ relief:'Relieve', line:'Línea', duotone:'Duotono', solid:'Sólido', badge:'Placa' })) look.add(new Option(v,k));
   for (const [k,v] of Object.entries(finishes)) finish.add(new Option(v,k));
   const node = () => gx.model.M.get(target.value);
   const names = { networking:'Red y nube', actors:'Actores y casos de uso', delivery:'Fábrica de software', architecture: 'Arquitectura', operations: 'Operaciones', everyday: 'Cotidianos', commerce: 'Comercio' };
@@ -67,7 +70,7 @@ window.addEventListener('load', async () => {
   };
   let original;
   const snapshot = n => ({ icon: n.icon, iconSize: n.iconSize || (n.shape === 'emblem' ? 64 : n.shape === 'callout' ? 20 : 28),
-    iconColor: n.iconColor || null, iconEffect: n.iconEffect || (n.shape === 'emblem' ? 'orbit' : 'none'), finish: n.finish || 'flat' });
+    iconColor: n.iconColor || null, iconEffect: n.iconEffect || (n.shape === 'emblem' ? 'orbit' : 'none'), finish: n.finish || 'flat', iconStyle: n.iconStyle || 'relief' });
   function populate(index) {
     target.replaceChildren();
     for (const n of gx.model.M.values()) if (!n.children.length) target.add(new Option(n.label, n.id));
@@ -97,12 +100,13 @@ window.addEventListener('load', async () => {
     const state = snapshot(n);
     range.min = emblem ? 24 : 12; range.max = emblem ? 120 : n.shape === 'callout' ? 32 : 44;
     range.value = state.iconSize; q('output').value = state.iconSize + ' px';
-    effect.value = state.iconEffect; finish.value = state.finish; finish.parentNode.hidden = emblem;
+    effect.value = state.iconEffect; finish.value = state.finish; look.value = state.iconStyle; finish.parentNode.hidden = emblem;
     color.value = n.iconColor || n.color || '#65e6cf';
     q('.inherit').disabled = !n.iconColor;
     const json = { ...(n.shape ? {shape:n.shape} : {}), ...state };
     if (!n.iconColor) delete json.iconColor;
     if (json.finish === 'flat') delete json.finish;
+    if (json.iconStyle === 'relief') delete json.iconStyle;
     if (json.iconEffect === (emblem ? 'orbit' : 'none')) delete json.iconEffect;
     q('code').textContent = JSON.stringify(json);
     for (const b of q('article').children) b.setAttribute('aria-pressed', b.textContent === n.icon);
@@ -144,6 +148,7 @@ window.addEventListener('load', async () => {
   color.onchange = () => change({ iconColor:color.value });
   q('.inherit').onclick = () => change({ iconColor:null });
   effect.onchange = () => change({ iconEffect:effect.value });
+  look.onchange = () => change({ iconStyle:look.value });
   finish.onchange = () => change({ finish:finish.value });
   populate(0);
   if (location.hash === "#acabados") tabs.children[2].click();

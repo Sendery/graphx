@@ -1,0 +1,105 @@
+{
+  "title": "Del laboratorio a la vacuna",
+  "lang": "es",
+  "summary": "Seis hitos, contados con emblemas.",
+  "minimap": false,
+  "layout": {
+    "mode": "grid",
+    "columns": 3,
+    "gap": 56,
+    "stackBelow": 740
+  },
+  "nodes": [
+    {
+      "id": "muestra",
+      "label": "Muestra",
+      "icon": "bacteria",
+      "color": "#2f9e62",
+      "summary": "Se aísla el patógeno.",
+      "shape": "emblem",
+      "iconSize": 76
+    },
+    {
+      "id": "gen",
+      "label": "Secuencia",
+      "icon": "dna",
+      "color": "#8a5cf0",
+      "summary": "Se lee su genoma y se busca la proteína que reconoce el sistema inmune.",
+      "shape": "emblem",
+      "iconSize": 76,
+      "iconEffect": "orbit"
+    },
+    {
+      "id": "mol",
+      "label": "Candidata",
+      "icon": "molecule",
+      "color": "#2f7de1",
+      "summary": "Se diseña la molécula que entrena la respuesta.",
+      "shape": "emblem",
+      "iconSize": 76,
+      "iconEffect": "none"
+    },
+    {
+      "id": "ens",
+      "label": "Ensayo",
+      "icon": "flask",
+      "color": "#d9730d",
+      "summary": "Tres fases: seguridad, dosis y eficacia.",
+      "shape": "emblem",
+      "iconSize": 76,
+      "iconEffect": "pulse"
+    },
+    {
+      "id": "ok",
+      "label": "Autorización",
+      "icon": "certificate",
+      "color": "#138a9e",
+      "summary": "La agencia reguladora revisa los datos.",
+      "shape": "emblem",
+      "iconSize": 76,
+      "iconEffect": "none"
+    },
+    {
+      "id": "vac",
+      "label": "Vacunación",
+      "icon": "vaccine",
+      "color": "#e5484d",
+      "summary": "Empieza la campaña.",
+      "shape": "emblem",
+      "iconSize": 76,
+      "iconEffect": "spark"
+    }
+  ],
+  "edges": [
+    {
+      "id": "muestra-gen",
+      "from": "muestra",
+      "to": "gen",
+      "kind": "call"
+    },
+    {
+      "id": "gen-mol",
+      "from": "gen",
+      "to": "mol",
+      "kind": "call"
+    },
+    {
+      "id": "mol-ens",
+      "from": "mol",
+      "to": "ens",
+      "kind": "call"
+    },
+    {
+      "id": "ens-ok",
+      "from": "ens",
+      "to": "ok",
+      "kind": "call"
+    },
+    {
+      "id": "ok-vac",
+      "from": "ok",
+      "to": "vac",
+      "kind": "call"
+    }
+  ]
+}

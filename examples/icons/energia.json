@@ -1,0 +1,136 @@
+{
+  "title": "Una microrred con renovables",
+  "lang": "es",
+  "summary": "De dónde sale la energía de un barrio, dónde se guarda y quién la consume.",
+  "iconStyle": "badge",
+  "iconSize": 36,
+  "minimap": false,
+  "nodes": [
+    {
+      "id": "sol",
+      "label": "Cubiertas solares",
+      "icon": "solar-panel",
+      "color": "#d9730d",
+      "summary": "Generan sobre todo a mediodía.",
+      "subtitle": "420 kW"
+    },
+    {
+      "id": "viento",
+      "label": "Aerogenerador",
+      "icon": "wind-turbine",
+      "color": "#138a9e",
+      "summary": "Aporta por la noche, cuando no hay sol.",
+      "subtitle": "150 kW"
+    },
+    {
+      "id": "agua",
+      "label": "Minihidráulica",
+      "icon": "hydro-power",
+      "color": "#2f7de1",
+      "summary": "Producción baja pero constante.",
+      "subtitle": "60 kW"
+    },
+    {
+      "id": "control",
+      "label": "Control de la red",
+      "icon": "speed",
+      "color": "#8a5cf0",
+      "summary": "Equilibra generación y consumo cada segundo.",
+      "subtitle": "decide cada minuto"
+    },
+    {
+      "id": "bateria",
+      "label": "Baterías",
+      "icon": "battery-charging",
+      "color": "#2f9e62",
+      "summary": "Absorben el excedente y cubren la punta de la tarde.",
+      "subtitle": "800 kWh"
+    },
+    {
+      "id": "red",
+      "label": "Red general",
+      "icon": "power-tower",
+      "color": "#64748b",
+      "summary": "Respaldo: compra cuando falta y vende lo que sobra.",
+      "subtitle": "último recurso"
+    },
+    {
+      "id": "casas",
+      "label": "Viviendas",
+      "icon": "house",
+      "color": "#e5484d",
+      "summary": "Consumo máximo entre las 19 y las 23 h.",
+      "subtitle": "240 hogares"
+    },
+    {
+      "id": "coches",
+      "label": "Cargadores",
+      "icon": "ev-charger",
+      "color": "#e5484d",
+      "summary": "Se programan para cargar de madrugada.",
+      "subtitle": "18 plazas"
+    },
+    {
+      "id": "riego",
+      "label": "Riego",
+      "icon": "water-pump",
+      "color": "#e5484d",
+      "summary": "Funciona en las horas de excedente solar.",
+      "subtitle": "solo de noche"
+    }
+  ],
+  "edges": [
+    {
+      "id": "sol-control",
+      "from": "sol",
+      "to": "control",
+      "kind": "call"
+    },
+    {
+      "id": "viento-control",
+      "from": "viento",
+      "to": "control",
+      "kind": "call"
+    },
+    {
+      "id": "agua-control",
+      "from": "agua",
+      "to": "control",
+      "kind": "call"
+    },
+    {
+      "id": "control-bateria",
+      "from": "control",
+      "to": "bateria",
+      "kind": "call",
+      "label": "excedente",
+      "tail": "arrow"
+    },
+    {
+      "id": "control-red",
+      "from": "control",
+      "to": "red",
+      "kind": "call",
+      "label": "respaldo",
+      "tail": "arrow"
+    },
+    {
+      "id": "control-casas",
+      "from": "control",
+      "to": "casas",
+      "kind": "call"
+    },
+    {
+      "id": "control-coches",
+      "from": "control",
+      "to": "coches",
+      "kind": "call"
+    },
+    {
+      "id": "control-riego",
+      "from": "control",
+      "to": "riego",
+      "kind": "call"
+    }
+  ]
+}

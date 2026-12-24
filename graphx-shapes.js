@@ -952,7 +952,7 @@
   const tick = 'M-15 0L-5 10L16 -11';
   const hex = 'M0 -42L36 -21V21L0 42L-36 21V-21Z';
   Object.assign(FACETS, {
-    actor: [mark('M-29 -6H29M0 -6V12L-21 38M0 12L21 38'), [circleD(0,-25,13),'base'], ['M-12 -26Q-11 -39 3 -38L-5 -18Z','light']],
+    actor: [['M-29 -10H29V-3H4V11L24 35 18 40 0 18 -18 40 -24 35 -4 11V-3H-29Z','base'], ['M4 -3H29V-10H12ZM4 11L24 35 18 40 0 18V11Z','mid'], [circleD(0,-25,13),'base'], ['M-12 -26Q-11 -39 3 -38L-5 -18Z','light']],
     customer: [...avatar,['M7 10H40L43 37H4Z','shade'],mark('M16 15V9A7 7 0 0 1 31 9V15')],
     operator: [...avatar,mark('M-22 -15V-20A22 21 0 0 1 22 -20V-9Q22 -2 6 -2'), ['M-28 -21h10v14h-10ZM18 -21h10v14H18Z','base']],
     developer: [...avatar,['M-31 6H31L26 33H-26Z','shade'], ['M-38 33H38V39H-38Z','light'],mark('M-7 14L-14 20L-7 26M7 14L14 20L7 26M3 11L-3 29')],
@@ -1005,6 +1005,68 @@
   function symbol(k) {
     return E('g', { class: 'gx-facets gx-symbol-' + k }, FACETS[k].map(([d,c]) => P(d, 'gx-f-' + c)));
   }
+  /* ---------- iconos en trazo: estilos ---------- */
+  /* Vienen de graphx-icons.js, si está cargado, o del propio JSON (`iconData`, que escribe el
+     ensamblador con los que usa). Cada uno trae contorno, detalle y silueta en una rejilla de 24;
+     de ahí salen los cinco estilos. Sin `iconStyle`, un nombre propio se ve como siempre. */
+  const iconStyles = ['relief', 'line', 'duotone', 'solid', 'badge'];
+  const PACK = Object.create(null);
+  const isPath = d => typeof d === 'string' && d.length < 6000 && /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]*$/.test(d);
+  function addIcons(data) {
+    Object.keys(data || {}).forEach(k => {
+      const v = data[k];
+      if (v && isPath(v.o) && isPath(v.i || '') && isPath(v.s || '')) PACK[k] = { o: v.o, i: v.i || '', s: v.s || '', k: v.k, box: v.box };
+    });
+  }
+  const strokes = k => {
+    if (PACK[k]) return PACK[k];
+    const lib = ((typeof window !== 'undefined' ? window : globalThis).GraphX || {}).iconLib;
+    return (lib && lib.get(k)) || null;
+  };
+  const hasIcon = k => hasFacet(k) || !!strokes(k);
+  /* la parte de un polígono (`M…l…z`) que queda al lado positivo de a·x + b·y + c */
+  function halfOf(d, a, b, c) {
+    return d.split('M').slice(1).map(t => {
+      let x = 0, y = 0; const v = (t.match(/-?(?:\d*\.)?\d+/g) || []).map(Number), pts = [];
+      for (let i = 0; i + 1 < v.length; i += 2) pts.push([x += v[i], y += v[i + 1]]);
+      const out = [], side = p => a * p[0] + b * p[1] + c;
+      pts.forEach((p, i) => {
+        const q = pts[(i + 1) % pts.length], u = side(p), w = side(q);
+        if (u >= 0) out.push(p);
+        if (u >= 0 !== w >= 0) out.push([p[0] + (q[0] - p[0]) * u / (u - w), p[1] + (q[1] - p[1]) * u / (u - w)]);
+      });
+      return out.length > 2 ? 'M' + out.map(p => r1(p[0]) + ' ' + r1(p[1])).join('L') + 'Z' : '';
+    }).join('');
+  }
+  const TILE = rectD(24, 24, 6);
+  function styled(d, style, name) {
+    const all = d.o + d.i, k = 24 / (d.box || 24);
+    const at = (x, y, z, kids, cls) => E('g', { class: cls, transform: `translate(${x},${y}) scale(${z})` }, kids);
+    /* los iconos propios del JSON (`icons`) van en una rejilla de 16 */
+    const L = (t, cls) => k === 1 ? P(t, cls) : at(0, 0, k, [P(t, cls + ' own')]);
+    let kids;
+    if (style === 'line') kids = [L(all, 'gx-i-l')];
+    else if (style === 'duotone') kids = [d.s ? P(d.s, 'gx-i-t') : L(all, 'gx-i-h'), L(all, 'gx-i-l')];
+    else if (style === 'solid') kids = d.s ? [P(d.s, 'gx-i-f'), P(d.i, 'gx-i-k'), P(d.o, 'gx-i-l')] : [L(all, 'gx-i-l b')];
+    else if (style === 'relief' && d.s) kids = [
+      at(0, 1.8, 1, [P(d.s, 'gx-i-e'), P(d.o, 'gx-i-e s')]), at(0, .9, 1, [P(d.s, 'gx-i-e'), P(d.o, 'gx-i-e s')]),
+      P(d.s, 'gx-i-f'), P(halfOf(d.s, 1, 1.6, -34), 'gx-i-m'), P(halfOf(d.s, -.5, -1, 15), 'gx-i-u'),
+      P(d.i, 'gx-i-k'), P(d.o, 'gx-i-r')];
+    else kids = [...(style === 'relief' ? [at(0, 1.6, 1, [P(TILE, 'gx-i-e')])] : []), P(TILE, 'gx-i-f'),
+      P('M0 13V6A6 6 0 0 1 6 0H18A6 6 0 0 1 24 6V7Z', 'gx-i-u'), at(3.6, 3.6, .7, [...(d.s ? [P(d.s, 'gx-i-g')] : []), L(all, 'gx-i-k')])];
+    return E('g', { class: `gx-facets gx-i gx-i-${style} gx-symbol-${name.replace(/[^\w-]/g, '')}` },
+      [at(-43.2, style === 'relief' ? -46 : -43.2, 3.6, kids)]);
+  }
+  /* el dibujo de una pieza, o null si lo pinta el motor con el icono de su tipo */
+  function drawing(n, name) {
+    const style = iconStyles.includes(n.iconStyle) ? n.iconStyle : '';
+    if (n.iconDef && style) return styled(n.iconDef, style, name);
+    if (hasFacet(name) && (n.icon || style) && (!style || style === 'relief')) return symbol(name);
+    const d = !n.iconOwn && strokes(name);
+    if (d && (style || !d.k)) return styled(d, style || 'relief', name);
+    return hasFacet(name) && n.icon ? symbol(name) : null;
+  }
+
   /* Cada efecto ocupa el mismo marco local de 88 unidades. Los grupos giran
      alrededor del origen, sin medir cajas SVG ni actualizar puntos por frame. */
   const iconEffects = ['none', 'orbit', 'spark', 'pulse', 'sonar', 'comet', 'prism', 'signal'];
@@ -1073,9 +1135,9 @@
   const finishOf = n => n.finish && n.finish !== 'flat' && finishes.includes(n.finish) ? n.finish : '';
 
   function iconAt(n, cx, cy, size, bare) {
-    const effect = aura(n.iconEffect);
-    if (!effect.length && !hasFacet(n.icon)) return E('glyph', { kind: n.icon || n.kind || 'other', x: cx - size/2, y: cy - size/2, size, bare: bare || !!n.icon });
-    const body = hasFacet(n.icon) ? symbol(n.icon) : E('glyph', {kind: n.icon || n.kind, x:-36, y:-36, size:72, bare:true});
+    const effect = aura(n.iconEffect), name = n.icon || n.kind || 'other', art = drawing(n, name);
+    if (!effect.length && !art) return E('glyph', { kind: name, x: cx - size/2, y: cy - size/2, size, bare: bare || !!n.icon });
+    const body = art || E('glyph', {kind: n.icon || n.kind, x:-36, y:-36, size:72, bare:true});
     const scale = size / (effect.length ? 112 : 88);
     return E('g', { class: 'gx-inset', transform: `translate(${cx},${cy}) scale(${scale})` }, [...effect, body]);
   }
@@ -1089,10 +1151,10 @@
     },
     render(n, w, h, ctx) {
       const size = Math.min(emblemSize(n), w / 1.6, Math.max(12, (h - 36) / 1.38));
-      const icon = n.icon || (hasFacet(n.kind) ? n.kind : 'gem');
+      const icon = n.icon || (hasFacet(n.kind) || (n.iconStyle && strokes(n.kind)) ? n.kind : 'gem');
       const seal = E('g', { transform: `translate(${w / 2},${(h - 36) / 2}) scale(${size / 88})`, class: 'gx-seal' }, [
         ...aura(n.iconEffect || 'orbit'),
-        hasFacet(icon) ? symbol(icon) : E('glyph', { kind: icon, x: -35, y: -35, size: 70, bare: true })
+        drawing(n.icon ? n : Object.assign({}, n, { icon }), icon) || E('glyph', { kind: icon, x: -35, y: -35, size: 70, bare: true })
       ]);
       const title = fit(ctx, n.label, w - 22, 14, 600);
       return { children: [P(rectD(w, h, 14), 'gx-card ghost'), seal,
@@ -1365,5 +1427,5 @@
     'half-bottom': { d: 'M2,10 L20,10 L2,17 z', fill: 'solid', w: 20 }
   };
 
-  return { has: n => !!SHAPES[n], names, iconSets, iconEffects, finishes, finishOf, finishLayers, hasFacet, iconAt, iconSize, stereotype: guil, stereoNative: k => !!(SHAPES[k] && SHAPES[k].stereo), measure, render, outlineOf, headOf, safeColor, hull, hit, markers: MARKERS, wrap, fit, estW, fmt: fmtNum, sparkPts, sparkD, families: names.reduce((o, k) => (o[k] = SHAPES[k].family, o), {}) };
+  return { has: n => !!SHAPES[n], names, iconSets, iconEffects, iconStyles, addIcons, hasIcon, finishes, finishOf, finishLayers, hasFacet, iconAt, iconSize, stereotype: guil, stereoNative: k => !!(SHAPES[k] && SHAPES[k].stereo), measure, render, outlineOf, headOf, safeColor, hull, hit, markers: MARKERS, wrap, fit, estW, fmt: fmtNum, sparkPts, sparkD, families: names.reduce((o, k) => (o[k] = SHAPES[k].family, o), {}) };
 });

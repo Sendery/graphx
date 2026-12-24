@@ -1,0 +1,113 @@
+{
+  "title": "Un contenedor, del buque a la carretera",
+  "lang": "es",
+  "summary": "Las etapas de una importación marítima y los papeles que la desbloquean.",
+  "iconStyle": "duotone",
+  "iconSize": 36,
+  "minimap": false,
+  "nodes": [
+    {
+      "id": "grua",
+      "label": "Terminal de carga",
+      "icon": "crane",
+      "color": "#d9730d",
+      "summary": "La grúa estiba el contenedor según el peso y el destino.",
+      "subtitle": "puerto de origen"
+    },
+    {
+      "id": "buque",
+      "label": "Buque",
+      "icon": "cargo-ship",
+      "color": "#2f7de1",
+      "summary": "Travesía de unas cuatro semanas con dos escalas.",
+      "subtitle": "28 días"
+    },
+    {
+      "id": "doc",
+      "label": "Declaración",
+      "icon": "form",
+      "color": "#8a5cf0",
+      "summary": "Valor, origen y partida arancelaria de la mercancía.",
+      "subtitle": "valor y origen"
+    },
+    {
+      "id": "insp",
+      "label": "Inspección",
+      "icon": "investigation",
+      "color": "#8a5cf0",
+      "summary": "Control físico o por escáner de una muestra de contenedores.",
+      "subtitle": "por muestreo"
+    },
+    {
+      "id": "tasas",
+      "label": "Aranceles",
+      "icon": "taxes",
+      "color": "#8a5cf0",
+      "summary": "El pago libera la mercancía.",
+      "subtitle": "pago"
+    },
+    {
+      "id": "camion",
+      "label": "Tráiler",
+      "icon": "semi-truck",
+      "color": "#138a9e",
+      "summary": "Lleva el contenedor por carretera hasta el centro logístico.",
+      "subtitle": "180 km"
+    },
+    {
+      "id": "tren",
+      "label": "Tren de mercancías",
+      "icon": "train",
+      "color": "#138a9e",
+      "summary": "Sale más barato por tonelada cuando el destino está lejos.",
+      "subtitle": "620 km"
+    }
+  ],
+  "edges": [
+    {
+      "id": "grua-buque",
+      "from": "grua",
+      "to": "buque",
+      "kind": "call",
+      "label": "embarque"
+    },
+    {
+      "id": "buque-doc",
+      "from": "buque",
+      "to": "doc",
+      "kind": "call"
+    },
+    {
+      "id": "buque-insp",
+      "from": "buque",
+      "to": "insp",
+      "kind": "call"
+    },
+    {
+      "id": "doc-tasas",
+      "from": "doc",
+      "to": "tasas",
+      "kind": "call"
+    },
+    {
+      "id": "insp-tasas",
+      "from": "insp",
+      "to": "tasas",
+      "kind": "call"
+    },
+    {
+      "id": "tasas-camion",
+      "from": "tasas",
+      "to": "camion",
+      "kind": "call",
+      "label": "levante"
+    },
+    {
+      "id": "tasas-tren",
+      "from": "tasas",
+      "to": "tren",
+      "kind": "call",
+      "label": "levante"
+    }
+  ]
+}
