@@ -32,7 +32,9 @@
     "verify:panels": "node tools/verify-panels.mjs",
     "mod:fixtures": "node mod/tools/gen-fixtures.mjs",
     "build:agent-flow": "node tools/build-agent-flow.mjs",
-    "verify:agent-flow": "node --test tools/verify-agent-flow.mjs"
+    "verify:agent-flow": "node --test tools/verify-agent-flow.mjs",
+    "excalidraw": "node tools/build-excalidraw.mjs",
+    "verify:excalidraw": "node tools/verify-excalidraw.mjs"
   },
   "devDependencies": {
     "jsdom": "^24.0.0",
