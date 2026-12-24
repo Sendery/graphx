@@ -8,5 +8,9 @@
     "emitDeclarationOnly": true,
     "skipLibCheck": true
   },
-  "files": ["index.ts", "standalone.tsx"]
+  "files": [
+    "index.ts",
+    "standalone.tsx",
+    "css.d.ts"
+  ]
 }

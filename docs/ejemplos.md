@@ -156,6 +156,17 @@ ELK ni el motor de grafos ([agent-flow.md](agent-flow.md)).
 
 ![Un mapa de agentes con Agent Flow](img/ej-agent-flow.webp)
 
+`examples/agent-flow-migration.json` · una migración con dieciséis ramas a medio terminar: fallos, un tercer intento,
+una rama que espera una decisión y otra en cola. Sirve para probar el filtro por estado, el plegado de las ramas
+terminadas y la vista de lejos.
+
+![Dieciséis ramas de una migración, con fallos y reintentos](img/ej-agent-flow-migracion.webp)
+
+`examples/agent-flow-incident.json` · un incidente grabado de principio a fin, con los hechos de cada agente (`events`).
+Se reproduce sobre el mapa o se lee en la cronología, que aquí tiene marcado el camino crítico.
+
+![La cronología de un incidente, con el camino crítico marcado](img/ej-agent-flow-cronologia.webp)
+
 ## Bucles de la tienda
 
 `examples/systems/tienda.json` (en inglés, `examples/en/systems/`) · por qué vender más no basta: la publicidad

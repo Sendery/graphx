@@ -1,0 +1,508 @@
+{
+  "title": "Migración del catálogo a la API nueva",
+  "theme": "light",
+  "lang": "es",
+  "agentFlow": {
+    "direction": "down",
+    "arrangement": "fit",
+    "branches": [
+      {
+        "run": { "key": "c", "tabTitle": "Coordinación", "marker": "coordinator" },
+        "start": 1773133200000,
+        "actor": {
+          "name": "Coordinación",
+          "label": "Trabajando",
+          "tone": "active",
+          "speech": {
+            "id": "m41-0",
+            "at": 1773135660000,
+            "label": "Respuesta",
+            "text": "11 de 16 módulos migrados. Inventario va por el tercer intento; Precios necesita una decisión."
+          },
+          "usage": { "tokens": 148000, "cost": 2.1, "context": { "input": 121000, "window": 200000 } }
+        },
+        "tasks": []
+      },
+      {
+        "run": { "key": "precios", "tabTitle": "Precios", "color": "#50c990", "active": false },
+        "start": 1773133320000,
+        "actor": {
+          "name": "Migrador",
+          "label": "Espera una decisión",
+          "tone": "waiting",
+          "waitingFor": "¿Redondear a dos decimales o conservar los cuatro del proveedor?",
+          "tools": [{ "id": "h33-0", "at": 1773135180000, "label": "Read", "file": "catalogo/precios/redondeo.ts" }],
+          "usage": { "tokens": 121000, "cost": 1.32, "context": { "input": 142000, "window": 200000 } }
+        },
+        "tasks": [
+          {
+            "id": "p1",
+            "at": 1773133560000,
+            "returnedAt": 1773134040000,
+            "actor": {
+              "name": "Buscar usos",
+              "label": "Ha vuelto",
+              "tone": "complete",
+              "speech": { "id": "m14-0", "at": 1773134040000, "label": "Respuesta", "text": "38 llamadas en 12 ficheros; 5 dependen de los cuatro decimales." },
+              "usage": { "tokens": 22000, "cost": 0.16, "context": { "input": 31000, "window": 200000 } }
+            }
+          },
+          {
+            "id": "p2",
+            "at": 1773134100000,
+            "returnedAt": 1773134820000,
+            "actor": {
+              "name": "Pruebas de contrato",
+              "label": "Ha vuelto",
+              "tone": "complete",
+              "speech": { "id": "m27-0", "at": 1773134820000, "label": "Respuesta", "text": "Contrato cubierto salvo el redondeo." },
+              "usage": { "tokens": 41000, "cost": 0.38, "context": { "input": 52000, "window": 200000 } }
+            }
+          }
+        ]
+      },
+      {
+        "run": { "key": "inventario", "tabTitle": "Inventario", "color": "#5aa9e6", "active": true },
+        "start": 1773133320000,
+        "actor": {
+          "name": "Migrador",
+          "label": "Trabajando",
+          "tone": "active",
+          "speech": {
+            "id": "m39-0",
+            "at": 1773135540000,
+            "label": "Respuesta",
+            "text": "Los dos primeros intentos agotaron la espera. Ahora se migra por lotes de 500."
+          },
+          "tools": [
+            { "id": "h40-10", "at": 1773135610000, "label": "Edit", "file": "catalogo/inventario/lotes.ts" },
+            { "id": "h38-50", "at": 1773135530000, "label": "Bash", "text": "npm run migrar -- --lote 500" }
+          ],
+          "usage": { "tokens": 203000, "cost": 2.44, "context": { "input": 171000, "window": 200000 } }
+        },
+        "tasks": [
+          {
+            "id": "i1",
+            "at": 1773133680000,
+            "returnedAt": 1773134160000,
+            "actor": {
+              "name": "Migrar existencias",
+              "label": "Falló",
+              "tone": "error",
+              "error": "Tiempo agotado tras 30 s en la consulta de existencias",
+              "usage": { "tokens": 38000, "cost": 0.35, "context": { "input": 49000, "window": 200000 } }
+            }
+          },
+          {
+            "id": "i2",
+            "at": 1773134280000,
+            "returnedAt": 1773134940000,
+            "attempt": 2,
+            "actor": {
+              "name": "Migrar existencias",
+              "label": "Falló",
+              "tone": "error",
+              "error": "Tiempo agotado: 41 000 filas en una sola transacción",
+              "usage": { "tokens": 52000, "cost": 0.5, "context": { "input": 66000, "window": 200000 } }
+            }
+          },
+          {
+            "id": "i3",
+            "at": 1773135120000,
+            "running": true,
+            "attempt": 3,
+            "actor": {
+              "name": "Migrar existencias",
+              "label": "Trabajando",
+              "tone": "active",
+              "speech": { "id": "m40-0", "at": 1773135600000, "label": "Respuesta", "text": "Lote 34 de 82, sin errores." },
+              "tools": [{ "id": "h40-30", "at": 1773135630000, "label": "Bash", "text": "lote 34/82" }],
+              "usage": { "tokens": 29000, "cost": 0.26, "context": { "input": 36000, "window": 200000 } }
+            }
+          },
+          {
+            "id": "im",
+            "at": 1773135180000,
+            "process": { "kind": "monitor", "state": "listening", "cadence": "Bloqueos de la base de datos" },
+            "actor": { "name": "Vigilar bloqueos", "label": "A la escucha", "tone": "idle", "processActivityAt": 1773135600000 }
+          }
+        ]
+      },
+      {
+        "run": { "key": "busqueda", "tabTitle": "Búsqueda", "color": "#e0a458", "active": false },
+        "start": 1773133380000,
+        "actor": {
+          "name": "Migrador",
+          "label": "Falló",
+          "tone": "error",
+          "error": "El índice nuevo devuelve 214 resultados menos que el antiguo",
+          "tools": [{ "id": "h35-0", "at": 1773135300000, "label": "Bash", "text": "npm run comparar-indices" }],
+          "usage": { "tokens": 97000, "cost": 1.04, "context": { "input": 188000, "window": 200000 } }
+        },
+        "tasks": [
+          {
+            "id": "b1",
+            "at": 1773133740000,
+            "returnedAt": 1773134460000,
+            "actor": {
+              "name": "Reindexar",
+              "label": "Ha vuelto",
+              "tone": "complete",
+              "speech": { "id": "m21-0", "at": 1773134460000, "label": "Respuesta", "text": "Índice reconstruido en 11 minutos." },
+              "usage": { "tokens": 33000, "cost": 0.29, "context": { "input": 41000, "window": 200000 } }
+            }
+          },
+          {
+            "id": "b2",
+            "at": 1773134640000,
+            "returnedAt": 1773135300000,
+            "actor": {
+              "name": "Comparar resultados",
+              "label": "Falló",
+              "tone": "error",
+              "error": "Faltan los productos sin categoría",
+              "usage": { "tokens": 27000, "cost": 0.22, "context": { "input": 35000, "window": 200000 } }
+            }
+          }
+        ]
+      },
+      {
+        "run": { "key": "imagenes", "tabTitle": "Imágenes", "color": "#b98af0", "active": true },
+        "start": 1773133380000,
+        "actor": {
+          "name": "Migrador",
+          "label": "Trabajando",
+          "tone": "active",
+          "speech": { "id": "m40-0", "at": 1773135600000, "label": "Respuesta", "text": "Generando las variantes que faltan para fichas antiguas." },
+          "tools": [{ "id": "h40-40", "at": 1773135640000, "label": "Bash", "text": "npm run variantes" }],
+          "usage": { "tokens": 76000, "cost": 0.71, "context": { "input": 88000, "window": 200000 } }
+        },
+        "tasks": [
+          {
+            "id": "g1",
+            "at": 1773133920000,
+            "running": true,
+            "actor": {
+              "name": "Variantes",
+              "label": "Trabajando",
+              "tone": "active",
+              "speech": { "id": "m40-20", "at": 1773135620000, "label": "Respuesta", "text": "1 240 de 1 900 imágenes." },
+              "usage": { "tokens": 18000, "cost": 0.14, "context": { "input": 24000, "window": 200000 } }
+            }
+          }
+        ]
+      },
+      {
+        "run": { "key": "categorias", "tabTitle": "Categorías", "color": "#ec7f9b", "active": false },
+        "start": 1773133380000,
+        "end": 1773134640000,
+        "actor": {
+          "name": "Migrador",
+          "label": "Terminado",
+          "tone": "complete",
+          "speech": { "id": "m24-0", "at": 1773134640000, "label": "Respuesta", "text": "Migrado y con las pruebas en verde." },
+          "usage": { "tokens": 61000, "cost": 0.62, "context": { "input": 83000, "window": 200000 } }
+        },
+        "tasks": [
+          {
+            "id": "r",
+            "at": 1773133740000,
+            "returnedAt": 1773134520000,
+            "actor": {
+              "name": "Revisión",
+              "label": "Ha vuelto",
+              "tone": "complete",
+              "speech": { "id": "m22-0", "at": 1773134520000, "label": "Respuesta", "text": "Sin observaciones." },
+              "usage": { "tokens": 17000, "cost": 0.12, "context": { "input": 23000, "window": 200000 } }
+            }
+          }
+        ]
+      },
+      {
+        "run": { "key": "marcas", "tabTitle": "Marcas", "color": "#4fc3c7", "active": false },
+        "start": 1773133440000,
+        "end": 1773134340000,
+        "actor": {
+          "name": "Migrador",
+          "label": "Terminado",
+          "tone": "complete",
+          "speech": { "id": "m19-0", "at": 1773134340000, "label": "Respuesta", "text": "Migrado y con las pruebas en verde." },
+          "usage": { "tokens": 44000, "cost": 0.41, "context": { "input": 66000, "window": 200000 } }
+        },
+        "tasks": [
+          {
+            "id": "r",
+            "at": 1773133800000,
+            "returnedAt": 1773134220000,
+            "actor": {
+              "name": "Revisión",
+              "label": "Ha vuelto",
+              "tone": "complete",
+              "speech": { "id": "m17-0", "at": 1773134220000, "label": "Respuesta", "text": "Sin observaciones." },
+              "usage": { "tokens": 17900, "cost": 0.13, "context": { "input": 23000, "window": 200000 } }
+            }
+          }
+        ]
+      },
+      {
+        "run": { "key": "resenas", "tabTitle": "Reseñas", "color": "#9bbf5a", "active": false },
+        "start": 1773133500000,
+        "end": 1773134820000,
+        "actor": {
+          "name": "Migrador",
+          "label": "Terminado",
+          "tone": "complete",
+          "speech": { "id": "m27-0", "at": 1773134820000, "label": "Respuesta", "text": "Migrado y con las pruebas en verde." },
+          "usage": { "tokens": 73000, "cost": 0.77, "context": { "input": 95000, "window": 200000 } }
+        },
+        "tasks": []
+      },
+      {
+        "run": { "key": "favoritos", "tabTitle": "Favoritos", "color": "#e58c5a", "active": false },
+        "start": 1773133560000,
+        "end": 1773134160000,
+        "actor": {
+          "name": "Migrador",
+          "label": "Terminado",
+          "tone": "complete",
+          "speech": { "id": "m16-0", "at": 1773134160000, "label": "Respuesta", "text": "Migrado y con las pruebas en verde." },
+          "usage": { "tokens": 39000, "cost": 0.33, "context": { "input": 61000, "window": 200000 } }
+        },
+        "tasks": [
+          {
+            "id": "r",
+            "at": 1773133920000,
+            "returnedAt": 1773134040000,
+            "actor": {
+              "name": "Revisión",
+              "label": "Ha vuelto",
+              "tone": "complete",
+              "speech": { "id": "m14-0", "at": 1773134040000, "label": "Respuesta", "text": "Sin observaciones." },
+              "usage": { "tokens": 19700, "cost": 0.15, "context": { "input": 23000, "window": 200000 } }
+            }
+          }
+        ]
+      },
+      {
+        "run": { "key": "etiquetas", "tabTitle": "Etiquetas", "color": "#50c990", "active": false },
+        "start": 1773133380000,
+        "end": 1773134280000,
+        "actor": {
+          "name": "Migrador",
+          "label": "Terminado",
+          "tone": "complete",
+          "speech": { "id": "m18-0", "at": 1773134280000, "label": "Respuesta", "text": "Migrado y con las pruebas en verde." },
+          "usage": { "tokens": 42000, "cost": 0.36, "context": { "input": 64000, "window": 200000 } }
+        },
+        "tasks": [
+          {
+            "id": "r",
+            "at": 1773133980000,
+            "returnedAt": 1773134160000,
+            "actor": {
+              "name": "Revisión",
+              "label": "Ha vuelto",
+              "tone": "complete",
+              "speech": { "id": "m16-0", "at": 1773134160000, "label": "Respuesta", "text": "Sin observaciones." },
+              "usage": { "tokens": 20600, "cost": 0.16, "context": { "input": 23000, "window": 200000 } }
+            }
+          }
+        ]
+      },
+      {
+        "run": { "key": "carrito", "tabTitle": "Carrito", "color": "#5aa9e6", "active": false },
+        "start": 1773133440000,
+        "end": 1773135060000,
+        "actor": {
+          "name": "Migrador",
+          "label": "Terminado",
+          "tone": "complete",
+          "speech": { "id": "m31-0", "at": 1773135060000, "label": "Respuesta", "text": "Migrado y con las pruebas en verde." },
+          "usage": { "tokens": 97000, "cost": 0.94, "context": { "input": 119000, "window": 200000 } }
+        },
+        "tasks": []
+      },
+      {
+        "run": { "key": "envios", "tabTitle": "Envíos", "color": "#e0a458", "active": false },
+        "start": 1773133500000,
+        "end": 1773134940000,
+        "actor": {
+          "name": "Migrador",
+          "label": "Terminado",
+          "tone": "complete",
+          "speech": { "id": "m29-0", "at": 1773134940000, "label": "Respuesta", "text": "Migrado y con las pruebas en verde." },
+          "usage": { "tokens": 90000, "cost": 0.88, "context": { "input": 112000, "window": 200000 } }
+        },
+        "tasks": [
+          {
+            "id": "r",
+            "at": 1773133800000,
+            "returnedAt": 1773134820000,
+            "actor": {
+              "name": "Revisión",
+              "label": "Ha vuelto",
+              "tone": "complete",
+              "speech": { "id": "m27-0", "at": 1773134820000, "label": "Respuesta", "text": "Sin observaciones." },
+              "usage": { "tokens": 22400, "cost": 0.18, "context": { "input": 23000, "window": 200000 } }
+            }
+          }
+        ]
+      },
+      {
+        "run": { "key": "cupones", "tabTitle": "Cupones", "color": "#b98af0", "active": false },
+        "start": 1773133560000,
+        "end": 1773134520000,
+        "actor": {
+          "name": "Migrador",
+          "label": "Terminado",
+          "tone": "complete",
+          "speech": { "id": "m22-0", "at": 1773134520000, "label": "Respuesta", "text": "Migrado y con las pruebas en verde." },
+          "usage": { "tokens": 51000, "cost": 0.49, "context": { "input": 73000, "window": 200000 } }
+        },
+        "tasks": [
+          {
+            "id": "r",
+            "at": 1773133860000,
+            "returnedAt": 1773134400000,
+            "actor": {
+              "name": "Revisión",
+              "label": "Ha vuelto",
+              "tone": "complete",
+              "speech": { "id": "m20-0", "at": 1773134400000, "label": "Respuesta", "text": "Sin observaciones." },
+              "usage": { "tokens": 23300, "cost": 0.19, "context": { "input": 23000, "window": 200000 } }
+            }
+          }
+        ]
+      },
+      {
+        "run": { "key": "proveedores", "tabTitle": "Proveedores", "color": "#ec7f9b", "active": false },
+        "start": 1773133380000,
+        "end": 1773134760000,
+        "actor": {
+          "name": "Migrador",
+          "label": "Terminado",
+          "tone": "complete",
+          "speech": { "id": "m26-0", "at": 1773134760000, "label": "Respuesta", "text": "Migrado y con las pruebas en verde." },
+          "usage": { "tokens": 68000, "cost": 0.7, "context": { "input": 90000, "window": 200000 } }
+        },
+        "tasks": []
+      },
+      {
+        "run": { "key": "atributos", "tabTitle": "Atributos", "color": "#4fc3c7", "active": false },
+        "start": 1773133440000,
+        "end": 1773134460000,
+        "actor": {
+          "name": "Migrador",
+          "label": "Terminado",
+          "tone": "complete",
+          "speech": { "id": "m21-0", "at": 1773134460000, "label": "Respuesta", "text": "Migrado y con las pruebas en verde." },
+          "usage": { "tokens": 47000, "cost": 0.45, "context": { "input": 69000, "window": 200000 } }
+        },
+        "tasks": [
+          {
+            "id": "r",
+            "at": 1773133980000,
+            "returnedAt": 1773134340000,
+            "actor": {
+              "name": "Revisión",
+              "label": "Ha vuelto",
+              "tone": "complete",
+              "speech": { "id": "m19-0", "at": 1773134340000, "label": "Respuesta", "text": "Sin observaciones." },
+              "usage": { "tokens": 25100, "cost": 0.21, "context": { "input": 23000, "window": 200000 } }
+            }
+          }
+        ]
+      },
+      {
+        "run": { "key": "traducciones", "tabTitle": "Traducciones", "color": "#9bbf5a", "active": false },
+        "start": 1773133500000,
+        "end": 1773134580000,
+        "actor": {
+          "name": "Migrador",
+          "label": "Terminado",
+          "tone": "complete",
+          "speech": { "id": "m23-0", "at": 1773134580000, "label": "Respuesta", "text": "Migrado y con las pruebas en verde." },
+          "usage": { "tokens": 55000, "cost": 0.52, "context": { "input": 77000, "window": 200000 } }
+        },
+        "tasks": [
+          {
+            "id": "r",
+            "at": 1773133740000,
+            "returnedAt": 1773134460000,
+            "actor": {
+              "name": "Revisión",
+              "label": "Ha vuelto",
+              "tone": "complete",
+              "speech": { "id": "m21-0", "at": 1773134460000, "label": "Respuesta", "text": "Sin observaciones." },
+              "usage": { "tokens": 26000, "cost": 0.22, "context": { "input": 23000, "window": 200000 } }
+            }
+          }
+        ]
+      },
+      {
+        "run": { "key": "despliegue", "tabTitle": "Despliegue", "color": "#e58c5a", "active": false },
+        "start": 1773135360000,
+        "actor": {
+          "name": "Publicador",
+          "label": "En cola",
+          "tone": "idle",
+          "speech": { "id": "m36-30", "at": 1773135390000, "label": "Respuesta", "text": "Preparado. Empieza cuando terminen Inventario, Precios y Búsqueda." },
+          "usage": { "tokens": 6000, "cost": 0.04, "context": { "input": 9000, "window": 200000 } }
+        },
+        "tasks": []
+      }
+    ],
+    "relations": [
+      { "key": "inicio-precios", "from": "c", "to": "precios", "kind": "relay", "coordinator": true, "label": "Iniciada", "at": 1773133320000 },
+      { "key": "inicio-inventario", "from": "c", "to": "inventario", "kind": "relay", "coordinator": true, "label": "Iniciada", "at": 1773133320000 },
+      { "key": "inicio-busqueda", "from": "c", "to": "busqueda", "kind": "relay", "coordinator": true, "label": "Iniciada", "at": 1773133380000 },
+      { "key": "inicio-imagenes", "from": "c", "to": "imagenes", "kind": "relay", "coordinator": true, "label": "Iniciada", "at": 1773133380000 },
+      { "key": "inicio-categorias", "from": "c", "to": "categorias", "kind": "relay", "coordinator": true, "label": "Iniciada", "at": 1773133380000 },
+      { "key": "inicio-marcas", "from": "c", "to": "marcas", "kind": "relay", "coordinator": true, "label": "Iniciada", "at": 1773133440000 },
+      { "key": "inicio-resenas", "from": "c", "to": "resenas", "kind": "relay", "coordinator": true, "label": "Iniciada", "at": 1773133500000 },
+      { "key": "inicio-favoritos", "from": "c", "to": "favoritos", "kind": "relay", "coordinator": true, "label": "Iniciada", "at": 1773133560000 },
+      { "key": "inicio-etiquetas", "from": "c", "to": "etiquetas", "kind": "relay", "coordinator": true, "label": "Iniciada", "at": 1773133380000 },
+      { "key": "inicio-carrito", "from": "c", "to": "carrito", "kind": "relay", "coordinator": true, "label": "Iniciada", "at": 1773133440000 },
+      { "key": "inicio-envios", "from": "c", "to": "envios", "kind": "relay", "coordinator": true, "label": "Iniciada", "at": 1773133500000 },
+      { "key": "inicio-cupones", "from": "c", "to": "cupones", "kind": "relay", "coordinator": true, "label": "Iniciada", "at": 1773133560000 },
+      {
+        "key": "inicio-proveedores",
+        "from": "c",
+        "to": "proveedores",
+        "kind": "relay",
+        "coordinator": true,
+        "label": "Iniciada",
+        "at": 1773133380000
+      },
+      { "key": "inicio-atributos", "from": "c", "to": "atributos", "kind": "relay", "coordinator": true, "label": "Iniciada", "at": 1773133440000 },
+      {
+        "key": "inicio-traducciones",
+        "from": "c",
+        "to": "traducciones",
+        "kind": "relay",
+        "coordinator": true,
+        "label": "Iniciada",
+        "at": 1773133500000
+      },
+      { "key": "inicio-despliegue", "from": "c", "to": "despliegue", "kind": "relay", "coordinator": true, "label": "Iniciada", "at": 1773135360000 },
+      {
+        "key": "f1",
+        "from": "precios",
+        "to": "carrito",
+        "kind": "file",
+        "label": "importe.ts",
+        "description": "Las dos ramas cambiaron catalogo/comun/importe.ts",
+        "at": 1773134700000
+      },
+      {
+        "key": "r1",
+        "from": "busqueda",
+        "to": "categorias",
+        "kind": "relay",
+        "label": "Productos sin categoría",
+        "description": "Búsqueda pide la lista de productos sin categoría",
+        "at": 1773135360000
+      }
+    ]
+  }
+}
