@@ -1,6 +1,6 @@
 {
   "version": "1.9.0",
-  "source": "874ba014697e9af2db6d307db95450b8d00a126eb4f8835bf14ff4f7d9806da7",
+  "source": "972e40f00dee74fb43b5284c10e27d473dd15c89c81ba8fb2a755004fb92f760",
   "esbuild": "0.25.12",
   "elk": {
     "version": "0.12.0",
@@ -51,14 +51,14 @@
   },
   "files": {
     "graphx-shapes.min.js": {
-      "bytes": 66367,
-      "gzip": 26041,
-      "sha256": "f189bb6d3fd1b0da06715eab0f2243ab68ad42bd9ff2da68dd626e156b94e962"
+      "bytes": 67157,
+      "gzip": 26313,
+      "sha256": "ab30e68b68553610714bff5439a10776a2b79eb62049f564aadb39f8c1618d92"
     },
     "graphx-layouts.min.js": {
-      "bytes": 33801,
-      "gzip": 14254,
-      "sha256": "68eef741a1d8ac8ed5ec9d0c84ec9fcecf863a1fe1a01bc878ce41768d641727"
+      "bytes": 55179,
+      "gzip": 23027,
+      "sha256": "b3f1694757ae8a36c54064b9d9b0bfca50fc3960d3735f101d8f3c7d0ae93705"
     },
     "graphx-panels.min.js": {
       "bytes": 84789,
@@ -71,24 +71,24 @@
       "sha256": "b3a4218d6995725308b330ef2219c6ebaf461f6b8dc9630dd239a8987b6edc0d"
     },
     "graphx-fx.min.js": {
-      "bytes": 125675,
-      "gzip": 42821,
-      "sha256": "da4e398d5d32ad9193cf04d9b5c7f8a35200145ba5325d2dfb586156f3ccc9dd"
+      "bytes": 125791,
+      "gzip": 42889,
+      "sha256": "5e5650477860a1109658ac6edfdc04c2726bcc5bc0d7d016bcdf35994fd78df1"
     },
     "graphx.min.js": {
-      "bytes": 157319,
-      "gzip": 58521,
-      "sha256": "907c1519f975e6a79f0f8d4fad5d1123d9267dd85218be6bfe113d57e4bc52a6"
+      "bytes": 173951,
+      "gzip": 65676,
+      "sha256": "66c70c9430a40a4fd04d5c4496d2cfcd4e93421547b72297adf681908649cdd2"
     },
     "graphx-mermaid.min.js": {
-      "bytes": 77999,
-      "gzip": 29656,
-      "sha256": "b56377012db92c858ca3815dc2ba113f9f2303af5ed6c34c389086594a845a44"
+      "bytes": 78142,
+      "gzip": 29699,
+      "sha256": "ecf7a974f14bd0b0550f97815f456dfefc6f1a6b08e64525f453cb1e946b9cb5"
     },
     "graphx-plantuml.min.js": {
-      "bytes": 58771,
-      "gzip": 21399,
-      "sha256": "1f39dd53e153adb702e374db3b81afaadeb827cceaa5ac4b20e5de2cb1fae8f7"
+      "bytes": 58866,
+      "gzip": 21431,
+      "sha256": "e09d841d19dec8235a654479f75223f92f695d26a46717532add88449d4387ae"
     },
     "graphx-themes.min.js": {
       "bytes": 35912,
@@ -111,9 +111,9 @@
       "sha256": "00df0d6f14927f7ba025d844815a1c50b7704836ede6501c5785ffadb4b53081"
     },
     "graphx.min.css": {
-      "bytes": 75377,
-      "gzip": 14739,
-      "sha256": "234b21c775a16a96f254020faff7f992ab12c9ccebbc13d914a1a030099e3155"
+      "bytes": 76581,
+      "gzip": 15024,
+      "sha256": "c170df1882af7c0cb49b7de60b88207434db718dc34da817688aa91d512ca037"
     },
     "graphx-visuals.min.css": {
       "bytes": 2281,
@@ -121,24 +121,24 @@
       "sha256": "a959eb160b6a578abf3e7f57c2335cb6eed4692632e3d2271c21c28e1c1650df"
     },
     "graphx.bundle.min.js": {
-      "bytes": 1998447,
-      "gzip": 639098,
-      "sha256": "61ec9ac2b140f43e71c5d107cf447186e31f586bc4abd84a35cc9a9261fafdd9"
+      "bytes": 2038805,
+      "gzip": 655594,
+      "sha256": "532e0211af56a2ac7f4fb9990eb1dbe9e86e4f7bea2b8e0de38097d4b1c0614e"
     },
     "graphx.lite.min.js": {
-      "bytes": 727584,
-      "gzip": 258151,
-      "sha256": "86729807d29fea0450d2a1de0f98f086545a35ef6832f7356311cf238b8aa8c4"
+      "bytes": 767942,
+      "gzip": 274874,
+      "sha256": "3d8072332c2c882e2a07fe37d4f463942a1a96193d176afa8e83a4f7a8ef04dd"
     },
     "graphx.core.min.js": {
-      "bytes": 333451,
-      "gzip": 113257,
-      "sha256": "a67e0aa5162741e678c96656a07871cceafd07c9c831ca5acbd96cb5160018f5"
+      "bytes": 373455,
+      "gzip": 129716,
+      "sha256": "26b91736336ef1de70f4f3d14983fdf97c453ce2d68c38dcc2d1994c3710df3e"
     },
     "esm/mod/shapes.mjs": {
-      "bytes": 66366,
-      "gzip": 26045,
-      "sha256": "99ad393fa8931af6190f9731a351b031e7e2b635f1b76c0273c318e1f8d435b6"
+      "bytes": 67156,
+      "gzip": 26319,
+      "sha256": "af3eaaa5aeec5ddfa6ec41aca186b8e028b2c6b04c65a760a0806a87a209420b"
     },
     "esm/shapes.mjs": {
       "bytes": 108,
@@ -146,9 +146,9 @@
       "sha256": "df05ecb4771fe8baaf04dad638a8c15a24c46af601ecc90f2b4a35e249fc463f"
     },
     "esm/mod/layouts.mjs": {
-      "bytes": 33801,
-      "gzip": 14268,
-      "sha256": "07fc648b3d014a9fd2c719a4c7048bd6a56e8f1036d9c1ee98b49b86b5ccae65"
+      "bytes": 55179,
+      "gzip": 23042,
+      "sha256": "a6449b3f920addfb452c8d3772aa0f8b42cbbc3c15d1bfdfcc421407fda235d5"
     },
     "esm/layouts.mjs": {
       "bytes": 112,
@@ -176,9 +176,9 @@
       "sha256": "2c0fe5632aefbed9ca1e2c829c5157e292bba124e5f9d6033b750be0021ff2e9"
     },
     "esm/mod/fx.mjs": {
-      "bytes": 125665,
-      "gzip": 42832,
-      "sha256": "20a7d23b832a46dd4eff16950b16688520627050eaa989856adbd09fad33017f"
+      "bytes": 125781,
+      "gzip": 42902,
+      "sha256": "a6eba302006069b85a84c0396ae82060c0d58eb4f65d7d5015005b8e73fc7626"
     },
     "esm/fx.mjs": {
       "bytes": 92,
@@ -186,9 +186,9 @@
       "sha256": "7cff09704d7f2ba888cab586f815a12f588f40e496c22d03223e1b17059d3ea8"
     },
     "esm/mod/core.mjs": {
-      "bytes": 157761,
-      "gzip": 58696,
-      "sha256": "82f22376ddaebd20ac4f6b35d04a702ca57a1e9d73935fa96db204e8e88d261d"
+      "bytes": 174393,
+      "gzip": 65851,
+      "sha256": "6a73951309b479e4eb3eba3b88767b0a73f1ebc6a1f430bffaf4e5d2f331507c"
     },
     "esm/core.mjs": {
       "bytes": 362,
@@ -196,9 +196,9 @@
       "sha256": "642256022e334342a4e3e076756fd3ab301138d77676a5a68ef9f69eabb45477"
     },
     "esm/mod/mermaid.mjs": {
-      "bytes": 78209,
-      "gzip": 29720,
-      "sha256": "a408b24641983b3c0efd3183798aa07ea0a721e8983184ebfb12aba3c093f76d"
+      "bytes": 78352,
+      "gzip": 29764,
+      "sha256": "9ab6566e53be45d883b7018dbf5b59fa1e8743a169a6c3f9c25dee180cf2a8db"
     },
     "esm/mermaid.mjs": {
       "bytes": 298,
@@ -206,9 +206,9 @@
       "sha256": "e9fc81ce45deb472aa366da3b777d45a810d8ca8662e8cf5a5a38799b7fa513d"
     },
     "esm/mod/plantuml.mjs": {
-      "bytes": 58981,
-      "gzip": 21457,
-      "sha256": "b69b4506600d3b6cc0e1bbebfdb6a009607d616091c560b37b4ca226e96f48c1"
+      "bytes": 59076,
+      "gzip": 21487,
+      "sha256": "d518785644474fee0056a8cb92e20378b01c44234b4afb28503e03ffed37822f"
     },
     "esm/plantuml.mjs": {
       "bytes": 299,

@@ -1,7 +1,7 @@
 /* GraphX — estilos. Todo se lee de tokens: si la página anfitriona define los suyos
    (--ink, --muted, --hairline, --surface-2, --accent-ink…) el motor los hereda. */
 .gx {
-  --gx-h: 620px;
+  --gx-h: min(620px, max(400px, 84vh)); /* nunca más alto que la ventana: lo de abajo no se vería */
   --gx-bg: var(--surface-2, #f6f7f9);
   --gx-canvas: var(--bg, #fbfbfc);
   --gx-ink: var(--ink, #1f2328);
@@ -1110,3 +1110,25 @@ html.gx-noscroll, html.gx-noscroll body { overflow: hidden; }
 .gx-insight-empty{position:absolute;top:50%;left:15%;right:15%;text-align:center;color:var(--gx-muted)}
 .gx-inspecting .gx-graphonly{display:none!important}
 .gx-insight select:focus-visible,.gx-insight input:focus-visible,.gx-insight-svg:focus-visible{outline:2px solid var(--gx-accent);outline-offset:2px}
+
+/* ==========================================================================
+   Encuadre (cámara de graphx.js): avisos de que el diagrama sigue fuera del lienzo
+   ========================================================================== */
+.gx-more-nav { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+.gx-moreb { position: absolute; min-height: 28px; padding: 4px 11px; border: 1px solid var(--gx-line); border-radius: 99px; background: var(--gx-bg); color: var(--gx-ink); box-shadow: 0 2px 8px rgb(0 0 0 / .1);
+  font: 600 12px/1.4 var(--gx-font, inherit); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; pointer-events: auto; }
+.gx-moreb[hidden] { display: none; }
+.gx-moreb.up, .gx-moreb.down { transform: translateX(-50%); }
+.gx-moreb.left, .gx-moreb.right { transform: translateY(-50%); }
+.gx-moreb.up { top: 7px; } .gx-moreb.down { bottom: 7px; } .gx-moreb.left { left: 7px; } .gx-moreb.right { right: 7px; }
+.gx-moreb:hover { border-color: var(--gx-accent); color: var(--gx-accent); }
+.gx-moreb:focus-visible { outline: 2px solid var(--gx-accent); outline-offset: 2px; }
+@media (pointer: coarse) { .gx-moreb { min-height: 36px; padding: 7px 14px; } }
+@media print { .gx-more-nav { display: none; } }
+/* con todo el diagrama a la vista el minimapa sobra: sale solo cuando queda algo fuera */
+.gx-mini { transition: opacity .2s, visibility .2s; }
+.gx-stage.gx-allseen .gx-mini:not(:focus-within) { opacity: 0; visibility: hidden; pointer-events: none; }
+/* cabeceras de la secuencia: al desplazar se quedan arriba, sobre un fondo opaco */
+.gx-seq-pinbg { fill: var(--gx-canvas); opacity: 0; }
+.gx-seq-pin.on .gx-seq-pinbg { opacity: 1; }
+.gx-ax-pt { fill: var(--gx-muted); stroke: var(--gx-canvas); stroke-width: 1.5; }

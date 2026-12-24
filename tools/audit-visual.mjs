@@ -7,13 +7,15 @@
  * Mide, con el diagrama tal como se abre:
  *   px       tamaño efectivo en pantalla del texto (percentil 10 y mediana de los <text> visibles)
  *   zoom     escala de la cámara
+ *   ven      parte de las piezas que se ve entera sin mover nada; si no es todo, tiene que avisar («hay más»)
  *   out      piezas que quedan fuera del lienzo o cortadas por su borde
  *   covered  piezas tapadas por un elemento flotante (panel, leyenda, minimapa, recorrido, controles)
  *   overlap  piezas hermanas que se pisan
  *   clip     textos más anchos que la tarjeta que los contiene
  *   use      parte del lienzo que ocupa el diagrama
  *   bar      alto de la barra superior; hscroll: la página se desborda en horizontal
- * --baseline compara con un --json anterior y termina con error si algo empeora.
+ * --baseline compara con un --json anterior y termina con error si algo empeora: piezas tapadas, solapes, textos
+ * cortados, partes fuera sin aviso, o un texto que baja y se queda por debajo de 11 px (12 en un móvil).
  *
  * Necesita Playwright (`playwright` instalado o PLAYWRIGHT=/…/playwright/index.mjs) y, si su Chromium no está,
  * CHROMIUM=/ruta/al/ejecutable. */
@@ -66,7 +68,7 @@ const measure = () => {
   const boxes = nodes.map(n => ({ n, r: box(n) }));
   const bad = { out: [], covered: [], overlap: [], clip: [] };
   const label = n => (n.getAttribute('aria-label') || n.dataset.id || n.textContent || '').trim().slice(0, 40);
-  const float = [...host.querySelectorAll('.gx-panel,.gx-legend,.gx-mini,.gx-tour,.gx-seqctl,.gx-sticky,.gx-hint.on,.gx-timeline,.gx-tl,.gx-scale')].filter(seen).map(R);
+  const float = [...host.querySelectorAll('.gx-panel,.gx-legend.on,.gx-mini,.gx-heatkey,.gx-tour,.gx-seqctl,.gx-sticky,.gx-hint.on,.gx-timeline,.gx-tl,.gx-scale')].filter(seen).map(R);
   boxes.forEach(({ n, r }, i) => {
     if (r.left < S.left - 1 || r.right > S.right + 1 || r.top < S.top - 1 || r.bottom > S.bottom + 1) bad.out.push(label(n));
     else if (float.some(f => hit(f, r, 3))) bad.covered.push(label(n));
@@ -74,10 +76,11 @@ const measure = () => {
     const card = n.querySelector('rect.gx-card');
     if (card) n.querySelectorAll('text').forEach(t => { const a = R(t); if (seen(t) && (a.right > r.right + 2 || a.left < r.left - 2) && hit(a, r)) bad.clip.push(t.textContent.trim().slice(0, 40)); });
   });
+  const inside = boxes.filter(({ r }) => r.left >= S.left - 1 && r.right <= S.right + 1 && r.top >= S.top - 1 && r.bottom <= S.bottom + 1 && !float.some(f => hit(f, r, 3))).length;
   const all = boxes.map(b => b.r); const u = all.length ? { l: Math.min(...all.map(r => r.left)), r: Math.max(...all.map(r => r.right)), t: Math.min(...all.map(r => r.top)), b: Math.max(...all.map(r => r.bottom)) } : null;
   const bar = host.querySelector('.gx-bar'), world = svg.querySelector('g[transform]'), m = world && world.getScreenCTM();
   return {
-    nodes: nodes.length, p10: q(.1), p50: q(.5), zoom: m ? +Math.hypot(m.a, m.b).toFixed(2) : null,
+    nodes: nodes.length, seen: nodes.length ? +(inside / nodes.length).toFixed(2) : 0, more: !!host.querySelector('.gx-moreb:not([hidden])'), p10: q(.1), p50: q(.5), zoom: m ? +Math.hypot(m.a, m.b).toFixed(2) : null,
     out: bad.out.length, covered: bad.covered.length, overlap: bad.overlap.length, clip: bad.clip.length,
     use: u ? +(Math.max(0, Math.min(u.r, S.right) - Math.max(u.l, S.left)) * Math.max(0, Math.min(u.b, S.bottom) - Math.max(u.t, S.top)) / (S.width * S.height)).toFixed(2) : 0,
     stage: [Math.round(S.width), Math.round(S.height)], bar: bar ? Math.round(R(bar).height) : 0, hscroll: document.documentElement.scrollWidth > innerWidth + 1,
@@ -107,9 +110,17 @@ await Promise.all(Array.from({ length: 4 }, async () => {
   }
 }));
 
+/* texto que se lee sin esfuerzo: la referencia de cada tamaño */
+const GOAL = k => (/ mobile$/.test(k) ? 12 : 11);
+/* un fichero de datos que no monta ninguna pieza (un catálogo de bloques, un atlas) no es un diagrama: no cuenta */
+Object.keys(results).forEach(k => { if (!results[k].error && !results[k].nodes) { delete results[k]; console.log(`· ${k}: sin piezas, no se mide`); } });
 const keys = Object.keys(results).sort();
-console.log('diagrama · vista'.padEnd(46) + ['piezas', 'px10', 'px50', 'zoom', 'out', 'cover', 'solape', 'clip', 'uso', 'barra'].map(x => x.padStart(7)).join(''));
-for (const k of keys) { const r = results[k]; console.log(k.padEnd(46) + (r.error ? '  ' + r.error : [r.nodes, r.p10, r.p50, r.zoom, r.out, r.covered, r.overlap, r.clip, r.use, r.bar].map(x => String(x ?? '–').padStart(7)).join('') + (r.hscroll ? '  ↔' : ''))); }
+console.log('diagrama · vista'.padEnd(46) + ['piezas', 'px10', 'px50', 'zoom', 'ven', 'out', 'cover', 'solape', 'clip', 'uso', 'barra'].map(x => x.padStart(7)).join(''));
+for (const k of keys) { const r = results[k]; console.log(k.padEnd(46) + (r.error ? '  ' + r.error : [r.nodes, r.p10, r.p50, r.zoom, r.seen, r.out, r.covered, r.overlap, r.clip, r.use, r.bar].map(x => String(x ?? '–').padStart(7)).join('') + (r.hscroll ? '  ↔' : ''))); }
+for (const v of views) {
+  const rs = keys.filter(k => k.endsWith(' · ' + v) && !results[k].error).map(k => results[k]), mid = f => rs.map(f).sort((a, b) => a - b)[rs.length >> 1];
+  if (rs.length) console.log(`${v}: ${rs.length} diagramas · texto mediano ${mid(r => r.p50)} px · ${rs.filter(r => r.p50 < 9).length} por debajo de 9 px · ${rs.filter(r => r.seen === 1).length} se ven enteros · ${rs.filter(r => r.seen < 1 && r.out && !r.more).length} cortados sin avisar`);
+}
 errors.forEach(e => console.log('✗ ' + e));
 if (opt('--json')) fs.writeFileSync(opt('--json'), JSON.stringify(results, null, 1));
 
@@ -131,7 +142,7 @@ if (opt('--baseline')) {
   const base = JSON.parse(fs.readFileSync(opt('--baseline'), 'utf8'));
   for (const k of keys) {
     const a = base[k], b = results[k]; if (!a || a.error) continue;
-    const w = [b.error && 'error', b.p50 < a.p50 * .93 && `texto ${a.p50}→${b.p50}px`, ...['covered', 'overlap', 'clip'].map(m => b[m] > a[m] && `${m} ${a[m]}→${b[m]}`), b.hscroll && !a.hscroll && 'desborde'].filter(Boolean);
+    const w = [b.error && 'error', b.p50 < a.p50 * .93 && b.p50 < GOAL(k) && `texto ${a.p50}→${b.p50}px`, b.seen < 1 && b.out && !b.more && 'recorta sin avisar', ...['covered', 'overlap', 'clip'].map(m => b[m] > a[m] && `${m} ${a[m]}→${b[m]}`), b.hscroll && !a.hscroll && 'desborde'].filter(Boolean);
     if (w.length) { worse++; console.log(`✗ peor · ${k}: ${w.join(', ')}`); }
   }
   console.log(worse ? `✗ ${worse} vistas empeoran` : '✓ ninguna vista empeora');

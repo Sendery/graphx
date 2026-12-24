@@ -84,6 +84,7 @@ Estos son los valores de `shape`. Las barras de Gantt y Sankey y las piezas de �
 | Qué | Campos | Desde el mod |
 |---|---|---|
 | Movimiento de iconos | `iconEffect` admite `orbit`, `spark`, `pulse`, `sonar`, `comet`, `prism`, `signal` y `none`. [Ejemplos](iconos.md) | `show.spec` o `patch.update`. En web, pausa con «Efectos». El PNG es estático y las celdas usan glifos. |
+| Ajuste al lienzo | De serie: texto legible en cualquier tamaño, una columna en el móvil. `layout: {"adapt":false}` lo desactiva, `{"orient":"auto"}` deja elegir la dirección y `{"fit":"all"}` abre siempre entero | `show.spec` |
 | Tablero adaptable | `layout: {"mode":"grid","columns":3,"gap":24,"stackBelow":740}` distribuye las tarjetas en columnas y las apila en pantallas estrechas | `show.spec` |
 | Comparación temporal | `timeline.compare` recibe los IDs de dos indicadores de la misma unidad. Incluye ambas columnas `id.value` y los instantes en `timeline.values` | Visor web, con selección de instante |
 | Calor | `heat` en la pieza; `fx.heat: {label, unit, domain, scheme: traffic\|heat\|cool\|viridis\|magma\|[colores], invert, rollup: max\|avg\|sum}` — un contenedor plegado toma el `rollup` de lo que lleva | `data`, `fx` |

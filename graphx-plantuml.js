@@ -346,6 +346,7 @@
       if (!ledges && legendRels.length) { ledges = legendRels.map(rel => ({ rel })); if (noteEdges) ledges.push({ label: T.noteLink, line: 'dashed', head: 'none' }); }
       spec.legend = Object.assign({ kinds }, ledges && ledges.length ? { edges: ledges } : {});
       spec.layout = Object.assign({ cycles: 'dfs', backEdges: 'route' }, this.layout || {});
+      if (this.freeDir) spec.layout.orient = 'auto';
       if (lanes.length) spec.lanes = lanes.filter(l => nodes.some(n => n.lane === l.id));
       spec.nodes = nodes;
       spec.edges = this.edges;
@@ -558,7 +559,7 @@
 
   function parseElements(P, b, type) {
     const T = b.T;
-    b.direction = P.meta.direction || 'down';
+    b.direction = P.meta.direction || 'down'; b.freeDir = !P.meta.direction;
     b.layout = type === 'class' || type === 'object' ? { cards: 'fit', trunks: false } : { cards: 'fit' };
     const stack = [];   /* contenedores abiertos con `{`; `together` y los cuerpos de clase cuentan como null */
     const scope = () => { for (let i = stack.length - 1; i >= 0; i--) if (stack[i].id) return stack[i].id; return null; };
@@ -764,7 +765,7 @@
     sdlreceive: ['signal-receive', 'signal'] };
   function parseState(P, b) {
     const T = b.T;
-    b.direction = P.meta.direction || 'down';
+    b.direction = P.meta.direction || 'down'; b.freeDir = !P.meta.direction;
     b.layout = { cycles: 'order' };
     const stack = [];  /* { id, regions: [ids], comp } */
     let note = null, lastEdge = null;

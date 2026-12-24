@@ -46,7 +46,14 @@
       const words = par.split(/\s+/).filter(Boolean); let cur = '';
       for (const w of words) {
         const t = cur ? cur + ' ' + w : w;
-        if (!cur || tw(ctx, t, size, weight, mono) <= max) cur = t; else { lines.push(cur); cur = w; }
+        if (tw(ctx, t, size, weight, mono) <= max) { cur = t; continue; }
+        if (cur) lines.push(cur);
+        cur = w;
+        /* una ruta o un identificador más ancho que la línea se parte por sus separadores */
+        if (tw(ctx, w, size, weight, mono) > max) {
+          cur = '';
+          for (const p of w.split(/(?<=[#:_./-])/)) { if (cur && tw(ctx, cur + p, size, weight, mono) > max) { lines.push(cur); cur = ''; } cur += p; }
+        }
       }
       if (cur) lines.push(cur);
     });
@@ -65,13 +72,14 @@
   /* un bloque de líneas centrado en (cx, cy): título en negrita y, debajo, el subtítulo */
   function textBlock(cx, cy, lines, sub, opt) {
     opt = opt || {};
-    const lh = opt.lh || 17, total = lines.length * lh + (sub ? 15 : 0) + (opt.pre ? 14 : 0);
+    const subs = Array.isArray(sub) ? sub : sub ? [sub] : [];
+    const lh = opt.lh || 17, total = lines.length * lh + subs.length * 14 + (subs.length ? 1 : 0) + (opt.pre ? 14 : 0);
     let y = cy - total / 2 + 12.5;
     const out = [];
     /* el estereotipo («interface», «service»…) va encima del nombre, como en UML */
     if (opt.pre) { out.push(T(cx, y - 2, opt.pre, 'gx-tha', opt.anchor)); y += 14; }
     lines.forEach(l => { out.push(T(cx, y, l, opt.cls || 'gx-t', opt.anchor)); y += lh; });
-    if (sub) out.push(T(cx, y - 2, sub, opt.subCls || 'gx-st', opt.anchor));
+    subs.forEach((l, i) => out.push(T(cx, y - 2 + i * 14, l, opt.subCls || 'gx-st', opt.anchor)));
     return out;
   }
 
@@ -111,12 +119,13 @@
     return {
       family: o.family || 'flow', stereo: true,
       measure(n, ctx) {
-        const maxW = Math.max(o.maxW || 170, n.maxWidth || 0);
-        const lines = wrap(ctx, n.label, maxW, 13, 600, Math.max(o.maxLines || 2, String(n.label || '').split('\n').length));
-        const sub = n.subtitle ? fit(ctx, n.subtitle, maxW, 11, 400, true) : '';
+        /* el texto entero, en más líneas y menos ancho: la pieza crece hacia abajo y no estira el diagrama */
+        const maxW = Math.max(o.maxW || 150, n.maxWidth || 0);
+        const lines = wrap(ctx, n.label, maxW, 13, 600, Math.max(o.maxLines || 4, String(n.label || '').split('\n').length));
+        const sub = n.subtitle ? wrap(ctx, n.subtitle, maxW, 11, 400, 2, true) : [];
         const st = fit(ctx, guil(n), maxW, 10.5, 500);
-        const w0 = Math.max(widest(ctx, lines, 13, 600), sub ? tw(ctx, sub, 11, 400, true) : 0, st ? tw(ctx, st, 10.5, 500) : 0, 24);
-        const h0 = lines.length * 17 + (sub ? 15 : 0) + (st ? 14 : 0);
+        const w0 = Math.max(widest(ctx, lines, 13, 600), widest(ctx, sub, 11, 400, true), st ? tw(ctx, st, 10.5, 500) : 0, 24);
+        const h0 = lines.length * 17 + (sub.length ? sub.length * 14 + 1 : 0) + (st ? 14 : 0);
         const size = n.icon ? iconSize(n, 20, 40) : 0;
         const z = o.fit(w0 + (size ? size + 8 : 0), Math.max(h0, size), ctx);
         if (n.shape === 'text' && finishOf(n)) { z.h += 18; z.w += 20; }
@@ -129,7 +138,7 @@
         if (o.back) kids.unshift(P(o.back(w, h), 'gx-card gx-stk'));
         if (o.lines) kids.push(P(o.lines(w, h), 'gx-shl'));
         const size = n.icon ? iconSize(n, 20, 40) : 0, offset = size ? size / 2 + 4 : 0;
-        if (size) kids.push(iconAt(n, b.x + b.w / 2 - Math.max(widest(ctx, lay.lines, 13, 600), tw(ctx, lay.sub, 11, 400, true), tw(ctx, lay.st, 10.5, 500)) / 2 - 4, b.y + b.h / 2, size));
+        if (size) kids.push(iconAt(n, b.x + b.w / 2 - Math.max(widest(ctx, lay.lines, 13, 600), widest(ctx, lay.sub, 11, 400, true), tw(ctx, lay.st, 10.5, 500)) / 2 - 4, b.y + b.h / 2, size));
         kids.push(...textBlock(b.x + b.w / 2 + offset, b.y + b.h / 2, lay.lines, lay.sub, { pre: lay.st }));
         return { children: kids, chrome: { x: b.x + b.w / 2 + 34, y: b.y + b.h - 8 } };
       }
@@ -186,8 +195,9 @@
     dcircle: flow({ maxW: 110, maxLines: 3, fit: (w, h) => { const d = clamp(Math.max(w, h * 1.25) + 40, 64, 184); return { w: d, h: d }; }, outline: (w) => circleD(w / 2, w / 2, w / 2), lines: (w) => circleD(w / 2, w / 2, w / 2 - 5) }),
     hexagon: flow({ fit: (w, h) => { const hh = Math.max(46, h + 26); return { w: clamp(w + hh * .56 + 26, 110, 290), h: hh }; }, outline: (w, h) => poly(PTS.hexagon(w, h)) }),
     decision: flow({
-      maxW: 142,
-      fit: (w, h) => { const W = clamp(w * 1.55 + 46, 104, 290); return { w: W, h: clamp(Math.max(h * 1.6 + 38, W * .5), 72, 160) }; },
+      maxW: 104,
+      /* un rectángulo de texto cabe en un rombo si w/W + h/H ≤ 1: la pregunta va en más líneas y el rombo no se ensancha */
+      fit: (w, h) => { const W = clamp(w * 1.5 + 34, 104, 260); return { w: W, h: Math.max(h / Math.max(1 - w / W, .3) * .94 + 8, W * .48, 72) }; },
       outline: (w, h) => poly(PTS.decision(w, h)),
       box: (w, h) => ({ x: w * .2, y: h * .2, w: w * .6, h: h * .6 })
     }),
@@ -270,6 +280,15 @@
   };
   /* commits de gitGraph: el punto va en el centro (ahí llegan las aristas), la etiqueta debajo y
      el tag encima. Los de fusión son un anillo; los destacados, un cuadrado; los de reversión, una cruz. */
+  /* historial en vertical: los textos van a la derecha del punto y por debajo de su línea, repartidos en el ancho de su rama */
+  function beside(n, cx, cy, ctx, lay) {
+    const lines = wrap(ctx, n.label, n._labelRoom || 120, 11, 500, 3), out = lines.map((l, i) => T(cx + 18, cy + 17 + i * 13, l, 'gx-dl', 'start'));
+    if (lay.tag) {
+      const tag = fit(ctx, n.badge, (n._labelRoom || 120) - 12, 10, 700), tw0 = tw(ctx, tag, 10, 700) + 12;
+      out.push(E('g', { class: 'gx-tag', transform: `translate(${r1(cx + 18)},${r1(cy - 21)})` }, [P(rectD(tw0, 15, 3), 'gx-tagbg'), T(tw0 / 2, 11, tag, 'gx-tagt')]));
+    }
+    return out;
+  }
   function commitShape(variant) {
     return {
       family: 'dot',
@@ -284,6 +303,7 @@
         else body.push(P(circleD(cx, cy, 10), 'gx-card gx-shfill'));
         if (variant === 'reverse') body.push(P(`M${cx - 4.5},${cy - 4.5}L${cx + 4.5},${cy + 4.5}M${cx + 4.5},${cy - 4.5}L${cx - 4.5},${cy + 4.5}`, 'gx-shx'));
         if (n.head) body.push(P(circleD(cx, cy, 15), 'gx-pulse'));
+        if (n.labelSide === 'row') return dotBox(w, h, body, beside(n, cx, cy, ctx, lay));
         const extra = [T(cx, cy + 27, lay.label, 'gx-dl')];
         if (lay.tag) {
           const tw0 = tw(ctx, lay.tag, 10, 700) + 12;
@@ -399,10 +419,10 @@
     return {
       family: 'c4',
       measure(n, ctx) {
-        const w = 226;
-        const desc = n.summary ? wrap(ctx, n.summary, w - 30, 11.5, 400, 3) : [];
+        const w = 200, name = wrap(ctx, n.label, w - 28, 13.5, 700, 3), sub = n.subtitle ? wrap(ctx, n.subtitle, w - 28, 10.5, 500, 2) : [];
+        const desc = n.summary ? wrap(ctx, n.summary, w - 28, 11.5, 400, 5) : [];
         const top = variant === 'person' ? 34 : variant === 'db' ? 14 : 0;
-        return { w, h: top + 50 + desc.length * 15 + (desc.length ? 8 : 0), desc, top, name: fit(ctx, n.label, w - 30, 13.5, 700), sub: n.subtitle ? fit(ctx, n.subtitle, w - 30, 10.5, 500) : '' };
+        return { w, h: top + 34 + (name.length - 1) * 17 + sub.length * 14 + desc.length * 15 + (desc.length ? 10 : 0), desc, top, name, sub };
       },
       render(n, w, h, ctx, lay) {
         const t = lay.top;
@@ -416,9 +436,9 @@
         if (variant === 'db') kids.push(P(`M0,10A${w / 2},10 0 0 0 ${w},10`, 'gx-shl'));
         if (variant === 'queue') kids.push(P(`M${w - 12},0A12,${h / 2} 0 0 0 ${w - 12},${h}`, 'gx-shl'));
         let y = t + 24;
-        kids.push(T(w / 2, y, lay.name, 'gx-c4n')); y += 16;
-        if (lay.sub) { kids.push(T(w / 2, y, lay.sub, 'gx-c4s')); }
-        y += 18;
+        lay.name.forEach(l => { kids.push(T(w / 2, y, l, 'gx-c4n')); y += 17; });
+        lay.sub.forEach((l, i) => { kids.push(T(w / 2, y - 1 + i * 14, l, 'gx-c4s')); });
+        y += lay.sub.length * 14 + 3;
         lay.desc.forEach(l => { kids.push(T(w / 2, y, l, 'gx-c4d')); y += 15; });
         return { children: kids, chrome: { x: w - 10, y: h - 10 } };
       }
@@ -441,11 +461,11 @@
       family: 'uml', stereo: true,
       measure(n, ctx) {
         const st = fit(ctx, guil(n), 220, 10.5, 500);
-        const lines = wrap(ctx, n.label, 200, 13, 600, 2);
-        const sub = n.subtitle ? fit(ctx, n.subtitle, 210, 11, 400, true) : '';
+        const lines = wrap(ctx, n.label, 166, 13, 600, 4);
+        const sub = n.subtitle ? wrap(ctx, n.subtitle, 166, 11, 400, 2, true) : [];
         const rows = withRows ? (n.rows || []).slice(0, 8).map(r => typeof r === 'string' ? r : [r.name, r.type].filter(v => v != null && v !== '').join(variant === 'object' ? ' = ' : ' / ')) : [];
-        const headH = (st ? 14 : 0) + lines.length * 17 + (sub ? 15 : 0) + 22;
-        const w0 = Math.max(widest(ctx, lines, 13, 600), st ? tw(ctx, st, 10.5, 500) : 0, sub ? tw(ctx, sub, 11, 400, true) : 0, ...rows.map(r => tw(ctx, r, 11.5, 400, true) - 8));
+        const headH = (st ? 14 : 0) + lines.length * 17 + (sub.length ? sub.length * 14 + 1 : 0) + 22;
+        const w0 = Math.max(widest(ctx, lines, 13, 600), st ? tw(ctx, st, 10.5, 500) : 0, widest(ctx, sub, 11, 400, true), ...rows.map(r => tw(ctx, r, 11.5, 400, true) - 8));
         const w = clamp(w0 + 36 + icon + side, variant === 'package' ? 132 : 120, 320);
         return { w: Math.round(w), h: top + Math.max(headH, 44) + (rows.length ? rows.length * 17 + 12 : 0), st, lines, sub, rows: rows.map(r => fit(ctx, r, w - 24 - side, 11.5, 400, true)), headH: Math.max(headH, 44), top, side };
       },
@@ -476,7 +496,7 @@
   SHAPES.artifact = umlBox('artifact');
   SHAPES.state = umlBox('state');
   SHAPES.object = umlBox('object');
-  SHAPES.usecase = flow({ family: 'uml', maxW: 150, maxLines: 3, fit: (w, h) => ({ w: clamp(w * 1.3 + 44, 124, 300), h: Math.max(56, h * 1.25 + 30) }), outline: (w, h) => ellD(w, h), box: (w, h) => ({ x: w * .12, y: h * .12, w: w * .76, h: h * .76 }) });
+  SHAPES.usecase = flow({ family: 'uml', maxW: 126, maxLines: 4, fit: (w, h) => ({ w: clamp(w * 1.3 + 44, 124, 300), h: Math.max(56, h * 1.25 + 30) }), outline: (w, h) => ellD(w, h), box: (w, h) => ({ x: w * .12, y: h * .12, w: w * .76, h: h * .76 }) });
   /* colección de participantes (PlantUML `collections`): una tarjeta con otra detrás, desplazada */
   SHAPES.collections = flow({ family: 'uml', fit: (w, h) => pad(w, h, 44, 32, 104, 266, 52), outline: (w, h) => rectD(w - 6, h - 6, 5, 0, 6), back: (w, h) => rectD(w - 6, h - 6, 5, 6, 0), box: (w, h) => ({ x: 0, y: 6, w: w - 6, h: h - 6 }) });
   SHAPES['signal-send'] = flow({ family: 'uml', fit: (w, h) => pad(w, h, 58, 26, 110, 290), outline: (w, h) => poly(PTS['signal-send'](w, h)), box: (w, h) => ({ x: 0, y: 0, w: w - 14, h }) });
@@ -522,21 +542,20 @@
     const kids = [P(rectD(w, h, 10), 'gx-card')];
     if (!opt.noAccent) kids.push(E('rect', { class: 'gx-accent', x: 7, y: 12, width: 3, height: Math.max(h - 24, 4), rx: 1.5 }));
     kids.push(iconAt(n, 31, 31, iconSize(n, 28, 36)));
-    kids.push(T(55, 26, lay.l1, 'gx-t', 'start'));
-    if (lay.l2) kids.push(T(55, 42, lay.l2, 'gx-t', 'start'));
-    if (lay.sub) kids.push(T(55, lay.l2 ? 58 : 42, lay.sub, 'gx-st', 'start'));
+    lay.lines.forEach((l, i) => kids.push(T(55, 26 + i * 16, l, 'gx-t', 'start')));
+    lay.sub.forEach((l, i) => kids.push(T(55, 26 + lay.lines.length * 16 + i * 14, l, 'gx-st', 'start')));
     return kids;
   }
   function cardMeasure(n, ctx, w, extraH) {
-    const lines = wrap(ctx, n.label, w - 70, 13, 600, 2);
-    const sub = n.subtitle ? fit(ctx, n.subtitle, w - 66, 11, 400, true) : '';
-    return { w, h: (lines.length > 1 ? 80 : 64) + extraH, l1: lines[0], l2: lines[1] || '', sub };
+    const lines = wrap(ctx, n.label, w - 68, 13, 600, 4);
+    const sub = n.subtitle ? wrap(ctx, n.subtitle, w - 66, 11, 400, 2, true) : [];
+    return { w, h: 64 + (lines.length - 1) * 16 + Math.max(0, sub.length - 1) * 14 + extraH, lines, sub };
   }
   const ms = v => { if (v == null) return null; if (typeof v === 'number') return v; const t = Date.parse(String(v).length === 10 ? v + 'T00:00:00Z' : String(v).replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(v) ? '' : 'Z')); return isNaN(t) ? null : t; };
   SHAPES.bar = {
     family: 'card',
     /* ancho fijo: las pistas de todas las tareas quedan alineadas y leen como un gantt */
-    measure: (n, ctx) => cardMeasure(n, ctx, 244, 14),
+    measure: (n, ctx) => cardMeasure(n, ctx, 220, 14),
     render(n, w, h, ctx, lay) {
       const kids = cardBase(n, w, h, ctx, lay);
       const x0 = 55, x1 = w - 14, y = h - 17, span = ctx.span, s0 = ms(n.span && n.span.start), s1 = ms(n.span && n.span.end);
@@ -556,7 +575,7 @@
   };
   SHAPES.score = {
     family: 'card',
-    measure: (n, ctx) => cardMeasure(n, ctx, 212, 12),
+    measure: (n, ctx) => cardMeasure(n, ctx, 190, 12),
     render(n, w, h, ctx, lay) {
       const kids = cardBase(n, w, h, ctx, lay), sc = clamp(Math.round(n.score || 0), 0, 5);
       for (let i = 0; i < 5; i++) kids.push(P(circleD(59 + i * 13, h - 15, 4.2), 'gx-pip' + (i < sc ? ' on' : '')));
@@ -565,7 +584,7 @@
   };
   SHAPES.ticket = {
     family: 'card',
-    measure(n, ctx) { const m = cardMeasure(n, ctx, 212, 16); m.badge = n.badge ? fit(ctx, n.badge, 90, 10, 600, true) : ''; return m; },
+    measure(n, ctx) { const m = cardMeasure(n, ctx, 200, 16); m.badge = n.badge ? fit(ctx, n.badge, 90, 10, 600, true) : ''; return m; },
     render(n, w, h, ctx, lay) {
       const kids = cardBase(n, w, h, ctx, lay, { noAccent: true });
       /* franja de prioridad: los 4 px de arriba de la tarjeta, siguiendo sus esquinas */
@@ -577,7 +596,7 @@
   };
   SHAPES.flowbar = {
     family: 'card',
-    measure: (n, ctx) => cardMeasure(n, ctx, 200, 0),
+    measure: (n, ctx) => cardMeasure(n, ctx, 190, 0),
     render(n, w, h, ctx, lay) {
       const kids = cardBase(n, w, h, ctx, lay, { noAccent: true }), max = ctx.maxValue || 1, f = clamp((n.value || 0) / max, 0, 1);
       const bh = h - 20, fh = Math.max(4, bh * f);
@@ -609,16 +628,16 @@
     family: 'bar',
     measure(n, ctx) { const label = fit(ctx, n.label, 240, 12, 600); return { w: Math.round(tw(ctx, label, 12, 600) + 28), h: 24, label }; },
     render(n, w, h, ctx, lay) {
-      const lw = tw(ctx, lay.label, 12, 600), kids = [];
+      const lw = tw(ctx, lay.label, 12, 600), kids = [], side = n.labelSide === 'left';
       if (n.span && n.span.milestone) {
-        kids.push(P(poly(PTS.decision(w, h)), 'gx-card gx-gbms'), T(w + 8, h / 2 + 4, lay.label, 'gx-gbt out', 'start'));
+        kids.push(P(poly(PTS.decision(w, h)), 'gx-card gx-gbms'), T(side ? -8 : w + 8, h / 2 + 4, lay.label, 'gx-gbt out', side ? 'end' : 'start'));
         return { children: kids, chrome: { x: w + lw + 52, y: h / 2 } };
       }
       const inside = lw + 16 <= w;
       kids.push(P(rectD(w, h, Math.min(6, h / 2)), 'gx-card'));
       /* en curso: una franja que avanza por el borde de abajo, sin tapar la etiqueta */
       if (n.span && n.span.live) kids.push(P(`M5,${h - 3}H${Math.max(w - 5, 6)}`, 'gx-bar-live gx-gbar-live'));
-      kids.push(T(inside ? 9 : w + 8, h / 2 + 4, lay.label, 'gx-gbt' + (inside ? '' : ' out'), 'start'));
+      kids.push(T(inside ? 9 : side ? -8 : w + 8, h / 2 + 4, lay.label, 'gx-gbt' + (inside ? '' : ' out'), !inside && side ? 'end' : 'start'));
       return { children: kids, chrome: { x: inside ? w - 4 : w + lw + 52, y: h / 2 } };
     }
   };

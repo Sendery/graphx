@@ -149,6 +149,9 @@ efectos, §8; los dos mandan sobre el JSON). La instancia expone `ready`, `expan
 `setDirection('right'|'down')`, `setMinimap(bool)`, `setData(cambios)`, `playFlow()`, `stopFlow()`, `timeline`,
 `blast(id)`, `clearBlast()`, `filterOwners(ids)`, `colorOwners(bool)` y `destroy()`.
 
+`safeArea()` devuelve `{ w, h, spots }`: el tamaño del lienzo y los rectángulos que tapan los elementos flotantes
+(§3.1).
+
 **Eventos.** La página que aloja el diagrama se entera de lo que pasa en él: `gx:select` (`{ id }`, o `null` al
 quitar la selección), `gx:edge` (`{ id, from, to, edges }`), `gx:open` (`{ id }`: doble clic o Intro) y `gx:message`
 (`{ id, flow }`: un mensaje de una secuencia). Burbujean desde el elemento del diagrama
@@ -202,7 +205,7 @@ Sirven para enlazar vistas: abrir otro diagrama al entrar en una pieza, o guarda
 | | `initialDepth` | nivel al abrir; por defecto 1 |
 | | `initialView` | `"flow:<id>"` — abre en ese flujo en vez de en el grafo |
 | | `graphTab` | `false` — solo secuencia: sin vista de grafo; las piezas son solo participantes y pulsarlas ilumina sus mensajes |
-| | `layout` | `{ "lanes": "strict" \| "flow", "frames": true \| false, "cycles": "dfs" \| "order", "backEdges": "route", "cards": "fit", "trunks": false }` — orden de carriles fijo o libre; marcos de fondo (con marcos, las piezas de un carril abierto se colocan sueltas y el carril se dibuja alrededor: las aristas lo cruzan sin quiebros); cómo se rompen los ciclos (`dfs` u `order`: el motor recorre en profundidad desde lo escrito primero y solo vuelven atrás las aristas de retorno, como en dagre/Mermaid); `route`: ELK traza también las aristas que vuelven atrás (esquivan piezas) en vez de arcos. Por defecto todas las tarjetas miden lo que la más ancha del diagrama (`cards: "fit"`: cada una a su texto), las aristas con el mismo destino, tipo y etiqueta llegan juntas por un tronco con una sola etiqueta (`trunks: false` las separa) y lo que solo tiene aristas de salida empieza en la primera columna |
+| | `layout` | `{ "lanes": "strict" \| "flow", "frames": true \| false, "cycles": "dfs" \| "order", "backEdges": "route", "cards": "fit", "trunks": false, "adapt": false, "orient": "auto", "fit": "all" }` — orden de carriles fijo o libre; marcos de fondo (con marcos, las piezas de un carril abierto se colocan sueltas y el carril se dibuja alrededor: las aristas lo cruzan sin quiebros); cómo se rompen los ciclos (`dfs` u `order`: el motor recorre en profundidad desde lo escrito primero y solo vuelven atrás las aristas de retorno, como en dagre/Mermaid); `route`: ELK traza también las aristas que vuelven atrás (esquivan piezas) en vez de arcos. Por defecto todas las tarjetas miden lo que la más ancha del diagrama (`cards: "fit"`: cada una a su texto), las aristas con el mismo destino, tipo y etiqueta llegan juntas por un tronco con una sola etiqueta (`trunks: false` las separa) y lo que solo tiene aristas de salida empieza en la primera columna. `adapt`, `orient` y `fit` deciden cómo se ajusta al lienzo (§3.1) |
 | | `collapsed` | ids que arrancan plegados aunque su nivel diga lo contrario |
 | | `minimap` | `false` — abre con el minimapa oculto (se abre desde el borde o con la tecla `m`) |
 | | `fx` | efectos: un preset (`"vivid"`, `"neon"`…), un objeto o `false` — ver §8 |
@@ -274,19 +277,48 @@ Sirven para enlazar vistas: abrir otro diagrama al entrar en una pieza, o guarda
   la explican como números (título en el tooltip), y la vecindad como un mini-grafo (entradas · pieza ·
   salidas, cada una navegable) con la lista completa plegada en una línea.
   La rueda sobre el panel desplaza el panel, no el lienzo.
-- **Tarjetas** de 140–212 px: un título largo parte en dos líneas antes que ensanchar la caja, y
+- **Tarjetas** estrechas: un título largo se reparte en hasta cuatro líneas antes que ensanchar la caja o recortarse, y
   llevan el icono de cada tipo de enlace que hay en su detalle (GitHub, Jira, Notion, Claude…).
 - **Búsqueda** (tecla `/`), sin tildes; **trazado** de «de qué depende» / «qué depende de esto».
 - **Marcos** por carril con cabecera que queda fija al borde al acercarse; **↦/↧** cambia la orientación.
-- **Minimapa** plegable con la chincheta o la tecla `m`. Se abre con un toque y admite arrastre y flechas al recibir el foco. `minimap: false` lo abre plegado.
+- **Minimapa** plegable con la chincheta o la tecla `m`. No sale si el diagrama se ve entero, y se recoge en su pestaña si al abrir taparía piezas; `minimap: true` lo deja siempre. Se abre con un toque y admite arrastre y flechas al recibir el foco. `minimap: false` lo abre plegado.
   **leyenda**, «Solo cambios» (solo si el JSON trae algún `delta`), zoom con rueda (o ⌘/Ctrl + rueda) y arrastre.
 - **Secuencias** por flujo con reproducción animada.
 - **Presentación**: pantalla completa, `← → espacio`, `Esc`. El recorrido también funciona en línea.
   **■ Detener** (o `Esc`) sale del recorrido y devuelve el diagrama al estado con el que se abrió.
 - **Móvil**: en la página un dedo desplaza la página y dos mueven el diagrama; **⤢ Explorar** lo
   pone a pantalla completa. Botones de 40–46 px.
+- **Se adapta al lienzo** (§3.1): cada diagrama abre a un tamaño que se lee.
 - **Tema claro/oscuro** en los tres estados (marcado claro, marcado oscuro, sin marcar); hereda
   los tokens de la página anfitriona si los define (`--ink`, `--muted`, `--hairline`, `--accent-ink`…).
+
+### 3.1 · Ajuste al lienzo
+
+Un diagrama abre con el texto a tamaño de lectura (unos 11 px, 12 en un móvil), sin piezas tapadas:
+
+- **Si cabe, se ve entero.** Antes de encoger el texto, el motor prueba a apretar las separaciones, a partir una cadena
+  larga en filas, a poner los carriles en columnas de una tarjeta y, si el autor no fijó la dirección, a girarlo. Se
+  queda con lo primero que se lee.
+- **Si no cabe, abre por el principio** a tamaño de lectura. En cada borde por el que sigue, una pastilla dice cuántas
+  piezas quedan («7 más →») y lleva hasta ellas. ◎ alterna entre ese encuadre y el diagrama entero.
+- **En un lienzo de menos de 560 px**, el diagrama pasa a una columna que sigue el flujo y el lienzo crece con ella: se
+  recorre con la página. Lo mismo hacen gantt, git, timeline, journey, sankey, treemap, las rejillas y los ejes.
+- **Una secuencia** ajusta sus columnas al ancho y parte los mensajes en líneas. Al bajar, los participantes se quedan arriba.
+- **Al cambiar el tamaño** (girar el móvil, pantalla completa) se repite el encuadre; si alguien había movido el diagrama,
+  se conserva la pieza que estaba mirando. Al abrir el panel, el lienzo se corre lo justo para que no la tape.
+
+| Campo | Efecto |
+|---|---|
+| `direction` | la dirección que se respeta en un lienzo ancho; en un móvil también pasa a una columna |
+| `layout.adapt: false` | el dibujo sale igual en cualquier tamaño |
+| `layout.orient: "auto"` | el motor elige la dirección que mejor encaja, aunque haya `direction`. Lo ponen los conversores de Mermaid y PlantUML en los tipos sin dirección propia (clases, estados, ER, C4, requisitos…) |
+| `layout.fit: "all"` | abre siempre entero, aunque el texto quede pequeño |
+| `layout.stackBelow` | en una rejilla, el ancho por debajo del cual se apila (sin él, 560 px) |
+
+El botón de orientación y `setDirection()` mandan sobre todo lo anterior. Con `height` al montar, el lienzo no crece.
+
+**Elementos flotantes.** El encuadre descuenta el panel, la leyenda, el minimapa, la clave de calor, el recorrido y los controles de
+la secuencia. Uno nuevo cuenta en cuanto lleva `data-gx-float` dentro del elemento del diagrama; con `data-gx-float="ignore"`, no.
 
 ---
 
@@ -968,17 +1000,20 @@ terminal del mod) y `GraphX.panels.table(pieza, { lang })`, sus datos en tabla. 
 
 ## 9 · Verificar sin navegador
 
-Chrome headless se cuelga con estas páginas. Para comprobarlas:
+Para comprobar un diagrama sin abrirlo:
 
 ```bash
 npm i                                       # instala jsdom (solo para verificar)
 node tools/verify.mjs examples/pr-review-stack-202.html      # 67 comprobaciones
 node tools/verify-fx.mjs                                     # los efectos (§8)
 node tools/verify-panels.mjs                                 # los paneles de datos (§8.6)
-node tools/verify-layout.mjs                                 # el layout del grafo y los ejes
+node tools/verify-layout.mjs                                 # el layout del grafo, los ejes y el ajuste al lienzo
 node tools/snap-depth.mjs <página.html> 1 /tmp/d.svg [down]  # vuelca el SVG de un nivel (o la secuencia, si no hay grafo)
 node tools/snapshot-svg.mjs /tmp/d.svg /tmp/d.png light|dark # lo rasteriza con rsvg-convert
 ```
+
+Con Playwright, `node tools/audit-visual.mjs --views desktop,embed,mobile --sheet --out <dir>` abre cada ejemplo en un navegador de
+verdad, mide el texto, lo que queda tapado, cortado o fuera, y guarda las capturas; `--baseline <json>` lo compara con otra pasada.
 
 `verify.mjs` está cableado al ejemplo de la PR (ids y conteos): cópialo y adapta ids y cifras para
 otro diagrama. El raster usa Helvetica y un estimador de ancho de texto; en el navegador se mide

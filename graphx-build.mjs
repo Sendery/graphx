@@ -121,6 +121,8 @@ if (spec.layout?.gap != null && !(Number.isFinite(spec.layout.gap) && spec.layou
 if (spec.layout?.stackBelow != null && !(Number.isFinite(spec.layout.stackBelow) && spec.layout.stackBelow > 0)) errors.push('layout.stackBelow debe ser un ancho en píxeles mayor que cero');
 if (spec.layout && spec.layout.mode != null && !sandbox.GraphX.layouts.has(spec.layout.mode)) warns.push(`layout.mode «${spec.layout.mode}» desconocido (válidos: ${sandbox.GraphX.layouts.names.join(', ')}); se usa ELK`);
 if (spec.layout && spec.layout.backEdges != null && spec.layout.backEdges !== 'route') warns.push(`layout.backEdges «${spec.layout.backEdges}» desconocido (válido: route)`);
+if (spec.layout?.fit != null && spec.layout.fit !== 'all') warns.push(`layout.fit «${spec.layout.fit}» desconocido (válido: all)`);
+if (spec.layout?.orient != null && spec.layout.orient !== 'auto') warns.push(`layout.orient «${spec.layout.orient}» desconocido (válido: auto)`);
 if (spec.layout && spec.layout.cards != null && spec.layout.cards !== 'fit') warns.push(`layout.cards «${spec.layout.cards}» desconocido (válido: fit)`);
 /* ejes: que cada pieza caiga en una banda que exista o en un número dentro del rango; la que no, se pinta
    aparte («sin posición»), así que es un aviso y no un error */
