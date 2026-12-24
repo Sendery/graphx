@@ -1,0 +1,128 @@
+{
+  "title": "Las fases de un juicio civil",
+  "lang": "es",
+  "summary": "Qué se presenta en cada fase y quién decide.",
+  "iconStyle": "solid",
+  "iconSize": 32,
+  "minimap": false,
+  "layout": {
+    "mode": "grid",
+    "columns": 4,
+    "gap": 56,
+    "stackBelow": 740
+  },
+  "nodes": [
+    {
+      "id": "dem",
+      "label": "Demanda",
+      "icon": "legal-document",
+      "color": "#2f7de1",
+      "summary": "La parte demandante expone los hechos y lo que pide.",
+      "subtitle": "escrito inicial"
+    },
+    {
+      "id": "cit",
+      "label": "Citación",
+      "icon": "subpoena",
+      "color": "#2f7de1",
+      "summary": "El juzgado notifica y abre el plazo para contestar.",
+      "subtitle": "20 días"
+    },
+    {
+      "id": "aud",
+      "label": "Audiencia previa",
+      "icon": "meeting",
+      "color": "#8a5cf0",
+      "summary": "Se intenta un acuerdo y se fijan las pruebas.",
+      "subtitle": "ante el juez"
+    },
+    {
+      "id": "acu",
+      "label": "Acuerdo",
+      "icon": "handshake",
+      "color": "#2f9e62",
+      "summary": "Si las partes pactan, el proceso termina aquí.",
+      "subtitle": "fin anticipado"
+    },
+    {
+      "id": "per",
+      "label": "Peritaje",
+      "icon": "investigation",
+      "color": "#d9730d",
+      "summary": "Un informe independiente responde a las preguntas técnicas.",
+      "subtitle": "prueba técnica"
+    },
+    {
+      "id": "jui",
+      "label": "Vista",
+      "icon": "court",
+      "color": "#8a5cf0",
+      "summary": "Declaran las partes, los testigos y los peritos.",
+      "subtitle": "juicio oral"
+    },
+    {
+      "id": "sen",
+      "label": "Sentencia",
+      "icon": "gavel",
+      "color": "#e5484d",
+      "summary": "El tribunal resuelve y razona su decisión.",
+      "subtitle": "fallo razonado"
+    },
+    {
+      "id": "rec",
+      "label": "Recurso",
+      "icon": "scales",
+      "color": "#64748b",
+      "summary": "Una instancia superior revisa la sentencia.",
+      "subtitle": "segunda instancia"
+    }
+  ],
+  "edges": [
+    {
+      "id": "dem-cit",
+      "from": "dem",
+      "to": "cit",
+      "kind": "call"
+    },
+    {
+      "id": "cit-aud",
+      "from": "cit",
+      "to": "aud",
+      "kind": "call"
+    },
+    {
+      "id": "aud-acu",
+      "from": "aud",
+      "to": "acu",
+      "kind": "call",
+      "label": "pacto"
+    },
+    {
+      "id": "aud-per",
+      "from": "aud",
+      "to": "per",
+      "kind": "call",
+      "label": "sin pacto"
+    },
+    {
+      "id": "per-jui",
+      "from": "per",
+      "to": "jui",
+      "kind": "call"
+    },
+    {
+      "id": "jui-sen",
+      "from": "jui",
+      "to": "sen",
+      "kind": "call"
+    },
+    {
+      "id": "sen-rec",
+      "from": "sen",
+      "to": "rec",
+      "kind": "call",
+      "label": "desacuerdo",
+      "line": "dashed"
+    }
+  ]
+}

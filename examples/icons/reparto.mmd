@@ -1,0 +1,10 @@
+architecture-beta
+    group barrio(city)[Reparto en el barrio]
+    service pedido(shopping-bag)[Pedido] in barrio
+    service almacen(warehouse)[Almacén] in barrio
+    service moto(motorbike)[Reparto] in barrio
+    service casa(house)[Entrega] in barrio
+    pedido:R --> L:almacen
+    almacen:R --> L:moto
+    moto:R --> L:casa
+%% @gx almacen {"iconStyle":"duotone","summary":"Prepara el pedido en menos de diez minutos."}
