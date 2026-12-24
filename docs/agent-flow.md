@@ -34,6 +34,10 @@ The standalone renderer does not read session logs. Convert them to the document
 
 The map has three levels of detail. Below 48% zoom each agent becomes a small card with its name and state. Below 33% each branch becomes one card with its state, the state of its tasks, its tokens and its cost.
 
+A name that does not fit loses its middle and keeps its end, where siblings usually differ. Siblings with the same name show their attempt, or their order as `#1`, `#2`, when they are not retries. A filter lowers the weight and the color of the other agents, and their names stay readable.
+
+On canvases up to 560 pixels wide the map fits their width and scrolls down, with at least 12 pixels for the main text and 10 for the rest. It uses full cards in one column, or one card per branch when the session is long. A button shows how many branches are left below.
+
 ### The bar
 
 | Control | What it does |
@@ -129,7 +133,7 @@ These props are optional:
 | `critical` | agents to highlight, as keys from `nodeKey(run, task)` |
 | `collapsed` · `onCollapse` | branches shown with only their lead agent · enables the button of each branch |
 | `lean` | shorter cards, for maps without usage or tools |
-| `insetRight` | the width that a panel of the host covers on the right |
+| `insetRight` · `insetBottom` | the width and the height that a panel of the host covers on the right and at the bottom |
 
 `getActor` can also return `model`, `waitingFor` and `error`. Keep `getActor`, `getColor`, `tones`, `critical` and `collapsed` stable between renders so that unchanged branches are not drawn again.
 

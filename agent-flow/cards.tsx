@@ -1,6 +1,7 @@
 import { type CSSProperties, memo, useEffect, useMemo, useReducer } from "react";
 import { type Box, edgeGeometry, type FlowLevel, type FlowScene, type Point } from "./layout.js";
 import { nodeKey } from "./keys.js";
+import { type Mark, Name, siblingMarks, twoLines } from "./names.js";
 import { ContextMeter, Icon, type IconName, StateMark, ToolMark } from "./signals.js";
 import { type FlowStrings, formatCost, formatCount, formatDuration } from "./strings.js";
 import type { FlowActor, FlowBranch, FlowDirection, FlowNodeStatus, FlowSelection, FlowTask, FlowTone } from "./types.js";
@@ -57,8 +58,8 @@ export type CardContext = {
   onCollapse?: (run: string) => void;
 };
 
-function ActorCard({ at, branch, task, actor, status, selection, context }: {
-  at: Point; branch: FlowBranch; task?: FlowTask; actor: FlowActor; status?: FlowNodeStatus; selection: FlowSelection | null; context: CardContext;
+function ActorCard({ at, branch, task, mark, actor, status, selection, context }: {
+  at: Point; branch: FlowBranch; task?: FlowTask; mark?: Mark; actor: FlowActor; status?: FlowNodeStatus; selection: FlowSelection | null; context: CardContext;
 }) {
   const { t, time, now, trail, level, tones, critical, onSelect } = context;
   const { run } = branch;
@@ -78,6 +79,8 @@ function ActorCard({ at, branch, task, actor, status, selection, context }: {
   const running = !finished && (tone === "active" || tone === "waiting");
   const flash = notice && recent(notice.at, time, trail);
   const compact = level !== "expanded";
+  const caption = twoLines(name, 12);
+  const { attempt, ordinal } = mark ?? {};
   const icon: IconName = process ? PROCESS[process.kind] : isMarker ? (run.marker === "shell" ? "terminal" : "flow") : "agent";
 
   const trouble = tone === "error" ? actor.error : tone === "waiting" ? actor.waitingFor : undefined;
@@ -90,17 +93,18 @@ function ActorCard({ at, branch, task, actor, status, selection, context }: {
       data-current={current} data-dim={!!tones && !tones.has(tone)} data-critical={critical?.has(nodeKey(run.key, task?.id))}
       style={{ left: at.x, top: at.y }}>
       <button type="button" className="flow-node" aria-pressed={current} onClick={() => select()}
-        aria-label={[name, task?.attempt ? `${t.attempt} ${task.attempt}` : "", stateLabel, trouble, run.tabTitle, notice && !notice.read ? notice.label : ""].filter(Boolean).join(", ")}>
+        aria-label={[name, attempt ? `${t.attempt} ${attempt}` : ordinal ? `#${ordinal}` : "", stateLabel, trouble, run.tabTitle, notice && !notice.read ? notice.label : ""].filter(Boolean).join(", ")}>
         <span className="flow-glyph">{(!process && !isMarker && actor.glyph) || <Icon name={icon} size={compact ? 26 : 19} />}
           <span className="flow-node-status"><StateMark tone={tone} size={compact ? 24 : 17} /></span>
         </span>
         <span className="flow-node-head">
-          <span className="flow-node-caption" title={name}>{name}</span>
-          <span className="flow-node-state">{stateLabel}</span>
+          <span className="flow-node-caption" title={name} data-cut={compact && caption.cut}>{compact ? caption.text : <Name text={name} />}</span>
+          <span className="flow-node-state" data-room={compact && name.length <= 12}>{stateLabel}</span>
         </span>
-        {!compact || task?.attempt ? <span className="flow-node-aside">
+        {!compact || attempt || ordinal ? <span className="flow-node-aside">
           {!compact && (finished || running) ? <Elapsed from={from} to={finished ? until : undefined} now={time ?? now} /> : null}
-          {task?.attempt ? <span className="flow-node-attempt" title={`${t.attempt} ${task.attempt}`}><Icon name="loop" size={compact ? 16 : 11} />{task.attempt}</span> : null}
+          {attempt ? <span className="flow-node-attempt" title={`${t.attempt} ${attempt}`}><Icon name="loop" size={compact ? 16 : 11} />{attempt}</span>
+            : ordinal ? <span className="flow-node-attempt" data-ordinal="true">#{ordinal}</span> : null}
         </span> : null}
         {notice && !notice.read ? <span className="flow-notice-mark" aria-hidden="true" title={notice.label} /> : null}
       </button>
@@ -166,11 +170,13 @@ function BranchSummary({ branch, actors, tasks, tone, stateLabel, current, conte
   const costs = actors.flatMap(({ usage }) => usage?.cost === undefined ? [] : [usage.cost]);
   const finished = branch.end !== undefined && (time === null || branch.end <= time);
   const { usage } = actors[0];
+  const title = twoLines(branch.run.tabTitle, 17);
+  const marked = context.critical && [undefined, ...branch.tasks].some((task) => context.critical?.has(nodeKey(branch.run.key, task?.id)));
   return (
-    <div className="flow-summary" data-node={branch.run.key} data-tone={tone}>
+    <div className="flow-summary" data-node={branch.run.key} data-tone={tone} data-critical={marked}>
       <button type="button" className="flow-node" aria-pressed={current} onClick={() => onSelect({ run: branch.run.key })}
         aria-label={[branch.run.tabTitle, stateLabel, tasks.length ? `${tasks.length} ${tasks.length === 1 ? t.task : t.tasks}` : ""].filter(Boolean).join(", ")}>
-        <span className="flow-summary-title"><StateMark tone={tone} size={58} /><strong>{branch.run.tabTitle}</strong></span>
+        <span className="flow-summary-title"><StateMark tone={tone} size={58} /><strong title={branch.run.tabTitle} data-cut={title.cut}>{title.text}</strong></span>
         <span className="flow-summary-state">{stateLabel}</span>
         <span className="flow-summary-tasks">{tasks.slice(0, 11).map(({ task, tone: state }) => <StateMark key={task.id} tone={state} size={38} />)}
           {tasks.length > 11 ? <b>+{tasks.length - 11}</b> : null}</span>
@@ -214,6 +220,7 @@ function ClusterContents<Branch extends FlowBranch>({
     const tasks: readonly Branch["tasks"][number][] = branch.tasks;
     return [getActor(branch, undefined, time), ...tasks.map((task) => getActor(branch, task, time))];
   }, [branch, getActor, time]);
+  const marks = useMemo(() => siblingMarks(branch.tasks, (_, at) => actors[at + 1].name), [branch, actors]);
   const index = useMemo(() => new Map<string | undefined, number>([[undefined, 0], ...branch.tasks.map((task, at): [string, number] => [task.id, at + 1])]), [branch]);
   const started = (task?: FlowTask) => !task || time === null || task.at <= time;
   const rootTone: FlowTone = status?.pending ? "waiting" : status?.working ? "active" : actors[0].tone;
@@ -230,7 +237,7 @@ function ClusterContents<Branch extends FlowBranch>({
       style={{ ...accentStyle(color), left: box.x, top: box.y, width: box.width, height: box.height }} aria-label={run.tabTitle}>
       {overview ? <BranchSummary branch={branch} actors={actors} tasks={states} tone={rootTone} current={!!selection} context={context}
         stateLabel={status?.pending ?? (status?.working ? t.tones.active : actors[0].label)} /> : <>
-        <header className="flow-cluster-tag"><span /><strong>{run.tabTitle}{run.paneLabel ? <small> · {run.paneLabel}</small> : null}</strong>
+        <header className="flow-cluster-tag"><span /><strong title={run.tabTitle}><Name text={run.tabTitle} />{run.paneLabel ? <small> · {run.paneLabel}</small> : null}</strong>
           {pinned ? <Icon name="pin" size={13} /> : null}
           {all.length > 1 ? <ToneCounts tones={all} t={t} /> : null}
           {onCollapse && (folded || branch.tasks.length) ? (
@@ -261,7 +268,7 @@ function ClusterContents<Branch extends FlowBranch>({
           </svg>
         ) : null}
         {show.map(({ task, at, slot }) => hidden?.has(slot) ? null : (
-          <ActorCard key={task?.id ?? "root"} at={at} branch={branch} task={task} actor={actors[index.get(task?.id) ?? 0]}
+          <ActorCard key={task?.id ?? "root"} at={at} branch={branch} task={task} mark={marks[(index.get(task?.id) ?? 0) - 1]} actor={actors[index.get(task?.id) ?? 0]}
             status={task ? undefined : status} selection={selection} context={context} />
         ))}
       </>}
@@ -278,7 +285,7 @@ export function CoordinatorRail({ branch, box, actor, selected, linked, anchor, 
   const { run } = branch;
   /* Un anfitrión puede no describir al coordinador: sin actividad ni consumo solo se enseña su nombre. */
   const known = !!(actor.speech || actor.usage || (actor.activity && actor.tone !== "idle"));
-  const wide = direction === "down" && level === "expanded";
+  const wide = direction === "down" && level === "expanded" && box.width >= 560;
   return (
     <section className="flow-coordinator" data-marker="coordinator" data-linked={linked} data-level={level} aria-label={run.tabTitle}
       style={{ left: box.x, top: box.y, width: box.width, height: box.height }}>

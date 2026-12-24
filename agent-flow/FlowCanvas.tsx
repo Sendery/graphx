@@ -5,7 +5,7 @@ import {
 import { accentStyle, type CardContext, ClusterView, CoordinatorRail } from "./cards.js";
 import { nodeKey } from "./keys.js";
 import {
-  fitFlowCamera, laneCamera, levelGeometry, levelOf, makeScene, nodeGeometry, overlaps, zoomFlowCamera,
+  fitFlowCamera, GUTTER, laneCamera, levelGeometry, levelOf, makeScene, NARROW_SCALE, NARROW_WIDTH, narrowWidth, nodeGeometry, overlaps, settleCamera, zoomFlowCamera,
   type Box, type Camera, type FlowArrangement, type FlowLayouts, type Point,
 } from "./layout.js";
 import { fromCoordinator, routeRelations } from "./routes.js";
@@ -57,6 +57,8 @@ export type CanvasProps<Branch extends FlowBranch = FlowBranch> = {
   lean?: boolean;
   /** Ancho que tapa un panel del anfitrión a la derecha: el agente elegido se aparta de él. */
   insetRight?: number;
+  /** Alto que tapa un panel del anfitrión por abajo. */
+  insetBottom?: number;
 };
 
 /* Una función estable que siempre llama a la última recibida: así no se repinta cada rama. */
@@ -75,28 +77,32 @@ function ratioFor({ width, height }: { width: number; height: number }) {
 export function FlowCanvas<Branch extends FlowBranch>({
   branches, getActor, getColor, direction, arrangement, time, target, pinnedRun, relations, activeRelation, nodeStatus,
   focusRequest, fitRequest, empty, onSelect, onVisible, onRelation,
-  lang, now, trail = 0, tones, critical, collapsed, onCollapse, lean = false, insetRight = 0,
+  lang, now, trail = 0, tones, critical, collapsed, onCollapse, lean = false, insetRight = 0, insetBottom = 0,
 }: CanvasProps<Branch>) {
   const t = strings(lang);
   const viewport = useRef<HTMLElement | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [camera, setCamera] = useState<View>(initialCamera);
   const ratio = ratioFor(size);
-  const level = levelOf(camera.scale);
+  const narrow = size.width > 0 && size.width <= NARROW_WIDTH;
+  const level = levelOf(camera.scale, true, narrow);
   const folded = useMemo(() => collapsed?.size
     ? branches.map((branch) => collapsed.has(branch.run.key) && branch.tasks.length ? { ...branch, tasks: [] } : branch) as readonly Branch[]
     : branches, [branches, collapsed]);
   const layouts = useMemo(() => ({
-    expanded: makeScene(folded, direction, arrangement, false, { ratio, lean }),
+    expanded: makeScene(folded, direction, arrangement, false, { ratio, lean, maxWidth: narrow && arrangement === "fit" ? narrowWidth(size.width, "expanded") : undefined }),
     compact: makeScene(folded, direction, arrangement, true, { ratio }),
-    overview: makeScene(folded, direction, "fit", true, { ratio, level: "overview" }),
-  }) satisfies FlowLayouts, [folded, direction, arrangement, ratio, lean]);
+    overview: makeScene(folded, direction, "fit", true, { ratio, level: "overview", maxWidth: narrow ? narrowWidth(size.width, "overview") : undefined }),
+    narrow,
+  }) satisfies FlowLayouts, [folded, direction, arrangement, ratio, lean, narrow, narrow && size.width]);
   const scene = layouts[level];
   const { width: nodeWidth, height: nodeHeight } = levelGeometry(direction, level);
   const [minimapOpen, setMinimapOpen] = useState(false);
   const minimapId = useId();
   const helpId = useId();
   const cameraRef = useRef<View>(initialCamera);
+  const narrowRef = useRef(narrow);
+  narrowRef.current = narrow;
   const frame = useRef<number | null>(null);
   const pointers = useRef(new Map<number, Point>());
   const dragged = useRef(false);
@@ -110,9 +116,15 @@ export function FlowCanvas<Branch extends FlowBranch>({
   const select = useLatest(onSelect);
   const collapse = useLatest(onCollapse);
 
+  /* En un lienzo estrecho el mapa se recorre en vertical: lo que cabe a lo ancho no se mueve hacia los lados. */
+  const settle = useRef<(next: View) => View>((next) => next);
+  settle.current = (next) => narrow && arrangement === "fit"
+    ? { ...next, ...settleCamera(next, layouts[levelOf(next.scale, true, true)], { width: size.width, height: size.height - DOCK }, insetBottom) } : next;
+
   const commit = useCallback((next: View, immediate = false) => {
+    next = settle.current(next);
     /* El deslizamiento solo tiene sentido dentro del mismo nivel de detalle: entre niveles cambia el reparto. */
-    if (next.glide && levelOf(next.scale) !== levelOf(cameraRef.current.scale)) next = { ...next, glide: false };
+    if (next.glide && levelOf(next.scale, true, narrowRef.current) !== levelOf(cameraRef.current.scale, true, narrowRef.current)) next = { ...next, glide: false };
     cameraRef.current = next;
     if (frame.current !== null) cancelAnimationFrame(frame.current);
     if (immediate) {
@@ -152,7 +164,8 @@ export function FlowCanvas<Branch extends FlowBranch>({
     const bounds = `${expanded.width}:${expanded.height}:${compact.width}:${compact.height}:${size.width}:${size.height}`;
     if (manualCamera.current || bounds === fittedBounds.current || (pinnedRun && lastAnchor.current && fittedBounds.current)) return;
     fittedBounds.current = bounds;
-    commit(arrangement === "lanes" && !fitAllRequested.current ? laneCamera(expanded, size) : fitCameraToMap(), true);
+    const lanes = arrangement === "lanes" && !fitAllRequested.current ? laneCamera(expanded, size) : undefined;
+    commit(!lanes ? fitCameraToMap() : narrow && lanes.scale < NARROW_SCALE.expanded ? { x: 0, y: 0, scale: NARROW_SCALE.expanded } : lanes, true);
   }, [size, layouts, fitRequest, commit, arrangement, pinnedRun]);
 
   useLayoutEffect(() => {
@@ -230,7 +243,7 @@ export function FlowCanvas<Branch extends FlowBranch>({
   /* Mueve lo justo para que una tarjeta quede entera a la vista. */
   const reveal = useCallback((box: Box) => {
     const { x, y, scale } = cameraRef.current;
-    const free = { left: 14, top: 14, right: size.width - insetRight - 14, bottom: size.height - DOCK - 14 };
+    const free = { left: 14, top: 14, right: size.width - insetRight - 14, bottom: size.height - (insetBottom || DOCK) - 14 };
     const left = box.x * scale + x;
     const top = box.y * scale + y;
     const shift = (start: number, length: number, low: number, high: number) =>
@@ -240,7 +253,7 @@ export function FlowCanvas<Branch extends FlowBranch>({
     if (!dx && !dy) return;
     manualCamera.current = true;
     commit({ scale, x: x + dx, y: y + dy, glide: true }, true);
-  }, [commit, size, insetRight]);
+  }, [commit, size, insetRight, insetBottom]);
 
   const targetKey = target && nodeKey(target.run, level === "overview" ? undefined : target.task);
   useEffect(() => {
@@ -248,7 +261,7 @@ export function FlowCanvas<Branch extends FlowBranch>({
     const coordinator = card && scene.clusters[0]?.branch.run.marker === "coordinator" && scene.clusters[0].branch.run.key === card.key;
     if (card && !coordinator) reveal(card.box);
     // Solo al cambiar la selección o el espacio libre: mover el mapa a mano después no la persigue.
-  }, [targetKey, insetRight]);
+  }, [targetKey, insetRight, insetBottom]);
 
   useEffect(() => {
     if (!pendingFocus.current) return;
@@ -381,7 +394,7 @@ export function FlowCanvas<Branch extends FlowBranch>({
     }
   }
 
-  const detailed = level === "expanded" && camera.scale >= 0.72;
+  const detailed = level === "expanded" && camera.scale >= (narrow ? 0.9 : 0.72);
   const context = useMemo((): CardContext => ({
     t, time, now, trail, level, detailed, lean: lean && level === "expanded", tones, critical, onSelect: select, onCollapse: onCollapse ? collapse : undefined,
   }), [t, time, now, trail, level, detailed, lean, tones, critical, select, !onCollapse, collapse]);
@@ -394,8 +407,8 @@ export function FlowCanvas<Branch extends FlowBranch>({
     const started = new Set(scene.clusters.flatMap(({ branch }) => time === null || branch.start <= time ? [branch.run.key] : []));
     const known = activeRelation && !relations.some(({ key }) => key === activeRelation.key) ? [...relations, activeRelation] : relations;
     return routeRelations(scene, known.filter((relation) => started.has(relation.to)
-      && (fromCoordinator(relation) || started.has(relation.from)) && (time === null || relation.at === undefined || relation.at <= time)), direction, level === "expanded");
-  }, [scene, relations, activeRelation, direction, level, present, occurred]);
+      && (fromCoordinator(relation) || started.has(relation.from)) && (time === null || relation.at === undefined || relation.at <= time)), direction, level === "expanded" && !narrow);
+  }, [scene, relations, activeRelation, direction, level, narrow, present, occurred]);
   const inView = new Set(visible.map(({ branch }) => branch.run.key));
   const shownRoutes = routes.filter(({ relation }) => inView.has(relation.to) || inView.has(relation.from) || relation.key === activeRelation?.key);
 
@@ -409,14 +422,20 @@ export function FlowCanvas<Branch extends FlowBranch>({
     return Math.max(12, Math.min(box.height - 190, (14 - camera.y) / camera.scale - box.y));
   })();
 
+  /* Lo que queda por debajo de la vista, cuando el mapa se recorre en vertical. */
+  const floor = size.height - DOCK;
+  const below = narrow && !insetBottom ? scene.clusters.filter(({ branch, box }) => (time === null || branch.start <= time)
+    && box.y * camera.scale + camera.y > floor - 24).length : 0;
+  const continues = narrow && !insetBottom && (scene.height - GUTTER) * camera.scale + camera.y > size.height;
+
   return (
-    <div className="flow-canvas" data-ambient={time === null && level === "expanded"}>
+    <div className="flow-canvas" data-ambient={time === null && level === "expanded"} data-continues={continues}>
       <section className="flow-viewport" ref={viewport} aria-label={t.map} aria-describedby={helpId} tabIndex={0}
         onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerEnd} onPointerCancel={pointerEnd}
         onClickCapture={clickCapture} onDoubleClick={doubleClick} onFocus={focusIn} onKeyDown={navigate}>
         <span id={helpId} className="flow-sr-only">{t.help}</span>
         <div className="flow-world" data-detail={level === "expanded" ? (detailed ? "full" : "conversation") : level} data-direction={direction}
-          data-layout={arrangement} data-glide={!!camera.glide} data-traced={!!critical}
+          data-layout={arrangement} data-narrow={narrow} data-glide={!!camera.glide} data-traced={!!critical}
           style={{ transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})`,
             "--flow-live-stroke": `${Math.round(150 / camera.scale) / 100}px`,
             "--flow-node-width": `${nodeWidth}px`,
@@ -470,6 +489,9 @@ export function FlowCanvas<Branch extends FlowBranch>({
           </div>
         ) : null}
       </section>
+      {below ? <button type="button" className="flow-more" title={t.moreHelp} aria-label={`${t.moreHelp}: ${below}`}
+        onClick={() => { manualCamera.current = true; const current = cameraRef.current; commit({ ...current, y: current.y - floor * 0.8, glide: true }, true); }}>
+        {t.more(below)}<Icon name="down" size={14} /></button> : null}
       <div className="flow-map-dock">
         {scene.clusters.length ? (
           <div id={minimapId} hidden={!minimapOpen}>

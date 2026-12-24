@@ -77,13 +77,17 @@ function AgentFlowDocument({ source }: { source: FlowDocument }) {
   const [traced, setTraced] = useState(false);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [width, setWidth] = useState(0);
+  const [stageHeight, setStageHeight] = useState(0);
   const root = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const systemDark = typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
 
   useEffect(() => {
     if (!root.current) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    const measure = () => { setWidth(root.current?.clientWidth ?? 0); setStageHeight(stage.current?.clientHeight ?? 0); };
+    const observer = new ResizeObserver(measure);
     observer.observe(root.current);
+    if (stage.current) observer.observe(stage.current);
     return () => observer.disconnect();
   }, []);
 
@@ -173,16 +177,16 @@ function AgentFlowDocument({ source }: { source: FlowDocument }) {
             </div> : null}
           </div>
         </header>
-        <div className="gxf-stage">
+        <div className="gxf-stage" ref={stage}>
           {view === "timeline" && session.timed ? (
             <Waterfall session={session} rows={rows} actor={actor} critical={traced ? path : undefined} time={time} target={target} tones={filter}
-              relations={relations} relationKey={relationKey} t={t} onSelect={select} onSeek={seek} />
+              relations={relations} relationKey={relationKey} narrow={width > 0 && width <= 720} t={t} onSelect={select} onSeek={seek} />
           ) : (
             <FlowCanvas branches={branches} getActor={getActor} direction={direction} arrangement={arrangement}
               time={time} now={session.end} trail={playing ? rate * 900 : 0} target={target} relations={relations} activeRelation={relation}
               focusRequest={null} fitRequest={`${direction}:${arrangement}`} pinnedRun={null} lang={source.lang} lean={lean}
               tones={filter} critical={traced ? pathKeys : undefined} collapsed={collapsed} onCollapse={(key) => setCollapsed(toggled(collapsed, key))}
-              insetRight={open && width > 720 ? 332 : 0} onSelect={select} onVisible={noop} onRelation={chooseRelation} />
+              insetRight={open && width > 720 ? 332 : 0} insetBottom={open && width <= 720 ? Math.round(stageHeight * 0.58) : 0} onSelect={select} onVisible={noop} onRelation={chooseRelation} />
           )}
           {open ? <Inspector key={row?.key ?? relationKey} session={session} row={row} relation={relation} relations={relations} actor={actor} time={time}
             target={target} t={t} onSelect={select} onRelation={chooseRelation} onSeek={seek} onClose={() => select(null)} /> : null}

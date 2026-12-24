@@ -20,6 +20,7 @@ const en = {
   close: "Close", events: "Activity", links: "Connections", delegated: "Delegated work", noEvents: "No recorded activity.",
   duration: "Duration", model: "Model", branch: "Branch", state: "State", files: "Files", seek: "Go to this moment",
   delegatedBy: "Delegated by", concurrency: "agents working at once", view: "View", total: "of", detail: "Agent details",
+  more: (count: number) => `${count} more`, moreHelp: "Show the branches below",
   relay: "Handoff", file: "Shared file", self: "Main agent",
 };
 export type FlowStrings = typeof en;
@@ -44,6 +45,7 @@ const es: FlowStrings = {
   close: "Cerrar", events: "Actividad", links: "Conexiones", delegated: "Trabajo delegado", noEvents: "Sin actividad grabada.",
   duration: "Duración", model: "Modelo", branch: "Rama", state: "Estado", files: "Ficheros", seek: "Ir a este momento",
   delegatedBy: "Delegado por", concurrency: "agentes trabajando a la vez", view: "Vista", total: "de", detail: "Detalle del agente",
+  more: (count) => `${count} más`, moreHelp: "Ver las ramas de abajo",
   relay: "Relevo", file: "Fichero compartido", self: "Agente principal",
 };
 

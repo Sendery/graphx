@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import {
   COMPACT_SCALE, OVERVIEW_SCALE, edgeGeometry, fitCamera, fitFlowCamera, laneCamera, levelGeometry, levelOf, makeScene, nodeGeometry,
-  nodeKey, overlaps, zoomCamera, zoomFlowCamera,
+  narrowWidth, NARROW_SCALE, nodeKey, overlaps, zoomCamera, zoomFlowCamera,
 } from "graphx/agent-flow";
 import { build } from "esbuild";
 import { JSDOM } from "jsdom";
@@ -18,9 +18,9 @@ const examples = ["agent-flow", "agent-flow-incident", "agent-flow-migration"]
 const incident = examples[1][1];
 
 /* La lectura de una grabación es del visor y no se exporta: se prueba desde su fuente. */
-async function internals(name) {
+async function internals(name, extension = "ts") {
   const { outputFiles } = await build({
-    entryPoints: [fileURLToPath(new URL(`../agent-flow/${name}.ts`, import.meta.url))], bundle: true, format: "esm", write: false,
+    entryPoints: [fileURLToPath(new URL(`../agent-flow/${name}.${extension}`, import.meta.url))], bundle: true, format: "esm", write: false, jsx: "automatic", alias: { react: "preact/compat" },
   });
   return import("data:text/javascript;base64," + Buffer.from(outputFiles[0].text).toString("base64"));
 }
@@ -96,6 +96,38 @@ test("separates every branch and card at each level of detail", () => {
       for (const { box } of clusters.slice(1)) assert.ok(direction === "down" ? rail.y + rail.height < box.y : rail.x + rail.width < box.x, where);
     }
   }
+});
+
+test("fits narrow canvases to their width at a readable scale", () => {
+  for (const direction of ["right", "down"]) for (const count of [1, 3, 16, 40]) for (const width of [320, 360, 390, 430, 540]) {
+    const branches = crew(count);
+    const layouts = { narrow: true, compact: makeScene(branches, direction, "fit", true),
+      expanded: makeScene(branches, direction, "fit", false, { maxWidth: narrowWidth(width, "expanded") }),
+      overview: makeScene(branches, direction, "fit", true, { level: "overview", maxWidth: narrowWidth(width, "overview") }) };
+    const camera = fitFlowCamera(layouts, { width, height: 600 });
+    const level = levelOf(camera.scale, true, true);
+    const where = [direction, count, width, level].join(" ");
+    assert.notEqual(level, "compact", where);
+    assert.ok(camera.scale >= NARROW_SCALE[level], where + ": too small to read");
+    const { clusters } = layouts[level];
+    for (const { box } of clusters) {
+      const left = box.x * camera.scale + camera.x;
+      assert.ok(left >= 0 && left + box.width * camera.scale <= width, where + ": branch cut at the side");
+    }
+    assert.ok(clusters[0].box.y * camera.scale + camera.y >= 0, where + ": starts above the top");
+  }
+});
+
+test("keeps siblings with similar names apart", async () => {
+  const { siblingMarks, twoLines } = await internals("names", "tsx");
+  assert.deepEqual(twoLines("Migrar existencias", 12), { text: "Migrar existencias", cut: false });
+  const names = ["tests", "docs", "types"].map((end) => twoLines(`Migrate the inventory service ${end}`, 12));
+  assert.equal(new Set(names.map(({ text }) => text)).size, 3);
+  for (const { text, cut } of names) assert.ok(cut && text.length <= 24 && /(tests|docs|types)$/.test(text), text);
+  const marks = (tasks) => siblingMarks(tasks, ({ name }) => name);
+  assert.deepEqual(marks([{ name: "Index" }, { name: "Index", attempt: 2 }, { name: "Watch" }]), [{ attempt: 1 }, { attempt: 2 }, { attempt: undefined }]);
+  assert.deepEqual(marks([{ name: "Explore" }, { name: "Explore" }]), [{ ordinal: 1 }, { ordinal: 2 }]);
+  assert.deepEqual(marks([{ name: "Review", parentId: "a" }, { name: "Review", parentId: "b" }]), [{ attempt: undefined }, { attempt: undefined }]);
 });
 
 test("draws orthogonal links that end at the card they reach", () => {
@@ -271,7 +303,7 @@ test("keeps the standalone viewer light and free of remote resources", () => {
   const engine = fs.readFileSync(new URL("browser.js", assets), "utf8");
   const styles = fs.readFileSync(new URL("agent-flow.css", assets), "utf8");
   assert.ok(Buffer.byteLength(engine) < 100 * 1024);
-  assert.ok(Buffer.byteLength(styles) < 26 * 1024);
+  assert.ok(Buffer.byteLength(styles) < 28 * 1024);
   assert.ok(!/@import|url\(\s*["']?(https?:)?\/\//.test(styles + engine));
   assert.match(styles, /prefers-reduced-motion/);
 });

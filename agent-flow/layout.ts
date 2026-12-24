@@ -6,8 +6,8 @@ export type FlowLevel = "expanded" | "compact" | "overview";
 const NODE_GEOMETRY = {
   down: { width: 300, height: 152, centerX: 150, centerY: 32 },
   right: { width: 300, height: 152, centerX: 150, centerY: 32 },
-  compact: { width: 228, height: 82, centerX: 114, centerY: 41 },
-  overview: { width: 620, height: 296, centerX: 310, centerY: 148 },
+  compact: { width: 228, height: 96, centerX: 114, centerY: 48 },
+  overview: { width: 620, height: 344, centerX: 310, centerY: 172 },
 };
 const LEAN_HEIGHT = 106;
 const GAP = {
@@ -18,14 +18,23 @@ export const GUTTER = 66;
 const COORDINATOR = {
   expanded: { width: 236, height: 82 },
   compact: { width: 300, height: 96 },
-  overview: { width: 520, height: 176 },
+  overview: { width: 480, height: 176 },
 };
 const CLUSTER_PAD = 16;
 const CLUSTER_HEADER = { expanded: 30, compact: 38, overview: 0 };
 export const COMPACT_SCALE = 0.48;
 export const OVERVIEW_SCALE = 0.33;
+/**
+ * Por debajo de este ancho el mapa se ajusta a lo ancho y se recorre hacia abajo. Las escalas mínimas dejan el texto
+ * principal en 12 px y el secundario en 10 px; las fichas compactas no llegan, y por eso ahí no se usan.
+ */
+export const NARROW_WIDTH = 560;
+export const NARROW_SCALE = { expanded: 0.74, overview: 0.24 };
+/** Margen exterior del plano que se puede recortar sin tapar ningún enlace. */
+const BLEED = 28;
 
-export function levelOf(scale: number, overview = true): FlowLevel {
+export function levelOf(scale: number, overview = true, narrow = false): FlowLevel {
+  if (narrow && scale < COMPACT_SCALE) return "overview";
   return scale >= COMPACT_SCALE ? "expanded" : overview && scale < OVERVIEW_SCALE ? "overview" : "compact";
 }
 
@@ -46,6 +55,8 @@ export type SceneOptions = {
   level?: FlowLevel;
   /** Tarjetas más bajas, para mapas sin consumo ni herramientas. */
   lean?: boolean;
+  /** Ancho máximo del plano: reparte tareas y ramas en las columnas que quepan. */
+  maxWidth?: number;
 };
 
 type Cluster<Branch extends FlowBranch> = {
@@ -128,7 +139,7 @@ export function edgeGeometry(from: Point, to: Point, direction: FlowDirection, r
 }
 
 export function makeScene<Branch extends FlowBranch>(branches: readonly Branch[], direction: FlowDirection, arrangement: FlowArrangement = "fit", compact = false, options: SceneOptions = {}) {
-  const { level = compact ? "compact" : "expanded", ratio = 1.7, lean = false } = options;
+  const { level = compact ? "compact" : "expanded", ratio = 1.7, lean = false, maxWidth } = options;
   const overview = level === "overview";
   const geometry = levelGeometry(direction, level);
   const { width: nodeWidth, centerX, centerY } = geometry;
@@ -138,6 +149,9 @@ export function makeScene<Branch extends FlowBranch>(branches: readonly Branch[]
   const slotY = nodeHeight + GAP[direction].y;
   const pad = overview ? 0 : CLUSTER_PAD;
   const header = CLUSTER_HEADER[level];
+  const room = maxWidth === undefined ? Infinity
+    : maxWidth - 2 * GUTTER - (coordinator && direction === "right" ? COORDINATOR[level].width + GUTTER : 0);
+  const columns = direction === "down" ? Math.max(1, Math.min(4, Math.floor((room - 2 * pad + GAP.down.x) / slotX))) : 4;
   const placed = branches.filter(({ run }) => run.marker !== "coordinator").map((branch) => {
     const depths = new Map<string, number>();
     const layers: (TaskOf<Branch> | undefined)[][] = [[undefined]];
@@ -149,7 +163,7 @@ export function makeScene<Branch extends FlowBranch>(branches: readonly Branch[]
       layer.push(task);
       layers[depth] = layer;
     }
-    const breadth = Math.min(4, Math.max(...layers.map((layer) => layer.length)));
+    const breadth = Math.min(columns, Math.max(...layers.map((layer) => layer.length)));
     const depth = layers.reduce((total, layer) => total + Math.ceil(layer.length / breadth), 0);
     const width = ((direction === "down" ? breadth : depth) - 1) * slotX + nodeWidth + pad * 2;
     const rows = direction === "down" ? depth : breadth;
@@ -218,11 +232,12 @@ export function makeScene<Branch extends FlowBranch>(branches: readonly Branch[]
     });
   }
 
-  const ordered = [...placed].sort((a, b) => b.height - a.height || b.width - a.width);
+  /* En una columna no hay filas que igualar: se respeta el orden de la sesión. */
+  const ordered = maxWidth !== undefined ? placed : [...placed].sort((a, b) => b.height - a.height || b.width - a.width);
   const widest = Math.max(0, ...ordered.map(({ width }) => width));
   const area = placed.reduce((sum, { width, height }) => sum + (width + GUTTER) * (height + GUTTER), 0);
   const nominal = Math.sqrt(area * ratio);
-  const widths = placed.length > 140 ? [nominal] : [nominal, nominal * 1.2, nominal * 1.44, nominal * 1.68, nominal * 0.83];
+  const widths = maxWidth !== undefined ? [room] : placed.length > 140 ? [nominal] : [nominal, nominal * 1.2, nominal * 1.44, nominal * 1.68, nominal * 0.83];
   let best: Layout<Branch> | undefined;
   for (const candidate of widths) {
     const rowWidth = Math.max(widest, candidate);
@@ -252,7 +267,9 @@ export function makeScene<Branch extends FlowBranch>(branches: readonly Branch[]
 
 export type FlowScene<Branch extends FlowBranch = FlowBranch> = Layout<Branch>;
 export type Camera = Point & { scale: number };
-export type FlowLayouts = { expanded: FlowScene; compact: FlowScene; overview?: FlowScene };
+export type FlowLayouts = { expanded: FlowScene; compact: FlowScene; overview?: FlowScene;
+  /** Lienzo estrecho: se ajusta a lo ancho y no usa las fichas compactas. */
+  narrow?: boolean };
 
 export function fitCamera(scene: { width: number; height: number }, viewport: { width: number; height: number }, maxScale = 1.15): Camera {
   const scale = Math.min(maxScale, Math.max(0.07, Math.min(
@@ -262,7 +279,36 @@ export function fitCamera(scene: { width: number; height: number }, viewport: { 
   return { scale, x: (viewport.width - scene.width * scale) / 2, y: (viewport.height - scene.height * scale) / 2 };
 }
 
+/** Ancho del plano con el que `level` sigue siendo legible en un lienzo estrecho. */
+export function narrowWidth(width: number, level: "expanded" | "overview"): number {
+  return (width - 16) / NARROW_SCALE[level] + 2 * BLEED;
+}
+
+function fitWidthCamera(scene: FlowScene, viewport: { width: number; height: number }, maxScale: number): Camera {
+  const scale = Math.min(maxScale, (viewport.width - 16) / Math.max(1, scene.width - 2 * BLEED));
+  return settleCamera({ x: 0, y: Infinity, scale }, scene, viewport);
+}
+
+/** Centra lo que cabe y, de lo que no cabe, no deja pasar de los bordes. `margin` amplía el recorrido por abajo. */
+export function settleCamera(camera: Camera, scene: { width: number; height: number }, viewport: { width: number; height: number }, margin = 0): Camera {
+  const { scale } = camera;
+  const across = (scene.width - 2 * BLEED) * scale <= viewport.width;
+  const top = 14 - GUTTER * scale;
+  const bottom = viewport.height - 14 - (scene.height - GUTTER) * scale;
+  return {
+    scale,
+    x: across ? (viewport.width - scene.width * scale) / 2 : camera.x,
+    y: bottom >= top && !margin ? (top + bottom) / 2 : Math.max(Math.min(bottom, top) - margin, Math.min(top, camera.y)),
+  };
+}
+
 export function fitFlowCamera(layouts: FlowLayouts, viewport: { width: number; height: number }): Camera {
+  if (layouts.narrow && layouts.overview) {
+    const camera = fitWidthCamera(layouts.expanded, viewport, 1.1);
+    /* Hasta cinco pantallas y media se leen las tarjetas; con más, gana ver cada rama en una. */
+    return camera.scale >= NARROW_SCALE.expanded && layouts.expanded.height * camera.scale <= 5.5 * viewport.height
+      ? camera : fitWidthCamera(layouts.overview, viewport, COMPACT_SCALE - 0.01);
+  }
   const expanded = fitCamera(layouts.expanded, viewport);
   if (expanded.scale >= COMPACT_SCALE) return expanded;
   const compact = fitCamera(layouts.compact, viewport, COMPACT_SCALE - 0.01);
@@ -287,8 +333,8 @@ export function zoomCamera(camera: Camera, point: Point, factor: number): Camera
 
 export function zoomFlowCamera(camera: Camera, point: Point, factor: number, layouts: FlowLayouts, direction: FlowDirection, time: number | null): Camera {
   const next = zoomCamera(camera, point, factor);
-  const before = levelOf(camera.scale, !!layouts.overview);
-  const after = levelOf(next.scale, !!layouts.overview);
+  const before = levelOf(camera.scale, !!layouts.overview, layouts.narrow);
+  const after = levelOf(next.scale, !!layouts.overview, layouts.narrow);
   const from = layouts[before];
   const to = layouts[after];
   if (before === after || !from || !to) return next;

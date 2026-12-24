@@ -113,9 +113,10 @@
 .gxf-fall li { position: relative; display: grid; grid-template-columns: var(--gxf-names) 1fr; height: var(--gxf-row); pointer-events: none; transition: opacity 180ms; }
 .gxf-fall li[data-depth="0"]:not(:first-child)::before { position: absolute; inset: 0 0 auto; border-top: 1px solid color-mix(in oklab, var(--flow-line) 70%, transparent); content: ""; }
 .gxf-fall li[data-current="true"] { background: color-mix(in oklab, var(--flow-accent) 13%, transparent); }
-.gxf-fall li[data-future="true"] { opacity: 0.4; }
-.gxf-fall li[data-dim="true"],
-.gxf-fall[data-traced="true"] li:not([data-critical="true"]) { opacity: 0.38; }
+.gxf-fall li:is([data-future="true"], [data-dim="true"]) strong,
+.gxf-fall[data-traced="true"] li:not([data-critical="true"]) strong { color: var(--flow-dim); font-weight: 450; }
+.gxf-fall li:is([data-future="true"], [data-dim="true"]) :is(.flow-state-mark, small, em, .gxf-fall-track),
+.gxf-fall[data-traced="true"] li:not([data-critical="true"]) :is(.flow-state-mark, small, em, .gxf-fall-track) { opacity: 0.38; }
 
 .gx-agent-flow .gxf-fall li > button {
   position: relative;
@@ -133,7 +134,8 @@
 .gxf-fall li strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 450; }
 .gxf-fall li[data-depth="0"] strong { font-weight: 640; }
 .gxf-fall li small, .gxf-fall li em { color: var(--flow-dim); font-size: 11.5px; font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.gxf-fall li em { display: inline-flex; align-items: center; gap: 3px; color: var(--flow-warn); }
+.gxf-fall li em[data-ordinal="true"] { color: var(--flow-dim); }
+.gxf-fall li em:not([data-ordinal]) { display: inline-flex; align-items: center; gap: 3px; color: var(--flow-warn); }
 
 .gxf-fall-track { position: relative; margin-inline-end: 62px; }
 .gxf-fall-track i { position: absolute; top: calc(50% - 6px); height: 12px; min-width: 2px; background: color-mix(in oklab, var(--flow-accent) 62%, var(--flow-panel)); }
@@ -228,7 +230,8 @@
   .gxf-views { margin-inline-start: auto; }
   .gxf-panel { inset: auto 0 0; width: auto; max-height: 58%; border: 0; border-top: 1px solid var(--flow-line); border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px #0c162026; animation-name: gxf-rise; }
   .gxf-stage:has(.gxf-panel) .gxf-fall { margin: 0; }
-  .gxf-fall { --gxf-names: 132px; }
+  .gxf-fall { --gxf-names: 160px; }
+  .gxf-fall li strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
   .gx-agent-flow .gxf-play, .gx-agent-flow .gxf-icon { width: 38px; height: 38px; }
   .gxf-transport { padding-inline: 10px; gap: 5px; }
   .gxf-transport output { min-width: 0; font-size: 12px; }

@@ -178,7 +178,10 @@
 .flow-cluster[data-pinned="true"],
 .flow-cluster[data-marker] { border-style: dashed; }
 
-.flow-cluster[data-dim="true"] { opacity: 0.32; }
+/* Lo atenuado cede el peso y el color, no la lectura: su nombre conserva el contraste AA y lo demás se apaga. */
+.flow-cluster[data-dim="true"] { border-color: color-mix(in oklab, var(--flow-line) 70%, transparent); background: transparent; }
+.flow-cluster[data-dim="true"] .flow-cluster-tag strong { color: var(--flow-dim); font-weight: 500; }
+.flow-cluster[data-dim="true"] .flow-cluster-tag > :not(strong) { opacity: 0.5; }
 
 .flow-cluster-tag {
   position: absolute;
@@ -202,6 +205,7 @@
 }
 
 .flow-cluster-tag strong {
+  display: flex;
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -211,6 +215,10 @@
 }
 
 .flow-cluster-tag small {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
   color: var(--flow-dim);
   font-size: 12px;
   font-weight: 450;
@@ -274,11 +282,16 @@
 
 .flow-actor:is([data-tone="active"], [data-tone="waiting"], [data-tone="error"]) { border-color: color-mix(in oklab, var(--flow-status) 58%, var(--flow-line)); }
 .flow-actor[data-kind="process"] { border-style: dashed; }
-/* Atenuada pero opaca: por debajo pasan enlaces que sí se resaltan. */
-.flow-cluster:not([data-dim="true"]) > .flow-actor[data-dim="true"],
-.flow-world[data-traced="true"] .flow-actor:not([data-critical="true"]) { border-color: var(--flow-line); box-shadow: none; }
-.flow-cluster:not([data-dim="true"]) > .flow-actor[data-dim="true"] > *,
-.flow-world[data-traced="true"] .flow-actor:not([data-critical="true"]) > * { opacity: 0.34; }
+/* Opaca: por debajo pasan enlaces que sí se resaltan. */
+.flow-actor[data-dim="true"],
+.flow-world[data-traced="true"] .flow-actor:not([data-critical="true"]) {
+  border-color: color-mix(in oklab, var(--flow-line) 70%, var(--flow-panel));
+  background: color-mix(in oklab, var(--flow-panel) 62%, var(--flow-bg));
+  box-shadow: none;
+}
+:is(.flow-actor[data-dim="true"], .flow-world[data-traced="true"] .flow-actor:not([data-critical="true"])) .flow-node-caption { color: var(--flow-dim); font-weight: 500; }
+:is(.flow-actor[data-dim="true"], .flow-world[data-traced="true"] .flow-actor:not([data-critical="true"]))
+  :is(.flow-glyph, .flow-node-state, .flow-node-aside, .flow-node-events, .flow-tool-links, .flow-node-foot) { opacity: 0.42; }
 
 .flow-actor[data-current="true"] {
   border-color: var(--flow-accent);
@@ -344,6 +357,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Recorte por el centro: el final del nombre se ve siempre. */
+.flow-name { display: flex; min-width: 0; white-space: pre; }
+.flow-name > :first-child { overflow: hidden; text-overflow: ellipsis; }
+.flow-name > :last-child { flex: none; }
 
 .flow-node-caption { font-size: 14px; font-weight: 640; line-height: 1.3; }
 .flow-node-state { color: var(--flow-status); font-size: 12px; font-weight: 560; }
@@ -502,15 +520,33 @@
 .flow-world[data-detail="conversation"] :is(.flow-tool-links, .flow-node-usage, .flow-process-label small) { display: none; }
 .flow-world[data-detail="conversation"] .flow-node-context i { width: 96px; height: 8px; }
 
+/* En un lienzo estrecho nada baja de 12 px en el texto principal ni de 10 px en el resto. */
+.flow-world[data-narrow="true"][data-detail="full"] :is(.flow-speech strong, .flow-activity-label strong, .flow-cluster-tag) { font-size: 13.5px; }
+.flow-world[data-narrow="true"][data-detail="conversation"] :is(.flow-speech, .flow-activity-label) strong { font-size: 17px; line-height: 1.25; }
+.flow-world[data-narrow="true"][data-detail="conversation"] :is(.flow-node-attempt, .flow-node-context, .flow-activity-label small, .flow-cluster-tag small) { font-size: 14px; }
+
 .flow-actor[data-compact="true"] { height: var(--flow-node-height); justify-content: center; padding: 0 14px; border-width: 1.5px; }
-.flow-actor[data-compact="true"] .flow-node { gap: 13px; }
-.flow-actor[data-compact="true"] .flow-glyph { width: 46px; height: 46px; border-radius: 14px; }
+.flow-actor[data-compact="true"] .flow-node { gap: 12px; }
+.flow-actor[data-compact="true"] .flow-glyph { width: 44px; height: 44px; border-radius: 14px; }
 .flow-actor[data-compact="true"][data-kind="subagent"] .flow-glyph { border-radius: 50%; }
-.flow-actor[data-compact="true"] .flow-node-caption { font-size: 22px; line-height: 1.2; }
-.flow-actor[data-compact="true"] .flow-node-state { font-size: 18px; }
+.flow-actor[data-compact="true"] .flow-node-caption,
+.flow-actor[data-compact="true"] .flow-node-state[data-room="true"],
+.flow-summary-title strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.agent-flow [data-cut="true"] { word-break: break-all; }
+.flow-actor[data-compact="true"] .flow-node-caption { font-size: 21px; line-height: 1.15; }
+.flow-actor[data-compact="true"] .flow-node-state { font-size: 18px; line-height: 1.2; }
 /* De lejos, el intento va sobre el borde para no quitarle sitio al nombre. */
 .flow-actor[data-compact="true"] .flow-node-aside { position: absolute; top: -13px; right: 10px; }
 .flow-actor[data-compact="true"] .flow-node-attempt { height: 25px; border: 1.5px solid color-mix(in oklab, var(--flow-warn) 60%, var(--flow-panel)); background: var(--flow-panel); font-size: 17px; }
+
+.agent-flow .flow-node-attempt[data-ordinal="true"] { border-color: var(--flow-line); background: color-mix(in oklab, var(--foreground) 8%, var(--flow-panel)); color: var(--flow-dim); }
 
 /* --- Avisos del anfitrión --- */
 
@@ -593,7 +629,7 @@
 }
 
 /* Camino crítico: el resto se retira, sin desaparecer. */
-.flow-world[data-traced="true"] :is(.flow-summary, .flow-connections g):not([data-critical="true"]) { opacity: 0.34; }
+.flow-world[data-traced="true"] .flow-connections g:not([data-critical="true"]) { opacity: 0.34; }
 .flow-connections g[data-critical="true"] :is(.flow-edge, .flow-edge-arrow) { stroke: var(--flow-branch); stroke-width: 3; }
 .flow-actor[data-critical="true"] { border-color: var(--flow-branch); box-shadow: 0 0 0 1.5px var(--flow-branch), var(--flow-shadow); }
 
@@ -676,8 +712,11 @@
 .flow-coordinator[data-level="overview"] .flow-coordinator-mark { width: 112px; height: 112px; border-radius: 26px; }
 .flow-coordinator[data-level="overview"] .flow-coordinator-name { max-width: 900px; }
 .flow-coordinator[data-level="overview"] strong { font-size: 52px; }
-.flow-coordinator[data-level="overview"] small { font-size: 34px; }
+.flow-coordinator[data-level="overview"] small { font-size: 42px; }
 .flow-coordinator[data-level="overview"] > button { gap: 30px; }
+.flow-world[data-direction="right"] .flow-coordinator[data-level="overview"] .flow-coordinator-mark { width: 92px; height: 92px; }
+.flow-world[data-direction="right"] .flow-coordinator[data-level="overview"] strong { font-size: 50px; }
+.agent-flow .flow-world[data-direction="right"] .flow-coordinator[data-level="overview"] > button { gap: 22px; }
 .flow-world[data-detail="conversation"] .flow-coordinator strong { font-size: 21px; }
 .flow-world[data-detail="conversation"] .flow-coordinator small { font-size: 16px; }
 .flow-world[data-detail="conversation"] .flow-coordinator-speech { font-size: 16px; }
@@ -737,35 +776,45 @@
 .flow-relation-label span { overflow: hidden; text-overflow: ellipsis; }
 .agent-flow .flow-relation-label:is(:hover, [aria-pressed="true"]) { border-color: var(--flow-link); background: color-mix(in oklab, var(--flow-link) 14%, var(--flow-panel)); }
 .agent-flow .flow-world[data-detail="compact"] .flow-relation-label { width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 50%; }
+/* En una columna estrecha, varias relaciones salen por el mismo hueco: solo su icono. */
+.agent-flow .flow-world[data-narrow="true"] .flow-relation-label { width: 28px; height: 28px; padding: 0; justify-content: center; border-radius: 50%; }
+.flow-world[data-narrow="true"] .flow-relation-label span,
 .flow-world[data-detail="compact"] .flow-relation-label span,
 .flow-world[data-detail="compact"] .flow-relation-label[data-coordinator="true"][aria-pressed="false"] { display: none; }
 
 /* --- Vista de lejos: una tarjeta por rama --- */
 
 .flow-world[data-detail="overview"] .flow-cluster { border-radius: 40px; border-width: 4px; background: var(--flow-panel); }
-.flow-world[data-detail="overview"] .flow-cluster:is([data-tone="error"], [data-tone="waiting"]) {
+.flow-world[data-detail="overview"] .flow-cluster:not([data-dim="true"]):is([data-tone="error"], [data-tone="waiting"]) {
   border-color: var(--flow-status);
   background: color-mix(in oklab, var(--flow-status) 8%, var(--flow-panel));
 }
 
 .flow-summary { height: 100%; }
 
+.flow-cluster[data-dim="true"] .flow-summary-title strong,
+.flow-world[data-traced="true"] .flow-summary:not([data-critical="true"]) .flow-summary-title strong { color: var(--flow-dim); font-weight: 500; }
+:is(.flow-cluster[data-dim="true"] .flow-summary, .flow-world[data-traced="true"] .flow-summary:not([data-critical="true"]))
+  :is(.flow-state-mark, .flow-summary-state, .flow-summary-tasks b, .flow-summary-foot, .flow-node-context) { opacity: 0.42; }
+.flow-world[data-detail="overview"][data-traced="true"] .flow-cluster:not(:has([data-critical="true"])) { border-color: var(--flow-line); background: color-mix(in oklab, var(--flow-panel) 62%, var(--flow-bg)); }
+.flow-world[data-detail="overview"][data-traced="true"] .flow-cluster:has([data-critical="true"]) { border-color: var(--flow-branch); }
+
 .agent-flow .flow-summary .flow-node {
   position: relative;
   display: grid;
   grid-template-rows: auto auto 1fr auto;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
   height: 100%;
-  padding: 28px 32px;
+  padding: 24px 32px 30px;
 }
 
 .flow-summary .flow-node::after { border-radius: 36px; }
 .flow-summary-title { display: flex; align-items: center; gap: 20px; min-width: 0; }
-.flow-summary-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 44px; font-weight: 650; line-height: 1.2; }
-.flow-summary-state { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--flow-status); font-size: 37px; font-weight: 560; }
+.flow-summary-title strong { font-size: 50px; font-weight: 650; line-height: 1.1; }
+.flow-summary-state { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--flow-status); font-size: 42px; line-height: 1.2; font-weight: 560; }
 .flow-summary-tasks { display: flex; align-items: center; gap: 11px; color: var(--flow-dim); font-size: 32px; }
-.flow-summary-foot { display: flex; gap: 24px; color: var(--flow-dim); font-size: 34px; font-variant-numeric: tabular-nums; }
+.flow-summary-foot { display: flex; gap: 24px; color: var(--flow-dim); font-size: 42px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .flow-summary-foot .flow-node-time { color: inherit; }
 .flow-summary-foot b { margin-inline-start: auto; color: var(--foreground); font-weight: 620; }
 
@@ -807,6 +856,36 @@
 
 .flow-empty h2 { margin: 0; font-size: 15px; font-weight: 650; }
 .flow-empty p { margin: 2px 0 0; color: var(--flow-dim); font-size: 12px; }
+
+/* Señal de que el mapa sigue por debajo. */
+.flow-canvas[data-continues="true"]::after {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  height: 90px;
+  background: linear-gradient(transparent, var(--flow-bg) 88%);
+  pointer-events: none;
+  content: "";
+}
+
+.agent-flow .flow-more {
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 13px;
+  border: 1px solid color-mix(in oklab, var(--flow-active) 45%, var(--flow-line));
+  border-radius: 19px;
+  background: var(--flow-panel);
+  box-shadow: var(--flow-shadow);
+  color: var(--flow-active);
+  font-size: 13px;
+  font-weight: 600;
+}
 
 .flow-map-dock {
   position: absolute;
