@@ -17,6 +17,7 @@
     "verify:layout": "node tools/verify-layout.mjs",
     "verify:uml": "node tools/verify-uml.mjs",
     "verify:plantuml": "node tools/verify-plantuml.mjs",
+    "verify:ui": "node tools/verify-ui.mjs",
     "tree": "node tools/tree-spec.mjs",
     "gallery": "node examples/gallery/build.mjs",
     "mod": "node mod/build.mjs",
