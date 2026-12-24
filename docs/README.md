@@ -9,6 +9,7 @@
 | [referencia.md](referencia.md) | la referencia del JSON campo a campo, la API y las herramientas |
 | [interfaz.md](interfaz.md) | los controles, los atajos de teclado, los gestos, el modo estrecho y lo que puede ajustar quien lo incrusta |
 | [agent-flow.md](agent-flow.md) | el visor Agent Flow (mapas de agentes en vivo o grabados): el documento, la página autocontenida y el componente de React. En inglés: se distribuye tal cual con el paquete de Agent Flow |
+| [excalidraw](../excalidraw/README.md) | la biblioteca de Excalidraw: cómo se importa, qué pieza corresponde a cada componente y en qué se diferencia |
 
 Las capturas (`img/*.webp`) se regeneran con:
 
