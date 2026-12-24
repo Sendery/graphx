@@ -93,7 +93,7 @@ function nativeShape(sub, m) {
   }
   if (/^L{3,4}$/.test(seq)) {
     const q = pts.slice(0, 4); if (seq.length === 4 && !back) return null;
-    if (q.every(p => (near(p[0], b.x) || near(p[0], b.x + b.w)) && (near(p[1], b.y) || near(p[1], b.y + b.h))) && new Set(q.map(p => near(p[0], b.x) + ',' + near(p[1], b.y))).size === 4) return { kind: 'rectangle', ...b, r: 0 };
+    if (q.every(p => (near(p[0], b.x) || near(p[0], b.x + b.w)) && (near(p[1], b.y) || near(p[1], b.y + b.h))) && new Set(q.map(p => near(p[0], b.x) + ',' + near(p[1], b.y))).size === 4 && q.every((p, i) => { const o = q[(i + 1) % q.length]; return near(p[0], o[0]) || near(p[1], o[1]); })) return { kind: 'rectangle', ...b, r: 0 };
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
     if (q.every(p => (near(p[0], cx) && (near(p[1], b.y) || near(p[1], b.y + b.h))) || (near(p[1], cy) && (near(p[0], b.x) || near(p[0], b.x + b.w)))) && q.length === 4) return { kind: 'diamond', ...b };
   }
