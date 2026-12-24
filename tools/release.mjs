@@ -84,7 +84,7 @@ copy(r('react'), path.join(kit, 'react'));
 copy(r('agent-flow'), path.join(kit, 'agent-flow'));
 copy(r('docs', 'agent-flow.md'), path.join(kit, 'docs', 'agent-flow.md'));
 copy(r('examples', 'agent-flow.json'), path.join(kit, 'examples', 'agent-flow.json'));
-for (const f of ['agent-flow-document.mjs', 'build-agent-flow.mjs', 'build-dist.mjs', 'sources.mjs', 'compile.mjs', 'elk-slim.mjs', 'page-runtime.mjs']) {
+for (const f of ['agent-flow-document.mjs', 'build-agent-flow.mjs', 'build-dist.mjs', 'sources.mjs', 'compile.mjs', 'elk-slim.mjs', 'page-runtime.mjs', 'check-panels.mjs']) {
   copy(r('tools', f), path.join(kit, 'tools', f));
 }
 for (const f of fs.readdirSync(r('dist'))) copy(r('dist', f), path.join(kit, 'dist', f));
