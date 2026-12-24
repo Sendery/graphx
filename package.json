@@ -34,7 +34,8 @@
     "build:agent-flow": "node tools/build-agent-flow.mjs",
     "verify:agent-flow": "node --test tools/verify-agent-flow.mjs",
     "excalidraw": "node tools/build-excalidraw.mjs",
-    "verify:excalidraw": "node tools/verify-excalidraw.mjs"
+    "verify:excalidraw": "node tools/verify-excalidraw.mjs",
+    "verify:mod-image": "node mod/tools/verify-image.mjs"
   },
   "devDependencies": {
     "jsdom": "^24.0.0",

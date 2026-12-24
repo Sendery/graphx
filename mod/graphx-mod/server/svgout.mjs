@@ -168,6 +168,37 @@ function contentBox(world) {
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
+/* lo que mide un trazado de rectas y arcos de círculo; null si lleva otra cosa */
+function pathLength(d) {
+  let L = 0, x = 0, y = 0, sx = 0, sy = 0;
+  const go = (nx, ny, len) => { L += len == null ? Math.hypot(nx - x, ny - y) : len; x = nx; y = ny; };
+  for (const [, c, rest] of String(d || '').matchAll(/([a-z])([^a-z]*)/gi)) {
+    const n = (rest.match(/-?\d*\.?\d+/g) || []).map(Number), C = c.toUpperCase(), rel = c !== C, ox = () => (rel ? x : 0), oy = () => (rel ? y : 0);
+    if (C === 'M') { x = ox() + n[0]; y = oy() + n[1]; sx = x; sy = y; for (let i = 2; i + 1 < n.length; i += 2) go(ox() + n[i], oy() + n[i + 1]); }
+    else if (C === 'L') for (let i = 0; i + 1 < n.length; i += 2) go(ox() + n[i], oy() + n[i + 1]);
+    else if (C === 'H') n.forEach(v => go(ox() + v, y));
+    else if (C === 'V') n.forEach(v => go(x, oy() + v));
+    else if (C === 'A') for (let i = 0; i + 6 < n.length; i += 7) {
+      if (Math.abs(n[i] - n[i + 1]) > .01) return null;
+      const nx = ox() + n[i + 5], ny = oy() + n[i + 6], chord = Math.hypot(nx - x, ny - y), r = Math.max(n[i], chord / 2), a = 2 * Math.asin(Math.min(1, chord / 2 / r));
+      go(nx, ny, r * (n[i + 3] ? 2 * Math.PI - a : a));
+    }
+    else if (C === 'Z') go(sx, sy);
+    else return null;
+  }
+  return L;
+}
+/* Un trazo que mide su parte con `pathLength="1"` (medidor, anillo, aro de progreso), en unidades reales: rsvg no
+   entiende el atributo, y con un solo decimal una porción pequeña se quedaría en nada. */
+function realDashes(root) {
+  for (const el of root.querySelectorAll('path[pathLength]')) {
+    const style = el.getAttribute('style') || '', L = /stroke-dasharray/.test(style) && pathLength(el.getAttribute('d')), k = L / +el.getAttribute('pathLength');
+    if (!L || !Number.isFinite(k)) continue;
+    el.setAttribute('style', style.replace(/(stroke-dash(?:array|offset)\s*:\s*)([^;]+)/g, (_, p, v) => p + v.replace(/-?\d*\.?\d+/g, x => +(x * k).toFixed(1))));
+    el.removeAttribute('pathLength');
+  }
+}
+
 const DYNAMIC = /:(hover|focus|focus-visible|focus-within|active|visited|target)\b|::?(before|after|placeholder|selection)\b/g;
 function selectorHits(root, sel) {
   const s = sel.replace(DYNAMIC, '').replace(/:not\(\s*\)/g, '').trim();
@@ -195,6 +226,7 @@ export function standaloneSVG(w, host, src, opts = {}) {
     el.classList.remove('gx-in');
     el.querySelector('.gx-eline')?.removeAttribute('pathLength');
   });
+  realDashes(clone);
   const cls = [...host.classList].concat((clone.getAttribute('class') || '').split(/\s+/)).filter(Boolean);
   clone.setAttribute('class', [...new Set(cls)].join(' '));
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
@@ -267,6 +299,8 @@ export function standaloneSVG(w, host, src, opts = {}) {
       for (const r of kept) {
         const sel = selectors(r.sel).filter(s => has.test(s)).map(s => s.replace(hasAll, `.${name}`)).join(',');
         if (sel) extra += `${sel}{${resolveLocal(r.body)}}`;
+        /* la etiqueta del calor lo hereda sin nombrar `.has-h` (y fuera de una pieza `--gx-h` es el alto del lienzo) */
+        else if (k === 'h' && /var\(--gx-h\)/.test(r.body)) extra += `${selectors(r.sel).map(s => `.${name} ${s}`).join(',')}{${resolveLocal(r.body)}}`;
       }
     }
     // Evita el paréntesis en el selector de atributo, que falla en el DOM de la exportación.
