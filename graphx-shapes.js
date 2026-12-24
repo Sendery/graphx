@@ -832,20 +832,67 @@
      Lo que cambia con los datos lleva `data-m` (una clave estable) y las cifras `data-num`: con
      datos en vivo (graphx-fx, `setData`) el motor anima de un dibujo al siguiente en vez de saltar. */
   const r3 = v => Math.round(v * 1000) / 1000;
-  /* cifras compactas con la coma o el punto del idioma: 1234 → 1,2k · 0.456 → 0,46 */
+  /* Cifras compactas con la coma o el punto del idioma: 1234 → 1,2k · 0.456 → 0,46 (y 99.94 % no se redondea a 100). Una unidad con
+     familia sube de escalón en vez de acumular miles (1840 ms → 1,84 s · 1536 MB → 1,5 GB), y una moneda va
+     donde la pone el idioma (4,2M € · €4.2M). Con `decimals` se respeta la unidad tal como llega. */
+  const UP = [['µs', 'ms', 's'], ['B', 'kB', 'MB', 'GB', 'TB', 'PB'], ['B/s', 'kB/s', 'MB/s', 'GB/s', 'TB/s'], ['bit/s', 'kbit/s', 'Mbit/s', 'Gbit/s', 'Tbit/s'],
+    ['W', 'kW', 'MW', 'GW', 'TW'], ['Wh', 'kWh', 'MWh', 'GWh', 'TWh'], ['Hz', 'kHz', 'MHz', 'GHz']];
+  const ALIAS = { bytes: 'B', byte: 'B', KB: 'kB', 'bytes/s': 'B/s', 'KB/s': 'kB/s', us: 'µs', seg: 's', bps: 'bit/s', kbps: 'kbit/s', Mbps: 'Mbit/s' };
+  const LONG = [['s', 120, 60, 'min'], ['min', 120, 60, 'h'], ['h', 72, 24, 'd']];
+  const KIB = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'];
+  const CURRENCY = { EUR: '€', USD: '$', GBP: '£', JPY: '¥', '€': '€', '$': '$', '£': '£', '¥': '¥' };
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  function scaleUnit(v, unit) {
+    let u = own(ALIAS, unit) ? ALIAS[unit] : unit;
+    const kib = KIB.indexOf(u) > 0 ? KIB : null, fam = kib || UP.find(f => f.indexOf(u) >= 0);
+    if (!fam) return [v, unit];
+    const step = kib ? 1024 : 1000;
+    for (let i = fam.indexOf(u); i < fam.length - 1 && Math.abs(v) >= step * .9995; i++) { v /= step; u = fam[i + 1]; }
+    LONG.forEach(([from, at, by, to]) => { if (u === from && Math.abs(v) >= at) { v /= by; u = to; } });
+    return [v, u];
+  }
+  const group = (s, lang) => { const i = s.indexOf('.'), k = i < 0 ? s : s.slice(0, i); return k.replace('-', '').length < 5 ? s : k.replace(/\B(?=(\d{3})+$)/g, lang === 'en' ? ',' : '\u2009') + (i < 0 ? '' : s.slice(i)); };
   function fmtNum(v, o) {
     o = o || {};
     if (typeof v !== 'number' || !isFinite(v)) return '—';
-    const a = Math.abs(v), dec = Number.isFinite(o.dec) ? clamp(o.dec, 0, 100) : null;
+    const dec = Number.isFinite(o.dec) ? clamp(o.dec, 0, 100) : null, en = o.lang === 'en';
+    let unit = o.unit ? String(o.unit) : '';
+    if (unit && dec == null) [v, unit] = scaleUnit(v, unit);
+    const a = Math.abs(v);
     let s, suf = '';
-    if (dec == null && a >= 1e6) { s = (v / 1e6).toFixed(a >= 1e7 ? 0 : 1); suf = 'M'; }
-    else if (dec == null && a >= 1e4) { s = (v / 1e3).toFixed(0); suf = 'k'; }
-    else if (dec == null && a >= 1e3) { s = (v / 1e3).toFixed(1); suf = 'k'; }
-    else s = v.toFixed(dec != null ? dec : a >= 100 || Number.isInteger(v) ? 0 : a >= 10 ? 1 : 2);
+    if (dec != null) s = v.toFixed(dec);
+    else if (a >= 999.5e6 && en) { s = (v / 1e9).toFixed(a >= 1e10 ? 0 : 1); suf = 'B'; }
+    else if (a >= 999.5e3) { s = (v / 1e6).toFixed(a >= 1e7 ? 0 : 1); suf = 'M'; }
+    else if (a >= 1e4) { s = (v / 1e3).toFixed(0); suf = 'k'; }
+    else if (a >= 1e3) { s = (v / 1e3).toFixed(1); suf = 'k'; }
+    else if (unit === '%' && a > 99 && a < 100) s = v.toFixed([2, 3, 4].find(d => a <= 100 - Math.pow(10, -d) * .5) || 5);
+    else if (a && a < .01) s = a < 1e-6 ? '0' : Number(v.toPrecision(1)).toFixed(7);
+    else s = v.toFixed(a >= 100 || Number.isInteger(v) ? 0 : a >= 10 ? 1 : 2);
     if (dec == null && s.indexOf('.') >= 0) s = s.replace(/\.?0+$/, '');
-    if (o.lang !== 'en') s = s.replace('.', ',');
-    return s + suf + (o.unit ? (/^[%°‰]/.test(o.unit) ? '' : ' ') + o.unit : '');
+    if (/^-[0.]*$/.test(s)) s = s.slice(1);
+    s = en ? group(s, 'en') : group(s, 'es').replace('.', ',');
+    const cur = own(CURRENCY, unit) ? CURRENCY[unit] : null;
+    if (cur && en) return (s[0] === '-' ? '-' + cur + s.slice(1) : cur + s) + suf;
+    unit = cur || unit;
+    return s + suf + (unit ? (/^[%°‰]/.test(unit) ? '' : ' ') + unit : '');
   }
+  /* Una unidad que es una palabra («pedidos/min») va aparte y en pequeño; un símbolo, pegado a la cifra. */
+  const wordUnit = u => !!u && !own(CURRENCY, u) && !own(ALIAS, u) && !/^[%°‰]/.test(u) && !UP.concat([KIB]).some(f => f.indexOf(u) >= 0) && String(u).length > 3;
+  /* variación en %: sin flecha si no llega a notarse y en veces («×13») cuando un porcentaje ya no se lee */
+  function fmtDelta(v, lang) {
+    const a = Math.abs(v), dec = { lang, unit: '%' };
+    if (a < .05) return { dir: 0, text: '= 0%' };
+    const text = v >= 1000 ? '×' + fmtNum(1 + v / 100, { lang, dec: 0 }) : fmtNum(a >= 10 ? Math.round(a) : Math.round(a * 10) / 10, dec);
+    return { dir: v > 0 ? 1 : -1, text: (v > 0 ? '▲ ' : '▼ ') + text };
+  }
+  const deltaTone = (d, good) => (!d.dir ? '' : (d.dir > 0) === (good !== 'down' && good !== 'low') ? ' good' : ' bad');
+  /* nivel de un valor contra `[aviso, crítico]`; con `good: "high"` lo malo es quedarse por debajo */
+  function levelOf(v, th, good) {
+    const t = nums(th); if (t.length !== 2 || typeof v !== 'number') return '';
+    return good === 'high' || good === 'up' && t[1] < t[0] ? (v <= t[1] ? 'crit' : v <= t[0] ? 'warn' : 'ok') : (v >= t[1] ? 'crit' : v >= t[0] ? 'warn' : 'ok');
+  }
+  const LEVEL = { es: { warn: 'aviso', crit: 'crítico' }, en: { warn: 'warning', crit: 'critical' } };
+  const noData = ctx => (ctx.lang === 'en' ? 'No data' : 'Sin datos');
   const nums = a => (Array.isArray(a) ? a.filter(v => typeof v === 'number' && isFinite(v)) : []);
   const sparkPts = (vals, x0, x1, y0, y1) => {
     const lo = Math.min(...vals), hi = Math.max(...vals), k = hi - lo || 1;
@@ -853,8 +900,15 @@
   };
   const sparkD = pts => 'M' + pts.map(p => `${r1(p[0])},${r1(p[1])}`).join('L');
   /* la cifra lleva su valor y su formato: así se puede contar de un valor al siguiente */
-  const numText = (x, y, v, n, ctx, cls, anchor) => T(x, y, fmtNum(v, { unit: n.unit, dec: n.decimals, lang: ctx.lang }), cls, anchor,
-    { 'data-m': 'v', 'data-num': typeof v === 'number' ? v : '', 'data-unit': n.unit || '', 'data-dec': typeof n.decimals === 'number' ? n.decimals : '' });
+  const numText = (x, y, v, n, ctx, cls, anchor, unit) => { const u = unit == null ? n.unit || '' : unit; return T(x, y, fmtNum(v, { unit: u, dec: n.decimals, lang: ctx.lang }), cls, anchor,
+    { 'data-m': 'v', 'data-num': typeof v === 'number' ? v : '', 'data-unit': u, 'data-dec': typeof n.decimals === 'number' ? n.decimals : '' }); };
+  /* reduce el cuerpo de una cifra hasta que cabe; si ni así, la recorta y deja de contar */
+  function fitNum(t, ctx, max, sizes) {
+    const size = sizes.find(z => tw(ctx, t.text, z, 700) <= max);
+    if (size !== sizes[0]) t.attrs.style = 'font-size:' + (size || sizes[sizes.length - 1]) + 'px';
+    if (!size) { t.text = fit(ctx, t.text, max, sizes[sizes.length - 1], 700); delete t.attrs['data-num']; }
+    return t;
+  }
   /* Símbolos facetados. Cada plano es una silueta, sin bitmaps ni referencias
      a ids compartidos. El emblema hereda el acento de la pieza. */
   const FACETS = {
@@ -1162,6 +1216,10 @@
     }
   };
 
+  /* ¿Se alcanza la meta? Sólo se afirma si `good` dice hacia qué lado está lo bueno: sin él, 1,8 s frente a 1,5 s no es ni éxito ni fallo. */
+  const goalMet = n => !!n.good && Number.isFinite(n.value) && Number.isFinite(n.target) && (n.good === 'down' || n.good === 'low' ? n.value <= n.target : n.value >= n.target);
+  /* extremo de una escala: con su unidad si cabe */
+  const edge = (ctx, v, unit, max) => { const u = fmtNum(v, { lang: ctx.lang, unit: wordUnit(unit) ? '' : unit }); return tw(ctx, u, 10, 400, true) <= max ? u : fmtNum(v, { lang: ctx.lang }); };
   /* Un único arco graduado. Los datos animan su longitud y dos rotaciones. */
   SHAPES.dial = {
     family: 'chart',
@@ -1189,7 +1247,9 @@
       }
       if (target) face.push(P('M-4 -73L0 -66L4 -73Z', 'gx-g-nd', pointer(n.target, 'goal')));
       face.push(val, T(0, 25, fit(ctx, target, 98, 11, 600), 'gx-dial-meta'));
-      [lo, hi].forEach((v, i) => face.push(T(i ? 56 : -56, 44, fit(ctx, fmtNum(v, { lang: ctx.lang }), 59, 10, 400, true), 'gx-g-mm', i ? 'start' : 'end')));
+      const near = i => Number.isFinite(n.target) && Math.abs(frac(n.target) - i) < .09;
+      [lo, hi].forEach((v, i) => { if (!near(i)) face.push(T(i ? 56 : -56, 44, edge(ctx, v, n.unit, 59), 'gx-g-mm', i ? 'start' : 'end')); });
+      if (goalMet(n)) face.push(T(0, 41, '✓', 'gx-goal ok'));
       return { children: [P(rectD(w, h, 14), 'gx-card'),
         T(w / 2, 24, fit(ctx, n.label, w - 26, 12, 600), 'gx-kpi-l'),
         E('g', { transform: `translate(${w / 2},102)` }, face)], ariaLabel };
@@ -1206,7 +1266,7 @@
       const opts = { unit: n.unit, dec: n.decimals, lang: ctx.lang };
       const value = numText(16, 57, n.value, n, ctx, 'gx-kpi-v gx-g-val', 'start');
       const target = Number.isFinite(n.target) ? (ctx.lang === 'en' ? 'Target ' : 'Meta ') + fmtNum(n.target, opts) : '';
-      const ariaLabel = [n.label, value.text, target].filter(Boolean).join(' — ');
+      const ariaLabel = [n.label, Number.isFinite(n.value) ? value.text : noData(ctx), target].filter(Boolean).join(' — ');
       const room = target ? span / 2 : span;
       if (tw(ctx, value.text, 22, 700) > room) {
         value.text = fit(ctx, value.text, room, 22, 700);
@@ -1216,10 +1276,10 @@
         E('rect', { x: 16, y: 71, rx: 5, width: span, height: 10, class: 'gx-dtrack' }),
         E('rect', { x: 16, y: 71, rx: 5, width: Number.isFinite(n.value) ? pos(n.value) : 0, height: 10, class: 'gx-accent-fill', 'data-m': 'bar' })];
       if (target) {
-        kids.push(T(w - 16, 56, fit(ctx, target, span / 2 - 6, 12, 600), 'gx-kpi-l', 'end'),
+        kids.push(T(w - 16, 56, fit(ctx, (goalMet(n) ? '✓ ' : '') + target, span / 2 - 6, 12, 600), 'gx-kpi-l' + (goalMet(n) ? ' gx-goal ok' : ''), 'end'),
           E('rect', { x: 15 + pos(n.target), y: 66, width: 2, height: 20, rx: 1, class: 'gx-g-nd', 'data-m': 'goal' }));
       }
-      [lo, hi].forEach((v, i) => kids.push(T(i ? w - 16 : 16, 101, fit(ctx, fmtNum(v, { lang: ctx.lang }), span / 2, 10, 400, true), 'gx-g-mm', i ? 'end' : 'start')));
+      [lo, hi].forEach((v, i) => kids.push(T(i ? w - 16 : 16, 101, fit(ctx, edge(ctx, v, n.unit, span / 2), span / 2, 10, 400, true), 'gx-g-mm', i ? 'end' : 'start')));
       return { children: kids, ariaLabel };
     }
   };
@@ -1252,46 +1312,65 @@
       return { children: kids, ariaLabel: aria.join(' — ') };
     }
   };
-  /* una cifra con su variación (▲ 12 %) y, si trae `spark`, la serie debajo */
+  /* Una cifra con su variación (▲ 12 %) y, si trae `spark`, la serie debajo. La cifra manda: una unidad larga
+     va al lado en pequeño o, si no cabe, a la línea de abajo; la variación nunca se le echa encima. */
   SHAPES.kpi = {
     family: 'chart',
     measure: n => ({ w: 212, h: nums(n.spark).length > 1 ? 122 : 90 }),
     render(n, w, h, ctx) {
       const sp = nums(n.spark), v = typeof n.value === 'number' ? n.value : (sp.length ? sp[sp.length - 1] : null);
-      const kids = [P(rectD(w, h, 12), 'gx-card'), iconAt(n, w - 26, 24, iconSize(n, 24, 32)),
-        T(16, 28, fit(ctx, n.label, w - 62, 12, 600), 'gx-kpi-l', 'start'), numText(16, 64, v, n, ctx, 'gx-kpi-v', 'start')];
-      if (typeof n.change === 'number') {
-        const up = n.change > 0, tone = n.change === 0 ? '' : up === (n.good !== 'down') ? ' good' : ' bad';
-        kids.push(T(w - 14, 64, (up ? '▲ ' : n.change < 0 ? '▼ ' : '') + fmtNum(Math.abs(n.change), { unit: '%', dec: Math.abs(n.change) < 10 ? 1 : 0, lang: ctx.lang }), 'gx-kpi-c' + tone, 'end', { 'data-m': 'c' }));
-      }
-      if (n.subtitle) kids.push(T(16, 82, fit(ctx, n.subtitle, w - 32, 11, 400, true), 'gx-st', 'start'));
+      const icon = !!n.icon || !!n.iconEffect || (!!n.kind && n.kind !== 'other'), word = v != null && wordUnit(n.unit);
+      const kids = [P(rectD(w, h, 12), 'gx-card')];
+      if (icon) kids.push(iconAt(n, w - 26, 24, iconSize(n, 24, 32)));
+      kids.push(T(16, 28, fit(ctx, n.label, w - (icon ? 62 : 32), 12, 600), 'gx-kpi-l', 'start'));
+      const d = v != null && typeof n.change === 'number' && isFinite(n.change) ? fmtDelta(n.change, ctx.lang) : null, dw = d ? tw(ctx, d.text, 12, 700) + 12 : 0;
+      const num = fitNum(numText(16, 64, v, n, ctx, 'gx-kpi-v', 'start', word ? '' : null), ctx, w - 30 - dw, [27, 23, 19]);
+      kids.push(num);
+      const full = fmtNum(v, { unit: n.unit, dec: n.decimals, lang: ctx.lang }), size = parseFloat((num.attrs.style || '').slice(10)) || 27;
+      const ux = 23 + tw(ctx, num.text, size, 700), side = word && ux + tw(ctx, n.unit, 12, 500) <= w - 16 - dw;
+      if (side) kids.push(T(ux, 64, n.unit, 'gx-kpi-u', 'start', { 'data-m': 'u' }));
+      if (d) kids.push(T(w - 14, 64, d.text, 'gx-kpi-c' + deltaTone(d, n.good), 'end', { 'data-m': 'c' }));
+      const sub = [word && !side ? n.unit : '', n.subtitle || '', n.changeLabel || ''].filter(Boolean).join(' · ') || (v == null ? noData(ctx) : '');
+      if (sub) kids.push(T(16, 82, fit(ctx, sub, w - 32, 11, 400, true), 'gx-st', 'start'));
       if (sp.length > 1) {
         const pts = sparkPts(sp, 14, w - 14, h - 34, h - 12), d = sparkD(pts), last = pts[pts.length - 1];
         kids.push(P(`${d}L${w - 14},${h - 6}L14,${h - 6}Z`, 'gx-sp-a', { 'data-m': 'sa' }), P(d, 'gx-sp-l', { 'data-m': 'sl' }),
           E('circle', { class: 'gx-sp-d', cx: r1(last[0]), cy: r1(last[1]), r: 3.2, 'data-m': 'sd' }));
       }
-      return { children: kids, chrome: sp.length > 1 ? { x: w - 44, y: 24 } : { x: w - 8, y: h - 10 } };
+      return { children: kids, chrome: sp.length > 1 ? { x: w - (icon ? 44 : 14), y: 24 } : { x: w - 8, y: h - 10 },
+        ariaLabel: [n.label, v == null ? noData(ctx) : full, d && d.text + (n.changeLabel ? ' ' + n.changeLabel : ''), n.subtitle].filter(Boolean).join(' — ') };
     }
   };
-  /* un indicador sobre un rango (`min`–`max`, por defecto 0–100); `thresholds: [aviso, crítico]` lo colorea
-     (`good: "high"` si lo bueno es lo alto) */
+  /* Un indicador sobre un rango (`min`–`max`, por defecto 0–100). `thresholds: [aviso, crítico]` lo colorea y dibuja
+     sus tramos en un arco exterior (`good: "high"` si lo bueno es lo alto). Sin valor, ni aguja ni arco. */
   SHAPES.gauge = {
     family: 'chart',
     measure: () => ({ w: 188, h: 146 }),
     render(n, w, h, ctx) {
       const lo = typeof n.min === 'number' ? n.min : 0, hi = typeof n.max === 'number' ? n.max : 100;
-      const v = typeof n.value === 'number' ? n.value : lo, f = clamp((v - lo) / ((hi - lo) || 1), 0, 1);
-      const cx = w / 2, cy = 96, r = 58, arc = `M${cx - r},${cy}A${r},${r} 0 0 1 ${cx + r},${cy}`;
-      const th = nums(n.thresholds), hiGood = n.good === 'high';
-      const lvl = th.length === 2 ? (hiGood ? (v <= th[1] ? 'crit' : v <= th[0] ? 'warn' : 'ok') : (v >= th[1] ? 'crit' : v >= th[0] ? 'warn' : 'ok')) : '';
+      const has = typeof n.value === 'number' && isFinite(n.value), v = has ? n.value : lo, F = x => clamp((x - lo) / ((hi - lo) || 1), 0, 1), f = F(v);
+      const cx = w / 2, cy = 97 + Math.max(0, (h - 146) / 2), r = 56, arc = `M${cx - r},${cy}A${r},${r} 0 0 1 ${cx + r},${cy}`;
+      const th = nums(n.thresholds), lvl = has ? levelOf(v, th, n.good) : '';
       const kids = [P(rectD(w, h, 12), 'gx-card'), T(cx, 24, fit(ctx, n.label, w - 24, 12, 600), 'gx-kpi-l'),
-        P(arc, 'gx-g-tr', { pathLength: 1 }),
-        P(arc, 'gx-g-v' + (lvl ? ' l-' + lvl : ''), { pathLength: 1, 'data-m': 'ga', style: `stroke-dasharray:${r3(f)} 2` }),
+        P(arc, 'gx-g-tr', { pathLength: 1 })];
+      if (th.length === 2) {
+        const R = r + 10, at = q => { const a = Math.PI * (1 - q); return `${r1(cx + R * Math.cos(a))},${r1(cy - R * Math.sin(a))}`; };
+        const cut = th.slice().sort((a, b) => a - b).map(F), tones = n.good === 'high' ? ['crit', 'warn', 'ok'] : ['ok', 'warn', 'crit'];
+        [[0, cut[0]], [cut[0], cut[1]], [cut[1], 1]].forEach(([a, b], i) => { if (b - a > .02) kids.push(P(`M${at(a + (a ? .008 : 0))}A${R},${R} 0 0 1 ${at(b - (b < 1 ? .008 : 0))}`, 'gx-g-z l-' + tones[i])); });
+      }
+      if (has) kids.push(
+        P(arc, 'gx-g-v' + (lvl ? ' l-' + lvl : ''), { pathLength: 1, 'data-m': 'ga', style: `stroke-dasharray:${r3(f)} 2` + (f ? '' : ';opacity:0') }),
         E('g', { class: 'gx-g-n', transform: `rotate(${r1(-90 + 180 * f)},${cx},${cy})`, 'data-m': 'gn' }, [P(`M${cx - 3},${cy}L${cx},${cy - r + 15}L${cx + 3},${cy}Z`, 'gx-g-nd')]),
-        P(circleD(cx, cy, 5.5), 'gx-g-hub'),
-        T(cx - r, cy + 17, fmtNum(lo, { lang: ctx.lang }), 'gx-g-mm'), T(cx + r, cy + 17, fmtNum(hi, { lang: ctx.lang }), 'gx-g-mm'),
-        numText(cx, cy + 38, v, n, ctx, 'gx-kpi-v gx-g-val' + (lvl ? ' l-' + lvl : ''), 'middle')];
-      return { children: kids, chrome: { x: w - 8, y: h - 10 } };
+        P(circleD(cx, cy, 5.5), 'gx-g-hub'));
+      const mm = x => edge(ctx, x, n.unit, 44);
+      const word = has && wordUnit(n.unit), num = has ? fitNum(numText(cx, cy + 38, v, n, ctx, 'gx-kpi-v gx-g-val' + (lvl ? ' l-' + lvl : ''), 'middle', word ? '' : null), ctx, w - 24, [22, 18, 15]) : T(cx, cy + 36, noData(ctx), 'gx-kpi-l');
+      kids.push(T(cx - r, cy + 17, mm(lo), 'gx-g-mm'), T(cx + r, cy + 17, mm(hi), 'gx-g-mm'), num);
+      if (word) {
+        const nw = tw(ctx, num.text, 22, 700), uw = tw(ctx, n.unit, 11, 500), x0 = cx - (nw + 5 + uw) / 2;
+        if (nw + uw + 5 <= w - 24) { num.attrs.x = r1(x0 + nw / 2); kids.push(T(x0 + nw + 5, cy + 38, n.unit, 'gx-kpi-u', 'start', { 'data-m': 'u' })); }
+        else kids.push(T(cx, cy + 17, fit(ctx, n.unit, 2 * r - 50, 10, 500), 'gx-dn-u'));
+      }
+      return { children: kids, chrome: { x: w - 8, y: h - 10 }, ariaLabel: [n.label, has ? fmtNum(v, { unit: n.unit, dec: n.decimals, lang: ctx.lang }) : noData(ctx), LEVEL[ctx.lang === 'en' ? 'en' : 'es'][lvl], `${mm(lo)}–${mm(hi)}`].filter(Boolean).join(' — ') };
     }
   };
   /* un reparto: `parts: [{ label, value, color? }]`, el total en el centro y la leyenda al lado */
@@ -1301,6 +1380,7 @@
     render(n, w, h, ctx) {
       let parts = (Array.isArray(n.parts) ? n.parts : []).filter(p => p && typeof p.value === 'number' && p.value > 0);
       if (parts.length > 5) parts = parts.slice(0, 4).concat({ label: ctx.lang === 'en' ? 'Other' : 'Otros', value: parts.slice(4).reduce((a, p) => a + p.value, 0) });
+      const share = f => (f > 0 && f < .005 ? '<1%' : f < 1 && f > .995 ? '>99%' : fmtNum(f * 100, { unit: '%', dec: 0, lang: ctx.lang }));
       const total = parts.reduce((a, p) => a + p.value, 0), cx = 66, cy = h / 2 + 12, r = 40;
       const ring = `M${cx},${cy - r}A${r},${r} 0 1 1 ${cx},${cy + r}A${r},${r} 0 1 1 ${cx},${cy - r}`;
       const kids = [P(rectD(w, h, 12), 'gx-card'), T(16, 26, fit(ctx, n.label, w - 32, 12, 600), 'gx-kpi-l', 'start'), P(ring, 'gx-dn-tr')];
@@ -1311,18 +1391,22 @@
         kids.push(P(ring, 'gx-dn-s c' + (i % 8), { pathLength: 1, 'data-m': 'seg' + i, style: `stroke-dasharray:${r3(Math.max(f - .008, .001))} 2;stroke-dashoffset:${r3(-acc)}` + (col ? `;stroke:${col}` : '') }));
         kids.push(P(circleD(128, y - 4, 4.5), 'gx-dn-dot c' + (i % 8), col ? { style: `fill:${col}` } : null),
           T(139, y, fit(ctx, p.label, w - 196, 11.5, 500), 'gx-dn-lt', 'start'),
-          T(w - 14, y, fmtNum(f * 100, { unit: '%', dec: 0, lang: ctx.lang }), 'gx-dn-pc', 'end', { 'data-m': 'pc' + i }));
+          T(w - 14, y, share(f), 'gx-dn-pc', 'end', { 'data-m': 'pc' + i }));
         acc += f;
       });
       /* el total en el hueco; la unidad, debajo y pequeña (no cabe al lado) */
+      const ariaLabel = [n.label].concat(total ? [fmtNum(total, { unit: n.unit, lang: ctx.lang })].concat(parts.map(p => p.label + ' ' + share(p.value / total))) : noData(ctx)).filter(Boolean).join(' — ');
+      if (!total) { kids.push(T(cx + 62, cy + 4, noData(ctx), 'gx-kpi-l', 'start')); return { children: kids, chrome: { x: w - 8, y: h - 10 }, ariaLabel }; }
       kids.push(T(cx, cy + (n.unit ? 2 : 6), fmtNum(total, { lang: ctx.lang }), 'gx-dn-t', 'middle', { 'data-m': 'v', 'data-num': total, 'data-unit': '', 'data-dec': '' }));
       if (n.unit) kids.push(T(cx, cy + 16, fit(ctx, n.unit, 52, 9.5, 500, true), 'gx-dn-u'));
-      return { children: kids, chrome: { x: w - 8, y: h - 10 } };
+      return { children: kids, chrome: { x: w - 8, y: h - 10 }, ariaLabel };
     }
   };
 
   /* ---------- API ---------- */
-  const names = Object.keys(SHAPES);
+  const names = Object.keys(SHAPES), families = names.reduce((o, k) => (o[k] = SHAPES[k].family, o), {});
+  /* formas de otros módulos (graphx-panels.js): el motor y React las usan como las de aquí */
+  function register(name, def) { if (!SHAPES[name]) names.push(name); SHAPES[name] = def; families[name] = def.family; }
   function measure(n, ctx) { const sh = SHAPES[n.shape]; return sh ? sh.measure(n, ctx || {}) : null; }
   function render(n, w, h, ctx, lay) {
     const sh = SHAPES[n.shape]; if (!sh) return null;
@@ -1427,5 +1511,7 @@
     'half-bottom': { d: 'M2,10 L20,10 L2,17 z', fill: 'solid', w: 20 }
   };
 
-  return { has: n => !!SHAPES[n], names, iconSets, iconEffects, iconStyles, addIcons, hasIcon, finishes, finishOf, finishLayers, hasFacet, iconAt, iconSize, stereotype: guil, stereoNative: k => !!(SHAPES[k] && SHAPES[k].stereo), measure, render, outlineOf, headOf, safeColor, hull, hit, markers: MARKERS, wrap, fit, estW, fmt: fmtNum, sparkPts, sparkD, families: names.reduce((o, k) => (o[k] = SHAPES[k].family, o), {}) };
+  /* `kit`: las primitivas de dibujo, para los módulos que registran formas propias (graphx-panels.js) */
+  const kit = { E, P, T, tw, fit, clamp, r1, rectD, nums, sparkPts, sparkD, fitNum, safeColor, noData, LEVEL };
+  return { kit, has: n => !!SHAPES[n], names, register, iconSets, iconEffects, iconStyles, addIcons, hasIcon, finishes, finishOf, finishLayers, hasFacet, iconAt, iconSize, stereotype: guil, stereoNative: k => !!(SHAPES[k] && SHAPES[k].stereo), measure, render, outlineOf, headOf, safeColor, hull, hit, markers: MARKERS, wrap, fit, estW, fmt: fmtNum, fmtDelta, deltaTone, levelOf, wordUnit, sparkPts, sparkD, families };
 });

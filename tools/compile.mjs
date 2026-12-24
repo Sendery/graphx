@@ -28,7 +28,7 @@ export async function compiler({ sourcemap = false } = {}) {
        `module` no existe en ESM; quitarlo evita que un bundler lo tome por CommonJS */
     esm: async id => {
       const m = byId(id), api = m.api || [id];
-      const deps = id === 'core' ? `import { shapes } from './shapes.mjs';\nimport { layouts } from './layouts.mjs';\nObject.assign(globalThis.GraphX, { shapes, layouts });\n` : '';
+      const need = m.needs || [], deps = need.length ? need.map(n => `import { ${n} } from './${n}.mjs';\n`).join('') + `Object.assign(globalThis.GraphX, { ${need.join(', ')} });\n` : '';
       const code = deps + packCSS(read(m.file)) + `\nexport const { ${api.join(', ')} } = globalThis.GraphX;\n` + (id === 'core' ? 'export const GraphX = globalThis.GraphX;\n' : '');
       return (await js(code, m.file, { format: 'esm', define: { module: 'undefined' }, sourcemap: false })).code;
     },

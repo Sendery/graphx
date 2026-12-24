@@ -26,6 +26,7 @@ import vm from 'vm';
 import crypto from 'crypto';
 import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
+import { checkPanel } from './tools/check-panels.mjs';
 import { agentFlowHtml, validateAgentFlowDocument } from './tools/agent-flow-document.mjs';
 import { MODULES, byId } from './tools/sources.mjs';
 import { pageRuntime, MODES } from './tools/page-runtime.mjs';
@@ -239,6 +240,7 @@ for (const e of spec.edges || []) {
     }
     if (n.parts != null && (!Array.isArray(n.parts) || n.parts.some(p => !p || typeof p.value !== 'number'))) errors.push(`nodo ${n.id}: parts debe ser una lista de { label, value, color? }`);
     if (n.thresholds != null && !(Array.isArray(n.thresholds) && n.thresholds.length === 2 && n.thresholds.every(v => typeof v === 'number'))) errors.push(`nodo ${n.id}: thresholds debe ser [aviso, crítico]`);
+    checkPanel(sandbox.GraphX.panels, n, `nodo ${n.id}`, errors, warns);
     if (Array.isArray(n.parts)) n.parts.forEach((p, i) => { if (p && p.color != null && !sandbox.GraphX.safeColor(p.color)) errors.push(`nodo ${n.id}: parts[${i}].color no válido`); });
   }
   /* señales: avance, latencia, cola, reintentos, antigüedad, antes/después y camino crítico */
@@ -266,12 +268,13 @@ for (const e of spec.edges || []) {
   const owners = spec.owners && typeof spec.owners === 'object' ? spec.owners : null;
   if (spec.owners != null && !owners) errors.push('owners debe ser un objeto { id: { label, color, short, contact, url } }');
   if (owners) Object.entries(owners).forEach(([k, o]) => { if (!o || typeof o !== 'object') errors.push(`owners.${k}: debe ser un objeto`); else if (o.color != null && !sandbox.GraphX.safeColor(typeof o.color === 'string' ? o.color : o.color.light || '')) errors.push(`owners.${k}: color no válido`); });
-  const BLOCKS = new Set(['text', 'heading', 'divider', 'callout', 'quote', 'code', 'kv', 'list', 'checklist', 'table', 'stat', 'stats', 'spark', 'chart', 'bars', 'progress', 'gauge', 'donut', 'kpi', 'dial', 'bullet', 'diverging', 'timeline', 'events', 'heatstrip', 'badges', 'steps', 'image']);
+  const BLOCKS = new Set(['text', 'heading', 'divider', 'callout', 'quote', 'code', 'kv', 'list', 'checklist', 'table', 'stat', 'stats', 'spark', 'chart', 'bars', 'progress', 'gauge', 'donut', 'kpi', 'dial', 'bullet', 'diverging', 'timeline', 'events', 'heatstrip', 'badges', 'steps', 'image', ...sandbox.GraphX.panels.names]);
   for (const n of (spec.nodes || []).concat(spec.lanes || [])) {
     if (n.owner != null && owners && !owners[n.owner]) warns.push(`${n.id}: owner «${n.owner}» no está en owners (se le pone un color automático)`);
     if (n.blocks != null && !Array.isArray(n.blocks)) errors.push(`${n.id}: blocks debe ser una lista`);
     (Array.isArray(n.blocks) ? n.blocks : []).forEach((b, i) => {
       if (!b || !BLOCKS.has(b.type)) warns.push(`${n.id}: blocks[${i}] de tipo «${b && b.type}» desconocido (válidos: ${[...BLOCKS].join(', ')}); no se pinta`);
+      else if (sandbox.GraphX.panels.has(b.type)) checkPanel(sandbox.GraphX.panels, b, `${n.id}: blocks[${i}]`, errors, warns);
       else if (b.type === 'image' && !/^(data:image\/(png|jpe?g|gif|webp|svg\+xml);|https:\/\/)/i.test(String(b.src || ''))) errors.push(`${n.id}: blocks[${i}] imagen sin src válido (data:image/… o https://)`);
     });
   }
@@ -282,7 +285,7 @@ for (const e of spec.edges || []) {
     else {
       const known = new Set([...ids, ...(spec.edges || []).map(e => e.id)]), lc = c => String(c).toLowerCase();
       const skip = /^(time|t|timestamp|ts|fecha|hora|date|event|evento|id|target|node|edge|pieza|arista|value|valor|v|field|metric|campo|metrica|métrica)$/;
-      const unknown = tab.columns.filter(c => !skip.test(lc(c))).filter(c => { const d = String(c).lastIndexOf('.'); const id = d > 0 && !known.has(String(c)) && /^(heat|rate|value|target|progress|change|spark|weight|alert|latency|queue|retry|error|duration)$/.test(String(c).slice(d + 1)) ? String(c).slice(0, d) : String(c); return !known.has(id); });
+      const unknown = tab.columns.filter(c => !skip.test(lc(c))).filter(c => { const d = String(c).lastIndexOf('.'); const id = d > 0 && !known.has(String(c)) && /^(heat|rate|value|target|progress|change|spark|weight|alert|latency|queue|retry|error|duration)$/.test(String(c).slice(d + 1)) ? String(c).slice(0, d) : String(c); return !known.has(id) && !(d > 0 && (spec.nodes || []).some(n => n.id === String(c).slice(0, d) && Array.isArray(n.series) && n.series.some(s => s && [s.key, s.label].includes(String(c).slice(d + 1))))); });
       if (unknown.length) warns.push(`timeline: ${unknown.length} columnas no apuntan a ninguna pieza ni arista (se ignoran): ${unknown.slice(0, 5).join(', ')}`);
     }
   }

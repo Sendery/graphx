@@ -5,9 +5,9 @@
  * checklist, steps, badges, table, stats, spark, chart, bars, progress, gauge, donut, kpi, timeline, heatstrip,
  * image), la vecindad (entradas · pieza · salidas), ficheros y enlaces. Devuelve las líneas ya dibujadas en una
  * rejilla del ancho del panel; el lienzo la desplaza. */
-import type { Detail, Dual, SNode, Scene } from '../../types'
+import type { Detail, Dual, SNode, Scene, TextLine } from '../../types'
 import { BOLD, DIM, Grid, ITALIC, UNDER } from './grid'
-import { fit, strWidth, wrap, type Glyphs } from './glyphs'
+import { fit, panelLine, strWidth, wrap, type Glyphs } from './glyphs'
 import { inkOn, type Painter } from './paint'
 import { bars, brailleSpark, donutCells, fmtNum, spark } from './charts'
 import type { Look } from './graph'
@@ -74,6 +74,8 @@ export function drawDetail(s: Scene, n: SNode | null, d: Detail | null, w: numbe
     if (node.tg != null) text(tr('Meta', 'Target') + ' ' + fmtNum(node.tg, node.dc) + (node.u ?? ''), muted)
     if (node.v != null && !node.sp) text(`${tr('Valor', 'Value')}: ${fmtNum(node.v, node.dc)}${node.u ? ' ' + node.u : ''}${node.ch != null ? `  ${node.ch >= 0 ? G.up : G.down} ${Math.abs(node.ch)}%` : ''}`, ink, BOLD)
   }
+  const panel = d?.tx ?? node?.tx
+  if (panel) { head(tr('Datos', 'Data')); panelLines(lines, panel, W, L) }
   if (node?.sh === 'diverging') {
     head(tr('Variaciones', 'Changes'))
     for (const p of node.pt ?? []) text(p.l + '  ' + (p.v > 0 ? '+' : '') + fmtNum(p.v, node.dc) + (node.u ?? ''), ink)
@@ -277,9 +279,14 @@ function block(lines: Line[], b: Record<string, unknown>, W: number, L: Look, s:
       break
     }
     case 'image': text(`${G.icons.ui ?? '▢'} ${tr('imagen', 'image')}${b.caption ? `: ${md(b.caption)}` : ''}${typeof b.src === 'string' && /^https?:/.test(b.src) ? ` (${b.src})` : ''}`, muted, ITALIC); break
-    default: if (b.text) text(b.text, ink)
+    default: if (Array.isArray(b.tx)) panelLines(lines, b.tx as TextLine[], W, L); else if (b.text) text(b.text, ink)
   }
   void s
+}
+
+/* un panel de datos: sus líneas, cada una en su tono */
+function panelLines(lines: Line[], tx: TextLine[], W: number, L: Look) {
+  for (const x of tx) lines.push((g, y) => { g.text(0, y, fit(panelLine(x.t, L.G), W), L.P.c(L.P.tok(x.tone ? TONES[x.tone] ?? 'ink' : 'ink')), L.canvasBg) })
 }
 
 function blockDonut(lines: Line[], b: Record<string, unknown>, W: number, L: Look) {

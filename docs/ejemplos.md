@@ -22,6 +22,7 @@ Los que llevan datos sintéticos se regeneran con su script.
 | [Bucles de la tienda](#bucles-de-la-tienda) | diagrama de bucles causales: signos, retrasos, bucles R/B con nombre y meta, riesgo de oscilación, recorrido | (a mano) |
 | [Pedido en curso](../examples/fx/senales.json) | todas las señales a la vez, el camino crítico y el antes y después, con el tema `nordico` | (a mano) |
 | [Estudio de temas](../examples/temas/build.mjs) | un diagrama en los doce temas, seis tipos de diagrama, el tema de tu marca y el contraste medido | `node examples/temas/build.mjs <salida.html>` |
+| [Tableros de datos](#tableros-de-datos) | los 13 paneles en tres tableros: un servicio, un negocio (en inglés) y una casa con placas, con equipos conectados | (a mano) |
 | Mermaid, uno por tipo | `examples/mermaid/*.mmd`: flowchart, secuencia, clases, estados, ER, gantt, git, C4… | (a mano) |
 
 ## Checkout de la tienda
@@ -177,3 +178,19 @@ llega seis semanas tarde (B1). Cada arista lleva su signo y su retraso; el motor
 que pueden oscilar y los pone en la leyenda y en el panel.
 
 ![Bucles de la tienda](img/ej-bucles.webp)
+
+## Tableros de datos
+
+`examples/panels/` · tres tableros con `layout.mode: "dashboard"` y datos inventados. `servicio.json` cuenta un incidente:
+el despliegue `v183` sube la latencia y se revierte, y los paneles comparten el eje, así que el cursor señala el mismo
+instante en todos.
+
+![Tablero de un servicio](img/cat-paneles.webp)
+
+`negocio.json`, en inglés: ingresos contra objetivo, embudo, tabla por región, campañas y calendario de pedidos.
+
+![Tablero de negocio](img/ej-negocio.webp)
+
+`energia.json`: placas, inversor, batería y red como piezas conectadas, junto a lo que producen y consumen.
+
+![Casa solar](img/ej-casa-solar.webp)

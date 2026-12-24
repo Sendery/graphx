@@ -28,6 +28,7 @@
     "mod": "node mod/build.mjs",
     "mod:test": "claude plugin validate mod/graphx-mod && claude plugin test mod/graphx-mod",
     "mod:preview": "node mod/tools/term-preview.mjs",
+    "verify:panels": "node tools/verify-panels.mjs",
     "mod:fixtures": "node mod/tools/gen-fixtures.mjs",
     "build:agent-flow": "node tools/build-agent-flow.mjs",
     "verify:agent-flow": "node --test tools/verify-agent-flow.mjs"
@@ -122,6 +123,11 @@
       "types": "./types/themes.d.mts",
       "import": "./dist/esm/themes.mjs",
       "default": "./graphx-themes.js"
+    },
+    "./panels": {
+      "types": "./types/panels.d.mts",
+      "import": "./dist/esm/panels.mjs",
+      "default": "./graphx-panels.js"
     },
     "./agent-flow": {
       "types": "./dist/agent-flow/index.d.mts",

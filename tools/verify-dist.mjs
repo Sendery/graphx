@@ -113,7 +113,7 @@ console.log('ESM');
   };
   for (const [code, max] of Object.entries(budgets.esm)) {
     const b = await bundle(code + `;\nconsole.log(${/{ (\w+) }/.exec(code)[1]});`), want = /fromPlantUML/.test(code) ? ['plantuml'] : /fromMermaid/.test(code) ? ['mermaid'] : ['core', 'layouts', 'shapes'];
-    ok(want.every(id => b.used.includes(id)) && !b.used.some(id => id !== want[0] && /^(mermaid|plantuml|tree|fx|themes|icons|visuals|elk)$/.test(id)), `${code}: el bundler deja solo ${b.used.join(', ')}`);
+    ok(want.every(id => b.used.includes(id)) && !b.used.some(id => id !== want[0] && /^(mermaid|plantuml|tree|fx|panels|themes|icons|visuals|elk)$/.test(id)), `${code}: el bundler deja solo ${b.used.join(', ')}`);
     budget('  ' + code, b.code, max);
   }
   ok((await bundle(`import 'graphx/mermaid';`)).used.includes('mermaid') && (await bundle(`import 'graphx/fx';`)).used.includes('fx'), 'importar un módulo sin nombres lo conserva y lo registra');

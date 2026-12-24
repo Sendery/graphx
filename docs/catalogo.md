@@ -9,10 +9,11 @@ campos del JSON la activan y dónde verla. Los efectos (cómo se comporta lo dib
 | [1. Tarjetas](#1-tarjetas) | la pieza por defecto | nada: es lo que sale si no se dice otra cosa |
 | [2. Formas](#2-formas) | 85 formas de Mermaid y GraphX, tablas, UML, C4, marcas, tarjetas con datos y ficheros | `shape` |
 | [3. Gráficos como piezas](#3-gráficos-como-piezas) | Indicadores, repartos, objetivos y variaciones | `kpi gauge donut bullet dial diverging` |
+| [3.1. Paneles de datos](#31-paneles-de-datos) | 13 gráficos de operación y negocio, con cursor sincronizado | `timeseries stat bargauge states heatmap histogram datatable logs trace funnel scatter slo calendar` |
 | [4. Contenedores](#4-contenedores-carriles-grupos-y-niveles) | carriles, grupos plegables y niveles | `lanes`, `parent`, `levels` |
 | [5. Aristas](#5-aristas) | conexiones con tipo, énfasis, caudal y puntas | `edges` |
 | [6. Iconos](#6-iconos) | 35 tipos de pieza | `kind`, `icons` |
-| [7. Bloques del panel](#7-bloques-del-panel) | 24 maneras de explicar una pieza | `blocks` |
+| [7. Bloques del panel](#7-bloques-del-panel) | 24 maneras de explicar una pieza, más los 13 paneles de datos | `blocks` |
 | [8. Vistas y layouts](#8-vistas-y-layouts) | grafo, secuencia y 8 layouts propios | `flows`, `layout.mode` |
 | [9. Color y temas](#9-color-y-temas) | tokens, estados, escalas y pieles | `theme`, `color`, `statuses`, `fx.skin` |
 
@@ -91,6 +92,36 @@ y con datos en vivo (`setData` o la línea de tiempo) se animan de un valor al s
 
 ![Flujo de compra con dos metas, una comparación por canales, avisos y una cita](img/compra.png)
 
+### 3.1. Paneles de datos
+
+Trece gráficos más, en `graphx-panels.js`. Se leen sin interacción: los valores van escritos, los umbrales
+llevan línea y nombre, y cada estado tiene una marca además del color (✓ ▲ ◆). Al pasar el cursor o con las flechas
+del teclado aparece el valor de ese instante, a la vez en todos los paneles que comparten el eje de tiempo. En
+la leyenda se resalta una serie. El panel lateral amplía el gráfico y ofrece los mismos datos en una tabla.
+
+![Tablero de un servicio](img/cat-paneles.webp)
+
+| Forma | Datos | Cuándo usarla |
+|---|---|---|
+| `timeseries` | `series: [{ label, values }]`, `from` + `step`, `plot` | una o varias medidas en el tiempo, con umbrales, metas, despliegues e intervalos |
+| `stat` | `value` o `text`, `thresholds`, `change`, `spark` | una cifra que se lee de lejos, con fondo según su umbral |
+| `bargauge` | `items: [{ label, value }]`, `max`, `thresholds` | comparar varios valores con el mismo límite: uso por recurso |
+| `states` | `tracks: [{ label, values }]`, `states` | cuándo ha estado cada cosa en cada estado, o el resultado de cada ejecución |
+| `heatmap` | `cells`, `rowLabels`, `labels` | la distribución de una medida a lo largo del tiempo |
+| `histogram` | `values` o `buckets`, `percentiles` | cómo se reparte una medida y dónde caen p50, p95 y p99 |
+| `datatable` | `columns`, `data` | filas con barras, series, variaciones, estados y umbrales en las celdas |
+| `logs` | `lines: [{ time, level, source, text }]` | las últimas líneas de un registro, por gravedad |
+| `trace` | `spans: [{ id, parent, label, start, duration }]`, `plot` | en qué se va el tiempo de una petición, en cascada o en llama |
+| `funnel` | `items: [{ label, value }]` | cuánto se pierde en cada etapa |
+| `scatter` | `points: [{ x, y, label, group, size }]` | la relación entre dos medidas |
+| `slo` | `value`, `target`, `window`, `values`, `burn` | el presupuesto de error que queda y a qué ritmo se gasta |
+| `calendar` | `days: { "2026-03-12": 40 }` | la actividad de cada día del año |
+
+Los campos, uno a uno, en la [referencia](referencia.md#86--paneles-de-datos). Con `layout.mode: "dashboard"` se
+colocan en una rejilla de doce columnas y se pueden conectar con tarjetas:
+
+![Casa solar: equipos conectados y paneles](img/ej-casa-solar.webp)
+
 ## 4. Contenedores: carriles, grupos y niveles
 
 - **Carriles** (`lanes`): fronteras que el lector reconoce (un equipo, un sistema, una capa). Con dos o más,
@@ -159,6 +190,7 @@ colores y las URLs solo pasan si son válidos. Fuera de un diagrama, `GraphX.fx.
 | Avisos | `callout` (`tone`: `info`, `warn`, `good`, `crit`), `badges` | lo que hay que saber antes de tocar |
 | Datos | `kv`, `table` (celdas `{ v, tone }`), `stats` (con `change` y `spark`) | ficha técnica, estados, cifras con su variación |
 | Gráficos | `chart` (`kind`: `line`, `area`, `bar`, `stack`), `spark`, `bars`, `progress`, `gauge`, `donut`, `kpi`, `bullet`, `dial`, `diverging`, `heatstrip` | tendencias, rankings, avance, repartos y actividad por día y hora |
+| Paneles de datos | los 13 de [§3.1](#31-paneles-de-datos), con los mismos campos | series con umbrales, trazas, registros y tablas, con cursor y «Ver datos» |
 | Procesos | `checklist`, `steps` (`done`, `active`, `todo`), `timeline` | runbooks, rollouts, cronologías |
 | Código y medios | `code` (`lang`), `image` (`data:image/…` o `https://`) | comandos, configuración, consultas, capturas |
 
@@ -179,6 +211,7 @@ navegable), con la lista completa plegada en una línea:
 | `treemap` | `layout.mode` | jerarquías por tamaño |
 | `timeline` · `journey` | `layout.mode` | periodos con eventos; tareas con su emoción |
 | `grid` | `layout.mode` | rejillas (block-beta, la galería de piezas) |
+| `dashboard` | `layout.mode` | tableros de paneles, con o sin conexiones |
 | `tree` | `GraphX.tree.from…` | árboles de ficheros con su diff |
 | Agent Flow | un JSON con `agentFlow` (otro visor, sin el motor de grafos) | mapas de agentes, delegaciones y procesos, en vivo o grabados ([agent-flow.md](agent-flow.md)) |
 

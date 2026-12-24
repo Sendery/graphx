@@ -21,7 +21,7 @@
  * Todo depende de `Look`: lo que está seleccionado, iluminado o apagado y el reloj de las animaciones. */
 import type { SDeco, SEdge, SLane, SNode, Scene } from '../../types'
 import { BOLD, DIM, Grid, INV, ITALIC, UNDER, type LineStyle } from './grid'
-import { fit, strWidth, type Glyphs } from './glyphs'
+import { fit, panelFit, panelLine, strWidth, type Glyphs } from './glyphs'
 import { tr } from '../i18n'
 import { inkOn, type Painter } from './paint'
 import { bars, decimalMark, donutCells, fmtNum, spark } from './charts'
@@ -677,7 +677,9 @@ function drawNode(g: Grid, n: SNode, b0: Box, L: Look, s: Scene, auto: Map<strin
   lines.push({ t: title, fg: cardInk, a: BOLD | (hov || n.sh === 'object' ? UNDER : 0) | (n.ab ? ITALIC : 0) | (P.depth === 'mono' && sel ? INV : 0) })
 
   /* contenido por forma */
-  if (n.sh === 'table' || n.sh === 'class' || n.sh === 'requirement' || ((n.sh === 'state' || n.sh === 'object') && n.rw?.length)) {
+  if (n.tx) {
+    for (const x of panelFit(n.tx, n.tn, iw)) lines.push({ t: panelLine(x.t, G), fg: P.c(P.tok(x.tone ? TONE[x.tone] ?? 'ink' : 'ink')) })
+  } else if (n.sh === 'table' || n.sh === 'class' || n.sh === 'requirement' || ((n.sh === 'state' || n.sh === 'object') && n.rw?.length)) {
     if (n.s) lines.push({ t: `«${n.s}»`, fg: P.c(P.tok('muted')), a: ITALIC })
     lines.push({ t: (G.name === 'ascii' ? '-' : '─').repeat(Math.max(1, iw)), fg: border })
     for (const r of n.rw ?? []) {

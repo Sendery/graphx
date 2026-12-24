@@ -100,6 +100,19 @@ const SHAPE_A: Record<string, string> = { component: '%', state: 'o' }
 const UML_U: Record<string, string> = { interface: '○', boundary: '⊢', control: '↻', entity: '⊖', history: 'Ⓗ', 'history-deep': 'Ⓗ*', 'flow-final': '⊗' }
 const UML_A: Record<string, string> = { interface: 'o', boundary: '|o', control: 'o>', entity: 'o_', history: 'H', 'history-deep': 'H*', 'flow-final': 'x' }
 
+/* las líneas de un panel de datos (server/engine.mjs las trae en Unicode), con los signos de este terminal */
+export function panelLine(t: string, G: Glyphs) {
+  if (G.name === 'unicode') return t
+  const M: Record<string, string> = { '░': G.bar.empty, '✓': G.check, '▲': G.warn, '◆': G.cross, '↑': G.up, '↓': G.down, '●': G.dot, '·': '.', '─': G.name === 'ascii' ? '-' : '─', '▒': G.shade[1]!, '▓': G.shade[2]!, '…': G.ellipsis, '−': '-' }
+  return [...t].map(c => { const k = '▁▂▃▄▅▆▇█'.indexOf(c); return k < 0 ? M[c] ?? c : G.name === 'ascii' ? (k === 7 ? G.bar.full : G.spark[Math.min(G.spark.length - 1, Math.round(k * (G.spark.length - 1) / 7))]!) : c }).join('')
+}
+
+/* la versión más ancha que cabe en `w` columnas */
+export function panelFit<T extends { t: string }>(tx: T[], narrow: T[][] | undefined, w: number): T[] {
+  const all = [tx, ...(narrow ?? [])]
+  return all.find(v => v.every(x => strWidth(x.t) <= w)) ?? all[all.length - 1]!
+}
+
 export function glyphs(kind: Caps['glyphs']): Glyphs {
   if (kind === 'ascii') {
     const sq = B('+-+||+-+')

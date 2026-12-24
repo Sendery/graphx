@@ -7,6 +7,7 @@
     "graphx-elk.min.js": [1260, 380],
     "graphx.min.js": [180, 66],
     "graphx-fx.min.js": [125, 42],
+    "graphx-panels.min.js": [90, 36],
     "graphx-themes.min.js": [40, 16],
     "graphx-icons.min.js": [420, 155],
     "graphx.min.css": [88, 18]

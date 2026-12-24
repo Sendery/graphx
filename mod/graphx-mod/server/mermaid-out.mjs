@@ -49,6 +49,9 @@ const edgeLabel = e => { const k = relOf(e), st = stereoOf(e) || (k && UML_REL[k
 const NODE_SCALAR = ['heat', 'unit', 'progress', 'alert', 'owner', 'value', 'change', 'good', 'min', 'max', 'target', 'decimals', 'status', 'kind', 'delta', 'subtitle', 'age', 'updatedAt', 'duration', 'latency'];
 const NODE_LIST = ['spark', 'thresholds', 'tags'];
 const NODE_JSON = ['icon', 'iconSize', 'iconColor', 'iconEffect', 'iconStyle', 'finish', 'module', 'blocks', 'metrics', 'links', 'notes', 'files', 'parts', 'maxWidth', 'maxRows', 'rows', 'span', 'score', 'badge', 'avatar', 'color', 'fill', 'textColor', 'summary', 'frame', 'details_html', 'abstract', 'queue', 'before'];
+/* los paneles de datos (graphx-panels.js) llevan los suyos, siempre en el comentario */
+const PANEL_JSON = ['plot', 'stack', 'series', 'values', 'times', 'labels', 'from', 'to', 'step', 'annotations', 'bands', 'items', 'tracks', 'states', 'cells', 'rowLabels', 'bins', 'buckets', 'percentiles', 'columns', 'data', 'lines', 'spans', 'points', 'xUnit', 'xLabel', 'yLabel', 'xMin', 'xMax', 'xDecimals', 'sizeUnit', 'sizeLabel', 'days', 'window', 'burn', 'text', 'tone', 'changeLabel'];
+const PANELS = new Set(['timeseries', 'stat', 'bargauge', 'states', 'heatmap', 'histogram', 'datatable', 'logs', 'trace', 'funnel', 'scatter', 'slo', 'calendar']);
 const EDGE_SCALAR = ['rate', 'speed', 'weight', 'emphasis', 'kind', 'delta', 'progress', 'latency', 'retry', 'error', 'protocol', 'duration'];
 const EDGE_JSON = ['summary', 'data', 'trigger', 'color', 'head', 'tail', 'headLabel', 'tailLabel', 'links', 'line', 'width', 'queue', 'before'];
 const ROOT_JSON = ['iconSize', 'iconStyle', 'fx', 'owners', 'timeline', 'statuses', 'tour', 'filters', 'legend', 'summary', 'initialDepth', 'focus', 'levels', 'theme', 'links', 'icons', 'collapsed'];
@@ -123,7 +126,7 @@ function flowchart(spec, opts) {
     for (const [k, v] of Object.entries(pick(n, NODE_SCALAR))) attrs.push(`${k}: ${yamlVal(v)}`);
     for (const [k, v] of Object.entries(pick(n, NODE_LIST))) if (Array.isArray(v) && v.length) attrs.push(`${k}: ${q(v.join(' '))}`);
     out.push(`${ind}${nid}@{ ${attrs.join(', ')} }`);
-    const rich = pick(n, NODE_JSON);
+    const rich = pick(n, PANELS.has(n.shape) ? NODE_JSON.concat(PANEL_JSON) : NODE_JSON);
     if (n.shape && !MERMAID_SHAPE[n.shape]) rich.shape = n.shape;
     if (n.id !== nid) rich.id = n.id;
     if (Object.keys(rich).length) gxLines.push(`%% @gx ${nid} ${JSON.stringify(rich)}`);

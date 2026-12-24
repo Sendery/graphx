@@ -86,11 +86,11 @@ Mermaid (§7) o PlantUML (§7.5).
 
 | Fichero | Peso (gzip) | Uso |
 |---|---|---|
-| `dist/graphx.bundle.min.js` | 1 863 (588) | **un solo `<script>`**: ELK, motor, módulos y estilos (se inyectan solos); monta todos los `[data-gx]` al cargar. Funciona sin red. |
-| `dist/graphx.lite.min.js` | 621 (216) | lo mismo **sin ELK**: lo carga de jsDelivr la primera vez (admitido por la CSP de los artifacts de claude.ai). Cambia el origen con `GraphX.elkURL = '…'` antes de cargar. |
-| `dist/graphx.core.min.js` | 320 (108) | motor, formas y layouts propios, sin efectos, conversores ni árboles; ELK como en `lite` |
-| `dist/graphx.min.js` + `dist/graphx.min.css` | 153 (57) + 73 (14) | el motor suelto, si la página ya trae lo demás |
-| `dist/graphx-<módulo>.min.js` | icons 403 (147) · fx 122 (42) · mermaid 76 (29) · shapes 60 (23) · plantuml 57 (21) · themes 35 (14) · layouts 33 (14) · visuals 18 (7) · tree 11 (5) | cada módulo; se engancha a `window.GraphX` |
+| `dist/graphx.bundle.min.js` | 1 952 (624) | **un solo `<script>`**: ELK, motor, módulos y estilos (se inyectan solos); monta todos los `[data-gx]` al cargar. Funciona sin red. |
+| `dist/graphx.lite.min.js` | 711 (252) | lo mismo **sin ELK**: lo carga de jsDelivr la primera vez (admitido por la CSP de los artifacts de claude.ai). Cambia el origen con `GraphX.elkURL = '…'` antes de cargar. |
+| `dist/graphx.core.min.js` | 326 (111) | motor, formas y layouts propios, sin efectos, conversores ni árboles; ELK como en `lite` |
+| `dist/graphx.min.js` + `dist/graphx.min.css` | 154 (57) + 74 (14) | el motor suelto, si la página ya trae lo demás |
+| `dist/graphx-<módulo>.min.js` | icons 403 (147) · fx 123 (42) · panels 83 (34) · mermaid 76 (29) · shapes 65 (25) · plantuml 57 (21) · themes 35 (14) · layouts 33 (14) · visuals 18 (7) · tree 11 (5) | cada módulo; se engancha a `window.GraphX` |
 | `dist/graphx-elk.min.js` | 1 241 (372) | ELK suelto. Define `window.ELK` y no evalúa nada hasta que un diagrama lo pide |
 | `dist/esm/*.mjs` | los mismos | un módulo ES por capacidad: `graphx/core`, `/shapes`, `/layouts`, `/tree`, `/fx`, `/mermaid`, `/plantuml`, `/themes`, `/icons`, `/visuals`, `/elk` |
 | `dist/manifest.json` | | versión, huella de las fuentes, módulos de cada bundle y tamaño, gzip y sha256 de cada fichero |
@@ -555,6 +555,7 @@ la clase `gx-card`: hover, iluminado, selección, color de pieza y deltas funcio
 | C4 | `person c4 c4-db c4-queue` | `subtitle` ([tipo]), `summary` (descripción dentro), `color` (relleno) |
 | tarjetas con datos | `bar` (gantt), `score` (journey), `ticket` (kanban), `flowbar` (sankey), `block` (treemap) | `span: { start, end, milestone, live }`, `score` 1–5, `badge` + `avatar`, `value` |
 | gráficos | `kpi` (cifra, variación y serie), `gauge` (indicador sobre un rango), `donut` (reparto) | `value`, `unit`, `decimals`, `change` (%) + `good: "down"`, `spark`; `min`, `max`, `thresholds: [aviso, crítico]` + `good: "high"`; `parts: [{ label, value, color }]` |
+| paneles de datos | `timeseries stat bargauge states heatmap histogram datatable logs trace funnel scatter slo calendar` (en `graphx-panels.js`) | ver §8.6 |
 | objetivo | `bullet` (barra), `dial` (esfera graduada) | `value`, `target` opcional y rango `min`–`max` (0–100 por defecto). La cifra conserva su valor aunque la barra o marca llegue a un extremo. |
 | variaciones | `diverging` | `parts: [{ label, value, color? }]`. Las primeras cinco filas comparten escala según el mayor valor absoluto visible. El panel del nodo pagina toda la serie cuando se carga `graphx-fx`. |
 
@@ -595,6 +596,7 @@ igual. El conversor de Mermaid lo pone solo:
 | `timeline` | periodos sobre un eje con sus eventos debajo; `section: true` marca las secciones | timeline |
 | `journey` | las tareas en fila y, debajo, la curva de emoción con una cara según su `score` | journey |
 | `grid` | la rejilla de block-beta: `grid: { r, c, span }` en cada pieza, `gridCols` en un contenedor y `layout.columns` en la raíz. En rejillas sin coordenadas explícitas en la raíz, `layout.stackBelow` fija el ancho del contenedor en píxeles por debajo del cual se apilan en una columna | block-beta |
+| `dashboard` | doce columnas que llenan el ancho del visor: `grid: { span, rows }` en cada pieza, grupos como secciones y una sola columna por debajo de `layout.stackBelow` (lo registra `graphx-panels.js`, §8.6) | — |
 | `axes` | la posición significa algo: bandas con nombre o números en cada eje (service blueprint, mapa de Wardley, matriz de interesados). Se elige solo si el JSON tiene `axes` (ver abajo) | — |
 
 **Ejes.** `axes: { preset, x, y }`. Un eje es de **bandas** (`bands: [{ id, label }]`, con `lines: [{ after, label }]`
@@ -790,7 +792,7 @@ por defecto) y `off`. Todo respeta `prefers-reduced-motion` y las partículas se
 **Datos en vivo.** `g.setData({ nodes: { id: { heat, spark, progress, alert, value, target, change, parts, … } },
 edges: { id: { rate, weight, speed } } })` cambia los datos sin recolocar: cada pieza se rehace en su
 sitio y se anima de un dibujo al siguiente (las cifras cuentan, las series y los arcos se deslizan, el
-color de calor transita). Si el cambio mueve el layout (una etiqueta, una serie nueva), recoloca.
+color de calor transita). Los paneles de datos admiten además `append` (§8.6). Si el cambio mueve el layout (una etiqueta, una serie nueva), recoloca.
 `g.playFlow({ from, hop, loop })` y `g.stopFlow()` controlan «▶ Flujo» desde fuera. `g.setData(datos, { highlight: true })`
 señala lo que ha cambiado; `g.critical(…)`, `g.criticalPath()` y `g.compare("before" \| "after")` manejan lo demás.
 
@@ -877,6 +879,7 @@ por uno o varios (lo de otros equipos se apaga y las dependencias entre equipos 
 | `chart` (`kind`: `line`, `area`, `bar`, `stack`; `series`, `labels`, `unit`) | gráfico con rejilla, ejes, leyenda y tooltip por punto; se dibuja al abrir |
 | `bars` · `progress` | un ranking y el avance por partes |
 | `gauge` · `donut` · `kpi` · `dial` · `bullet` · `diverging` | las formas de gráfico (§7.1), dentro del panel |
+| `timeseries` · `stat` · `bargauge` · `states` · `heatmap` · `histogram` · `datatable` · `logs` · `trace` · `funnel` · `scatter` · `slo` · `calendar` | los paneles de datos (§8.6), con cursor y tabla |
 | `timeline` (`items`: `time`, `label`, `tone`) · `heatstrip` (`rows`, `labels`, `scheme`) | una línea de eventos y una tira de actividad |
 | `image` (`src`: `data:image/…` o `https://`) | una imagen con pie |
 
@@ -900,6 +903,69 @@ Las claves de `@{…}` que Mermaid no conoce pasan a la pieza o a la arista; un 
 lleva JSON a la raíz (`fx`, `owners`, `timeline`, `statuses`, `tour`…) o a una pieza (`blocks`, `metrics`,
 `links`…). Ver `examples/fx/arquitectura.mmd`.
 
+### 8.6 · Paneles de datos
+
+`graphx-panels.js` añade 13 formas y el layout `dashboard`. Los bundles lo llevan. Con los ficheros sueltos, cárgalo
+después de `graphx-shapes.js` y `graphx-layouts.js` y antes de `graphx.js`; sin él, el resto funciona igual. Cada
+forma vale también como `type` de un bloque de `blocks`, con los mismos campos.
+
+**Comunes.** `unit`, `decimals`, `min`, `max`, `thresholds: [aviso, crítico]` (con `good: "high"` si lo bueno es lo
+alto) y `target`. Las cifras se abrevian según la unidad y el idioma: `1850` con `unit: "ms"` es «1,85 s»; `3600000`,
+«3,6M»; `bytes` pasa a KB, MB o GB; las monedas van donde toca. `tone` admite `ok`, `warn`, `crit`, `info` y `none`.
+Un hueco en una serie es `null`: la línea se corta. Sin datos, el panel lo dice.
+
+**Tiempo.** `from` (fecha) y `step` (`30s`, `5m`, `1h`, `1d` o milisegundos), o `times` con una fecha por muestra. Las
+fechas sin zona se leen como están escritas. Sin tiempo, `labels` nombra cada muestra. Los paneles con el mismo tipo
+de eje comparten el cursor.
+
+| Forma | Campos propios |
+|---|---|
+| `timeseries` | `series: [{ label, values, color? }]` o `values`; `plot`: `line`, `area`, `stack`, `bars` o `step`; `stack: true` apila las barras; `annotations: [{ at, label, tone }]` marca un instante y `bands: [{ from, to, label, tone }]`, un intervalo. Cinco colores; de la sexta serie en adelante, gris |
+| `stat` | `value` o `text` (con `tone`), `change` (%), `changeLabel`, `spark`, `subtitle` |
+| `bargauge` | `items: [{ label, value, thresholds?, good? }]` |
+| `states` | `tracks: [{ label, values: [estado…] }]` o `spans: [{ from, to, state }]`; `states: { clave: { label, tone \| color } }`; `plot: "status"` dibuja una casilla por muestra |
+| `heatmap` | `cells: [[…]]` (la primera fila, arriba), `rowLabels`, `labels` o el eje de tiempo |
+| `histogram` | `values` (con `bins`) o `buckets: [{ from?, to, count }]` (también `le`, como en Prometheus); `percentiles: [50, 95, 99]` |
+| `datatable` | `columns: [{ key, label, type, unit, thresholds, good }]` con `type`: `text`, `number`, `bar`, `spark`, `status`, `color` o `delta`; `data`: objetos o listas. Si no caben todas las columnas, las que faltan se cuentan y siguen en la tabla del panel |
+| `logs` | `lines: [{ time, level, source, text }]` o líneas de texto, de las que saca la hora y el nivel |
+| `trace` | `spans: [{ id, parent, label, start, duration, service, error }]` en ms; `plot`: `waterfall` o `flame` |
+| `funnel` | `items: [{ label, value }]`: señala la etapa donde más se pierde |
+| `scatter` | `points: [{ x, y, label, group, size }]` o `[x, y]`; `xUnit`, `xLabel`, `yLabel`, `sizeUnit`, `sizeLabel` |
+| `slo` | `value` y `target` en %, `window` (`30d`), `values` (% de presupuesto que queda en cada momento), `burn` (ritmo de consumo) |
+| `calendar` | `days: { "AAAA-MM-DD": n }`, o `from` y `values` |
+
+**Tablero.** `layout: { mode: "dashboard", gap, stackBelow }` coloca las piezas en doce columnas y llena el ancho del
+visor, con alto automático. Cada pieza pide las suyas con `grid: { span, rows }` (o una posición con `c` y `r`); un grupo
+es una sección con título. Por debajo de `stackBelow` (640 px) se apilan en una columna, con las cifras de dos en dos.
+Las tarjetas y sus aristas conviven con los paneles.
+
+```json
+{ "layout": { "mode": "dashboard" },
+  "nodes": [
+    { "id": "lat", "label": "Latencia", "shape": "timeseries", "unit": "ms", "from": "2026-03-12", "step": "15m",
+      "thresholds": [800, 1200], "grid": { "span": 8 }, "series": [{ "label": "p95", "values": [240, 260, 910, 380] }],
+      "annotations": [{ "at": "2026-03-12T00:30", "label": "v183" }] },
+    { "id": "uso", "label": "CPU", "shape": "stat", "value": 64, "unit": "%", "thresholds": [70, 90], "grid": { "span": 4 } }
+  ] }
+```
+
+**En vivo.** `setData` admite `append`, que añade muestras y suelta las antiguas sin recolocar nada:
+
+```js
+g.setData({ nodes: { lat: { append: { values: { p95: 412 } } },        // una muestra por serie, por nombre o en orden
+                     uso: { append: { value: 71 } },
+                     reg: { append: { line: '14:52:03 error plazo agotado' } } } });
+```
+
+`window` fija cuántas muestras se conservan (por defecto, las que hubiera, 30 como mínimo; en un registro, 500 líneas).
+Los cambios que llegan en el mismo fotograma se pintan una vez. En la línea de tiempo, una columna `id.serie` mueve el
+valor de esa serie.
+
+**Sin navegador.** `GraphX.panels.text(pieza, { lang, w })` devuelve el panel en líneas de texto (es lo que pinta el
+terminal del mod) y `GraphX.panels.table(pieza, { lang })`, sus datos en tabla. Desde Mermaid, un panel se escribe en
+`%% @gx id { "shape": "timeseries", … }`. `graphx-build.mjs` valida los campos y dice cuál falla y qué esperaba.
+`node tools/verify-panels.mjs` lo comprueba todo. Ejemplos: `examples/panels/`.
+
 ## 9 · Verificar sin navegador
 
 Chrome headless se cuelga con estas páginas. Para comprobarlas:
@@ -908,6 +974,7 @@ Chrome headless se cuelga con estas páginas. Para comprobarlas:
 npm i                                       # instala jsdom (solo para verificar)
 node tools/verify.mjs examples/pr-review-stack-202.html      # 67 comprobaciones
 node tools/verify-fx.mjs                                     # los efectos (§8)
+node tools/verify-panels.mjs                                 # los paneles de datos (§8.6)
 node tools/verify-layout.mjs                                 # el layout del grafo y los ejes
 node tools/snap-depth.mjs <página.html> 1 /tmp/d.svg [down]  # vuelca el SVG de un nivel (o la secuencia, si no hay grafo)
 node tools/snapshot-svg.mjs /tmp/d.svg /tmp/d.png light|dark # lo rasteriza con rsvg-convert

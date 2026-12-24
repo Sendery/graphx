@@ -45,6 +45,7 @@ export type GraphxLive = { viewers: number; step: number; asks: number; lastSeen
 
 /* ---------- la escena ---------- */
 export type Dual = string | [string, string]
+export type TextLine = { t: string; tone?: string }
 export type SNode = {
   i: string; l: string; s?: string; x: number; y: number; w: number; h: number; d: number
   g?: 1; ln?: 1; o?: 1; k?: number; p?: string; la?: string; kd?: string; ic?: string; icc?: Dual; sh?: string; dl?: string
@@ -54,6 +55,8 @@ export type SNode = {
   rw?: { n: string; t?: string; k?: string; s?: string; vi?: string; ss?: 1; ab?: 1; b?: string; bt?: string }[]; hd?: 1
   /* UML: el estereotipo (sin «») y si es abstracta */
   sty?: string; ab?: 1
+  /* un panel de datos, ya dibujado en texto, y sus versiones más estrechas */
+  tx?: TextLine[]; tn?: TextLine[][]
   lt?: 1; se?: 1; dm?: 1; hi?: 1
 }
 export type SEdge = {
@@ -95,7 +98,7 @@ export type Detail = {
   path?: { i: string; l: string }[]; ins?: { i: string; l?: string; k?: string; e?: string }[]; outs?: { i: string; l?: string; k?: string; e?: string }[]
   metrics?: { label: string; value: unknown }[]; notes?: { tone?: string; text: string }[]; links?: { k?: string; l?: string; u?: string; st?: string; nt?: string }[]
   files?: { path: string; additions?: number; deletions?: number; lines?: number }[]; blocks?: Record<string, unknown>[] | null; tags?: string[]
-  owner?: { i: string; l: string; c?: string; u?: string } | null; data?: Record<string, unknown>; steps?: number[]; kids?: number
+  owner?: { i: string; l: string; c?: string; u?: string } | null; data?: Record<string, unknown>; steps?: number[]; kids?: number; tx?: TextLine[]
   from?: string; to?: string; k?: string; dt?: string; tr?: string; r?: number; error?: string
 }
 

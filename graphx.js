@@ -536,7 +536,7 @@
       detail: new Set(), focus: null, unpruned: new Set(), wires: new Map(), order: null
     };
     /* efectos (graphx-fx.js, opcional): se crea al final del montaje; hasta entonces los ganchos no hacen nada */
-    let FX = null;
+    let FX = null, PN = null;
     /* Capas de explicación: opt-in, sin modificar formas, trazados ni layout. */
     let fxBase = opts.effects !== undefined ? opts.effects : spec.effects;
     let fxLayer = null, fxFrame = 0, fxDots = [], fxRoute = null, fxTimer = 0, fxRail = null;
@@ -1155,7 +1155,7 @@
     const MODE = wantMode && LAYOUTS && LAYOUTS.has && LAYOUTS.has(wantMode) ? wantMode : null;
     /* Las rejillas automáticas pueden pasar a una columna en contenedores estrechos.
        Las coordenadas explícitas se respetan incluso si cambia el ancho. */
-    const stackBelow = MODE === 'grid' && !G.roots.some(id => M.get(id).grid) && spec.layout.stackBelow;
+    const DASH = MODE === 'dashboard', stackBelow = DASH ? spec.layout.stackBelow ?? 640 : MODE === 'grid' && !G.roots.some(id => M.get(id).grid) && spec.layout.stackBelow;
     let stacked = false;
     const FLAT = !!(MODE && LAYOUTS.flat && LAYOUTS.flat(MODE));
     /* en el árbol, el botón de orientación cambia entre sangrado (↓, como `tree`) y columnas (→) */
@@ -1168,7 +1168,7 @@
       const exp = new Set(S.expanded);
       if (MODE) {
         stacked = !!stackBelow && viewSize().w < stackBelow;
-        const out = LAYOUTS[MODE]({ stacked, M, roots: G.roots, vis, exp, vedges, size: id => leafSize(M.get(id)), textW, spec, now: Date.now(), cvar: id => (M.get(id) || {}).cvar || null, lang, dir: S.dir, hidden: hidden || new Map(), rootsKey: ROOTS });
+        const out = LAYOUTS[MODE]({ stacked, M, roots: G.roots, vis, exp, vedges, size: id => leafSize(M.get(id)), textW, spec, now: Date.now(), cvar: id => (M.get(id) || {}).cvar || null, lang, dir: S.dir, hidden: hidden || new Map(), rootsKey: ROOTS, view: DASH ? viewSize() : null });
         vedges.forEach(v => { v.back = false; });
         clipPaths(out.rects, out.paths, vedges, vis, exp);
         return { rects: out.rects, paths: out.paths, bbox: out.bbox, deco: out.deco || [], wires: out.wires || [], heads: out.heads || null, order: out.order || null, pos: out.pos || null };
@@ -1880,8 +1880,8 @@
       syncDepthUI();
 
       if (stackBelow) {
-        stage.classList.toggle('gx-stacked', stacked);
-        if (stacked) stage.style.setProperty('--gx-stack-h', Math.min(1200, Math.ceil(L.bbox.h) + 52) + 'px');
+        stage.classList.toggle('gx-stacked', stacked && !DASH);
+        if (stacked && !DASH) stage.style.setProperty('--gx-stack-h', Math.min(1200, Math.ceil(L.bbox.h) + 52) + 'px');
       }
       /* cámara: la pieza que se abre o se cierra se queda donde estaba en pantalla */
       let camTo = null;
@@ -2118,6 +2118,14 @@
     /* Encuadre del diagrama entero. Un árbol largo, encajado entero, deja tarjetas ilegibles: si no cabe
        a un tamaño que se lea, se encaja a lo ancho y se empieza por arriba (el resto, desplazando). */
     function fitCam(b) {
+      /* un tablero (graphx-panels.js) está hecho a la medida del ancho: entero si se lee; si no, desde arriba */
+      if (DASH && b) {
+        const v = viewSize(), pad = v.w < 640 ? 12 : 24, k = clamp((v.w - pad * 2) / Math.max(b.w, 1), .5, 1.2);
+        /* sin un alto pedido, el lienzo crece con el tablero y se recorre con el scroll de la página */
+        if (!opts.height) { host.classList.add('gx-autoh'); stage.style.setProperty('--gx-h', Math.ceil(clamp(b.h * k + pad * 2, 200, 6000)) + 'px'); if (!S.present && !S.expanded2) return { k, x: (v.w - b.w * k) / 2 - b.x * k, y: pad - b.y * k }; }
+        const all = camFor(b, pad, null, 1.2);
+        return all.k >= Math.min(k, .78) ? all : { k, x: (v.w - b.w * k) / 2 - b.x * k, y: pad - b.y * k };
+      }
       if (stacked) return camFor(b, 16, null, 1.15);
       if (!FLAT || !b) return camFor(b);
       const all = camFor(b, null, null, 1.1);
@@ -2227,13 +2235,14 @@
     function hideTip() { clearTimeout(tipTimer); tip.classList.remove('on'); }
     const deltaPill = d => d && d !== 'unchanged' ? `<span class="gx-pill d-${d}">${esc(T.delta[d])}</span>` : HAS_DELTA ? `<span class="gx-pill">${esc(T.delta.unchanged)}</span>` : '';
     const kindLabel = k => (spec.legend && spec.legend.kinds && spec.legend.kinds[k]) || k;
+    const kindTag = n => (n.kind === 'other' && SHP.families[n.shape] === 'panel' ? '' : `<span>${esc(kindLabel(n.kind))}</span>`);
     const nodePill = n => n.status ? `<span class="gx-pill gx-pst" style="--gx-pc:${statusCvar(n.status) || 'var(--gx-neu)'}">${esc(STATUSES[n.status].label || n.status)}</span>` : deltaPill(n.delta);
     const statTxt = st => st && (st.additions || st.deletions) ? `<span class="gx-add">+${st.additions}</span> <span class="gx-del">−${st.deletions}</span>${st.files ? ` · ${st.files} ${T.filesOf}` : ''}` : '';
     function nodeTip(n) {
       const deg = degreeOf(n.id);
       const sum = n.summary ? esc(n.summary.length > 220 ? n.summary.slice(0, 217) + '…' : n.summary) : '';
       return `<div class="gx-tip-h">${iconHTML(n.kind)}<b>${esc(n.label)}</b></div>
-        <div class="gx-tip-m">${nodePill(n)}<span>${esc(kindLabel(n.kind))}</span>${n.laneId && !n.isLane ? `<span>${esc(M.get(n.laneId).label)}</span>` : ''}</div>
+        <div class="gx-tip-m">${nodePill(n)}${kindTag(n)}${n.laneId && !n.isLane ? `<span>${esc(M.get(n.laneId).label)}</span>` : ''}</div>
         ${sum ? `<p>${sum}</p>` : ''}
         ${(n.links || []).length ? `<div class="gx-tip-f">${(n.links || []).map(l => resolveLink(l, spec)).filter(Boolean).slice(0, 4).map(l => `<span>${iconHTML(IC[LINK_ICON[l.kind]] ? LINK_ICON[l.kind] : IC[l.kind] && !LINK_ICON[l.kind] ? l.kind : 'url')} ${esc(l.kind === 'node' ? (M.get(l.target) || {}).label || l.label : l.label)}</span>`).join('')}</div>` : ''}
         <div class="gx-tip-f">${statTxt(n.stat)}${deg ? `<span>${deg.out}↗ ${deg.in}↘</span>` : ''}${n.children.length ? `<span>${esc(nItems(n.descendants))}</span>` : ''}</div>
@@ -2292,7 +2301,8 @@
       }
       /* en el árbol se ilumina el camino desde la raíz y no se apaga lo demás: se sigue leyendo el árbol entero */
       if (FLAT && id) { const chain = new Set([id, ...ancestors(M, id)]); chain.forEach(x => nodes.add(x)); hoverSet = { nodes, edges, chain, soft: !edges.size }; }
-      else hoverSet = { nodes, edges };
+      /* en un tablero, pasar por una pieza sin conexiones no apaga las demás */
+      else hoverSet = { nodes, edges, soft: DASH && !edges.size };
       applyHighlight();
     }
     let stepSet = null;
@@ -2512,7 +2522,7 @@
         const metrics = n.metrics && n.metrics.length ? `<dl class="gx-metrics">${n.metrics.map(m => `<div><dt>${esc(m.label)}</dt><dd>${esc(m.value)}</dd></div>`).join('')}</dl>` : '';
         const tr = S.trace && S.trace.id === id;
         html = `<header>${crumbs ? `<nav class="gx-crumbs">${crumbs}</nav>` : ''}<div class="gx-ph">${iconHTML(n.kind)}${esc(n.label)}</div>
-            <div class="gx-tip-m">${n.isLane ? `<span>${esc(T.lane)}</span>` : nodePill(n) + `<span>${esc(kindLabel(n.kind))}</span>`}${statTxt(n.stat) ? `<span>${statTxt(n.stat)}</span>` : ''}</div>
+            <div class="gx-tip-m">${n.isLane ? `<span>${esc(T.lane)}</span>` : nodePill(n) + kindTag(n)}${statTxt(n.stat) ? `<span>${statTxt(n.stat)}</span>` : ''}</div>
             ${n.stNative || n.subtitle ? `<code class="gx-psub">${esc(n.stNative ? [n.st, n.subtitle].filter(Boolean).join(' · ') : n.subtitle)}</code>` : ''}</header>
           <div class="gx-pact">
             ${n.children.length ? `<button type="button" class="gx-btn" data-act="toggle" title="${esc(S.expanded.has(id) ? T.collapse : T.expand)}">${S.expanded.has(id) ? '⊖' : '⊕'}</button>` : ''}
@@ -2521,7 +2531,7 @@
             <button type="button" class="gx-btn${tr && S.trace.dir === 'down' ? ' on' : ''}" data-act="down" title="${esc(T.downstream)}">${esc(T.downShort)} ⟶</button>
             ${tr ? `<button type="button" class="gx-btn" data-act="untrace" title="${esc(T.clearTrace)}">✕</button>` : ''}${FX ? FX.panelActs(n) : ''}
           </div>
-          ${n.summary ? `<p class="gx-psum">${esc(n.summary)}</p>` : ''}${FX ? FX.panelTop(n) : ''}${n.details_html || ''}${metrics}${notes}
+          ${n.summary ? `<p class="gx-psum">${esc(n.summary)}</p>` : ''}${PN ? PN.side(n) : ''}${FX ? FX.panelTop(n) : ''}${n.details_html || ''}${metrics}${notes}
           ${linksHTML(n.links)}${filesHTML(n.children.length ? filesUnder(id) : (n.files || []), { owners: n.children.length > 0, prLink: false })}${stepsHTML(G.nodeSteps.get(id))}${connList(id)}${kids}`;
       }
       panel.innerHTML = `<button type="button" class="gx-x" aria-label="${esc(T.close)}">×</button><div class="gx-pbody">${html}</div>`;
@@ -2933,7 +2943,7 @@
     /* --- minimapa --- */
     const miniWorld = s('g', null, miniSvg), miniView = s('rect', { class: 'gx-mini-v' }, miniSvg);
     const miniOpt = opts.minimap != null ? opts.minimap : spec.minimap;
-    S.minimap = !(miniOpt === false || miniOpt === 'false');
+    S.minimap = !(miniOpt === false || miniOpt === 'false' || (DASH && miniOpt == null));
     miniTab.type = 'button';
     miniTab.title = T.minimap;
     miniTab.setAttribute('aria-label', T.miniPin);
@@ -3437,6 +3447,7 @@
         if (w0 && stackBelow && (w0 < stackBelow) !== stacked) {
           lastW = w0; relayout({ fit: true }); return;
         }
+        if (DASH && w0 && lastW && Math.abs(w0 - lastW) > 24) { lastW = w0; relayout({ fit: !S.touched }); return; }
         if (w0 && (!lastW || (stackBelow && w0 !== lastW)) && !S.touched) {
           if (S.view !== 'graph' && S.seq) setSeqCam(camFor(S.seq.bbox, 30, seqSvg));
           else if (S.bbox) setCam(fitCam(S.bbox));
@@ -3463,13 +3474,15 @@
       return { old, el };
     }
     /* el módulo es opcional: sin él, o con `fx: false`, el diagrama es exactamente el de siempre */
+    /* paneles de datos (graphx-panels.js): el cursor, la leyenda y los datos en vivo */
+    if (global.GraphX && global.GraphX.panels) PN = global.GraphX.panels.attach(host, { stage, panel, M, S, lang, textW, busy: () => S.tour >= 0 || FLAT });
     const FXM = global.GraphX && global.GraphX.fx;
     if (FXM && FXM.create) {
       FX = FXM.create({
         host, stage, svg, defs, world, gEdges, gNodes, gGroups, gLabels, legend, tools, bFit, I, spec, opts, T, lang, reduce, dur,
         S, M, G, s, h, esc, btn, textW, fitText, edgeGeom, colorVar, paint, isGroup, hasShape, repOf, descendantsOf, ancestors: id => ancestors(M, id),
         viewSize, camFor, animateCam, relayout, select, applyHighlight, rerender, drawMini, framed, renderPanel, toSVG, reveal, iconHTML,
-        clearSelection: () => clearSelection(), panel, mini,
+        clearSelection: () => clearSelection(), panel, mini, panels: PN,
         invalidateSearch: () => { searchIndex = null; if (document.activeElement === searchIn) showHits(); },
         renderLegend, refreshTheme: () => { themeEl.textContent = themeCSS(); }, theme: () => TX
       });
@@ -3524,6 +3537,7 @@
          ocultaría el grafo del siguiente montaje) y sin el id y los atributos que puso el motor */
       destroy() {
         if (FX) FX.destroy();
+        if (PN) PN.destroy();
         S.dead = true; S.layoutId++; clearTimeout(S.qT);
         S.tourTok++; clearTimeout(roT);
         closeInsights(); insightCache.clear(); clearEffects(); clearTimeout(fxTimer); fxObserver && fxObserver.disconnect();

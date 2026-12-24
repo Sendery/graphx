@@ -90,6 +90,39 @@ export interface GraphXShapeNode {
   blocks?: GraphXBlock[];
 }
 
+/** Un panel de datos (graphx-panels.js), como pieza o como bloque. Los campos de cada forma, en docs/referencia.md §8.6. */
+export type GraphXPanelShape = 'timeseries' | 'stat' | 'bargauge' | 'states' | 'heatmap' | 'histogram' | 'datatable' | 'logs' | 'trace' | 'funnel' | 'scatter' | 'slo' | 'calendar';
+export type GraphXTone = 'ok' | 'warn' | 'crit' | 'info' | 'none';
+export interface GraphXPanel {
+  label?: string;
+  subtitle?: string;
+  shape: GraphXPanelShape;
+  unit?: string;
+  decimals?: number;
+  min?: number;
+  max?: number;
+  target?: number;
+  thresholds?: number[];
+  good?: 'up' | 'down' | 'high' | 'low';
+  tone?: GraphXTone;
+  /** Eje de tiempo: `from` y `step` ('5m', '1h' o ms), o una fecha por muestra en `times`. */
+  from?: string | number;
+  to?: string | number;
+  step?: string | number;
+  times?: (string | number)[];
+  labels?: string[];
+  plot?: 'line' | 'area' | 'stack' | 'bars' | 'step' | 'timeline' | 'status' | 'waterfall' | 'flame';
+  series?: { key?: string; label?: string; values: (number | null)[]; color?: string }[];
+  values?: (number | null)[];
+  annotations?: { at: string | number; label?: string; tone?: GraphXTone }[];
+  bands?: { from: string | number; to: string | number; label?: string; tone?: GraphXTone }[];
+  /** Sitio en `layout.mode: "dashboard"`: de 1 a 12 columnas. */
+  grid?: { span?: number; rows?: number; c?: number; r?: number };
+  [key: string]: unknown;
+}
+/** Muestras nuevas para un panel en `setData`. */
+export interface GraphXPanelAppend { time?: string | number; label?: string; value?: number | null; values?: (number | null)[] | Record<string, number | null>; line?: unknown; lines?: unknown[]; points?: unknown[] }
+
 /** Una arista del JSON: lo que dibuja la relación entre dos piezas. */
 export interface GraphXEdge {
   id?: string;
@@ -161,7 +194,7 @@ export interface GraphXMountOptions {
 }
 
 /** Un bloque del panel: text, callout, quote, code, kv, list, checklist, steps, badges, table, stats, spark,
-    chart, bars, progress, gauge, donut, kpi, dial, bullet, diverging, timeline, heatstrip, image, heading o divider. */
+    chart, bars, progress, gauge, donut, kpi, dial, bullet, diverging, timeline, heatstrip, image, heading, divider o un panel de datos (`GraphXPanelShape`). */
 export interface GraphXBlock { type: string; title?: string; [key: string]: unknown }
 
 /** Efectos de graphx-fx: un preset, un objeto con cada efecto o false (ninguno). */
@@ -229,7 +262,7 @@ export interface GraphXTimeline {
 export type GraphXFx = false | GraphXFxPreset | GraphXFxOptions;
 /** Cambios de datos en vivo para `setData`. */
 export interface GraphXDataPatch {
-  nodes?: Record<string, Partial<GraphXShapeNode> & { summary?: string; color?: string; status?: string }>;
+  nodes?: Record<string, (Partial<GraphXShapeNode> | Partial<GraphXPanel>) & { summary?: string; color?: string; status?: string; append?: GraphXPanelAppend | GraphXPanelAppend[] }>;
   edges?: Record<string, { rate?: number; weight?: number; animated?: boolean; speed?: 'fast' | 'slow' | number; emphasis?: 'hero' | 'normal' | 'muted'; label?: string; summary?: string; progress?: number; latency?: number; retry?: number | boolean; error?: string | number | boolean; queue?: GraphXQueue; duration?: number; before?: Record<string, unknown> }>;
 }
 export type GraphXQueue = number | { value: number; max?: number };

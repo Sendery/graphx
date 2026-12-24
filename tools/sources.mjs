@@ -8,10 +8,11 @@
  *   page     cuándo lo lleva una página autocontenida: true (defecto), false o (spec, GraphX) => bool. Si duda, true.
  *   bundle   false: se compila suelto y no entra en los bundles
  *   barrel   false: no se reexporta desde `graphx`, porque el motor lo busca al montar y hay que importarlo aparte
+ *   needs    módulos que tienen que estar registrados antes que él (los importa su módulo ESM)
  *   api      nombres que exporta su módulo ESM, tomados de `GraphX` (defecto: [id])
  *   css      hoja de estilos propia, que se compila a dist/<nombre>.min.css
- * La API tiene que colgar de `window.GraphX` al evaluarse el fichero, y no puede exigir un orden: el motor la busca
- * al montar.
+ * La API tiene que colgar de `window.GraphX` al evaluarse el fichero: el motor la busca al montar. Si al cargarse usa
+ * otro módulo, va después de él en la lista y lo declara en `needs`.
  * Sus tipos, si los tiene, van en types/<id>.d.mts. package.json necesita además su línea en `exports` si se quiere importar como `graphx/<id>`. */
 import fs from 'fs';
 import path from 'path';
@@ -23,11 +24,13 @@ export const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 export const MODULES = [
   { id: 'shapes', file: 'graphx-shapes.js' },
   { id: 'layouts', file: 'graphx-layouts.js' },
+  /* registra sus formas y el layout `dashboard`; los nombres se buscan en todo el JSON porque valen en piezas y en bloques */
+  { id: 'panels', file: 'graphx-panels.js', needs: ['shapes', 'layouts'], barrel: false, page: (spec, GraphX) => (spec.layout || {}).mode === 'dashboard' || new RegExp(`:"(${GraphX.panels.names.join('|')})"`).test(JSON.stringify(spec)) },
   /* solo construye specs a partir de rutas: una página ya trae el suyo */
   { id: 'tree', file: 'graphx-tree.js', page: false },
   /* sin ningún efecto encendido, el motor no crea nada de este módulo */
   { id: 'fx', file: 'graphx-fx.js', barrel: false, page: (spec, GraphX) => GraphX.fx.resolve(spec.fx) !== null },
-  { id: 'core', file: 'graphx.js', min: 'graphx.min.js', api: ['mount', 'mountAll', 'buildModel', 'resolveLink', 'safeColor', 'loadELK', 'uml', 'THEME_KEYS', 'version'] },
+  { id: 'core', file: 'graphx.js', needs: ['shapes', 'layouts'], min: 'graphx.min.js', api: ['mount', 'mountAll', 'buildModel', 'resolveLink', 'safeColor', 'loadELK', 'uml', 'THEME_KEYS', 'version'] },
   /* los conversores: el ensamblador ya entrega el JSON convertido */
   { id: 'mermaid', file: 'graphx-mermaid.js', page: false, api: ['fromMermaid', 'mountMermaid', 'replaceMermaid', 'MermaidError', 'mermaidTypes'] },
   { id: 'plantuml', file: 'graphx-plantuml.js', page: false, api: ['fromPlantUML', 'mountPlantUML', 'replacePlantUML', 'PlantUMLError', 'plantuml'] },
@@ -44,7 +47,7 @@ const all = MODULES.filter(m => m.bundle !== false).map(m => m.id);
 export const PROFILES = {
   bundle: { file: 'graphx.bundle.min.js', elk: true, modules: all, about: 'motor completo · incluye ELK' },
   lite: { file: 'graphx.lite.min.js', elk: false, modules: all, about: 'motor sin ELK: lo carga bajo demanda desde jsDelivr (o desde GraphX.elkURL)' },
-  core: { file: 'graphx.core.min.js', elk: false, modules: all.filter(id => !['tree', 'fx', 'mermaid', 'plantuml', 'themes'].includes(id)), about: 'solo el motor, las formas y los layouts propios; ELK bajo demanda' }
+  core: { file: 'graphx.core.min.js', elk: false, modules: all.filter(id => !['tree', 'fx', 'mermaid', 'plantuml', 'themes', 'panels'].includes(id)), about: 'solo el motor, las formas y los layouts propios; ELK bajo demanda' }
 };
 
 /* ELK: la fuente intacta, su envoltorio perezoso y los algoritmos que se conservan (tools/elk-slim.mjs) */

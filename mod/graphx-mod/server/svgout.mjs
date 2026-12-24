@@ -238,6 +238,7 @@ export function standaloneSVG(w, host, src, opts = {}) {
 
   let css;
   if (flat) {
+    bakeLocals(clone, kept, tok);
     /* rsvg no entiende variables: cada --gx-c/-f/-tc de un elemento pasa a una clase y sus reglas se duplican */
     const VARS = { ic: ['has-ic', 'hic'], c: ['has-c', 'hc'], f: ['has-f', 'hf'], tc: ['has-t', 'ht'], h: ['has-h', 'hh'], pd: ['gx-proto', 'hp'] };
     /* `--gx-co` es la tinta sobre `--gx-c`: van juntas en la misma regla */
@@ -303,6 +304,33 @@ export function standaloneSVG(w, host, src, opts = {}) {
     out = short(short(clone.outerHTML, /(\d+\.\d)\d+/), /(\d+)\.\d/); trimmed.push('tooltips');
   }
   return { svg: out, chars: out.length, fits: out.length <= maxChars, trimmed, w: Math.round(vb[2]), h: Math.round(vb[3]), bg };
+}
+/* Los paneles de datos (graphx-panels.js) heredan sus colores por variables propias (--s, --l-ok…), que cambian de
+   una rama del dibujo a otra y rsvg no entiende: cada propiedad que depende de una se escribe, ya resuelta, en su
+   elemento. Los selectores solo miran clases de los antecesores, así que dos ramas iguales comparten la cuenta. */
+function bakeLocals(root, kept, tok) {
+  const LOCAL = /var\(--(?!gx-)/, decls = b => b.split(';').map(d => d.split(/:([\s\S]*)/)).filter(d => d.length > 1).map(d => [d[0].trim(), d[1].trim()]);
+  const rules = kept.flatMap((r, order) => (/\.gx-(pn|kpi)/.test(r.sel) ? selectors(r.sel).map(sel => ({ sel, spec: specificity(sel), order, decls: decls(r.body) })) : [])).sort((a, b) => a.spec - b.spec || a.order - b.order);
+  if (!rules.some(r => r.decls.some(d => LOCAL.test(d[1])))) return;
+  const memo = new Map();
+  const visit = (el, env, path) => {
+    const style = el.getAttribute('style') || '', key = `${path}|${el.localName}.${el.getAttribute('class') || ''}{${style}`;
+    let got = memo.get(key);
+    if (!got) {
+      const won = new Map(), next = { ...env };
+      for (const r of rules) { let hit = false; try { hit = el.matches(r.sel); } catch (_) { /* selector que jsdom no entiende */ } if (hit) r.decls.forEach(d => won.set(d[0], d[1])); }
+      decls(style).forEach(d => won.set(d[0], d[1]));
+      const vars = [...won].filter(d => d[0].startsWith('--')); vars.forEach(([k, v]) => { next[k.slice(2)] = resolveWith(env)(v); });
+      const res = resolveWith(next); got = { id: memo.size, next, css: [...won].filter(d => !d[0].startsWith('--') && LOCAL.test(d[1])).map(d => `${d[0]}:${res(d[1])}`).join(';') };
+      memo.set(key, got);
+    }
+    if (got.css) el.setAttribute('style', decls(style).filter(d => d[0].startsWith('--gx-')).map(d => d.join(':')).concat(got.css).join(';')); else if (/(^|;)\s*--(?!gx-)/.test(style)) el.removeAttribute('style');
+    for (const c of el.children) visit(c, got.next, got.id);
+  };
+  root.querySelectorAll('.gx-pn').forEach((g, i) => {
+    const env = { ...tok }; for (let p = g.parentElement; p && p !== root; p = p.parentElement) decls(p.getAttribute('style') || '').forEach(([k, v]) => { if (k === '--gx-c' && env._c == null) env._c = env['gx-c'] = resolveWith(tok)(v); });
+    visit(g, env, 'g' + i);
+  });
 }
 function hash(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; }
 

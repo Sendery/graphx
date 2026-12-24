@@ -1,0 +1,278 @@
+{
+ "title": "Business review",
+ "subtitle": "Fictional online store · 2026",
+ "lang": "en",
+ "summary": "Business dashboard: revenue against target, funnel, regional table, campaigns and order calendar.",
+ "layout": {
+  "mode": "dashboard"
+ },
+ "nodes": [
+  {
+   "id": "rev",
+   "label": "Revenue",
+   "shape": "stat",
+   "value": 4215000,
+   "unit": "EUR",
+   "change": 12.4,
+   "changeLabel": "vs last year",
+   "spark": [2.9, 3, 3.1, 3, 3.3, 3.4, 3.6, 3.5, 3.8, 3.9, 4.1, 4.2],
+   "summary": "Net revenue for the year to date."
+  },
+  {
+   "id": "ord",
+   "label": "Orders",
+   "shape": "stat",
+   "value": 86340,
+   "change": 8.1,
+   "changeLabel": "vs last year",
+   "spark": [5.9, 6.2, 6.4, 6.6, 6.9, 7, 7.4, 7.1, 7.8, 8, 8.3, 8.7],
+   "summary": "Completed orders."
+  },
+  {
+   "id": "aov",
+   "label": "Average order",
+   "shape": "stat",
+   "value": 48.82,
+   "unit": "EUR",
+   "change": 3.9,
+   "changeLabel": "vs last year",
+   "spark": [46, 46.4, 47, 46.2, 47.5, 47.9, 48, 47.6, 48.2, 48.1, 48.9, 48.8],
+   "summary": "Revenue per order."
+  },
+  {
+   "id": "ret",
+   "label": "Return rate",
+   "shape": "stat",
+   "value": 6.8,
+   "unit": "%",
+   "thresholds": [6, 9],
+   "good": "down",
+   "change": 0.9,
+   "changeLabel": "vs last year",
+   "spark": [5.9, 5.8, 6, 6.1, 6, 6.3, 6.2, 6.4, 6.5, 6.6, 6.7, 6.8],
+   "summary": "Orders returned within 30 days."
+  },
+  {
+   "id": "mon",
+   "label": "Revenue by channel",
+   "shape": "timeseries",
+   "plot": "bars",
+   "stack": true,
+   "unit": "EUR",
+   "labels": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+   "target": 360000,
+   "series": [
+    {
+     "label": "Web",
+     "values": [148000, 152000, 160000, 158000, 171000, 176000, 190000, 181000, 199000, 204000, 238000, 226000]
+    },
+    {
+     "label": "App",
+     "values": [62000, 66000, 71000, 76000, 82000, 88000, 97000, 94000, 106000, 113000, 138000, 131000]
+    },
+    {
+     "label": "Stores",
+     "values": [70000, 64000, 68000, 66000, 69000, 72000, 60000, 48000, 70000, 71000, 86000, 102000]
+    }
+   ],
+   "summary": "Monthly revenue by sales channel and the monthly target."
+  },
+  {
+   "id": "fun",
+   "label": "Checkout funnel",
+   "subtitle": "last 30 days",
+   "shape": "funnel",
+   "items": [
+    {
+     "label": "Product page",
+     "value": 412000
+    },
+    {
+     "label": "Added to cart",
+     "value": 96400
+    },
+    {
+     "label": "Started checkout",
+     "value": 51200
+    },
+    {
+     "label": "Payment",
+     "value": 38900
+    },
+    {
+     "label": "Order placed",
+     "value": 33100
+    }
+   ],
+   "summary": "Visitors reaching each checkout stage."
+  },
+  {
+   "id": "reg",
+   "label": "Regions",
+   "shape": "datatable",
+   "columns": [
+    {
+     "key": "r",
+     "label": "Region"
+    },
+    {
+     "key": "rev",
+     "label": "Revenue",
+     "unit": "EUR",
+     "type": "bar"
+    },
+    {
+     "key": "d",
+     "label": "YoY",
+     "type": "delta"
+    },
+    {
+     "key": "t",
+     "label": "12 months",
+     "type": "spark",
+     "unit": "EUR"
+    },
+    {
+     "key": "m",
+     "label": "Margin",
+     "unit": "%",
+     "type": "color",
+     "thresholds": [24, 18],
+     "good": "high"
+    },
+    {
+     "key": "s",
+     "label": "Plan",
+     "type": "status"
+    }
+   ],
+   "states": {
+    "ahead": {
+     "label": "Ahead",
+     "tone": "ok"
+    },
+    "track": {
+     "label": "On track",
+     "tone": "info"
+    },
+    "behind": {
+     "label": "Behind",
+     "tone": "warn"
+    }
+   },
+   "data": [
+    {
+     "r": "Iberia",
+     "rev": 1480000,
+     "d": 14.2,
+     "t": [91000, 96000, 99000, 104000, 110000, 108000, 121000, 118000, 126000, 131000, 140000, 149000],
+     "m": 31.2,
+     "s": "ahead"
+    },
+    {
+     "r": "France",
+     "rev": 1120000,
+     "d": 9.8,
+     "t": [80000, 82000, 81000, 86000, 88000, 90000, 96000, 92000, 97000, 99000, 104000, 108000],
+     "m": 27.4,
+     "s": "track"
+    },
+    {
+     "r": "Italy",
+     "rev": 790000,
+     "d": -3.1,
+     "t": [70000, 71000, 69000, 68000, 66000, 67000, 64000, 60000, 63000, 64000, 66000, 65000],
+     "m": 22.1,
+     "s": "behind"
+    },
+    {
+     "r": "Germany",
+     "rev": 545000,
+     "d": 41.5,
+     "t": [22000, 25000, 29000, 33000, 38000, 42000, 47000, 46000, 52000, 58000, 64000, 71000],
+     "m": 17.3,
+     "s": "ahead"
+    },
+    {
+     "r": "Benelux",
+     "rev": 280000,
+     "d": 2.4,
+     "t": [22000, 23000, 22000, 23000, 24000, 24000, 23000, 22000, 24000, 24000, 25000, 25000],
+     "m": 25.8,
+     "s": "track"
+    }
+   ],
+   "summary": "Revenue, growth and margin by region."
+  },
+  {
+   "id": "camp",
+   "label": "Campaigns",
+   "shape": "scatter",
+   "unit": "EUR",
+   "yLabel": "Revenue",
+   "xLabel": "Spend",
+   "xUnit": "EUR",
+   "sizeLabel": "orders",
+   "points": [
+    {
+     "x": 12000,
+     "y": 86000,
+     "size": 1700,
+     "label": "Search",
+     "group": "Performance"
+    },
+    {
+     "x": 18500,
+     "y": 74000,
+     "size": 1500,
+     "label": "Shopping",
+     "group": "Performance"
+    },
+    {
+     "x": 9000,
+     "y": 22000,
+     "size": 420,
+     "label": "Retargeting",
+     "group": "Performance"
+    },
+    {
+     "x": 22000,
+     "y": 41000,
+     "size": 830,
+     "label": "Video",
+     "group": "Brand"
+    },
+    {
+     "x": 15000,
+     "y": 19000,
+     "size": 300,
+     "label": "Podcast",
+     "group": "Brand"
+    },
+    {
+     "x": 4000,
+     "y": 38000,
+     "size": 900,
+     "label": "Newsletter",
+     "group": "Owned"
+    },
+    {
+     "x": 2500,
+     "y": 14000,
+     "size": 310,
+     "label": "Referral",
+     "group": "Owned"
+    }
+   ],
+   "summary": "Spend against attributed revenue; dot size is orders."
+  },
+  {
+   "id": "cal",
+   "label": "Orders per day",
+   "shape": "calendar",
+   "from": "2025-12-29",
+   "values": [166, 198, 94, 84, 174, 192, 199, 211, 216, 106, 116, 201, 196, 194, 177, 168, 113, 100, 170, 186, 182, 186, 204, 101, 107, 232, 182, 172, 197, 236, 98, 119, 179, 172, 174, 200, 203, 113, 108, 174, 182, 187, 209, 204, 105, 108, 192, 182, 233, 182, 164, 87, 86, 220, 213, 199, 186, 205, 97, 113, 244, 224, 187, 194, 209, 127, 105, 145, 179, 191, 234, 192, 117, 108, 204, 189, 171, 161, 248, 130, 131, 178, 180, 224, 207, 193, 118, 96, 203, 203, 221, 218, 243, 115, 99, 209, 155, 230, 200, 234, 94, 138, 234, 249, 205, 209, 216, 106, 134, 219, 181, 230, 196, 189, 100, 133, 246, 191, 214, 202, 202, 120, 120, 257, 213, 242, 194, 256, 116, 126, 214, 240, 254, 186, 214, 118, 112, 206, 241, 225, 230, 249, 128, 122, 276, 222, 244, 238, 294, 139, 109, 245, 283, 231, 244, 286, 138, 153, 216, 225, 243, 219, 247, 110, 120, 216, 255, 239, 232, 204, 112, 135, 219, 248, 227, 247, 230, 124, 143, 250, 296, 201, 225, 275, 148, 153, 273, 221, 224, 254, 212, 148, 151, 233, 247, 238, 212, 205, 125, 158, 254, 287, 277, 288, 254, 128, 142, 298, 248, 240, 257, 302, 124, 158, 222, 228, 256, 237, 270, 126, 118, 275, 253, 237, 249, 285, 145, 129, 268, 271, 285, 271, 258, 126, 118, 253, 268, 250, 265, 257, 169, 144, 278, 255, 253, 253, 280, 146, 149, 255, 283, 255, 253, 307, 153, 163, 257, 257, 308, 279, 248, 163, 136, 230, 243, 273, 234, 257, 169, 166, 287, 290, 276, 262, 293, 136, 153, 248, 272, 294, 285, 264, 180, 156, 258, 284, 216, 233, 260, 132, 143, 281, 266, 322, 285, 308, 153, 175, 286, 254, 307, 262, 262, 148, 149, 257, 280, 299, 258, 297, 161, 157, 310, 293, 277, 255, 279, 146, 171, 273, 308, 525, 478, 469, 271, 316, 515, 628, 594, 602, 515, 326, 157, 271, 274, 323, 331, 306, 166, 163, 261, 298, 338, 334, 285, 186, 146, 265, 318, 294, 294, 304, 168, 162, 296, 298, 263, 286, 269, 189, 156, 330, 308, 304],
+   "summary": "Orders per day during the year."
+  }
+ ]
+}

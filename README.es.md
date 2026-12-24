@@ -405,11 +405,11 @@ const g = GraphX.mount(el, spec, { fx: 'neon', lang: 'es' });   // o GraphX.moun
 
 | Fichero | Qué es | Peso (gzip) |
 |---|---|---|
-| `dist/graphx.bundle.min.js` | todo en un `<script>`, ELK incluido, funciona sin red | 1,82 MiB (588 KiB) |
-| `dist/graphx.lite.min.js` | lo mismo sin ELK, que se carga de jsDelivr la primera vez | 621 KiB (216 KiB) |
-| `dist/graphx.core.min.js` | solo el motor, las formas y los layouts propios; ELK, de jsDelivr la primera vez | 320 KiB (108 KiB) |
+| `dist/graphx.bundle.min.js` | todo en un `<script>`, ELK incluido, funciona sin red | 1,91 MiB (624 KiB) |
+| `dist/graphx.lite.min.js` | lo mismo sin ELK, que se carga de jsDelivr la primera vez | 711 KiB (252 KiB) |
+| `dist/graphx.core.min.js` | solo el motor, las formas y los layouts propios; ELK, de jsDelivr la primera vez | 326 KiB (111 KiB) |
 | `dist/graphx-elk.min.js` | ELK suelto; se evalúa la primera vez que un diagrama lo necesita | 1,21 MiB (372 KiB) |
-| `dist/graphx-fx.min.js` | el módulo de efectos suelto (los bundles ya lo llevan) | 122 KiB (42 KiB) |
+| `dist/graphx-fx.min.js` | el módulo de efectos suelto (los bundles ya lo llevan) | 123 KiB (42 KiB) |
 | `dist/graphx-themes.min.js` | los temas sueltos (los bundles ya los llevan) | 35 KiB (14 KiB) |
 | `dist/graphx-icons.min.js` | la biblioteca de iconos completa (opcional: el ensamblador incrusta solo los que se usan) | 403 KiB (147 KiB) |
 | `dist/esm/` · `types/` | un módulo ES por capacidad, con tipos | |
@@ -419,6 +419,7 @@ const g = GraphX.mount(el, spec, { fx: 'neon', lang: 'es' });   // o GraphX.moun
 | `graphx-shapes.js` · `graphx-layouts.js` · `graphx-tree.js` | formas, layouts propios (gantt, git, sankey, treemap…) y árboles de ficheros | |
 | `graphx-fx.js` | efectos, datos en vivo, señales, camino crítico, línea de tiempo, impacto, equipos y bloques ricos del panel | |
 | `graphx-themes.js` | doce temas en claro y oscuro, temas a partir de colores de marca con el contraste calculado, y un selector | |
+| `graphx-panels.js` | paneles de datos (series, estados, trazas, registros, SLO…) y el layout `dashboard`; opcional, los bundles lo llevan ([referencia](docs/referencia.md#86--paneles-de-datos)) | 82 KiB (33 KiB) |
 | `react/` | componentes de React sobre las mismas formas | |
 | `agent-flow/` · `dist/agent-flow/` | el visor Agent Flow (React y su propio layout) y sus builds | |
 | `graphx-build.mjs` | valida y genera una página autocontenida | |
