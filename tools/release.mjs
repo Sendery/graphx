@@ -19,6 +19,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
+import { MODULES, SOURCE_FILES, PROFILES, ELK, CSS, distFresh, minName } from './sources.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const r = (...p) => path.join(ROOT, ...p);
@@ -33,9 +34,7 @@ const pre = V.slice(VERSION.length);
 const MV = MOD_VERSION + pre;
 
 /* dist/ al día: la misma huella que comprueba graphx-build.mjs */
-const SRC = ['graphx.js', 'graphx.css', 'graphx-mermaid.js', 'graphx-plantuml.js', 'graphx-shapes.js', 'graphx-layouts.js', 'graphx-tree.js', 'graphx-fx.js'];
-const hash = SRC.reduce((h, f) => h.update(fs.readFileSync(r(f))), crypto.createHash('sha256')).digest('hex');
-if (fs.readFileSync(r('dist', 'SOURCE_HASH'), 'utf8').trim() !== hash) { console.error('✗ dist/ no corresponde a las fuentes: ejecuta `node tools/build-dist.mjs`'); process.exit(1); }
+if (!distFresh()) { console.error('✗ dist/ no corresponde a las fuentes: ejecuta `node tools/build-dist.mjs`'); process.exit(1); }
 
 execFileSync(process.execPath, [r('tools', 'build-agent-flow.mjs')], { stdio: 'inherit' });
 
@@ -58,25 +57,33 @@ fs.copyFileSync(r('dist', 'graphx.lite.min.js'), path.join(OUT, `graphx-${V}.lit
 
 /* por módulos */
 const mods = path.join(STAGE, `graphx-${V}-modules`);
-for (const f of ['graphx.min.js', 'graphx.min.css', 'graphx-mermaid.min.js', 'graphx-plantuml.min.js', 'graphx-shapes.min.js', 'graphx-layouts.min.js', 'graphx-tree.min.js', 'graphx-fx.min.js']) copy(r('dist', f), path.join(mods, f));
+const minCSS = f => path.basename(f, '.css') + '.min.css';
+for (const f of [CSS, ...MODULES.map(m => m.css).filter(Boolean)].map(minCSS).concat(MODULES.map(minName), ELK.min, PROFILES.core.file)) copy(r('dist', f), path.join(mods, f));
+copy(r('dist', 'esm'), path.join(mods, 'esm'));
+copy(r('types'), path.join(mods, 'types'));
+copy(r('react', 'index.d.ts'), path.join(mods, 'react', 'index.d.ts'));
 fs.writeFileSync(path.join(mods, 'LEEME.txt'), `GraphX ${V} por módulos, minificados.
 
-Orden de carga: graphx.min.css · ELK (https://cdn.jsdelivr.net/npm/elkjs@0.12/lib/elk.bundled.js) ·
-graphx-shapes · graphx-layouts · graphx-tree · graphx.min.js · graphx-mermaid · graphx-plantuml · graphx-fx.
-Solo hacen falta las piezas que se usen: el motor necesita ELK y las formas; Mermaid, PlantUML, árboles y efectos son opcionales.
+Con <script>: graphx.min.css · graphx-elk · ${MODULES.filter(m => m.bundle !== false).map(m => minName(m).replace('.min.js', '')).join(' · ')},
+y después GraphX.mountAll(document).
+Solo hacen falta las piezas que se usen: el motor necesita las formas y los layouts; Mermaid, PlantUML, árboles y efectos son
+opcionales. Sin graphx-elk, ELK se carga de jsDelivr cuando un grafo lo necesita.
+Con un bundler: esm/ (import { mount } from './esm/core.mjs'), con sus tipos en types/.
+ELK (EPL-2.0) va modificado, solo con el algoritmo «layered»: la fuente original y la modificación están en el kit.
 Para un solo fichero, graphx-${V}.bundle.min.js (con ELK) o graphx-${V}.lite.min.js (ELK bajo demanda).
 `);
 zip(`graphx-${V}-modules.zip`, mods);
 
 /* kit: fuentes, dist, react, ELK y el ensamblador */
 const kit = path.join(STAGE, `graphx-${V}-kit`);
-for (const f of [...SRC, 'graphx-build.mjs', 'package.json', 'package-lock.json', 'README.md', 'README.es.md']) copy(r(f), path.join(kit, f));
-copy(r('vendor', 'elk.bundled.js'), path.join(kit, 'vendor', 'elk.bundled.js'));
+for (const f of [...SOURCE_FILES, 'graphx-build.mjs', 'package.json', 'package-lock.json', 'README.md', 'README.es.md']) copy(r(f), path.join(kit, f));
+copy(r('vendor'), path.join(kit, 'vendor'));
+copy(r('types'), path.join(kit, 'types'));
 copy(r('react'), path.join(kit, 'react'));
 copy(r('agent-flow'), path.join(kit, 'agent-flow'));
 copy(r('docs', 'agent-flow.md'), path.join(kit, 'docs', 'agent-flow.md'));
 copy(r('examples', 'agent-flow.json'), path.join(kit, 'examples', 'agent-flow.json'));
-for (const f of ['agent-flow-document.mjs', 'build-agent-flow.mjs', 'build-dist.mjs']) {
+for (const f of ['agent-flow-document.mjs', 'build-agent-flow.mjs', 'build-dist.mjs', 'sources.mjs', 'compile.mjs', 'elk-slim.mjs', 'page-runtime.mjs']) {
   copy(r('tools', f), path.join(kit, 'tools', f));
 }
 for (const f of fs.readdirSync(r('dist'))) copy(r('dist', f), path.join(kit, 'dist', f));

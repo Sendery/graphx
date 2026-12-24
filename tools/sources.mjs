@@ -1,0 +1,83 @@
+/* Las fuentes de GraphX, en un solo sitio. Lo leen tools/compile.mjs, build-dist.mjs, graphx-build.mjs, release.mjs
+ * y los ejemplos que comprueban si dist/ está al día.
+ *
+ * Registrar un módulo nuevo es añadir una línea a MODULES, en su orden de carga:
+ *   { id: 'panels', file: 'graphx-panels.js' }
+ * Con eso entra en la huella, en los bundles, en dist/graphx-panels.min.js, en dist/esm/panels.mjs, en la validación
+ * del ensamblador, en las páginas y en el kit. Campos opcionales:
+ *   page     cuándo lo lleva una página autocontenida: true (defecto), false o (spec, GraphX) => bool. Si duda, true.
+ *   bundle   false: se compila suelto y no entra en los bundles
+ *   api      nombres que exporta su módulo ESM, tomados de `GraphX` (defecto: [id])
+ *   css      hoja de estilos propia, que se compila a dist/<nombre>.min.css
+ * La API tiene que colgar de `window.GraphX` al evaluarse el fichero, y no puede exigir un orden: el motor la busca
+ * al montar.
+ * Sus tipos, si los tiene, van en types/<id>.d.mts. package.json necesita además su línea en `exports` si se quiere importar como `graphx/<id>`. */
+import fs from 'fs';
+import path from 'path';
+import crypto from 'crypto';
+import { fileURLToPath } from 'url';
+
+export const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+
+export const MODULES = [
+  { id: 'shapes', file: 'graphx-shapes.js' },
+  { id: 'layouts', file: 'graphx-layouts.js' },
+  /* solo construye specs a partir de rutas: una página ya trae el suyo */
+  { id: 'tree', file: 'graphx-tree.js', page: false },
+  /* sin ningún efecto encendido, el motor no crea nada de este módulo */
+  { id: 'fx', file: 'graphx-fx.js', page: (spec, GraphX) => GraphX.fx.resolve(spec.fx) !== null },
+  { id: 'core', file: 'graphx.js', min: 'graphx.min.js', api: ['mount', 'mountAll', 'buildModel', 'resolveLink', 'safeColor', 'loadELK', 'uml', 'THEME_KEYS', 'version'] },
+  /* los conversores: el ensamblador ya entrega el JSON convertido */
+  { id: 'mermaid', file: 'graphx-mermaid.js', page: false, api: ['fromMermaid', 'mountMermaid', 'replaceMermaid', 'MermaidError', 'mermaidTypes'] },
+  { id: 'plantuml', file: 'graphx-plantuml.js', page: false, api: ['fromPlantUML', 'mountPlantUML', 'replacePlantUML', 'PlantUMLError', 'plantuml'] },
+  { id: 'visuals', file: 'graphx-visuals.js', bundle: false, page: false, css: 'graphx-visuals.css' }
+];
+export const CSS = 'graphx.css';
+
+/* bundles de un solo <script>, con los estilos y el montaje automático dentro. `elk`: incluido o de jsDelivr. */
+const all = MODULES.filter(m => m.bundle !== false).map(m => m.id);
+export const PROFILES = {
+  bundle: { file: 'graphx.bundle.min.js', elk: true, modules: all, about: 'motor completo · incluye ELK' },
+  lite: { file: 'graphx.lite.min.js', elk: false, modules: all, about: 'motor sin ELK: lo carga bajo demanda desde jsDelivr (o desde GraphX.elkURL)' },
+  core: { file: 'graphx.core.min.js', elk: false, modules: all.filter(id => !['tree', 'fx', 'mermaid', 'plantuml'].includes(id)), about: 'solo el motor, las formas y los layouts propios; ELK bajo demanda' }
+};
+
+/* ELK: la fuente intacta, su envoltorio perezoso y los algoritmos que se conservan (tools/elk-slim.mjs) */
+export const ELK = { file: 'vendor/elk.bundled.js', wrapper: 'vendor/graphx-elk.js', min: 'graphx-elk.min.js', version: '0.12.0' };
+
+export const src = f => path.join(ROOT, f);
+export const read = f => fs.readFileSync(src(f), 'utf8');
+export const VERSION = JSON.parse(read('package.json')).version;
+export const byId = id => MODULES.find(m => m.id === id);
+export const minName = m => m.min || path.basename(m.file, '.js') + '.min.js';
+/* ficheros fuente que hacen falta para usar GraphX sin compilar */
+export const SOURCE_FILES = [CSS, ...MODULES.flatMap(m => (m.css ? [m.file, m.css] : [m.file]))];
+
+/* Huella de las fuentes: los ensambladores la comparan con dist/SOURCE_HASH para saber si dist/ está al día. Las
+   fechas no sirven, porque una copia o un `git clone` las cambian. Cuenta también cómo se compila. */
+const INPUTS = [...SOURCE_FILES, ELK.file, ELK.wrapper, 'tools/elk-slim.mjs', 'tools/compile.mjs', 'tools/sources.mjs'];
+export function sourceHash() {
+  return INPUTS.reduce((h, f) => h.update(f + '\0').update(fs.readFileSync(src(f))), crypto.createHash('sha256').update(VERSION)).digest('hex');
+}
+export function distFresh(dist = src('dist')) {
+  const f = path.join(dist, 'SOURCE_HASH');
+  return fs.existsSync(f) && fs.readFileSync(f, 'utf8').trim() === sourceHash();
+}
+
+/* Los layouts que coloca graphx-layouts.js y las páginas de solo secuencia no llaman a ELK. Los dos datos salen del
+   spec y no cambian una vez montado el diagrama (ni al cambiar de orientación, filtrar o explorar la estructura). */
+export function needsELK(spec, GraphX) {
+  const mode = (spec.layout && spec.layout.mode) || (spec.axes ? 'axes' : null);
+  if (mode && GraphX.layouts.has(mode)) return false;
+  return spec.graphTab !== false || !(spec.flows || []).length;
+}
+/* lo que necesita la página de este spec, en orden de carga; `extra`: módulos pedidos a mano */
+export function pageModules(spec, GraphX, extra = []) {
+  const want = m => (typeof m.page === 'function' ? m.page(spec, GraphX) : m.page !== false);
+  return { elk: extra.includes('elk') || needsELK(spec, GraphX), modules: MODULES.filter(m => extra.includes(m.id) || want(m)).map(m => m.id) };
+}
+
+/* arranque de los bundles y de las páginas: estilos una vez y montar todo [data-gx] */
+export const bootScript = css => `;(function(){if(typeof document==="undefined")return;function css(){if(document.querySelector("style[data-gx-css]"))return;var s=document.createElement("style");s.setAttribute("data-gx-css","${VERSION}");s.textContent=${JSON.stringify(css)};(document.head||document.documentElement).appendChild(s)}function go(){css();window.GraphX&&window.GraphX.mountAll(document)}window.GraphX&&(window.GraphX.injectCSS=css);if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",go);else go()})();`;
+/* dentro de un <script> de HTML, `</script` cerraría la etiqueta */
+export const inline = js => js.replace(/<\/script/gi, '<\\/script');
