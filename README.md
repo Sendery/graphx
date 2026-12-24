@@ -7,7 +7,7 @@
 **One JSON (or one Mermaid block) → one self-contained, navigable, animated page.**
 No server, no build step, no framework. It runs as a local file, a claude.ai artifact or a block inside any web page.
 
-![version](https://img.shields.io/badge/version-1.9.0-0b7480)
+![version](https://img.shields.io/badge/version-2.0.0-0b7480)
 ![mermaid](https://img.shields.io/badge/Mermaid-19%20diagram%20types-ff3670)
 ![shapes](https://img.shields.io/badge/shapes-85-3cc4cf)
 ![effects](https://img.shields.io/badge/effects-35%20KiB%20gzip-b45309)
@@ -500,7 +500,7 @@ PLAYWRIGHT=… CHROMIUM=… npm run bench -- --json before.json  # load, mount, 
 node examples/fx/build.mjs docs/demo/index.html --standalone --lang en   # rebuild the live demo
 node tools/capture-gifs.mjs                                 # re-record the GIFs (Playwright + ffmpeg)
 node mod/tools/capture-media.mjs                            # re-record the Claude Code mod's captures (ffmpeg)
-node tools/release.mjs --tag v1.9.0                    # the classified release assets, in release/<tag>/
+node tools/release.mjs --tag v2.0.0                    # the classified release assets, in release/<tag>/
 ```
 
 The English page is generated from the same template: `examples/fx/showcase.en.txt` holds the translations and

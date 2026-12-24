@@ -10,7 +10,7 @@ tooltips, panel de detalle, búsqueda, trazado de dependencias, secuencias anima
 guiado con modo presentación. Funciona igual como artifact de claude.ai, fichero local o bloque
 dentro de otra página.
 
-Versión **1.9.0** · nació para revisar PRs, pero el motor no sabe
+Versión **2.0.0** · nació para revisar PRs, pero el motor no sabe
 nada de PRs: todo lo que es de código es opcional. Desde la 1.6 también lee **Mermaid** (§7),
 desde la 1.7 dibuja sus formas y tiene componentes de **React** (§7.1), y desde la 1.8 tiene un
 módulo de **efectos** con datos en vivo: partículas por caudal, mapa de calor, gráficos como piezas,
@@ -92,7 +92,7 @@ Mermaid (§7) o PlantUML (§7.5).
 | `dist/graphx.min.js` + `dist/graphx.min.css` | 154 (57) + 74 (14) | el motor suelto, si la página ya trae lo demás |
 | `dist/graphx-<módulo>.min.js` | icons 403 (147) · fx 123 (42) · panels 83 (34) · mermaid 76 (29) · shapes 65 (25) · plantuml 57 (21) · themes 35 (14) · layouts 33 (14) · visuals 18 (7) · tree 11 (5) | cada módulo; se engancha a `window.GraphX` |
 | `dist/graphx-elk.min.js` | 1 241 (372) | ELK suelto. Define `window.ELK` y no evalúa nada hasta que un diagrama lo pide |
-| `dist/esm/*.mjs` | los mismos | un módulo ES por capacidad: `graphx/core`, `/shapes`, `/layouts`, `/tree`, `/fx`, `/mermaid`, `/plantuml`, `/themes`, `/icons`, `/visuals`, `/elk` |
+| `dist/esm/*.mjs` | los mismos | un módulo ES por capacidad: `graphx/core`, `/shapes`, `/layouts`, `/panels`, `/tree`, `/fx`, `/mermaid`, `/plantuml`, `/themes`, `/icons`, `/visuals`, `/elk` |
 | `dist/manifest.json` | | versión, huella de las fuentes, módulos de cada bundle y tamaño, gzip y sha256 de cada fichero |
 
 Con cualquiera de los bundles, una página solo necesita:

@@ -572,5 +572,5 @@
   return { list, get names() { return names(); }, skins: Object.keys(SKINS), aliases: () => Object.assign({}, ALIAS, Object.fromEntries(Object.keys(DEF).map(k => [DEF[k].en, k]))), nameOf: s => { const k = norm(s); return custom.has(k) ? k : nameOf(s); },
     resolve, define, fromBrand, check, tokens: (t, mode) => { const R = resolve(t); return R.def ? Object.assign({}, derive(R.def, mode === 'dark' ? 'dark' : 'light')) : null; },
     create, picker, inject, css: CSS, canvases: CANVAS, fonts: FONTS,
-    color: { parse, hex, contrast, mix, over, toLch, lch, dE, simulate, ensure, on }, version: '1.9.0' };
+    color: { parse, hex, contrast, mix, over, toLch, lch, dE, simulate, ensure, on }, version: '2.0.0' };
 });

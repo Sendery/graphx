@@ -2228,5 +2228,5 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       wave: (ids, dir, o) => wave([].concat(ids).map(A.repOf), dir || 'out', o) };
   }
 
-  return { create, resolve, scale, SCHEMES, PRESETS, DEFAULTS, css: CSS, version: '1.9.0', renderBlocks, parseTable, findLoops, injectCSS: () => injectCSS() };
+  return { create, resolve, scale, SCHEMES, PRESETS, DEFAULTS, css: CSS, version: '2.0.0', renderBlocks, parseTable, findLoops, injectCSS: () => injectCSS() };
 });

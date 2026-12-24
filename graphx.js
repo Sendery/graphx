@@ -4489,5 +4489,5 @@
     return out;
   }
 
-  global.GraphX = Object.assign(global.GraphX || {}, { uml: { rels: Object.keys(UML_REL), aliases: Object.assign({}, REL_ALIAS), ends: k => { const r = relOf({ rel: k }); return r ? Object.assign({ rel: r }, UML_REL[r]) : null; } }, mount, mountAll, buildModel, resolveLink, safeColor, THEME_KEYS, loadELK, ELK_URL, icons: ICON, version: '1.9.0' });
+  global.GraphX = Object.assign(global.GraphX || {}, { uml: { rels: Object.keys(UML_REL), aliases: Object.assign({}, REL_ALIAS), ends: k => { const r = relOf({ rel: k }); return r ? Object.assign({ rel: r }, UML_REL[r]) : null; } }, mount, mountAll, buildModel, resolveLink, safeColor, THEME_KEYS, loadELK, ELK_URL, icons: ICON, version: '2.0.0' });
 })(typeof window !== 'undefined' ? window : globalThis);

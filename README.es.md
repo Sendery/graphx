@@ -7,7 +7,7 @@
 **Un JSON (o un bloque de Mermaid) → una página navegable, animada y autocontenida.**
 Sin servidor, sin paso de compilación, sin framework. Funciona como fichero local, como artifact de claude.ai o como bloque dentro de cualquier web.
 
-![versión](https://img.shields.io/badge/versión-1.9.0-0b7480)
+![versión](https://img.shields.io/badge/versión-2.0.0-0b7480)
 ![mermaid](https://img.shields.io/badge/Mermaid-19%20tipos-ff3670)
 ![formas](https://img.shields.io/badge/formas-85-3cc4cf)
 ![efectos](https://img.shields.io/badge/efectos-35%20KiB%20gzip-b45309)
@@ -498,7 +498,7 @@ PLAYWRIGHT=… CHROMIUM=… npm run bench -- --json antes.json  # carga, montaje
 node examples/fx/build.mjs docs/demo/es/index.html --standalone --lang es   # regenera la demo
 node tools/capture-gifs.mjs                                 # vuelve a grabar los GIF (Playwright + ffmpeg)
 node mod/tools/capture-media.mjs                            # vuelve a grabar las capturas del mod de Claude Code (ffmpeg)
-node tools/release.mjs --tag v1.9.0                    # los distribuibles clasificados de una versión, en release/<tag>/
+node tools/release.mjs --tag v2.0.0                    # los distribuibles clasificados de una versión, en release/<tag>/
 ```
 
 La página en inglés sale de la misma plantilla: `examples/fx/showcase.en.txt` guarda las traducciones y el build

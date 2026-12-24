@@ -1,6 +1,6 @@
 {
-  "version": "1.9.0",
-  "source": "0b11e953bad186f0beca16fd0a0a0f42ec017ed043adca13f2aece9d9eadc699",
+  "version": "2.0.0",
+  "source": "59857a836c8a59dbc7e4426e324ad7a1fb75caeb7a1c8c6908f51242a86286b5",
   "esbuild": "0.25.12",
   "elk": {
     "version": "0.12.0",
@@ -73,27 +73,27 @@
     "graphx-fx.min.js": {
       "bytes": 126240,
       "gzip": 43083,
-      "sha256": "e9506e8745e7eb36821e2225eee2448057d584c728903e94695f6c0d2d3706bd"
+      "sha256": "42e6f1d9e87d846411e2138bdf111b56b1e9c70008b89606865977b053b28d9b"
     },
     "graphx.min.js": {
       "bytes": 202205,
       "gzip": 75951,
-      "sha256": "2e13aab586d639d08e8a4dbd41aa1ba68e27479e1cffd2703892b8a9e2cee0b2"
+      "sha256": "f1020577668cf26c72820836c8376fcec1f35eab182e4dd2bc69886c1548f26b"
     },
     "graphx-mermaid.min.js": {
-      "bytes": 78142,
-      "gzip": 29699,
-      "sha256": "ecf7a974f14bd0b0550f97815f456dfefc6f1a6b08e64525f453cb1e946b9cb5"
+      "bytes": 78350,
+      "gzip": 29784,
+      "sha256": "8daac21a795cc5bf15d6357932916e26176f87874a3731d04816b1966f259344"
     },
     "graphx-plantuml.min.js": {
-      "bytes": 58866,
-      "gzip": 21431,
-      "sha256": "e09d841d19dec8235a654479f75223f92f695d26a46717532add88449d4387ae"
+      "bytes": 59020,
+      "gzip": 21487,
+      "sha256": "2ebdd0b65a970bfbaab7521e70b2204cc9fc1c519d4d6ce7d21905c5900e4c64"
     },
     "graphx-themes.min.js": {
       "bytes": 35912,
       "gzip": 14685,
-      "sha256": "450fed4422178b867cc57302af27e921cdf19a89f665a03cd856eec5f5d89659"
+      "sha256": "09eb9e3a80fd8462ea44db75dfc43f031c875a0c19b22d9773efaf26b66cf80f"
     },
     "graphx-icons.min.js": {
       "bytes": 412724,
@@ -111,9 +111,9 @@
       "sha256": "00df0d6f14927f7ba025d844815a1c50b7704836ede6501c5785ffadb4b53081"
     },
     "graphx.min.css": {
-      "bytes": 95551,
-      "gzip": 18936,
-      "sha256": "d56430de5c3fb18e526d8baecba6e26df8ab3e0c3e2063a3a4890127f5fb394d"
+      "bytes": 95422,
+      "gzip": 18920,
+      "sha256": "94d976aae9a9b60990a925186b2d532fa4a5479b0330588995ceb12772cbb82d"
     },
     "graphx-visuals.min.css": {
       "bytes": 2281,
@@ -121,19 +121,19 @@
       "sha256": "a959eb160b6a578abf3e7f57c2335cb6eed4692632e3d2271c21c28e1c1650df"
     },
     "graphx.bundle.min.js": {
-      "bytes": 2086504,
-      "gzip": 670411,
-      "sha256": "3b0115f19e7d827d4ae0f6f68e2896562831e5bbe9c9c52aee1e0f2bd887edcf"
+      "bytes": 2086737,
+      "gzip": 670549,
+      "sha256": "9a0c1dad3ba05d299261c5378a6048096bc921ede6f90c101649aac8eeda9be0"
     },
     "graphx.lite.min.js": {
-      "bytes": 815641,
-      "gzip": 289427,
-      "sha256": "b63dfce31ecdf8c0f2f0d8bb2fe76c0eb527c81e6ab7f2c651c947ae882f1857"
+      "bytes": 815874,
+      "gzip": 289572,
+      "sha256": "66b71da33c7c8cf044ed8556508b6bee9da91c78681f0f77e9a6d8c74d5a27de"
     },
     "graphx.core.min.js": {
-      "bytes": 420701,
-      "gzip": 143945,
-      "sha256": "dce76ea37ead179432fb90c04de9d5d1d3bb94dfb5eec1e811f8e18df8c70017"
+      "bytes": 420572,
+      "gzip": 143930,
+      "sha256": "ecf8ead8c588c23ec2d2dd1f233851834b9b4ee3926feae9b6ea3a9748b460f2"
     },
     "esm/mod/shapes.mjs": {
       "bytes": 67156,
@@ -178,7 +178,7 @@
     "esm/mod/fx.mjs": {
       "bytes": 126230,
       "gzip": 43096,
-      "sha256": "bade3c65753014c31e4cf91d05d2f543bc40183fdc911bd55324fe09f6103545"
+      "sha256": "7f45e5ed880b8822e5fa888244c85dfcde4248a9720ced9bd5d1f9d466f1b972"
     },
     "esm/fx.mjs": {
       "bytes": 92,
@@ -188,7 +188,7 @@
     "esm/mod/core.mjs": {
       "bytes": 202647,
       "gzip": 76121,
-      "sha256": "ae3f18a3a385540cedc8b2b872a1928256d3ae5077185068f227fb32f2acc9b5"
+      "sha256": "b0b2b1aecfbd3257204eef33bfb65c3d351d39fcc3fcdecef688267ffa8bc650"
     },
     "esm/core.mjs": {
       "bytes": 362,
@@ -196,9 +196,9 @@
       "sha256": "642256022e334342a4e3e076756fd3ab301138d77676a5a68ef9f69eabb45477"
     },
     "esm/mod/mermaid.mjs": {
-      "bytes": 78352,
-      "gzip": 29764,
-      "sha256": "9ab6566e53be45d883b7018dbf5b59fa1e8743a169a6c3f9c25dee180cf2a8db"
+      "bytes": 78560,
+      "gzip": 29849,
+      "sha256": "297e0850a332b759ece237abd67089c44dd12b9f825926c8836517f9fec16214"
     },
     "esm/mermaid.mjs": {
       "bytes": 298,
@@ -206,9 +206,9 @@
       "sha256": "e9fc81ce45deb472aa366da3b777d45a810d8ca8662e8cf5a5a38799b7fa513d"
     },
     "esm/mod/plantuml.mjs": {
-      "bytes": 59076,
-      "gzip": 21487,
-      "sha256": "d518785644474fee0056a8cb92e20378b01c44234b4afb28503e03ffed37822f"
+      "bytes": 59230,
+      "gzip": 21545,
+      "sha256": "d80bb8bc5997c7c6f9321148978ae44faeb03647d4fa7d2d50672a66a5a84730"
     },
     "esm/plantuml.mjs": {
       "bytes": 299,
@@ -218,7 +218,7 @@
     "esm/mod/themes.mjs": {
       "bytes": 35911,
       "gzip": 14693,
-      "sha256": "c4d8197f6a58170758ed5ffc87f9c9b24633db25ddc0fd82b79513bc1be68864"
+      "sha256": "8511f4f6b22b86df44e8abfa78bd51705393d55d5b50aed3125f2444c83224d1"
     },
     "esm/themes.mjs": {
       "bytes": 108,

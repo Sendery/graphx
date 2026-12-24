@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /* Los distribuibles de una versión, clasificados, en release/<tag>/ (git lo ignora), listos para subir a una
  * release de GitHub con su SHA256SUMS.txt y sus notas.
- *   node tools/release.mjs [--tag v1.9.0]        (sin --tag: v<versión de package.json>)
+ *   node tools/release.mjs [--tag v2.0.0]        (sin --tag: v<versión de package.json>)
  *
  *   navegador · todo en uno   graphx-<v>.bundle.min.js      ELK + motor + formas + Mermaid + efectos + estilos
  *   navegador · ligero        graphx-<v>.lite.min.js        lo mismo sin ELK (lo carga de jsDelivr)
  *   estudio de iconos       graphx-<v>-studio.html       demo interactiva sin conexión
+ *   explorador de iconos    graphx-<v>-icons.html        la biblioteca entera, para buscar y copiar
  *   Agent Flow               graphx-<v>-agent-flow.zip     módulo React y visor offline
  *   por módulos               graphx-<v>-modules.zip        cada pieza minificada suelta, con sus estilos
  *   kit                       graphx-<v>-kit.zip            fuentes, dist/, react/, ELK y el ensamblador
@@ -66,8 +67,8 @@ fs.writeFileSync(path.join(mods, 'LEEME.txt'), `GraphX ${V} por módulos, minifi
 
 Con <script>: graphx.min.css · graphx-elk · ${MODULES.filter(m => m.bundle !== false).map(m => minName(m).replace('.min.js', '')).join(' · ')},
 y después GraphX.mountAll(document).
-Solo hacen falta las piezas que se usen: el motor necesita las formas y los layouts; Mermaid, PlantUML, árboles y efectos son
-opcionales. Sin graphx-elk, ELK se carga de jsDelivr cuando un grafo lo necesita.
+Solo hacen falta las piezas que se usen: el motor necesita las formas y los layouts; paneles de datos, Mermaid, PlantUML, árboles,
+efectos y temas son opcionales. graphx-icons (la biblioteca de iconos) no va en los bundles: se carga después del motor. Sin graphx-elk, ELK se carga de jsDelivr cuando un grafo lo necesita.
 Con un bundler: esm/ (import { mount } from './esm/core.mjs'), con sus tipos en types/.
 ELK (EPL-2.0) va modificado, solo con el algoritmo «layered»: la fuente original y la modificación están en el kit.
 Para un solo fichero, graphx-${V}.bundle.min.js (con ELK) o graphx-${V}.lite.min.js (ELK bajo demanda).
@@ -92,6 +93,8 @@ for (const f of ['arquitectura.json', 'red.json', 'acabados.json', 'compra.json'
   copy(r('examples', 'fx', f), path.join(kit, 'examples', 'fx', f));
 }
 execFileSync(process.execPath, ['examples/fx/iconos.mjs'], { cwd: kit, stdio: 'inherit' });
+/* el explorador de iconos, en un solo fichero sin conexión */
+execFileSync(process.execPath, [r('examples', 'icons', 'explorador.mjs'), path.join(OUT, `graphx-${V}-icons.html`)], { stdio: ['ignore', 'ignore', 'inherit'] });
 fs.renameSync(path.join(kit, 'examples', 'arquitectura.html'), path.join(OUT, `graphx-${V}-studio.html`));
 zip(`graphx-${V}-kit.zip`, kit);
 
