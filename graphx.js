@@ -1267,15 +1267,24 @@
     const isOpen = (id, vis, exp) => exp.has(id) && M.get(id).children.some(c => vis.has(c));
     /* Columnas de tarjetas (graphx-layouts): «column», una sola para todo; «lanes», una por carril */
     function inColumns(vis, vedges, exp, form, v) {
-      const one = form === 'column';
+      const one = form === 'column', room = one && FX && FX.hasLoops && FX.hasLoops() ? 40 : 0;
       const L = LAYOUTS.columns({
-        M, roots: G.roots, vis, exp, vedges, lanes: !one, framed: framed(), width: Math.min((v.w - 20) / readK(v) - 12, 420),
+        M, roots: G.roots, vis, exp, vedges, lanes: !one, framed: framed(), width: Math.min((v.w - 20) / readK(v) - 12, 420) - room,
         size: (id, w) => { const n = M.get(id), z = leafSize(n); if (!w || hasShape(n)) return z; const c = cardAt(n, Math.max(w, z.w)); return { w: c.w, h: c.h, fill: true }; },
         /* una pieza plegada con otras dentro asoma 8 px por debajo y por la derecha: la línea acaba ahí */
         over: id => (M.get(id).children.length && !hasShape(M.get(id)) && !isOpen(id, vis, exp) ? 8 : 0),
         label: text => { const b = labelBox(text); return { w: b.w, h: b.h }; }
       });
       clipPaths(L.rects, L.paths, vedges, vis, exp);
+      /* el texto de un retraso («2 meses») va al lado de su línea: en el margen, la caja le hace sitio */
+      vedges.forEach(v => {
+        const e = v.list.length === 1 && v.list[0], txt = e && e.delay && (typeof e.delay === 'string' ? e.delay : e.delay.duration), q = txt && L.paths.get(v.id);
+        if (!q || !q.pts) return;
+        const half = textW(String(txt), 11, 500) + 20, xs = q.pts.map(p => p.x), x0 = Math.min(L.bbox.x, Math.min(...xs) - half), x1 = Math.max(L.bbox.x + L.bbox.w, Math.max(...xs) + half);
+        L.bbox = Object.assign({}, L.bbox, { x: x0, w: x1 - x0 });
+      });
+      /* las insignias de los bucles, a la derecha */
+      if (room) L.bbox = Object.assign({}, L.bbox, { w: L.bbox.w + room });
       return L;
     }
     /* la caja del dibujo con sus marcos de carril, que se añaden después de colocar */
@@ -1818,7 +1827,7 @@
         const m = G0.at(.5);
         [-3.5, 3.5].forEach(k => s('path', { class: 'gx-edelay', d: `M${(m.x + m.ux * k - m.uy * 8).toFixed(1)},${(m.y + m.uy * k + m.ux * 8).toFixed(1)}L${(m.x + m.ux * k + m.uy * 8).toFixed(1)},${(m.y + m.uy * k - m.ux * 8).toFixed(1)}` }, g));
         const txt = typeof late.delay === 'string' ? late.delay : late.delay && typeof late.delay === 'object' && late.delay.duration ? String(late.delay.duration) : '';
-        if (txt && one) { const t = s('text', { class: 'gx-edelayt gx-halo', x: m.x + m.uy * 14, y: m.y - m.ux * 14 + 4 }, g); t.textContent = txt; }
+        if (txt && one) { const t = s('text', { class: 'gx-edelayt gx-halo', x: m.x + m.uy * 14, y: m.y - m.ux * 14 + 4, style: Math.abs(m.uy) > .7 ? `text-anchor:${m.uy > 0 ? 'start' : 'end'}` : null }, g); t.textContent = txt; }
       }
       g._line = line; g._v = v; g._d = d; g._pts = path.pts || null;
       if (FX) FX.edge(g, v, path);
@@ -2293,7 +2302,7 @@
       const v = viewSize(), narrow = isNarrow(v), pad = narrow ? 10 : 26, a = safeArea();
       if (!LAYOUTS || !LAYOUTS.frame) return camFor(b);
       const items = frameItems(), k = readK(v);
-      const o = { w: a.w, h: a.h, pad, spots: a.spots, items, max: narrow ? 1.25 : FLAT ? 1.1 : 1.5 };
+      const o = { w: a.w, h: a.h, pad, spots: a.spots, items, top: stage.classList.contains('gx-stacked'), max: narrow ? 1.25 : FLAT ? 1.1 : 1.5 };
       /* el minimapa y la clave de calor ceden el sitio (`yieldFloats`): solo cuentan si no tienen adónde ir.
          Y si se ve entero no hay minimapa (`placeMore`). */
       const key = stage.querySelector('.gx-heatkey'), soft = [S.miniForced ? null : mini, key].filter(Boolean);

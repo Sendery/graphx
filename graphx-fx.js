@@ -1527,7 +1527,9 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
         /* en el centro del bucle o, si ahí hay una tarjeta u otra insignia, en el hueco libre más cercano */
         const free = (x, y) => !boxes.some(r => x > r.x - 22 && x < r.x + r.w + 22 && y > r.y - 22 && y < r.y + r.h + 22) && !placed.some(p => Math.hypot(p.x - x, p.y - y) < 40);
         let x = x0, y = y0;
-        search: for (let rad = 0; rad <= 420; rad += 24) for (let k = 0; k < (rad ? 16 : 1); k++) {
+        /* en una columna (móvil), el centro es una tarjeta: van en el margen que el motor les deja a la derecha */
+        if (S.form === 'column' && S.bbox) { x = S.bbox.x + S.bbox.w - 21; while (placed.some(p => Math.abs(p.y - y) < 42)) y += 42; }
+        else search: for (let rad = 0; rad <= 420; rad += 24) for (let k = 0; k < (rad ? 16 : 1); k++) {
           const a = k * Math.PI / 8; if (free(x0 + rad * Math.cos(a), y0 + rad * Math.sin(a))) { x = x0 + rad * Math.cos(a); y = y0 + rad * Math.sin(a); break search; }
         }
         placed.push({ x, y });
@@ -1877,7 +1879,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     }
 
     const config = Object.assign({}, cfg);
-    return { config, owners: OWN, cardExtra, shapeExtra, leaf, edge, beforeTween, afterLayout, cam, highlight, trace, select, step, tip, mini, setData, play, stop, destroy,
+    return { config, owners: OWN, hasLoops: () => !!LOOPS, cardExtra, shapeExtra, leaf, edge, beforeTween, afterLayout, cam, highlight, trace, select, step, tip, mini, setData, play, stop, destroy,
       panelActs, panelTop, panelAct, panelMount, edgeBlocks: e => (cfg.blocks && e && Array.isArray(e.blocks) && e.blocks.length ? renderBlocks(e.blocks, { lang }) : ''), timeline, blast: toggleBlast, clearBlast, filterOwners: ids => { ownSel = new Set([].concat(ids || [])); applyOwners(); }, colorOwners: on => { ownColor = !!on; applyOwners(); },
       wave: (ids, dir, o) => wave([].concat(ids).map(A.repOf), dir || 'out', o) };
   }

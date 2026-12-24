@@ -1286,7 +1286,8 @@
   const hits = (cam, r, s) => r.x * cam.k + cam.x < s.x + s.w && (r.x + r.w) * cam.k + cam.x > s.x && r.y * cam.k + cam.y < s.y + s.h && (r.y + r.h) * cam.k + cam.y > s.y;
   /* Encuadra la caja `b` entera, lo más grande posible, sin que un elemento flotante tape ninguna pieza de
      `items`. Un flotante solo quita sitio si de verdad estorba: si cae en una esquina vacía del dibujo, el
-     diagrama usa el lienzo entero. o: { w, h, pad, max, min, spots: [{x,y,w,h}] en px, items: rects del mundo } */
+     diagrama usa el lienzo entero. o: { w, h, pad, max, min, spots: [{x,y,w,h}] en px, items: rects del mundo,
+     top: pegado arriba (un lienzo que crece con el diagrama) } */
   function frame(b, o) {
     const pad = o.pad == null ? 28 : o.pad, items = o.items || [], bw = Math.max(b.w, 1), bh = Math.max(b.h, 1);
     let full = { x: pad, y: pad, w: Math.max(o.w - 2 * pad, 40), h: Math.max(o.h - 2 * pad, 40) };
@@ -1300,7 +1301,7 @@
         if (best && k <= best.k * 1.02) continue;
         const sx = a.w - bw * k, sy = a.h - bh * k;
         /* con holgura, basta con correr el dibujo para que nada quede debajo */
-        const slides = sx < 2 && sy < 2 ? [[.5, .5]] : [[.5, .5], [.5, 0], [.5, 1], [0, .5], [1, .5], [1, 0], [0, 0], [0, 1], [1, 1], [.75, .25], [.25, .75]];
+        const slides = sx < 2 && sy < 2 ? [[.5, .5]] : [...(o.top ? [[.5, 0]] : []), [.5, .5], [.5, 0], [.5, 1], [0, .5], [1, .5], [1, 0], [0, 0], [0, 1], [1, 1], [.75, .25], [.25, .75]];
         for (const [fx, fy] of slides) {
           const cam = { k, x: a.x + sx * fx - b.x * k, y: a.y + sy * fy - b.y * k };
           if (rest.some(s => items.length ? items.some(r => hits(cam, r, s)) : hits(cam, b, s))) continue;
