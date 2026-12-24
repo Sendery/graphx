@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const dest = new URL('../arquitectura.html', import.meta.url);
-execFileSync(process.execPath, ['graphx-build.mjs', 'examples/fx/arquitectura.json', '--out', fileURLToPath(dest), '--height', '446', '--strict'], { cwd: root, stdio: 'inherit' });
+execFileSync(process.execPath, ['graphx-build.mjs', 'examples/fx/arquitectura.json', '--out', fileURLToPath(dest), '--height', '446', '--strict', '--mode', 'bundle'], { cwd: root, stdio: 'inherit' });
 const panel = fs.readFileSync(new URL('iconos.tpl.html', import.meta.url), 'utf8');
 const views = ['arquitectura', 'red', 'acabados'].map(key => {
   const file = 'examples/fx/' + key + '.json';

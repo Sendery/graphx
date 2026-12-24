@@ -1,0 +1,21 @@
+{
+  "//": "Topes en KB (1024 bytes): [sin comprimir, gzip]. Los comprueba tools/verify-dist.mjs. Subir uno es una decisión: que se vea en el commit.",
+  "files": {
+    "graphx.bundle.min.js": [1900, 600],
+    "graphx.lite.min.js": [660, 230],
+    "graphx.core.min.js": [360, 122],
+    "graphx-elk.min.js": [1260, 380],
+    "graphx.min.js": [180, 66],
+    "graphx-fx.min.js": [125, 42],
+    "graphx-themes.min.js": [40, 16],
+    "graphx-icons.min.js": [420, 155],
+    "graphx.min.css": [88, 18]
+  },
+  "pages": {
+    "examples/onboarding-proceso.json": [1760, 550],
+    "examples/mermaid/gantt.mmd": [500, 170],
+    "examples/mermaid/sequence.mmd": [500, 170],
+    "examples/fx/compra.json": [500, 170]
+  },
+  "esm": { "import { fromPlantUML } from 'graphx'": [64, 24], "import { fromMermaid } from 'graphx'": [84, 32], "import { mount } from 'graphx'": [275, 105] }
+}

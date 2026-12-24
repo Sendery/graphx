@@ -20,7 +20,7 @@ de impacto, equipos, bloques ricos en el panel y formas de Mermaid con los mismo
 ```
 graphx.js           el motor (≈1 500 líneas, sin dependencias salvo ELK)
 graphx.css          estilos; todo sale de tokens CSS, tema claro y oscuro
-vendor/elk.bundled.js  el layout (ELK 0.12, ≈1,6 MB, se incrusta en la página)
+vendor/elk.bundled.js  el layout (ELK 0.12, original); vendor/graphx-elk.js, su envoltorio perezoso
 graphx-build.mjs    valida el JSON (o un .mmd/.md de Mermaid), lo enriquece (opcional, con git) y emite la página
 graphx-mermaid.js   conversor de Mermaid → JSON de GraphX, sin depender de Mermaid (§7)
 graphx-shapes.js    las formas (rombos, tablas, barras de gantt, KPI, gauge, donut…) como funciones puras (§7.1)
@@ -39,7 +39,9 @@ examples/           pr-review-stack-202.json (73 piezas, 4 niveles)
                                               Mermaid, almacén, galería y la página de demostración; ver docs/ejemplos.md)
 tools/              verify.mjs (jsdom) · verify-mermaid.mjs · verify-shapes.mjs · verify-tree.mjs · verify-fx.mjs · snap-depth.mjs + snapshot-svg.mjs (rasterizar para mirar)
                     timeline.mjs (una tabla TSV/CSV → línea de tiempo) · capture-docs.mjs (capturas de docs/)
-                    build-dist.mjs (compacta) · release.mjs (los distribuibles de una versión)
+                    sources.mjs (la lista de módulos) · build-dist.mjs (compacta) · verify-dist.mjs (paridad y topes de
+                    peso) · bench-browser.mjs (medidas en un navegador) · release.mjs (los distribuibles de una versión)
+types/              los tipos de cada módulo ESM
 ```
 
 ---
@@ -67,7 +69,9 @@ error aborta; un aviso (piezas sin `summary`, pasos sin foco, demasiadas aristas
 | `--json-out f` | guarda el JSON enriquecido (con Mermaid, el JSON convertido) |
 | `--block N` | con un `.md`, qué bloque ` ```mermaid ` convertir (el primero por defecto) |
 | `--lang es \| en` | con Mermaid, idioma de los textos que genera el conversor |
-| `--mode full \| lite \| dev` | `full` (defecto): bundle minificado con ELK dentro, sin red · `lite`: ELK desde jsDelivr (≈160 KB la página) · `dev`: fuentes sin minificar |
+| `--mode full \| lite \| bundle \| dev` | `full` (defecto): solo los módulos que usa este diagrama, minificados y sin red · `lite`: igual, con ELK desde jsDelivr si hace falta (≈424 KB la página) · `bundle`: el bundle completo · `dev`: fuentes sin minificar |
+| `--with mermaid,tree` | añade módulos que el diagrama no necesita, para llamar a su API desde la página |
+| `--compress` | estilos, datos y código en gzip dentro de la página (§1.1) |
 | `--git <repo> --base <ref> [--head <ref>]` | rellena `additions`/`deletions` de cada fichero con `git diff --numstat` y, con `links.repo` + `links.pr`, el enlace a su diff |
 
 Para publicarlo en claude.ai: la tool `Artifact` con el `.html` generado (mismo fichero = misma URL).
@@ -78,26 +82,58 @@ Mermaid (§7) o PlantUML (§7.5).
 
 ### 1.1 · Versión compacta para artifacts y otras webs
 
-`node tools/build-dist.mjs` genera:
+`npm run dist` genera (tamaños en KB de 1 024 bytes):
 
 | Fichero | Peso (gzip) | Uso |
 |---|---|---|
-| `dist/graphx.bundle.min.js` | 1,7 MB (545 KB) | **un solo `<script>`**: ELK + motor + estilos (se inyectan solos) + monta todos los `[data-gx]` al cargar. Funciona sin red. |
-| `dist/graphx.lite.min.js` | 335 KB (115 KB) | lo mismo **sin ELK**: lo carga de jsDelivr la primera vez (admitido por la CSP de los artifacts de claude.ai). Cambia el origen con `GraphX.elkURL = '…'` antes de cargar. |
-| `dist/graphx.min.js` + `dist/graphx.min.css` | 109 KB + 56 KB | por separado, si la página ya trae ELK o gestiona sus estilos |
-| `dist/graphx-fx.min.js` | 122 KB (41 KB) | los efectos sueltos (los bundles ya los llevan); trae sus estilos y los inyecta |
-| `dist/graphx-themes.min.js` | 35 KB (14 KB) | los temas sueltos (los bundles ya los llevan) |
+| `dist/graphx.bundle.min.js` | 1 863 (588) | **un solo `<script>`**: ELK, motor, módulos y estilos (se inyectan solos); monta todos los `[data-gx]` al cargar. Funciona sin red. |
+| `dist/graphx.lite.min.js` | 621 (216) | lo mismo **sin ELK**: lo carga de jsDelivr la primera vez (admitido por la CSP de los artifacts de claude.ai). Cambia el origen con `GraphX.elkURL = '…'` antes de cargar. |
+| `dist/graphx.core.min.js` | 320 (108) | motor, formas y layouts propios, sin efectos, conversores ni árboles; ELK como en `lite` |
+| `dist/graphx.min.js` + `dist/graphx.min.css` | 153 (57) + 73 (14) | el motor suelto, si la página ya trae lo demás |
+| `dist/graphx-<módulo>.min.js` | icons 403 (147) · fx 122 (42) · mermaid 76 (29) · shapes 60 (23) · plantuml 57 (21) · themes 35 (14) · layouts 33 (14) · visuals 18 (7) · tree 11 (5) | cada módulo; se engancha a `window.GraphX` |
+| `dist/graphx-elk.min.js` | 1 241 (372) | ELK suelto. Define `window.ELK` y no evalúa nada hasta que un diagrama lo pide |
+| `dist/esm/*.mjs` | los mismos | un módulo ES por capacidad: `graphx/core`, `/shapes`, `/layouts`, `/tree`, `/fx`, `/mermaid`, `/plantuml`, `/themes`, `/icons`, `/visuals`, `/elk` |
+| `dist/manifest.json` | | versión, huella de las fuentes, módulos de cada bundle y tamaño, gzip y sha256 de cada fichero |
 
-ELK es el 95 % del peso y ya viene compilado, así que minificarlo apenas ahorra: la compactación de
-verdad es el bundle `lite`. Con cualquiera de los dos bundles, una página solo necesita:
+Con cualquiera de los bundles, una página solo necesita:
 
 ```html
 <script src="graphx.lite.min.js"></script>   <!-- o incrustado en <script>…</script> -->
 <div data-gx data-height="640"><script type="application/json" class="gx-spec">{ …el JSON… }</script></div>
 ```
 
-Si cambias el motor: `node tools/build-dist.mjs` regenera `dist/` (necesita `npx`, descarga esbuild la
-primera vez). Los ensambladores usan `dist/` solo si es más reciente que las fuentes.
+**La página que genera `graphx-build.mjs`** lleva solo lo que su diagrama necesita: ELK si `layout.mode` no es un layout propio, los
+efectos si `fx` enciende alguno, y ni conversores ni árboles, porque el JSON ya viene hecho. Cambiar la orientación, filtrar,
+seleccionar o explorar la estructura no necesitan nada más. Con `fx` apagado en el JSON, activarlo más tarde desde un script
+de la página pide `--with fx`.
+
+| Página | `full` | `--compress` | bundle completo |
+|---|---|---|---|
+| onboarding (ELK y efectos) | 1 668 (516) | 691 (520) | 1 812 (567) |
+| gantt, secuencia o rejilla | 424 (142) | 194 (145) | 1 809 (565) |
+
+`--compress` no es el modo por defecto. Con el código en el disco o detrás de un servidor con gzip, el tiempo hasta el diagrama listo es el
+mismo (±10 ms con la CPU a un cuarto de velocidad); gana en tamaño del fichero y en primer pintado, y pierde en que la página
+no se puede leer ni comparar con un diff, y en que `el._gx` tarda en existir. Descomprime con `DecompressionStream` y, si el navegador no la
+tiene, con un inflate propio. No hace peticiones: vale en `file://`, en un iframe con `sandbox="allow-scripts"` y con una CSP
+que admita scripts en línea. Un servicio que rechace páginas con ficheros comprimidos dentro puede rechazarla: para publicar, usa la normal.
+
+**ELK.** `dist/` lleva elkjs 0.12.0 (EPL-2.0) modificado: `tools/elk-slim.mjs` quita las clases que solo alcanzan los algoritmos
+que GraphX no usa (force, stress, mrtree, radial, disco, rectpacking…) y conserva `layered`. Son 191 KB menos (60 KB con gzip). Lo que
+queda es `layered` y su base (EMF, colecciones de GWT), que no se puede separar sin riesgo. `verify:dist` lo compara con el
+original en grafos al azar. Si tu página pide a ELK otro algoritmo, carga `vendor/elk.bundled.js` antes que GraphX.
+`GraphX.elkWorker = true` ejecuta ELK en un worker creado desde un `blob:`; si no se puede crear, sigue en la página.
+
+**Compilar.** `npm install` y `npm run dist` (un segundo, sin red). La lista de módulos está en `tools/sources.mjs`: un módulo nuevo es una
+línea en `MODULES`, y con ella entra en los bundles, en `dist/`, en las páginas y en el kit. `node tools/build-dist.mjs --profile
+docs=shapes,layouts,core,elk` crea además `dist/graphx.docs.min.js` con esos módulos; `--sourcemap` añade los mapas y `--out` cambia la
+carpeta. El ensamblador usa `dist/` solo si la huella de las fuentes coincide; si no, compila al vuelo.
+
+**Comprobar y medir.** `npm run verify:dist` falla si un fichero o una página supera su tope de `tools/budgets.json`, si un módulo
+ESM no exporta lo que declara o si una página a medida no dibuja lo mismo que el bundle completo. `npm run bench -- --json
+antes.json` mide en Chromium la carga, el montaje, desplegar, orientar, la cámara y la memoria con 100, 300 y 1 000 piezas y con los
+ejemplos grandes; `--compare antes.json` enseña las diferencias. Los dos usan `PLAYWRIGHT` y `CHROMIUM`, como
+`tools/audit-visual.mjs`.
 
 **Incrustarlo en otra página** que ya incluya `vendor/elk.bundled.js`, `graphx.js` y `graphx.css`:
 
@@ -704,7 +740,7 @@ Ejemplos: `examples/plantuml/` (uno por tipo). `node tools/verify-plantuml.mjs [
 ## 8 · Efectos y datos en vivo (graphx-fx.js)
 
 Un módulo opcional: si está cargado (los dos bundles de `dist/` lo llevan), el motor lo engancha; si no,
-nada cambia. Sin requisitos especiales de navegador (SVG, CSS y SMIL) y 37 KB minificado (14 KB con gzip).
+nada cambia. Sin requisitos especiales de navegador (SVG, CSS y SMIL) y 104 KB minificado (35 KB con gzip).
 Todo se configura con `fx`, en la raíz del JSON o en las opciones de montaje (`mount(el, spec, { fx })`,
 `data-fx` en la página), que mandan sobre el JSON:
 
@@ -883,7 +919,7 @@ con canvas, así que la tipografía real queda algo más compacta.
 
 ## 10 · Límites conocidos
 
-- La página pesa ≈1,7 MB por ELK. Sin red funciona igual: todo va dentro.
+- Una página con un grafo de ELK pesa ≈1,6 MB; con un layout propio, ≈0,4 MB (§1.1). Sin red funciona igual: todo va dentro.
 - Por encima de ~300 piezas visibles a la vez el relayout deja de ser instantáneo; plega por nivel.
 - Las aristas que cruzan muchos contenedores pueden dar rodeos: son decisiones de ELK.
 - No hay edición visual: el JSON es la fuente de verdad.

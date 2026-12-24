@@ -12,10 +12,10 @@
  * y los datos salen de examples/en/, que replica examples/ con los ejemplos traducidos. */
 import fs from 'fs';
 import path from 'path';
-import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { execFileSync } from 'child_process';
 import vm from 'vm';
+import { distFresh } from '../../tools/sources.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
@@ -26,9 +26,7 @@ const L = (es, en) => (EN ? en : es);
 const R = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 /* un ejemplo en el idioma de la página: su copia de examples/en/ si existe */
 const local = f => { const t = f.replace(/^examples\//, 'examples/en/'); return EN && fs.existsSync(path.join(ROOT, t)) ? t : f; };
-const SRC = ['graphx.js', 'graphx.css', 'graphx-mermaid.js', 'graphx-plantuml.js', 'graphx-shapes.js', 'graphx-layouts.js', 'graphx-tree.js', 'graphx-fx.js', 'graphx-themes.js'];
-const hash = SRC.reduce((h, f) => h.update(fs.readFileSync(path.join(ROOT, f))), crypto.createHash('sha256')).digest('hex');
-if (R('dist/SOURCE_HASH').trim() !== hash) { console.error('✗ dist/ no corresponde a las fuentes: ejecuta node tools/build-dist.mjs'); process.exit(1); }
+if (!distFresh()) { console.error('✗ dist/ no corresponde a las fuentes: ejecuta node tools/build-dist.mjs'); process.exit(1); }
 const json = f => JSON.parse(R(local(f)));
 const mmd = f => R(local(f));
 const ORDER = ['flowchart', 'shapes', 'sequence', 'class', 'state', 'er', 'mindmap', 'gantt', 'journey', 'timeline', 'git', 'c4', 'architecture', 'block', 'requirement', 'sankey', 'kanban', 'treemap', 'pie'];

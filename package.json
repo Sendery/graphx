@@ -20,6 +20,8 @@
     "verify:layout": "node tools/verify-layout.mjs",
     "verify:uml": "node tools/verify-uml.mjs",
     "verify:plantuml": "node tools/verify-plantuml.mjs",
+    "verify:dist": "node tools/verify-dist.mjs",
+    "bench": "node tools/bench-browser.mjs",
     "tree": "node tools/tree-spec.mjs",
     "gallery": "node examples/gallery/build.mjs",
     "studio": "node examples/temas/build.mjs",
@@ -41,26 +43,93 @@
     "esbuild": "0.25.12",
     "typescript": "^5.9.3"
   },
+  "sideEffects": [
+    "*.css",
+    "./graphx*.js",
+    "./react/*",
+    "./dist/*.js",
+    "./dist/agent-flow/browser.js",
+    "./dist/esm/*.mjs"
+  ],
   "exports": {
-    "./engine": "./graphx.js",
-    "./shapes": "./graphx-shapes.js",
-    "./mermaid": "./graphx-mermaid.js",
-    "./plantuml": "./graphx-plantuml.js",
+    ".": {
+      "types": "./types/index.d.mts",
+      "import": "./dist/esm/index.mjs",
+      "default": "./dist/esm/index.mjs"
+    },
+    "./core": {
+      "types": "./types/core.d.mts",
+      "import": "./dist/esm/core.mjs",
+      "default": "./dist/esm/core.mjs"
+    },
+    "./engine": {
+      "types": "./types/core.d.mts",
+      "import": "./dist/esm/core.mjs",
+      "default": "./graphx.js"
+    },
+    "./shapes": {
+      "types": "./types/shapes.d.mts",
+      "import": "./dist/esm/shapes.mjs",
+      "default": "./graphx-shapes.js"
+    },
+    "./layouts": {
+      "types": "./types/layouts.d.mts",
+      "import": "./dist/esm/layouts.mjs",
+      "default": "./graphx-layouts.js"
+    },
+    "./tree": {
+      "types": "./types/tree.d.mts",
+      "import": "./dist/esm/tree.mjs",
+      "default": "./graphx-tree.js"
+    },
+    "./fx": {
+      "types": "./types/fx.d.mts",
+      "import": "./dist/esm/fx.mjs",
+      "default": "./graphx-fx.js"
+    },
+    "./mermaid": {
+      "types": "./types/mermaid.d.mts",
+      "import": "./dist/esm/mermaid.mjs",
+      "default": "./graphx-mermaid.js"
+    },
+    "./plantuml": {
+      "types": "./types/plantuml.d.mts",
+      "import": "./dist/esm/plantuml.mjs",
+      "default": "./graphx-plantuml.js"
+    },
+    "./visuals": {
+      "types": "./types/visuals.d.mts",
+      "import": "./dist/esm/visuals.mjs",
+      "default": "./graphx-visuals.js"
+    },
+    "./elk": {
+      "types": "./types/elk.d.mts",
+      "import": "./dist/esm/elk.mjs",
+      "default": "./dist/esm/elk.mjs"
+    },
     "./graphx.css": "./graphx.css",
+    "./visuals.css": "./graphx-visuals.css",
     "./react": {
       "types": "./react/index.d.ts",
       "import": "./react/index.mjs"
     },
-    "./layouts": "./graphx-layouts.js",
-    "./tree": "./graphx-tree.js",
-    "./fx": "./graphx-fx.js",
-    "./icons": "./graphx-icons.js",
-    "./themes": "./graphx-themes.js",
+    "./icons": {
+      "types": "./types/icons.d.mts",
+      "import": "./dist/esm/icons.mjs",
+      "default": "./graphx-icons.js"
+    },
+    "./themes": {
+      "types": "./types/themes.d.mts",
+      "import": "./dist/esm/themes.mjs",
+      "default": "./graphx-themes.js"
+    },
     "./agent-flow": {
       "types": "./dist/agent-flow/index.d.mts",
       "import": "./dist/agent-flow/index.mjs"
     },
-    "./agent-flow.css": "./dist/agent-flow/agent-flow.css"
+    "./agent-flow.css": "./dist/agent-flow/agent-flow.css",
+    "./dist/*": "./dist/*",
+    "./package.json": "./package.json"
   },
   "peerDependencies": {
     "react": ">=16.8"

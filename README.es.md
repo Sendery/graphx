@@ -364,7 +364,7 @@ open /tmp/onboarding.html
 
 El ensamblador valida antes de escribir (ids duplicados, extremos que no existen, colores no válidos, enlaces
 inseguros…) y acepta `.json`, `.mmd` y Markdown con un bloque ` ```mermaid `. Con `--strict` los avisos también
-fallan, `--mode lite` carga ELK de un CDN (≈174 KiB con gzip) y `--lang en` genera los textos en inglés.
+fallan, `--mode lite` carga ELK de un CDN (≈143 KiB con gzip) y `--lang en` genera los textos en inglés.
 
 **El diagrama más pequeño**
 
@@ -405,10 +405,14 @@ const g = GraphX.mount(el, spec, { fx: 'neon', lang: 'es' });   // o GraphX.moun
 
 | Fichero | Qué es | Peso (gzip) |
 |---|---|---|
-| `dist/graphx.bundle.min.js` | todo en un `<script>`, ELK incluido, funciona sin red | 1,99 MiB (645 KiB) |
-| `dist/graphx.lite.min.js` | lo mismo sin ELK, que se carga de jsDelivr la primera vez | 617 KiB (214 KiB) |
-| `dist/graphx-fx.min.js` | el módulo de efectos suelto (los bundles ya lo llevan) | 122 KiB (41 KiB) |
+| `dist/graphx.bundle.min.js` | todo en un `<script>`, ELK incluido, funciona sin red | 1,82 MiB (588 KiB) |
+| `dist/graphx.lite.min.js` | lo mismo sin ELK, que se carga de jsDelivr la primera vez | 621 KiB (216 KiB) |
+| `dist/graphx.core.min.js` | solo el motor, las formas y los layouts propios; ELK, de jsDelivr la primera vez | 320 KiB (108 KiB) |
+| `dist/graphx-elk.min.js` | ELK suelto; se evalúa la primera vez que un diagrama lo necesita | 1,21 MiB (372 KiB) |
+| `dist/graphx-fx.min.js` | el módulo de efectos suelto (los bundles ya lo llevan) | 122 KiB (42 KiB) |
 | `dist/graphx-themes.min.js` | los temas sueltos (los bundles ya los llevan) | 35 KiB (14 KiB) |
+| `dist/graphx-icons.min.js` | la biblioteca de iconos completa (opcional: el ensamblador incrusta solo los que se usan) | 403 KiB (147 KiB) |
+| `dist/esm/` · `types/` | un módulo ES por capacidad, con tipos | |
 | `graphx.js` · `graphx.css` | el motor y su tema por tokens (claro y oscuro) | |
 | `graphx-mermaid.js` | conversor de Mermaid → JSON de GraphX, sin depender de Mermaid | |
 | `graphx-plantuml.js` | conversor de PlantUML → JSON de GraphX (clases, objetos, componentes, despliegue, casos de uso, estados, actividad, secuencia), sin depender de PlantUML | |
@@ -422,6 +426,38 @@ const g = GraphX.mount(el, spec, { fx: 'neon', lang: 'es' });   // o GraphX.moun
 | `mod/` | el mod de Claude Code `graphx-mod`: terminal, escritorio y navegador ([mod/README.md](mod/README.md)) | |
 | `skills/graphx/` | la skill de Claude Code `graphx` | |
 | `install.mjs` | el instalador interactivo de la skill y el mod | |
+
+**Qué fichero usar**
+
+| Quieres | Usa | Peso (gzip) |
+|---|---|---|
+| una página para enviar, abrir del disco o publicar | `node graphx-build.mjs spec.json --out pagina.html` | 1,63 MiB (516 KiB) con un grafo de ELK; 424 KiB (142 KiB) con un gantt, una secuencia, una rejilla o cualquier layout propio |
+| el fichero más pequeño en disco | lo mismo con `--compress` | 691 KiB (520 KiB) y 194 KiB (145 KiB) |
+| una página que puede pedir ELK a jsDelivr | lo mismo con `--mode lite` | unos 424 KiB (143 KiB), más ELK si el layout lo necesita |
+| una página que monta diagramas que no conoce de antemano | `dist/graphx.bundle.min.js`, o `--mode bundle` | 1,76 MiB (566 KiB) |
+| tus propias páginas, con red | `dist/graphx.lite.min.js`, o `dist/graphx.core.min.js` sin efectos ni conversores | 562 KiB (194 KiB) · 314 KiB (106 KiB) |
+| una aplicación con bundler | `import { mount } from 'graphx'` | 244 KiB (92 KiB) antes de tu código, sin estilos, efectos ni ELK |
+| solo el conversor de Mermaid o de PlantUML | `import { fromMermaid } from 'graphx'` | 74 KiB (28 KiB) · 57 KiB (21 KiB) |
+
+`graphx-build.mjs` incluye solo lo que necesita el diagrama. ELK se queda fuera si las piezas las coloca un layout propio, y los
+conversores también, porque la página ya lleva el JSON convertido. `--with mermaid,tree` los añade a las páginas que llaman a su API.
+`npm run verify:dist` compara cada ejemplo con el bundle completo en un navegador real, al abrir y tras cada interacción.
+
+`--compress` es opcional. El fichero ocupa menos de la mitad y el primer pintado llega antes, pero por HTTP con gzip pesa lo mismo, no
+carga más rápido y el código de la página deja de ser legible. El diagrama se monta de forma asíncrona: un script que lo
+necesite tiene que esperar a `el._gx`.
+
+```js
+import { mount } from 'graphx';          // motor, formas y layouts propios
+import 'graphx/fx';                      // efectos (opcional)
+import 'graphx/elk';                     // ELK dentro del bundle (opcional; si no, de jsDelivr la primera vez)
+import 'graphx/graphx.css';
+mount(el, spec);
+```
+
+ELK es [elkjs](https://github.com/kieler/elkjs) 0.12.0 (EPL-2.0). `dist/` lleva una copia modificada que solo conserva el
+algoritmo `layered`; el original está en `vendor/elk.bundled.js` y la transformación, en `tools/elk-slim.mjs`. Con
+`GraphX.elkWorker = true` antes de montar, ELK se ejecuta en un worker; donde no se admiten workers, sigue en la página.
 
 </details>
 
@@ -456,6 +492,8 @@ npm run dist                                                # regenera las dos d
 node tools/verify.mjs && node tools/verify-mermaid.mjs      # pruebas sin navegador (jsdom)
 node tools/verify-shapes.mjs && node tools/verify-tree.mjs && node tools/verify-fx.mjs
 node tools/verify-uml.mjs && node tools/verify-plantuml.mjs && npm run verify:agent-flow
+PLAYWRIGHT=… CHROMIUM=… npm run verify:dist                 # topes de peso, ESM y paridad de las páginas en un navegador
+PLAYWRIGHT=… CHROMIUM=… npm run bench -- --json antes.json  # carga, montaje, desplegar, cámara y memoria
 node examples/fx/build.mjs docs/demo/es/index.html --standalone --lang es   # regenera la demo
 node tools/capture-gifs.mjs                                 # vuelve a grabar los GIF (Playwright + ffmpeg)
 node mod/tools/capture-media.mjs                            # vuelve a grabar las capturas del mod de Claude Code (ffmpeg)

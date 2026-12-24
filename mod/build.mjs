@@ -3,7 +3,7 @@
  *
  *   node mod/build.mjs [--to <carpeta>] [--watch]
  *
- * Copia dist/graphx.bundle.min.js (motor + ELK + formas + layouts + árbol + Mermaid + efectos) al visor
+ * Copia dist/graphx.bundle.min.js (el motor completo, con ELK) al visor
  * del mod, en mod/graphx-mod/viewer/vendor/, que git ignora: el bundle se genera con
  * `node tools/build-dist.mjs`. Empaqueta jsdom (del node_modules del repo: `npm install`) en
  * server/vendor/jsdom.cjs, con el que el servidor monta GraphX sin navegador para el terminal, el
@@ -14,7 +14,7 @@
  * .claude-plugin/types. --watch repite la copia cada vez que cambia un fichero del mod. */
 import fs from 'fs';
 import path from 'path';
-import { execFileSync } from 'child_process';
+import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -67,12 +67,14 @@ function bundleJsdom() {
   const version = JSON.parse(fs.readFileSync(pkg, 'utf8')).version;
   const stamp = path.join(out, 'JSDOM_VERSION');
   if (fs.existsSync(file) && fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8').trim() === version) return;
+  let buildSync;
+  try { ({ buildSync } = createRequire(import.meta.url)('esbuild')); } catch (_) { console.error('✗ falta node_modules/esbuild: ejecuta `npm install`'); process.exit(1); }
   fs.mkdirSync(out, { recursive: true });
   const live = path.join(ROOT, '..', '..', 'mod', 'graphx-live', 'server', 'vendor', 'jsdom.cjs');
   const liveStamp = path.join(path.dirname(live), 'JSDOM_VERSION');
   if (fs.existsSync(live) && fs.existsSync(liveStamp) && fs.readFileSync(liveStamp, 'utf8').trim() === version) fs.copyFileSync(live, file);
-  else execFileSync('npx', ['--yes', 'esbuild@0.24.0', '--bundle', '--platform=node', '--format=cjs', '--external:canvas', '--minify', '--legal-comments=none', '--log-level=error', '--sourcefile=jsdom-entry.cjs', `--outfile=${file}`],
-    { cwd: ROOT, input: "module.exports = require('jsdom');", stdio: ['pipe', 'inherit', 'inherit'] });
+  else buildSync({ stdin: { contents: "module.exports = require('jsdom');", resolveDir: ROOT, sourcefile: 'jsdom-entry.cjs' }, absWorkingDir: ROOT,
+    bundle: true, platform: 'node', format: 'cjs', external: ['canvas'], minify: true, legalComments: 'none', logLevel: 'error', outfile: file });
   /* jsdom busca este fichero con require.resolve aunque nunca haga XHR síncrono */
   fs.writeFileSync(path.join(out, 'xhr-sync-worker.js'), '/* graphx no usa XHR síncrono */\n');
   fs.writeFileSync(stamp, version + '\n');

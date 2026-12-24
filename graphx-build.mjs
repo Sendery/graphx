@@ -11,7 +11,10 @@
  * --fragment emite solo el bloque `[data-gx]`, sin motor: la plantilla lo inyecta una vez.
  * --strict  convierte los avisos en error.
  * --check   solo valida (lo usa el ensamblador de la plantilla).
- * --mode full|lite|dev  full (defecto) bundle minificado con ELK · lite ELK desde jsDelivr · dev fuentes
+ * --mode full|lite|bundle|dev  full (defecto) solo los módulos que usa este diagrama, sin red · lite igual, con ELK desde
+ *           jsDelivr · bundle el bundle completo · dev fuentes. tools/page-runtime.mjs explica cada uno.
+ * --with mermaid,tree  añade módulos a la página (para llamar a su API desde ella)
+ * --compress  estilos, datos y código en gzip dentro de la página: menos de la mitad del peso, a cambio de no ser legible
  * --json-out <f> guarda el JSON ya enriquecido (stats y enlaces) para inlinearlo en otra página.
  *
  * La entrada también puede ser Mermaid: un `.mmd`/`.mermaid`, o un `.md` del que se toma el bloque
@@ -24,13 +27,15 @@ import crypto from 'crypto';
 import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { agentFlowHtml, validateAgentFlowDocument } from './tools/agent-flow-document.mjs';
+import { MODULES, byId } from './tools/sources.mjs';
+import { pageRuntime, MODES } from './tools/page-runtime.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const flag = k => args.includes(k);
 /* el fichero de entrada es el primer argumento que no es valor de una opción */
-const VALUED = new Set(['--out', '--title', '--height', '--json-out', '--mode', '--git', '--base', '--head', '--block', '--lang', '--theme']);
+const VALUED = new Set(['--out', '--title', '--height', '--json-out', '--mode', '--git', '--base', '--head', '--block', '--lang', '--theme', '--with']);
 const src = args.find((a, i) => !a.startsWith('--') && !VALUED.has(args[i - 1]));
 const SRC_RE = /\.(json|mmd|mermaid|md|markdown|puml|plantuml|pu|iuml)$/i;
 if (!src || !SRC_RE.test(src)) { console.error('uso: graphx-build.mjs <graph.json | diagrama.mmd | diagrama.puml | doc.md> [--out x.html] [--git <repo> --base <ref>] [--theme nombre] [--fragment]'); process.exit(2); }
@@ -57,16 +62,8 @@ if (input && Object.prototype.hasOwnProperty.call(input, 'agentFlow')) {
 const sandbox = { console: { warn() {}, error() {}, log() {} } };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-shapes.js'), 'utf8'), sandbox);
-vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-layouts.js'), 'utf8'), sandbox);
-vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx.js'), 'utf8'), sandbox);
-vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-mermaid.js'), 'utf8'), sandbox);
-vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-plantuml.js'), 'utf8'), sandbox);
-vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-tree.js'), 'utf8'), sandbox);
-vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-fx.js'), 'utf8'), sandbox);
-vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-icons.js'), 'utf8'), sandbox);
+for (const m of MODULES) vm.runInContext(fs.readFileSync(path.join(HERE, m.file), 'utf8'), sandbox);
 const ICONS = sandbox.GraphX.iconLib;
-vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-themes.js'), 'utf8'), sandbox);
 
 const errors = [], warns = [];
 let spec;
@@ -447,27 +444,17 @@ if (flag('--check')) { console.log(`✓ válido · ${warns.length} avisos`); pro
 /* --- emisión --- */
 const json = JSON.stringify(spec).replace(/</g, '\\u003c');
 const height = opt('--height');
-const block = `<div class="gx-host" data-gx${height ? ` data-height="${+height}"` : ''}><script type="application/json" class="gx-spec">${json}</script></div>`;
+const attrs = height ? ` data-height="${+height}"` : '';
 const escHtml = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-let out;
-if (flag('--fragment')) out = block;
+let out, what = '';
+if (flag('--fragment')) out = `<div class="gx-host" data-gx${attrs}><script type="application/json" class="gx-spec">${json}</script></div>`;
 else {
-  /* --mode full (defecto): bundle minificado con ELK dentro, funciona sin red.
-     --mode lite: sin ELK, se carga de jsDelivr al abrir (≈110 KB + datos).
-     --mode dev:  fuentes sin minificar, para depurar. */
-  const mode = opt('--mode', 'full');
-  const D = f => path.join(HERE, 'dist', f);
-  /* dist/ vale si su huella coincide con la de las fuentes (tools/build-dist.mjs la escribe) */
-  const srcHash = crypto.createHash('sha256').update(fs.readFileSync(path.join(HERE, 'graphx.js'))).update(fs.readFileSync(path.join(HERE, 'graphx.css'))).update(fs.readFileSync(path.join(HERE, 'graphx-mermaid.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-plantuml.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-shapes.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-layouts.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-tree.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-fx.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-themes.js'))).digest('hex');
-  const distOK = fs.existsSync(D('SOURCE_HASH')) && fs.readFileSync(D('SOURCE_HASH'), 'utf8').trim() === srcHash;
-  const fresh = f => distOK && fs.existsSync(D(f));
-  let engine;
-  if (mode !== 'dev' && !fresh(mode === 'lite' ? 'graphx.lite.min.js' : 'graphx.bundle.min.js')) {
-    console.log(`  ⚠ dist/ no existe o no corresponde a las fuentes actuales: ejecuta \`node tools/build-dist.mjs\`. Uso las fuentes (modo dev).`);
-  }
-  if (mode === 'lite' && fresh('graphx.lite.min.js')) engine = `<script>${fs.readFileSync(D('graphx.lite.min.js'), 'utf8')}</script>`;
-  else if (mode !== 'dev' && mode !== 'lite' && fresh('graphx.bundle.min.js')) engine = `<script>${fs.readFileSync(D('graphx.bundle.min.js'), 'utf8')}</script>`;
-  else engine = `<style>${fs.readFileSync(path.join(HERE, 'graphx.css'), 'utf8')}</style>\n<script>${fs.readFileSync(path.join(HERE, 'vendor', 'elk.bundled.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-shapes.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-layouts.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-mermaid.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-plantuml.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-tree.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-fx.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-themes.js'), 'utf8')}</script>\n<script>GraphX.mountAll(document);</script>`;
+  const mode = opt('--mode', 'full'), extra = opt('--with', '').split(',').filter(Boolean), bad = extra.filter(x => x !== 'elk' && !byId(x));
+  if (!MODES.includes(mode)) { console.error(`✗ --mode ${mode} desconocido (válidos: ${MODES.join(', ')})`); process.exit(2); }
+  if (bad.length) { console.error(`✗ --with: módulo desconocido ${bad.join(', ')} (hay: elk, ${MODULES.map(m => m.id).join(', ')})`); process.exit(2); }
+  const rt = await pageRuntime(spec, sandbox.GraphX, { mode, extra, compress: flag('--compress'), log: m => console.log('  ⚠ ' + m) });
+  const block = rt.block(json, attrs);
+  what = ' · ' + rt.what;
   const orbital = (spec.fx?.skin || spec.fx?.preset || spec.fx) === 'orbital';
   out = `<!doctype html>
 <html lang="${spec.lang || 'es'}">
@@ -504,17 +491,17 @@ main footer { display: none; }
 @media (max-width: 800px) { main { padding: 18px 12px; } main .gx-search input { width: 150px; } main .gx-tools > .gx-btn { padding: 0 9px; font-size: 13px; } main > header { padding-left: 50px; } main > header svg { width: 39px; } }
 ` : ''}
 </style>
-</head>
+${rt.head}</head>
 <body>
 <main>
 <header>${orbital ? '<svg viewBox="0 0 52 52" fill="none" stroke="#77e9db" stroke-width="2" aria-hidden="true"><circle cx="26" cy="26" r="16" stroke="#a997ff"/><ellipse cx="26" cy="26" rx="26" ry="8" transform="rotate(-32 26 26)"/><circle cx="42" cy="10" r="3" fill="#77e9db"/><path d="M25 14Q26 23 34 24Q26 25 25 34Q24 25 16 24Q24 23 25 14" fill="white" stroke="none"/></svg>' : ''}<h1>${escHtml(spec.title || '')}</h1>${spec.summary ? `<p>${escHtml(spec.summary)}</p>` : ''}</header>
 ${block}
 <footer>GraphX · ${(spec.nodes || []).length} piezas · ${(spec.edges || []).length} conexiones · ${(spec.flows || []).length} flujos · ${((spec.tour && spec.tour.steps) || []).length} pasos</footer>
 </main>
-${engine}
+${rt.tail}
 </body>
 </html>`;
 }
 const dest = opt('--out', src.replace(SRC_RE, flag('--fragment') ? '.fragment.html' : '.html'));
 fs.writeFileSync(dest, out);
-console.log(`✓ ${dest} (${Math.round(out.length / 1024)} KB) · ${(spec.nodes || []).length} nodos · ${(spec.edges || []).length} aristas · profundidad ${G.maxDepth + 1} · ${warns.length} avisos`);
+console.log(`✓ ${dest} (${Math.round(Buffer.byteLength(out) / 1024)} KB${what}) · ${(spec.nodes || []).length} nodos · ${(spec.edges || []).length} aristas · profundidad ${G.maxDepth + 1} · ${warns.length} avisos`);

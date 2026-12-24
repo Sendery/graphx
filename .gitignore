@@ -9,3 +9,6 @@ release/
 
 # ramas de trabajo locales
 .worktrees/
+
+# mapas de build-dist.mjs --sourcemap
+dist/**/*.map

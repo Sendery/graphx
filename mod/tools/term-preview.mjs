@@ -21,11 +21,12 @@
  *                                    `hold:ms` graba ese tiempo, `click:x,y` o `hover:x,y`; empieza sin espera,
  *                                    así que se ve la cascada de entrada (necesita ffmpeg)
  *
- * Necesita `node mod/build.mjs` (el motor del servidor) y npx (esbuild). */
+ * Necesita `node mod/build.mjs` (el motor del servidor) y esbuild (npm install). */
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { build } from 'esbuild';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MOD = path.join(HERE, '..', 'graphx-mod');
@@ -41,7 +42,7 @@ if (lang !== 'es' && lang !== 'en') { console.error('--lang: es o en'); process.
 /* el módulo, empaquetado */
 const out = path.join(HERE, '.cache', 'canvas.mjs');
 fs.mkdirSync(path.dirname(out), { recursive: true });
-execFileSync('npx', ['--yes', 'esbuild@0.24.0', path.join(MOD, 'hooks', 'canvas.tsx'), '--bundle', '--format=esm', '--platform=neutral', '--jsx-factory=h', '--jsx-fragment=Fragment', '--external:claude-code', `--outfile=${out}`, '--log-level=error'], { stdio: 'inherit' });
+await build({ entryPoints: [path.join(MOD, 'hooks', 'canvas.tsx')], bundle: true, format: 'esm', platform: 'neutral', jsxFactory: 'h', jsxFragment: 'Fragment', external: ['claude-code'], outfile: out, logLevel: 'error' });
 globalThis.Fragment = 'Fragment';
 globalThis.h = (type, props, ...children) => {
   const p = Object.assign({}, props || {}, children.length ? { children: children.flat(Infinity) } : {});
