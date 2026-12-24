@@ -59,8 +59,8 @@ export declare function mountAll(root?: ParentNode): GraphXInstance[];
 export declare function buildModel(spec: GraphXSpec): { warn: string[]; maxDepth: number; roots: string[]; [key: string]: unknown };
 export declare function resolveLink(link: GraphXLink, ctx?: unknown): unknown;
 export declare function safeColor(value: string): string | null;
-/** La clase ELK: la incluida en la página o la que se descarga. */
-export declare function loadELK(): Promise<new (options?: unknown) => { layout(graph: unknown, options?: unknown): Promise<unknown> }>;
+/** La clase ELK: la incluida en la página o la que se descarga. Con `big`, la que calcula en un worker, si se puede. */
+export declare function loadELK(big?: boolean): Promise<new (options?: unknown) => { layout(graph: unknown, options?: unknown): Promise<unknown> }>;
 export declare const uml: { rels: string[]; aliases: Record<string, string>; ends(rel: string): { rel: string; head?: string; tail?: string; line?: string } | null };
 export declare const THEME_KEYS: string[];
 export declare const version: string;
@@ -68,7 +68,8 @@ export declare const version: string;
 export declare const GraphX: {
   /** De dónde se descarga ELK si no está en la página. */
   elkURL?: string;
-  /** true antes del primer layout: calcula en un Web Worker (solo con `graphx/elk` o los bundles que lo incluyen). */
+  /** Antes de montar: `true` calcula siempre en un Web Worker y `false`, nunca; sin definir, solo los diagramas grandes.
+   *  Necesita `graphx/elk` o un bundle que lo incluya. */
   elkWorker?: boolean;
   mount: typeof mount;
   mountAll: typeof mountAll;

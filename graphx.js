@@ -257,6 +257,13 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const lerpRect = (a, b, t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), w: lerp(a.w, b.w, t), h: lerp(a.h, b.h, t) });
   const raf = global.requestAnimationFrame ? global.requestAnimationFrame.bind(global) : (f => setTimeout(() => f(Date.now()), 16));
+  /* huella de un texto en 53 bits */
+  function hash(t) {
+    let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return 4294967296 * (2097151 & b) + (a >>> 0);
+  }
   const now = () => (global.performance && performance.now) ? performance.now() : Date.now();
   const measureText = textW, trimText = fitText;
   let uid = 0;
@@ -1257,6 +1264,23 @@
 
     /* --- layout con ELK --- */
     let elk = null;
+    /* ELK se lleva casi todo el tiempo de un layout, y el mismo grafo da siempre el mismo dibujo: se guardan los
+       últimos (hasta unos 4 MB de texto). Volver a desplegar, girar y deshacer, o plegar y abrir salen de aquí. */
+    const placed = new Map(), placing = new Map(); let placedSize = 0;
+    async function place(graph) {
+      const key = hash(JSON.stringify(graph)), hit = placed.get(key);
+      if (hit) { placed.delete(key); placed.set(key, hit); return { res: JSON.parse(hit), key }; }
+      /* encargado ya por adelantado (`ahead`) */
+      if (placing.has(key)) return { res: await placing.get(key), key };
+      const job = elk.layout(graph); placing.set(key, job);
+      let res; try { res = await job; } finally { placing.delete(key); }
+      const text = JSON.stringify(res);
+      if (text.length < 4e6 && !placed.has(key)) {
+        placed.set(key, text); placedSize += text.length;
+        for (const [k, t] of placed) { if (placedSize <= 4e6) break; placed.delete(k); placedSize -= t.length; }
+      }
+      return { res, key };
+    }
     const strictLanes = (spec.layout && spec.layout.lanes) !== 'flow' && (spec.lanes || []).length > 1;
     /* `layout.cycles`: cómo se rompen los ciclos. "dfs" invierte solo las aristas de retorno de un
        recorrido en profundidad que empieza por las piezas escritas primero (como dagre, el layout de
@@ -1341,11 +1365,12 @@
        columnas) en la misma dirección y, solo si quien lo escribió no fijó la orientación, la otra
        orientación. Una alternativa tiene que ganar con holgura a la anterior. `layout.adapt: false` lo apaga. */
     const freeDir = !spec.direction || !!(spec.layout && spec.layout.orient === 'auto');
+    const picks = new Map();
     async function fitLayout(vis, vedges, exp, keep) {
       const my = S.layoutId, v = viewSize(), dir0 = S.dir, t0 = now();
-      const run = async o => {
+      const run = async (o, back) => {
         S.flow = o.dir; S.form = o.form || '';
-        const L = o.form ? inColumns(vis, vedges, exp, o.form, v) : await elkLayout(vis, vedges, exp, o);
+        const L = o.form ? inColumns(vis, vedges, exp, o.form, v) : await elkLayout(vis, vedges, exp, o, back);
         L.dir = o.dir; L.form = o.form || ''; L.plan = o; return L;
       };
       /* al abrir o plegar una pieza se conserva la forma que ya tenía el diagrama */
@@ -1354,29 +1379,36 @@
       const phone = adaptive && sized() && isNarrow(v) && LAYOUTS.columns && !(S.dirPinned && dir0 === 'right');
       if (phone && [...vis].filter(id => !isOpen(id, vis, exp)).length > 4) return run(S.plan = { dir: 'down', form: 'column' });
       S.plan = { dir: dir0 };
-      const base = await run(S.plan);
-      if (!adaptive || !sized()) return base;
-      const k = readK(v), pad = isNarrow(v) ? 10 : 26, W = v.w - 2 * pad, H = v.h - 2 * pad;
-      if (phone && Math.min(W / base.bbox.w, H / base.bbox.h) < k * READ_OK) return run(S.plan = { dir: 'down', form: 'column' });
-      const zoom = L => { S.flow = L.dir; S.form = L.form; const b = boundsOf(L); return Math.min(W / b.w, H / b.h) / k; };
-      const area = L => { S.flow = L.dir; S.form = L.form; const b = boundsOf(L); return Math.min(1, W / (b.w * k)) * Math.min(1, H / (b.h * k)); };
+      const k = readK(v), pad = isNarrow(v) ? 10 : 26, W = v.w - 2 * pad, H = v.h - 2 * pad, aspect = Math.max(.5, W / H);
       const other = dir0 === 'down' ? 'right' : 'down', plans = [[{ dir: dir0, tight: 1 }, 1]];
-      const aspect = Math.max(.5, W / H);
       /* carriles: cada uno, del ancho de una tarjeta, con su recorrido hacia abajo */
       if (strictLanes && dir0 === 'right' && LAYOUTS.columns) plans.push([{ dir: 'right', form: 'lanes' }, 1]);
       if (!strictLanes) plans.push([{ dir: dir0, tight: 1, wrap: aspect }, .86]);
       if (freeDir && !S.dirPinned) { plans.push([{ dir: other, tight: 1 }, .84]); if (!strictLanes) plans.push([{ dir: other, tight: 1, wrap: aspect }, .74]); }
+      /* uno grande no va a caber entero: si hay workers para ello, las dos primeras alternativas se calculan a la vez */
+      const wide = adaptive && sized() && !phone && elk && elk.wide && elk.wide() > 2 && vis.size >= 100;
+      const first = run(S.plan);
+      if (wide) { plans.filter(([o]) => !o.form).slice(0, 2).forEach(([o]) => elkLayout(vis, vedges, exp, o, 'ahead')); S.flow = dir0; S.form = ''; }
+      const base = await first;
+      if (!adaptive || !sized()) return base;
+      if (phone && Math.min(W / base.bbox.w, H / base.bbox.h) < k * READ_OK) return run(S.plan = { dir: 'down', form: 'column' });
+      const zoom = L => { S.flow = L.dir; S.form = L.form; const b = boundsOf(L); return Math.min(W / b.w, H / b.h) / k; };
+      const area = L => { S.flow = L.dir; S.form = L.form; const b = boundsOf(L); return Math.min(1, W / (b.w * k)) * Math.min(1, H / (b.h * k)); };
+      /* ya se eligió para este mismo dibujo y este lienzo: la misma, sin probar las demás */
+      const pickKey = [base.key, Math.round(W), Math.round(H), S.dirPinned].join(), was = picks.get(pickKey);
+      if (was) return was.plan ? run(S.plan = was.plan, was.back) : base;
       let best = base, z = zoom(base), score = Math.min(z, 1.05) + area(base);
       /* un grafo grande cuesta más de colocar: se prueba mientras no se note la espera */
       const budget = Math.max(260, (now() - t0) * 2.5);
       for (const [o, bias] of plans) {
         if (z >= .98 || my !== S.layoutId || now() - t0 > budget) break;
-        let L; try { L = await run(o); } catch (_) { continue; }
+        let L; try { L = await run(o, o === plans[0][0] ? base.back : null); } catch (_) { continue; }
         const zl = zoom(L), sc = (Math.min(zl, 1.05) + area(L)) * bias;
         if (sc > score * 1.03) { best = L; z = zl; score = sc; }
       }
       S.flow = best.dir; S.form = best.form; S.plan = best.plan;
       vedges.forEach(e => { e.back = best.back.has(e.id); });
+      if (my === S.layoutId) picks.set(pickKey, { plan: best === base ? null : best.plan, back: best.back });
       return best;
     }
     const isOpen = (id, vis, exp) => exp.has(id) && M.get(id).children.some(c => vis.has(c));
@@ -1408,7 +1440,9 @@
       const x0 = Math.min(...B.map(b => b.x)), x1 = Math.max(...B.map(b => b.x + b.w)), y0 = Math.min(...B.map(b => b.y)), y1 = Math.max(...B.map(b => b.y + b.h));
       return { x: x0 - 12, y: y0 - 12, w: x1 - x0 + 24, h: y1 - y0 + 24 };
     }
-    async function elkLayout(vis, vedges, exp, how) {
+    /* `known`: las aristas que vuelven atrás, si ya se saben de otra colocación en la misma dirección. No dependen
+       de los huecos, así que se ahorra la pasada que las busca. */
+    async function elkLayout(vis, vedges, exp, how, known) {
       const tight = !!how.tight, dirNow = how.dir;
       const make = id => {
         const n = M.get(id);
@@ -1511,7 +1545,7 @@
         const dfs = id => { st.set(id, 1); (out.get(id) || []).forEach(v => { const k = st.get(v.to); if (k === 1) rev.add(v.id); else if (!k) dfs(v.to); }); st.set(id, 2); };
         ids.filter(id => !indeg.get(id)).concat(ids).forEach(id => { if (!st.get(id)) dfs(id); });
       }
-      if (!elk) elk = new (await loadELK())();
+      if (!elk) elk = new (await loadELK(M.size + G.edges.length >= 200))();
       const rectsOf = res => {
         const r = new Map(); const walk = n => { if (n.id !== ' gx-root') r.set(n.id, { x: n.x, y: n.y, w: n.width, h: n.height }); (n.children || []).forEach(walk); }; walk(res);
         /* el carril que fue suelto (`looseLanes`) vuelve a ser la caja de sus piezas */
@@ -1546,17 +1580,18 @@
       /* Una arista que acaba «antes» que su origen obliga a ELK a rodear contenedores enteros
          y a reservar canales vacíos para ello. Se detecta en una primera pasada, se saca del
          layout y se dibuja como arco sobre las posiciones de la segunda. */
-      let res = await elk.layout(buildGraph(vedges));
+      if (known === 'ahead') { place(buildGraph(vedges)).catch(() => { }); return null; }
+      let { res, key } = known ? {} : await place(buildGraph(vedges));
       const down = dirNow === 'down';
-      const c1 = rectsOf(res), ctr = (m, id) => { const r = m.get(id); return down ? r.y + r.h / 2 : r.x + r.w / 2; };
+      const c1 = res && rectsOf(res), ctr = (m, id) => { const r = m.get(id); return down ? r.y + r.h / 2 : r.x + r.w / 2; };
       const laneIx = id => { const l = M.get(id).laneId; return l != null ? M.get(l).order : -1; };
       /* `layout.backEdges: "route"`: ELK traza también las que vuelven atrás, esquivando piezas y notas */
       /* con el recorrido partido, ir hacia atrás es lo normal al cambiar de fila: las traza todas ELK */
       const routeBack = how.wrap || (spec.layout && spec.layout.backEdges === 'route');
-      const back = new Set(routeBack ? [] : vedges.filter(v => c1.has(v.from) && c1.has(v.to) && (
+      const back = known || new Set(routeBack ? [] : vedges.filter(v => c1.has(v.from) && c1.has(v.to) && (
         (strictLanes && laneIx(v.to) >= 0 && laneIx(v.from) >= 0 ? laneIx(v.to) < laneIx(v.from) : false) ||
         ((!strictLanes || laneIx(v.to) === laneIx(v.from)) && ctr(c1, v.to) < ctr(c1, v.from) - 12))).map(v => v.id));
-      if (back.size) res = await elk.layout(buildGraph(vedges.filter(v => !back.has(v.id))));
+      if (back.size || known) ({ res, key } = await place(buildGraph(vedges.filter(v => !back.has(v.id)))));
       vedges.forEach(v => { v.back = back.has(v.id); });
       const rects = rectsOf(res);
       const paths = new Map();
@@ -1598,7 +1633,7 @@
         paths.set(v.id, { d, label: lb ? { x: lx - lb.w / 2, y: ly - lb.h / 2, w: lb.w, h: lb.h } : null });
       }
       if (bb.y < 0) { bb.h -= bb.y; }
-      return { rects, paths, bbox: bb, back };
+      return { rects, paths, bbox: bb, back, key };
     }
 
     /* --- elementos de nodo --- */
@@ -4444,7 +4479,13 @@
      está admitido por la CSP de los artifacts de claude.ai. */
   const ELK_URL = 'https://cdn.jsdelivr.net/npm/elkjs@0.12.0/lib/elk.bundled.js';
   let elkLoading = null;
-  function loadELK() {
+  /* `big`: un diagrama cuyo layout bloquearía la página más de ~50 ms se calcula en un worker, si ELK viene de
+     vendor/graphx-elk.js y la página no lo ha desactivado con `GraphX.elkWorker = false` */
+  function loadELK(big) {
+    if (big && global.GraphX.elkWorker == null) {
+      const own = Object.getOwnPropertyDescriptor(global, 'ELK'), W = own && own.get && own.get.worker && own.get.worker();
+      if (W) return Promise.resolve(W);
+    }
     if (global.ELK) return Promise.resolve(global.ELK);
     if (elkLoading) return elkLoading;
     elkLoading = new Promise((res, rej) => {
