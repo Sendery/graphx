@@ -50,7 +50,7 @@ ok(MODES.every(m => { const g = pal('impresion', m).map(grey).sort((a, b) => a -
 }
 ok(!/url\(|@import|https?:/.test(TH.css) && Object.values(TH.fonts).every(f => /sans-serif$|serif$|monospace$/.test(f)), 'sin recursos externos: pilas de fuentes del sistema con genérica al final');
 ok(!/\n\.gx\.gx-cv-/.test(TH.css) && /\.gx\.gx-themed\.gx-cv-glow > \.gx-stage/.test(TH.css), 'el lienzo del tema gana a la cuadrícula de `fx`, se inyecte antes o después');
-ok(/\.gx-fig \{ stroke-width: max\(1\.8px/.test(TH.css) && /\.gx-seq-p[^{]*\{ stroke-width: max\(1px/.test(TH.css), 'un tema sin contorno no borra las figuras de solo trazo ni las cabeceras de secuencia');
+ok(/\.gx-stale\) > [^{]*\{ stroke-width: max\(1\.4px/.test(TH.css) && /\.gx-fig \{ stroke-width: max\(1\.8px/.test(TH.css) && /\.gx-seq-p[^{]*\{ stroke-width: max\(1px/.test(TH.css), 'un tema sin contorno no borra lo que el contorno dice, las figuras de solo trazo ni las cabeceras de secuencia');
 
 console.log('— en el motor —');
 const page = (spec, attrs, themes) => `<!doctype html><html><head><style>${R('graphx.css')}</style></head><body>

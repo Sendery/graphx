@@ -417,6 +417,8 @@
 .gx-themed .gx-card:not(.ghost), .gx-themed .gx-shape > .gx-card:not(.ghost) { stroke-width: calc(var(--gx-sw) * 1px); }
 .gx-themed .gx-leaf.has-c:not(.has-f):not(.gx-shape) > .gx-card, .gx-themed .gx-shape.has-c:is(.fam-flow, .fam-card, .fam-tile):not(.has-f):not(.sh-gbar):not(.sh-sbar) > .gx-card:not(.ghost) { fill: color-mix(in srgb, var(--gx-c) var(--gx-tint), var(--gx-card)); }
 /* las figuras de solo trazo (actor) no pueden quedarse sin él en un tema sin contorno */
+/* donde el contorno es un dato (cambio, dato pasado de fecha), se dibuja aunque el tema no lleve */
+.gx-themed .gx-node:is(.d-added, .d-removed, .gx-stale) > .gx-card:not(.ghost) { stroke-width: max(1.4px, calc(var(--gx-sw) * 1px)); }
 .gx-themed .gx-shape > .gx-card.gx-fig { stroke-width: max(1.8px, calc(var(--gx-sw) * 1px)); }
 .gx-themed.gx-ink .gx-leaf.has-c:not(.gx-shape) > .gx-card, .gx-themed.gx-ink .gx-shape.has-c:not(.fam-c4):not(.sh-sbar) > .gx-card:not(.ghost) { stroke: var(--gx-card-line); }
 .gx-themed.gx-ink .gx-leaf.has-c:not(.gx-shape) > .gx-accent { opacity: 1; }
