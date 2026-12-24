@@ -30,10 +30,10 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const flag = k => args.includes(k);
 /* el fichero de entrada es el primer argumento que no es valor de una opción */
-const VALUED = new Set(['--out', '--title', '--height', '--json-out', '--mode', '--git', '--base', '--head', '--block', '--lang']);
+const VALUED = new Set(['--out', '--title', '--height', '--json-out', '--mode', '--git', '--base', '--head', '--block', '--lang', '--theme']);
 const src = args.find((a, i) => !a.startsWith('--') && !VALUED.has(args[i - 1]));
 const SRC_RE = /\.(json|mmd|mermaid|md|markdown|puml|plantuml|pu|iuml)$/i;
-if (!src || !SRC_RE.test(src)) { console.error('uso: graphx-build.mjs <graph.json | diagrama.mmd | diagrama.puml | doc.md> [--out x.html] [--git <repo> --base <ref>] [--fragment]'); process.exit(2); }
+if (!src || !SRC_RE.test(src)) { console.error('uso: graphx-build.mjs <graph.json | diagrama.mmd | diagrama.puml | doc.md> [--out x.html] [--git <repo> --base <ref>] [--theme nombre] [--fragment]'); process.exit(2); }
 
 const input = /\.json$/i.test(src) ? JSON.parse(fs.readFileSync(src, 'utf8')) : null;
 if (input && Object.prototype.hasOwnProperty.call(input, 'agentFlow')) {
@@ -64,6 +64,7 @@ vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-mermaid.js'), 'utf8'), s
 vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-plantuml.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-tree.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-fx.js'), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-themes.js'), 'utf8'), sandbox);
 
 const errors = [], warns = [];
 let spec;
@@ -89,6 +90,9 @@ else {
   r.warnings.forEach(w => warns.push(from + ', ' + w));
   console.log(`${from}: ${r.type} → ${spec.nodes.length} piezas, ${spec.edges.length} conexiones${(spec.flows || []).length ? `, ${spec.flows.length} flujo` : ''}`);
 }
+
+/* `--theme` manda sobre el tema del JSON (un nombre; los tokens del JSON se quedan encima) */
+if (opt('--theme')) spec.theme = Object.assign({}, spec.theme && typeof spec.theme === 'object' ? spec.theme : null, { name: opt('--theme') });
 
 /* --- el propio modelo del motor detecta ids duplicados, padres y extremos desconocidos, ciclos --- */
 const G = sandbox.GraphX.buildModel(spec);
@@ -308,8 +312,15 @@ Object.entries(spec.statuses || {}).forEach(([k, v]) => checkColor(v && v.color,
 ((spec.legend && spec.legend.edges) || []).forEach((e, i) => checkColor(e.color, `legend.edges[${i}]`));
 (spec.flows || []).forEach(f => (f.messages || []).forEach(m => checkColor(m.color, `flujo ${f.id}, mensaje ${m.id}`)));
 if (spec.theme) {
-  const known = new Set(sandbox.GraphX.THEME_KEYS);
-  const sets = spec.theme.light || spec.theme.dark ? [['light', spec.theme.light || {}], ['dark', spec.theme.dark || {}]] : [['theme', spec.theme]];
+  const known = new Set(sandbox.GraphX.THEME_KEYS), TH = sandbox.GraphX.themes, th = spec.theme;
+  const OWN = ['name', 'base', 'brand', 'label', 'mode', 'colors', 'font', 'radius', 'stroke', 'edgeWidth', 'tint', 'canvas', 'head', 'edges', 'labels'];
+  const R = TH.resolve(JSON.parse(JSON.stringify(th))), named = typeof th === 'string' || OWN.some(k => th[k] != null);
+  if (R.warn) (/^theme: /.test(R.warn) ? warns : errors).push(R.warn);
+  if (named && typeof th === 'object') {
+    if (th.mode != null && !['light', 'dark', 'auto'].includes(th.mode)) errors.push(`theme.mode «${th.mode}»: usa light, dark o auto`);
+    TH.check(JSON.parse(JSON.stringify(th))).slice(0, 6).forEach(x => warns.push(`theme (${x.mode}), ${x.what}: contraste ${x.ratio}, por debajo de ${x.min}`));
+  }
+  const sets = named ? [['light', (typeof th === 'object' && th.light) || {}], ['dark', (typeof th === 'object' && th.dark) || {}]] : spec.theme.light || spec.theme.dark ? [['light', spec.theme.light || {}], ['dark', spec.theme.dark || {}]] : [['theme', spec.theme]];
   sets.forEach(([mode, set]) => Object.entries(set).forEach(([k, v]) => {
     if (!known.has(k)) warns.push(`theme.${mode}.${k}: token desconocido (válidos: ${[...known].join(', ')})`);
     else if (!sandbox.GraphX.safeColor(v)) errors.push(`theme.${mode}.${k}: color no válido «${v}»`);
@@ -420,7 +431,7 @@ else {
   const mode = opt('--mode', 'full');
   const D = f => path.join(HERE, 'dist', f);
   /* dist/ vale si su huella coincide con la de las fuentes (tools/build-dist.mjs la escribe) */
-  const srcHash = crypto.createHash('sha256').update(fs.readFileSync(path.join(HERE, 'graphx.js'))).update(fs.readFileSync(path.join(HERE, 'graphx.css'))).update(fs.readFileSync(path.join(HERE, 'graphx-mermaid.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-plantuml.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-shapes.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-layouts.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-tree.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-fx.js'))).digest('hex');
+  const srcHash = crypto.createHash('sha256').update(fs.readFileSync(path.join(HERE, 'graphx.js'))).update(fs.readFileSync(path.join(HERE, 'graphx.css'))).update(fs.readFileSync(path.join(HERE, 'graphx-mermaid.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-plantuml.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-shapes.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-layouts.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-tree.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-fx.js'))).update(fs.readFileSync(path.join(HERE, 'graphx-themes.js'))).digest('hex');
   const distOK = fs.existsSync(D('SOURCE_HASH')) && fs.readFileSync(D('SOURCE_HASH'), 'utf8').trim() === srcHash;
   const fresh = f => distOK && fs.existsSync(D(f));
   let engine;
@@ -429,7 +440,7 @@ else {
   }
   if (mode === 'lite' && fresh('graphx.lite.min.js')) engine = `<script>${fs.readFileSync(D('graphx.lite.min.js'), 'utf8')}</script>`;
   else if (mode !== 'dev' && mode !== 'lite' && fresh('graphx.bundle.min.js')) engine = `<script>${fs.readFileSync(D('graphx.bundle.min.js'), 'utf8')}</script>`;
-  else engine = `<style>${fs.readFileSync(path.join(HERE, 'graphx.css'), 'utf8')}</style>\n<script>${fs.readFileSync(path.join(HERE, 'vendor', 'elk.bundled.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-shapes.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-layouts.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-mermaid.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-plantuml.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-tree.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-fx.js'), 'utf8')}</script>\n<script>GraphX.mountAll(document);</script>`;
+  else engine = `<style>${fs.readFileSync(path.join(HERE, 'graphx.css'), 'utf8')}</style>\n<script>${fs.readFileSync(path.join(HERE, 'vendor', 'elk.bundled.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-shapes.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-layouts.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-mermaid.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-plantuml.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-tree.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-fx.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-themes.js'), 'utf8')}</script>\n<script>GraphX.mountAll(document);</script>`;
   const orbital = (spec.fx?.skin || spec.fx?.preset || spec.fx) === 'orbital';
   out = `<!doctype html>
 <html lang="${spec.lang || 'es'}">

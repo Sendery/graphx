@@ -29,7 +29,7 @@
   const OFF = KEYS.reduce((o, k) => (o[k] = false, o), {});
   /* lo que se enciende sin pedirlo: mejoras discretas y lo que piden los datos */
   const DEFAULTS = Object.assign({}, OFF, { particles: 'data', waves: true, heat: true, spark: true, progress: true, alerts: true, grid: true, lod: true, hoverFlow: true,
-    owners: true, blast: true, blocks: true, timeline: true, attach: true, loops: true });
+    owners: true, blast: true, blocks: true, timeline: true, attach: true, loops: true, autoColor: 'theme' });
   const VIVID = { particles: true, play: true, spotlight: true, entrance: 'cascade', glow: true, gradient: true, autoColor: 'auto' };
   const PRESETS = {
     calm: {}, off: OFF, none: OFF,
@@ -793,31 +793,48 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     const PT = cfg.particles ? Object.assign({ mode: cfg.particles === true ? 'flow' : cfg.particles, speed: 1, density: 1, max: 260 }, obj(cfg.particles)) : null;
     if (PT && typeof PT.mode !== 'string') PT.mode = 'flow';
     const PLAY = cfg.play ? Object.assign({ hop: 620, loop: false }, obj(cfg.play)) : null;
-    const HC = cfg.heat ? Object.assign({ scheme: 'traffic', rollup: 'max', key: true }, obj(cfg.heat)) : null;
+    const HC = cfg.heat ? Object.assign({ scheme: null, rollup: 'max', key: true }, obj(cfg.heat)) : null;
+    /* sin escala pedida, la del tema (la de daltonismo no va de verde a rojo) o la del semáforo */
+    if (HC && !HC.scheme) Object.defineProperty(HC, 'scheme', { get: () => { const X = A.theme && A.theme(); return (X && X.def && X.def.heat) || 'traffic'; } });
     /* por debajo de este zoom una tarjeta ya no se lee (13 px × 0,4 ≈ 5 px): ahí entran los nombres grandes */
     const LOD = cfg.lod ? Object.assign({ k: .4 }, obj(cfg.lod)) : null;
-    const skin = SKINS.includes(cfg.skin) ? cfg.skin : null;
+    /* un tema con nombre sustituye a la piel del preset, no a sus efectos; una piel también se pide como tema */
+    const skinOf = () => { const X = A.theme && A.theme(); return X && X.skin ? X.skin : X && X.on ? null : SKINS.includes(cfg.skin) ? cfg.skin : null; };
+    let skin = skinOf();
     host.classList.add('gx-fx');
     [['glow', cfg.glow], ['grid', cfg.grid], ['hover', cfg.hoverFlow && !reduce], ['sketch', cfg.sketch]].forEach(([k, on]) => { if (on) host.classList.add('gx-fx-' + k); });
     if (skin) host.classList.add('gx-skin-' + skin);
     const gFx = s('g', { class: 'gx-fxl' }, world), gLod = s('g', { class: 'gx-lod' }, world);
 
-    /* --- colores automáticos: por carril, por grupo o por tipo, solo donde no hay color --- */
-    if (cfg.autoColor) {
+    /* --- colores automáticos: por carril, grupo, tipo, equipo o profundidad, solo donde no hay color ---
+       Con un tema puesto se encienden solos si el diagrama no trae colores ni cambios que contar. Se pueden
+       rehacer (al cambiar de tema): lo automático se marca en la pieza y se quita antes de repartir otra vez. */
+    const ownColors = [...M.values()].some(n => n.cvar || n.fvar);
+    const slotVar = i => A.colorVar(PAL[i % PAL.length], { slot: i % PAL.length });
+    function recolor() {
+      for (const n of M.values()) if (n._auto) { n.cvar = null; n._auto = n._autoLabel = null; }
+      const TX = A.theme && A.theme();
+      const themed = cfg.autoColor === 'theme';
+      let mode = themed ? (TX && TX.on && !ownColors ? 'auto' : null) : cfg.autoColor;
+      if (!mode) return;
       const real = (spec.nodes || []).some(n => n.delta && n.delta !== 'unchanged');
-      let mode = cfg.autoColor;
-      const lanes = G.roots.filter(id => M.get(id).isLane), groups = G.roots.filter(id => M.get(id).children.length);
-      if (mode === 'auto' || mode === true) mode = real ? null : lanes.length > 1 ? 'lanes' : groups.length > 1 ? 'groups' : 'kinds';
-      const give = (id, c) => { const w = x => { const n = M.get(x); if (!n.cvar) n.cvar = c; n.children.forEach(w); }; w(id); };
-      if (mode === 'lanes' || mode === 'groups') (mode === 'lanes' ? lanes : groups).forEach((id, i) => { if (!M.get(id).cvar) give(id, A.colorVar(PAL[i % PAL.length])); else give(id, M.get(id).cvar); });
+      const lanes = G.roots.filter(id => M.get(id).isLane);
+      let groups = G.roots.filter(id => M.get(id).children.length);
+      /* una sola raíz (un sistema, una carpeta): las familias son sus hijos */
+      if (themed && groups.length === 1 && G.roots.length === 1) { const k = M.get(groups[0]).children.filter(id => M.get(id).children.length); if (k.length > 1) groups = k; }
+      if (mode === 'teams') mode = 'owners';
+      if (mode === 'auto' || mode === true) mode = real ? null : lanes.length > 1 ? 'lanes' : groups.length > 1 ? 'groups' : themed && !G.edges.length && M.size <= PAL.length ? 'nodes' : 'kinds';
+      const put = (n, c, label) => { if (!n.cvar) { n.cvar = c; n._auto = mode; n._autoLabel = label || null; } };
+      const give = (id, c) => { const w = x => { const n = M.get(x); put(n, c); n.children.forEach(w); }; w(id); };
+      if (mode === 'lanes' || mode === 'groups') (mode === 'lanes' ? lanes : groups).forEach((id, i) => give(id, M.get(id).cvar || slotVar(i)));
+      else if (mode === 'owners') { for (const n of M.values()) { const o = ownerOf(n.id); if (o) put(n, o.cvar); } }
+      else if (mode === 'nodes') { let i = 0; for (const n of M.values()) if (!n.isLane) put(n, slotVar(i++), n.label); }
+      else if (mode === 'depth') { for (const n of M.values()) if (!n.isLane) put(n, slotVar(n.depth), `${lang === 'en' ? 'Level' : 'Nivel'} ${n.depth + 1}`); }
       else if (mode === 'kinds') {
         const cnt = new Map();
         for (const n of M.values()) if (!n.isLane && !n.children.length) cnt.set(n.kind, (cnt.get(n.kind) || 0) + 1);
         const skip = new Set(['other', 'step', 'group', 'lane']);
-        [...cnt.keys()].filter(k => !skip.has(k)).sort((a, b) => cnt.get(b) - cnt.get(a)).forEach((k, i) => {
-          const c = A.colorVar(PAL[i % PAL.length]);
-          for (const n of M.values()) if (n.kind === k && !n.cvar && !n.children.length) n.cvar = c;
-        });
+        [...cnt.keys()].filter(k => !skip.has(k)).sort((a, b) => cnt.get(b) - cnt.get(a)).forEach((k, i) => { for (const n of M.values()) if (n.kind === k && !n.children.length) put(n, slotVar(i)); });
       }
       A.refreshTheme();
     }
@@ -935,7 +952,8 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
         g.dataset.own = ow.id; g.style.setProperty('--gx-oc', ow.cvar);
         const b = s('g', { class: 'gx-ob', transform: parts ? `translate(${14 + cl.iconSize},44)` : n.shape === 'emblem' ? `translate(${W / 2 + (H - 36) * .34},${(H - 36) * .82})` : 'translate(-2,-2)' }, g);
         s('circle', { r: 8.5, fill: ow.cvar }, b);
-        const t = s('text', { y: 3 }, b); t.textContent = ow.short; if (ow.ink) t.style.fill = ow.ink;
+        const t = s('text', { y: 3 }, b); t.textContent = ow.short; const TX = A.theme && A.theme();
+        if (TX && TX.on) t.style.fill = ow.cvar.replace(')', '-on)'); else if (ow.ink) t.style.fill = ow.ink;
         s('title', null, b).textContent = ow.label;
       }
       if (cfg.alerts) {
@@ -1001,7 +1019,8 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       const sp = (v.list.find(e => e.speed != null) || {}).speed;
       if (sp != null) g.style.setProperty('--gx-fs', (1.1 / (typeof sp === 'number' ? sp : SPEED[sp] || 1)).toFixed(2) + 's');
       if (cfg.glow) g.insertBefore(s('path', { class: 'gx-fxhalo', d: g._d }), g._line);
-      if (cfg.gradient && !v.cvar) {
+      const TX = A.theme && A.theme();
+      if ((cfg.gradient || (TX && TX.def && TX.def.edge === 'gradient')) && !v.cvar && v.delta === 'unchanged') {
         const a = (M.get(v.from) || {}).cvar, b = (M.get(v.to) || {}).cvar, E = endsOf(g);
         if (a && b && a !== b && E) {
           const id = `${I}-eg${++gid}`, lg = s('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: E[0].x, y1: E[0].y, x2: E[1].x, y2: E[1].y }, g);
@@ -1278,7 +1297,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
           if (k === 'status') themed = true;
           if (k === 'iconColor') { n.ivar = A.colorVar(d.iconColor); themed = true; }
           if (A.isGroup(id) && (k === 'iconColor' || k === 'iconEffect')) relay = true;
-          if (k === 'color') { n.cvar = A.colorVar(d.color); themed = true; }
+          if (k === 'color') { n.cvar = A.colorVar(d.color); n._auto = null; themed = true; }
         });
         if (extraOf(n) !== before) { n._card = null; relay = true; }
         touched.add(id); A.ancestors(id).forEach(a => touched.add(a));
@@ -1342,12 +1361,13 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
         const d = defs[k] || {}, label = String(d.label || k);
         const words = label.split(/[\s_/-]+/).filter(w => w && !STOP.test(w));
         const short = String(d.short || (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || k).slice(0, 2))).toUpperCase().slice(0, 3);
-        map.set(k, { id: k, label, short, ink: /^#[0-9a-f]{6}$/i.test(d.color) ? inkOn(d.color) : null, cvar: A.colorVar(d.color) || A.colorVar(PAL[i % PAL.length]), contact: d.contact ? String(d.contact) : '', url: /^https?:\/\//i.test(d.url || '') ? d.url : '' });
+        map.set(k, { id: k, label, short, ink: /^#[0-9a-f]{6}$/i.test(d.color) ? inkOn(d.color) : null, cvar: A.colorVar(d.color) || slotVar(i), contact: d.contact ? String(d.contact) : '', url: /^https?:\/\//i.test(d.url || '') ? d.url : '' });
       });
       A.refreshTheme();
       return map;
     })();
     const ownerOf = id => { let x = M.get(id); while (x) { if (x.owner && OWN && OWN.has(x.owner)) return OWN.get(x.owner); x = x.parent != null ? M.get(x.parent) : null; } return null; };
+    recolor();
     const leafIds = () => [...M.values()].filter(n => !n.isLane && !n.children.length).map(n => n.id);
     let ownSel = new Set(), ownColor = false, ownBtn = null, ownPop = null;
     if (OWN) {
@@ -1876,8 +1896,15 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       host.classList.remove('gx-orbit-on');
     }
 
+    /* otro tema: la piel que toque y los colores automáticos otra vez (el motor redibuja después) */
+    function retheme() {
+      const k = skinOf();
+      if (k !== skin) { if (skin) host.classList.remove('gx-skin-' + skin); if (k) host.classList.add('gx-skin-' + k); skin = k; }
+      recolor(); heatKey();
+    }
+
     const config = Object.assign({}, cfg);
-    return { config, owners: OWN, cardExtra, shapeExtra, leaf, edge, beforeTween, afterLayout, cam, highlight, trace, select, step, tip, mini, setData, play, stop, destroy,
+    return { config, owners: OWN, cardExtra, shapeExtra, leaf, edge, beforeTween, afterLayout, cam, highlight, trace, select, step, tip, mini, setData, play, stop, destroy, retheme,
       panelActs, panelTop, panelAct, panelMount, edgeBlocks: e => (cfg.blocks && e && Array.isArray(e.blocks) && e.blocks.length ? renderBlocks(e.blocks, { lang }) : ''), timeline, blast: toggleBlast, clearBlast, filterOwners: ids => { ownSel = new Set([].concat(ids || [])); applyOwners(); }, colorOwners: on => { ownColor = !!on; applyOwners(); },
       wave: (ids, dir, o) => wave([].concat(ids).map(A.repOf), dir || 'out', o) };
   }

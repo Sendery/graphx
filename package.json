@@ -12,6 +12,7 @@
     "verify:shapes": "node tools/verify-shapes.mjs",
     "verify:tree": "node tools/verify-tree.mjs",
     "verify:fx": "node tools/verify-fx.mjs",
+    "verify:themes": "node tools/verify-themes.mjs",
     "verify:effects": "node tools/verify-effects.mjs",
     "verify:insights": "node tools/verify-insights.mjs",
     "verify:layout": "node tools/verify-layout.mjs",
@@ -50,6 +51,7 @@
     "./layouts": "./graphx-layouts.js",
     "./tree": "./graphx-tree.js",
     "./fx": "./graphx-fx.js",
+    "./themes": "./graphx-themes.js",
     "./agent-flow": {
       "types": "./dist/agent-flow/index.d.mts",
       "import": "./dist/agent-flow/index.mjs"
