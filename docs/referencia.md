@@ -25,6 +25,7 @@ graphx-build.mjs    valida el JSON (o un .mmd/.md de Mermaid), lo enriquece (opc
 graphx-mermaid.js   conversor de Mermaid → JSON de GraphX, sin depender de Mermaid (§7)
 graphx-shapes.js    las formas (rombos, tablas, barras de gantt, KPI, gauge, donut…) como funciones puras (§7.1)
 graphx-fx.js        los efectos y los datos en vivo (§8): opcional, sin él todo funciona igual
+graphx-icons.js     569 iconos por áreas de conocimiento: opcional, el ensamblador incrusta solo los usados (§4.1)
 react/              componentes de React sobre las mismas formas (§7.1)
 dist/               versión compacta — ver §1.1 (se regenera con tools/build-dist.mjs)
 docs/               catálogo de assets, efectos clasificados, la página de demostración y los ejemplos, con capturas
@@ -280,9 +281,23 @@ dentro de una hoja de estilos, así que cualquier otra cosa se rechaza al valida
 
 ### 4.1 · Símbolos, estados y leyenda
 
-El campo `icon` escoge el dibujo independientemente de `kind`. Por ejemplo, `{"id":"api","label":"Pedidos","kind":"service","icon":"server","iconSize":24}` dibuja el servidor dentro de la tarjeta. `iconSize` se expresa en píxeles de diseño y se puede definir para todo el diagrama o en una pieza. Cada forma limita el tamaño al espacio disponible. El rango en tarjetas es 12–44 (predeterminado 28) y en emblemas 24–120 (predeterminado 64). Admite `setData` con `icon`, `iconSize`, `iconColor`, `iconEffect` y `finish`. También se admiten iconos en formas de flujo, cabeceras de grupos, tablas, `tile`, `kpi` y `callout`.
+El campo `icon` escoge el dibujo independientemente de `kind`. Por ejemplo, `{"id":"api","label":"Pedidos","kind":"service","icon":"server","iconSize":24}` dibuja el servidor dentro de la tarjeta. `iconSize` se expresa en píxeles de diseño y se puede definir para todo el diagrama o en una pieza. Cada forma limita el tamaño al espacio disponible. El rango en tarjetas es 12–44 (predeterminado 28) y en emblemas 24–120 (predeterminado 64). Admite `setData` con `icon`, `iconSize`, `iconColor`, `iconEffect`, `iconStyle` y `finish`. También se admiten iconos en formas de flujo, cabeceras de grupos, tablas, `tile`, `kpi` y `callout`.
 
 El tinte de `iconColor` se aplica al icono y su efecto. Acepta un color o una pareja `{light, dark}`. Pasa `null` para volver al acento del nodo. `iconEffect` admite `orbit`, `spark`, `pulse`, `sonar`, `comet`, `prism`, `signal` o `none`. En el visor con efectos, el movimiento se pausa fuera de pantalla y respeta la preferencia de movimiento reducido. La exportación PNG es estática.
+
+`iconStyle`, en la raíz o en una pieza, admite `relief`, `line`, `duotone`, `solid` y `badge`. Sin él, los emblemas propios y los iconos de `kind` se ven como siempre y los de la biblioteca salen en `relief`.
+
+`graphx-icons.js` es una biblioteca opcional de iconos por áreas (`GraphX.iconLib`). `graphx-build.mjs` escribe en `iconData` los trazos de los que usa el JSON, así que la página no la necesita. Al montar un JSON por tu cuenta, cárgala en la página o monta `GraphX.iconLib.embed(spec)`.
+
+| `GraphX.iconLib` | Devuelve |
+|---|---|
+| `pick(spec, extra?)` | `{ nombre: trazos }` de los iconos que usa el JSON y no dibuja ya el núcleo. `extra` es una lista de nombres que añadir |
+| `embed(spec, extra?)` | una copia del JSON con esos trazos en `iconData`, o el mismo objeto si no hace falta ninguno |
+| `search(texto, { area, limit })` · `suggest(nombre, max)` | nombres que coinciden · los parecidos a uno que no existe |
+| `resolve(nombre)` · `has(nombre)` · `get(nombre)` · `info(nombre)` | el nombre estable de un sinónimo · si existe · sus trazos · área y sinónimos |
+| `areas` · `names` · `license` | las áreas con sus nombres · todos los nombres · el aviso de licencia de los trazos |
+
+Son funciones puras y no tocan el DOM. El catálogo está en `tools/icon-catalog.mjs`. Tras editarlo, `npm run icons` regenera el módulo y `npm run verify:icons` lo comprueba.
 
 Para tarjetas y cajas `text`, `rect`, `rounded`, `note`, `quote` y `callout`, selecciona el acabado con `finish` entre `flat`, `3d`, `sunken`, `handwritten`, `wireframe`, `glass` y `circuit`. Para un contenedor de red usa `frame: "network"` en el nodo padre. Los catálogos están disponibles en `GraphX.shapes.iconEffects` y `GraphX.shapes.finishes`.
 

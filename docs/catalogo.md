@@ -130,6 +130,22 @@ software. `icons` en el JSON añade los tuyos o redefine uno (solo comandos de p
 | Software (1.9) | `user mobile cloud lock key shield card cart search mail bell cpu bug branch chart gauge` |
 | Genérico | `other` (y `lane` para los carriles) |
 
+`icon` elige el dibujo sin cambiar el tipo. Admite los 56 emblemas propios y, con la biblioteca opcional
+`graphx-icons.js`, 569 iconos más en 18 áreas: nube, datos, IA, seguridad, desarrollo, interfaz, negocio,
+personas, ciencia, salud, educación, industria, energía, legal, medios, comunicación, viajes y ocio.
+
+| Rasgo | Campos | Valores |
+|---|---|---|
+| Dibujo | `icon` | un nombre (`gavel`), un sinónimo en español o inglés (`mazo`) o uno de `icons` |
+| Estilo | `iconStyle`, en la raíz o por pieza | `relief` · `line` · `duotone` · `solid` · `badge` |
+| Color y tamaño | `iconColor`, `iconSize` | un color o `{ light, dark }`; 12–44 px en tarjetas y 24–120 en emblemas |
+| Movimiento | `iconEffect` | `orbit spark pulse sonar comet prism signal none` |
+
+El ensamblador incrusta solo los iconos que usa cada JSON. Hay un explorador con búsqueda
+(`node examples/icons/explorador.mjs`) y siete ejemplos de urgencias, un puerto, una microrred, un juicio, un
+laboratorio, una escuela y un reparto en [examples/icons](../examples/icons). La
+[guía de iconos](../skills/graphx/references/iconos.md) explica las áreas, los estilos y cómo cargarla.
+
 ## 7. Bloques del panel
 
 `blocks` en una pieza añade al panel de detalle otras maneras de explicarla. Todo el texto se escapa y los

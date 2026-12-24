@@ -11,6 +11,7 @@
     "verify:mermaid": "node tools/verify-mermaid.mjs",
     "verify:shapes": "node tools/verify-shapes.mjs",
     "icons": "node tools/build-icons.mjs",
+    "verify:icons": "node tools/verify-icons.mjs",
     "verify:tree": "node tools/verify-tree.mjs",
     "verify:fx": "node tools/verify-fx.mjs",
     "verify:effects": "node tools/verify-effects.mjs",

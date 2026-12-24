@@ -23,7 +23,7 @@ Cuando el argumento sea únicamente un tema, muestra el catálogo pedido sin abr
 | `capacidades` | Usa [el catálogo](references/capacidades.md) y, si está conectada, la herramienta `capabilities`. Agrupa por diagramas, formas, símbolos, efectos, acabados, datos, navegación y exportación. Incluye las siete colecciones, los nombres de los efectos y acabados, los marcos de red, la leyenda y el minimapa. Indica qué admite la vista actual y cómo abrir las demás. |
 | `terax` | Consulta [las vistas](references/terax.md). Incluye documentos, conversión, edición, exportación y vista web con el estudio de iconos. Si está conectado, consulta `sketch_library` y distingue sus tipos, formas y conexiones de los que proporciona el motor web. |
 | `formas` | Lista las 85 formas por familia según [el catálogo](references/capacidades.md). Separa la forma de una pieza, su icono y el marco de un grupo. |
-| `iconos` | Lista los 56 nombres agrupados por las siete colecciones de [iconos](references/iconos.md). Incluye rangos, herencia de color y un ejemplo dentro de una tarjeta. |
+| `iconos` | Lista los 56 nombres agrupados por las siete colecciones de [iconos](references/iconos.md) y las 18 áreas de la biblioteca opcional, con sus cinco estilos. Incluye rangos, herencia de color y un ejemplo dentro de una tarjeta. |
 | `efectos` | Consulta [iconos](references/iconos.md) y [datos y efectos](references/capacidades.md#datos-y-efectos). Lista los siete movimientos y cómo desactivarlos. Distingue `iconEffect` de `fx`, de las partículas en aristas y de las alertas. |
 | `acabados` | Lista los seis [acabados](references/iconos.md), las cajas compatibles y cómo restaurar `flat`. Muestra un ejemplo de `callout` y uno de grupo `network`. |
 
