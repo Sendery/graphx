@@ -520,7 +520,7 @@
     const legend = floats(h('div', 'gx-legend', null, stage), 'left');
     legend.setAttribute('role', 'region'); legend.setAttribute('aria-label', T.legend);
     const tip = h('div', 'gx-tip', null, stage);
-    const panel = floats(h('aside', 'gx-panel', null, stage), 'right');
+    const panel = h('aside', 'gx-panel', null, stage);
     panel.setAttribute('aria-label', T.panel); panel.tabIndex = -1;
     const mini = floats(h('div', 'gx-mini', null, stage), 'bottom');
     const miniSvg = s('svg', { class: 'gx-mini-svg' }, mini);
@@ -2481,7 +2481,7 @@
       /* al cerrar el panel desde dentro, el foco vuelve a su pieza */
       const back = panel.contains(document.activeElement) && M.has(S.selected) ? keyTarget(repOf(S.selected)) : null;
       if (back) back.focus({ preventScroll: true });
-      S.selected = null; S.selEdge = null; S.trace = null; panel.classList.remove('on'); applyHighlight(); emit('select', { id: null });
+      S.selected = null; S.selEdge = null; S.trace = null; showPanel(false); applyHighlight(); emit('select', { id: null });
     }
     const prFilesURL = spec.links && spec.links.repo && spec.links.pr ? `https://github.com/${spec.links.repo}/pull/${spec.links.pr}/files` : null;
     const churn = f => (f.additions || 0) + (f.deletions || 0);
@@ -2578,9 +2578,11 @@
       if (!list || !list.length) return '';
       return `<div class="gx-steps-r" aria-label="${esc(T.stepsHere)}"><span class="gx-steps-k" title="${esc(T.stepsHere)}">${esc(T.inTour)}</span>${list.map(i => `<button type="button" class="gx-stepn" data-step="${i}" data-tip="${esc(G.steps[i].title || '')}" aria-label="${esc(T.step)} ${i + 1}: ${esc(G.steps[i].title || '')}">${i + 1}</button>`).join('')}</div>`;
     }
+    /* cerrada sigue teniendo caja (sale deslizándose): solo se declara flotante mientras se ve */
+    function showPanel(on) { panel.classList.toggle('on', on); if (on) panel.setAttribute('data-gx-float', compact ? 'bottom' : 'right'); else panel.removeAttribute('data-gx-float'); }
     function renderPanel() {
       const id = S.selected;
-      if (!id) { panel.classList.remove('on'); return; }
+      if (!id) { showPanel(false); return; }
       let html = '';
       if (id === '__files__') {
         const all = filesUnder(null);
@@ -2618,7 +2620,7 @@
       }
       const at = document.activeElement, act = panel.contains(at) ? at.dataset.act || '' : null;
       panel.innerHTML = `<button type="button" class="gx-grip" aria-label="${esc(T.sheet)}"></button><button type="button" class="gx-x" aria-label="${esc(T.close)}">${uiIcon('close')}</button><div class="gx-pbody">${html}</div>`;
-      panel.classList.add('on');
+      showPanel(true);
       if (compact) showLegend(false);
       if (act != null) (panel.querySelector(`[data-act="${act}"]`) || panel).focus({ preventScroll: true });
       panel.querySelector('.gx-x').onclick = clearSelection;
@@ -3461,7 +3463,7 @@
       if (v !== 'graph') {
         const f = G.flows.find(x => 'flow:' + x.id === v); if (!f) return showView('graph');
         renderFlow(f); setSeqCam(camFor(S.seq.bbox, 30, seqSvg));
-        panel.classList.remove('on'); showLegend(false);
+        showPanel(false); showLegend(false);
       }
       setMenu(false); setFind(false);
       syncTabs(); refreshEffects();
@@ -3535,7 +3537,7 @@
       /* con un filtro que poda, lo que señala el paso tiene que verse */
       if (S.focus && S.focus.prune) (f.nodes || []).filter(id => M.has(id) && !S.focus.keep.has(id)).forEach(id => { ancestors(M, id).forEach(a => S.unpruned.add(a)); S.unpruned.add(ROOTS); });
       (f.edges || []).forEach(eid => { const e = G.edges.find(x => x.id === eid); if (e) [e.from, e.to].forEach(x => ancestors(M, x).forEach(a => S.expanded.add(a))); });
-      if (st.select) { S.selected = st.select; S.selEdge = null; } else if (!S.present) { S.selected = null; panel.classList.remove('on'); }
+      if (st.select) { S.selected = st.select; S.selEdge = null; } else if (!S.present) { S.selected = null; showPanel(false); }
       await relayout({ after: () => { if (tok !== S.tourTok) return; setFocusSet(f.nodes, f.edges); if (st.select) renderPanel(); if (FX) FX.step(st); } });
       if (tok !== S.tourTok) return;
       const b = bboxOf(f.nodes, f.edges);
@@ -3548,7 +3550,7 @@
     function resetView() {
       if (S.present) { S.present = false; host.classList.remove('gx-present'); try { document.fullscreenElement === host && document.exitFullscreen(); } catch (_) { } }
       endTour(); stopSeq();
-      S.trace = null; S.selected = null; S.selEdge = null; panel.classList.remove('on');
+      S.trace = null; S.selected = null; S.selEdge = null; showPanel(false);
       if (S.view !== homeView) showView(homeView);
       else if (S.view !== 'graph' && S.seq) animateCam(camFor(S.seq.bbox, 30, seqSvg), 'seq');
       dropFocus(); S.detail = new Set(); setDepthSet(initial); applyInitialFocus(); S.frameBox = null;
@@ -3591,7 +3593,7 @@
       const ae = document.activeElement, w = host.clientWidth; barW = w;
       compact = w > 0 && w < 720;
       host.classList.toggle('gx-compact', compact);
-      panel.setAttribute('data-gx-float', compact ? 'bottom' : 'right'); legend.setAttribute('data-gx-float', compact ? 'bottom' : 'left');
+      if (panel.classList.contains('on')) showPanel(true); legend.setAttribute('data-gx-float', compact ? 'bottom' : 'left');
       if (!compact && finding) setFind(false);
       const put = (parent, list, ref) => list.filter(Boolean).reverse().forEach(el => { if (el.parentNode !== parent || el.nextSibling !== ref) parent.insertBefore(el, ref); ref = el; });
       const own = q('.gx-fx-own'), play = q('.gx-fx-play'), motion = q('.gx-orbit-toggle');

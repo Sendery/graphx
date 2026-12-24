@@ -78,7 +78,7 @@ Con `prefers-reduced-motion` no hay transiciones.
 | `hints: false` | sin la explicación de la primera visita (JSON u opción de `mount`) |
 | `inst.showHelp(on = true)` | abre o cierra los atajos |
 | `inst.refreshTools()` | vuelve a repartir los controles; hace falta solo si la página añade o quita botones de `.gx-tools` |
-| `data-gx-float="left\|right\|top\|bottom"` | marca lo que flota sobre el lienzo y a qué borde se pega, para calcular el hueco libre |
+| `data-gx-float="left\|right\|top\|bottom"` | marca lo que flota sobre el lienzo y a qué borde se pega (la ficha, solo mientras está abierta), para calcular el hueco libre |
 
 El aspecto sale de variables CSS que se pueden redefinir en `.gx`, además de los [colores del tema](referencia.md):
 
