@@ -119,7 +119,12 @@ class AgentFlow {
   }
   relation(id, pts, { from, to, kind, coordinator, label, at }) {
     const c = this.rgb(coordinator ? 'color-mix(in oklab, var(--flow-branch) 46%, var(--flow-bg))' : kind === 'file' ? 'var(--flow-warn)' : 'var(--flow-tool)');
-    return arrow(id, pts, { from, to, endHead: kind === 'relay' ? 'arrow' : null, stroke: c, sw: 1.75, dash: kind === 'file' ? 'dotted' : 'solid', piece: coordinator ? 'agente/reparto' : kind === 'file' ? 'agente/fichero' : 'agente/relevo', ...(label && !coordinator ? { label: { lines: [label], size: 11.5, color: c, at } } : {}) });
+    /* en un hueco corto la etiqueta taparía el trazo: va encima, en su pastilla, como en el lienzo. La del coordinador es solo su icono */
+    const w = label ? textWidth(label, 11) : 0, short = label && !coordinator && Math.max(...pts.map(q => Math.abs(q[0] - at[0]))) * 2 < w + 60, chip = at && (coordinator || short), out = arrow(id, pts, { from, to, endHead: kind === 'relay' ? 'arrow' : null, stroke: c, sw: 1.75, dash: kind === 'file' ? 'dashed' : 'solid', piece: coordinator ? 'agente/reparto' : kind === 'file' ? 'agente/fichero' : 'agente/relevo', ...(label && !coordinator && !short ? { label: { lines: [label], size: 11.5, color: c, at } } : {}) });
+    if (!chip) return out;
+    const p = this.pen(null, 'idle'), W = coordinator ? 22 : w + 30, H = 22, x = at[0] - W / 2, y = (coordinator ? at[1] : Math.min(...pts.map(q => q[1])) - 17) - H / 2, ink = coordinator ? 'var(--flow-branch)' : kind === 'file' ? 'var(--flow-warn)' : 'var(--flow-tool)';
+    p.group = 1; p[coordinator ? 'ellipse' : 'rect'](x, y, W, H, { r: 11, fill: 'var(--flow-panel)', stroke: `color-mix(in oklab, ${ink} 48%, var(--flow-line))`, cls: 'pastilla' }); p.icon(kind === 'file' ? 'file' : coordinator ? 'message' : 'relay', coordinator ? at[0] - 6.5 : x + 6, y + 4.5, 13, ink); if (!coordinator) p.text([label], x + 23, y + 3.6, 11, ink, { lh: 1.35 });
+    return [...out, ...assemble(p.prims, { id: id + '.marcas', bg: this.bg, base: () => false, bind: false }).els];
   }
   rgb(expr, accent, tone) { const c = this.color(expr, accent, tone); return '#' + [0, 1, 2].map(i => Math.round(c[i]).toString(16).padStart(2, '0')).join(''); }
 
@@ -154,7 +159,7 @@ class AgentFlow {
     for (const [level, w, h, name] of [['expanded', 236, 82, 'tarjeta'], ['compact', 300, 96, 'ficha'], ['overview', 480, 176, 'resumen']]) put('agente/coordinador-' + name, `Agent Flow · Coordinador (${w}×${h})`, this.coordinator({ title: t.coordinator, actor: { ...boss, speech: null }, width: w, height: h, level }));
     put('agente/rama', 'Agent Flow · Caja de rama', this.cluster({ title: 'Aplicación', accent: A, width: 656, height: 412, tones: ['active', 'complete', 'complete', 'waiting'], operating: true }));
     for (const [tone, es] of Object.entries(TONES)) { const p = this.pen(null, tone); p.group = 0; p.mark(tone, 0, 0, 24); put('agente/estado-' + es, `Agent Flow · Marca de estado: ${t.tones[tone].toLowerCase()}`, p.prims); }
-    const line = [[0, 0], [170, 0]]; for (const [id, name, els] of [['encargo', 'Encargo a un subagente', this.link('gx.agente-encargo', line, { accent: A })], ['vuelta', 'Encargo que ha vuelto', this.link('gx.agente-vuelta', line, { accent: A, returned: true })], ['relevo', 'Relevo entre ramas', this.relation('gx.agente-relevo', line, { kind: 'relay', label: 'contrato de la API', at: [85, 0] })], ['fichero', 'Fichero compartido', this.relation('gx.agente-fichero', line, { kind: 'file', label: 'openapi.yaml', at: [85, 0] })], ['reparto', 'Reparto del coordinador', this.relation('gx.agente-reparto', line, { kind: 'relay', coordinator: true })]]) add('agente/' + id, 'Agent Flow · ' + name, els, 'agent-flow');
+    const line = [[0, 0], [170, 0]]; for (const [id, name, els] of [['encargo', 'Encargo a un subagente', this.link('gx.agente-encargo', line, { accent: A })], ['vuelta', 'Encargo que ha vuelto', this.link('gx.agente-vuelta', line, { accent: A, returned: true })], ['relevo', 'Relevo entre ramas', this.relation('gx.agente-relevo', line, { kind: 'relay', label: 'contrato de la API', at: [85, 0] })], ['fichero', 'Fichero compartido', this.relation('gx.agente-fichero', line, { kind: 'file', label: 'openapi.yaml', at: [85, 0] })], ['reparto', 'Reparto del coordinador', this.relation('gx.agente-reparto', line, { kind: 'relay', coordinator: true, at: [85, 0] })]]) add('agente/' + id, 'Agent Flow · ' + name, els, 'agent-flow');
   }
 }
 
@@ -164,7 +169,7 @@ class Pen {
   c(expr) { return expr ? this.af.color(expr, this.accent, this.tone) : null; }
   add(p) { const q = { opacity: 1, group: this.group, fill: null, stroke: null, sw: 1, dash: 'solid', ...p }; q.cls = ['gx-' + (p.cls || 'trazo')]; this.prims.push(q); return q; }
   rect(x, y, w, h, o) { return this.add({ kind: 'rectangle', x, y, w, h, r: o.r || 0, ...o, fill: this.c(o.fill), stroke: this.c(o.stroke) }); }
-  ellipse(x, y, w, h, o) { return this.add({ kind: 'ellipse', x, y, w, h, ...o, fill: this.c(o.fill) }); }
+  ellipse(x, y, w, h, o) { return this.add({ kind: 'ellipse', x, y, w, h, ...o, fill: this.c(o.fill), stroke: this.c(o.stroke) }); }
   line(pts, stroke) { return this.add({ kind: 'line', pts, closed: false, stroke: this.c(stroke) }); }
   text(lines, x, top, size, color, { lh = 1.35, anchor = 'left', cls = 'texto' } = {}) { return this.add({ kind: 'text', lines, x, base: top + baseline(size, lh), size, mono: false, color: this.c(color), anchor, gap: lh * size, angle: 0, cls }); }
   /* un icono o una marca: su árbol de JSX, colocado y pasado por el conversor */

@@ -45,6 +45,8 @@ export function assemble(prims, { id, piece, bg = [255, 255, 255, 1], base = p =
   prims.forEach(p => { if (p.group) nests.set(p.group, (nests.get(p.group) || 0) + 1); });
   prims.forEach((p, i) => { draw(p, i); if (anchor && i === hold) els.push(anchor); });
   function draw(p, i) {
+    /* Nunito no tiene el rombo de estado crítico y el de reserva sale diminuto: se dibuja */
+    if (p.kind === 'text' && p.lines.join('') === '◆') { const w = p.size * .86, x = p.anchor === 'right' ? p.x - w : p.anchor === 'center' ? p.x - w / 2 : p.x; p = { kind: 'diamond', x, y: p.base - p.size * .36 - w / 2, w, h: w, fill: p.color, stroke: null, sw: 1, dash: 'solid', opacity: p.opacity, cls: ['gx-senal'], group: p.group }; }
     const groups = p.group && nests.get(p.group) > 1 && nests.get(p.group) < prims.length ? [`${id}/${p.group}`, ...outer] : outer, eid = name(roleOf(p));
     if (p.kind === 'text') {
       const e = textElement(eid, { ...p, color: hex(over(p.color, bg)), opacity: Math.round(p.opacity * 100), groups });
@@ -86,7 +88,7 @@ const side = (el, p) => [r2((p[0] - el.x) / el.width * 1e4) / 1e4, r2((p[1] - el
 export function arrow(id, pts, { from, to, startHead = null, endHead = 'triangle', stroke = '#656d76', sw = 1, dash, opacity, groups = [], label, piece } = {}) {
   pts = pts.map(p => [r2(p[0]), r2(p[1])]);
   const ortho = pts.every((p, i) => !i || Math.abs(p[0] - pts[i - 1][0]) < .5 || Math.abs(p[1] - pts[i - 1][1]) < .5);
-  if (ortho) pts = square(pts);
+  if (ortho) pts = room(square(pts), startHead, endHead);
   if (label && label.at && ortho) pts = through(pts, label.at);
   const [ox, oy] = pts[0], xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
   const e = element('arrow', id, { x: ox, y: oy, w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }, { stroke, sw, dash, opacity, groups }, {
@@ -110,6 +112,16 @@ function square(pts) {
   for (let i = 1; i < q.length; i++) { const dx = Math.abs(q[i][0] - q[i - 1][0]), dy = Math.abs(q[i][1] - q[i - 1][1]); if (dx < dy) q[i][0] = q[i - 1][0]; else q[i][1] = q[i - 1][1]; }
   return q.filter((p, i) => !i || p[0] !== q[i - 1][0] || p[1] !== q[i - 1][1]);
 }
+/* Excalidraw encoge la punta si su último tramo es corto. Se le hace sitio corriendo el tramo de al lado, sin llegar a comerse el otro extremo */
+const NEED = { diamond: 36, diamond_outline: 36, crowfoot_one: 24, crowfoot_many: 24, crowfoot_one_or_many: 24, arrow: 28, triangle: 24, triangle_outline: 26, circle_outline: 22 };
+function room(pts, startHead, endHead) {
+  const need = h => NEED[h] || 0, one = (q, mine, other) => {
+    const n = q.length; if (n < 4 || !mine) return q; const [a, b, c, d] = q.slice(-4), ax = Math.abs(d[0] - c[0]) > Math.abs(d[1] - c[1]) ? 0 : 1, last = d[ax] - c[ax], prev = b[ax] - a[ax], L = Math.abs(last), K = Math.abs(prev);
+    if (L >= mine || Math.sign(last) !== Math.sign(prev)) return q; const keep = n === 4 && other ? K * other / (mine + other) : 6, by = Math.min(mine - L, K - keep); if (by <= 0) return q;
+    const move = r2(-Math.sign(last) * by); return q.map((p, i) => (i === n - 3 || i === n - 2 ? (ax ? [p[0], r2(p[1] + move)] : [r2(p[0] + move), p[1]]) : p));
+  };
+  const q = one(pts, need(endHead), need(startHead)); return one([...q].reverse(), need(startHead), need(endHead)).reverse();
+}
 export function middle(pts) { const n = pts.length; return n % 2 ? pts[n >> 1] : [(pts[n / 2 - 1][0] + pts[n / 2][0]) / 2, (pts[n / 2 - 1][1] + pts[n / 2][1]) / 2]; }
 /* Excalidraw centra la etiqueta en el punto del medio: se busca el sitio del trazo más cercano a donde la puso GraphX y se reparten puntos a los dos lados */
 function through(pts, [lx, ly]) {
@@ -118,7 +130,7 @@ function through(pts, [lx, ly]) {
   const { p, i } = best, before = pts.slice(0, i), after = pts.slice(i);
   const same = (a, b) => Math.abs(a[0] - b[0]) < 1 && Math.abs(a[1] - b[1]) < 1; if (same(p, before[before.length - 1]) || same(p, after[0])) return pts;
   /* `list` va del punto central hacia fuera; se parte su tramo más largo hasta igualar */
-  const grow = (list, n) => { list = [p, ...list]; while (list.length - 1 < n) { let k = 1, L = -1; for (let j = 1; j < list.length; j++) { const l = Math.hypot(list[j][0] - list[j - 1][0], list[j][1] - list[j - 1][1]); if (l > L) { L = l; k = j; } } list.splice(k, 0, [r2((list[k][0] + list[k - 1][0]) / 2), r2((list[k][1] + list[k - 1][1]) / 2)]); } return list.slice(1); };
+  const grow = (list, n) => { list = [p, ...list]; while (list.length - 1 < n) { let k = 1, L = -1; for (let j = 1; j < list.length; j++) { const l = Math.hypot(list[j][0] - list[j - 1][0], list[j][1] - list[j - 1][1]); if (l * (j === list.length - 1 ? .5 : 1) > L) { L = l * (j === list.length - 1 ? .5 : 1); k = j; } } list.splice(k, 0, [r2((list[k][0] + list[k - 1][0]) / 2), r2((list[k][1] + list[k - 1][1]) / 2)]); } return list.slice(1); };
   const n = Math.max(before.length, after.length);
   return [...grow([...before].reverse(), n).reverse(), p, ...grow(after, n)];
 }

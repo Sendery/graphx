@@ -49,8 +49,9 @@ console.log('— grupos —');
   /* un grupo tiene siempre los mismos grupos por fuera, y más de un miembro */
   const bad = sets.flatMap(([name, els]) => { const outer = new Map(), count = new Map(), out = []; for (const e of els) e.groupIds.forEach((g, i) => { const o = e.groupIds.slice(i + 1).join('|'); count.set(g, (count.get(g) || 0) + 1); if (outer.has(g) && outer.get(g) !== o) out.push(`${name}: ${g} está en dos grupos`); outer.set(g, o); }); return out; });
   ok(!bad.length, 'grupos bien anidados', bad);
-  const loose = items.filter(i => !/^(plantilla|conexion|relacion)\//.test(i.id) && i.elements.length > 1 && !(g => g && i.elements.every(e => e.groupIds[e.groupIds.length - 1] === g))(i.elements[0].groupIds[i.elements[0].groupIds.length - 1]) && !(i.elements.every(e => e.type === 'arrow' || e.containerId))).map(i => i.id);
-  ok(!loose.length, 'cada pieza es un solo grupo: se mueve entera', loose);
+  /* una conexión agrupada obligaría a entrar en el grupo para arrastrar sus extremos */
+  const loose = items.filter(i => !/^plantilla\//.test(i.id) && !i.elements.some(e => e.type === 'arrow' && !e.groupIds.length) && i.elements.length > 1 && !(g => g && i.elements.every(e => e.groupIds[e.groupIds.length - 1] === g))(i.elements[0].groupIds[i.elements[0].groupIds.length - 1])).map(i => i.id);
+  ok(!loose.length, 'cada pieza es un solo grupo y se mueve entera; las conexiones van sueltas para poder engancharlas', loose);
   const split = each((e, at) => e.containerId && at.get(e.containerId) && String(at.get(e.containerId).groupIds) !== String(e.groupIds) && 'no está en el grupo de su recipiente'); ok(!split.length, 'cada texto vinculado comparte grupo con su recipiente', split);
 }
 console.log('— vínculos —');
