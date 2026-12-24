@@ -362,7 +362,7 @@ open /tmp/onboarding.html
 
 The builder validates before it writes (duplicate ids, missing endpoints, invalid colors, unsafe links…) and
 accepts `.json`, `.mmd`, `.puml` and Markdown with a ` ```mermaid ` or ` ```plantuml ` block. Use `--strict` to fail on warnings,
-`--mode lite` to load ELK from a CDN (≈174 KiB gzipped) and `--lang en` for English text.
+`--mode lite` to load ELK from a CDN (≈143 KiB gzipped) and `--lang en` for English text.
 
 **The smallest diagram**
 
@@ -403,9 +403,12 @@ const g = GraphX.mount(el, spec, { fx: 'neon', lang: 'en' });   // or GraphX.mou
 
 | File | What it is | Size (gzip) |
 |---|---|---|
-| `dist/graphx.bundle.min.js` | everything in one `<script>`, ELK included, works offline | 1.89 MiB (603 KiB) |
-| `dist/graphx.lite.min.js` | the same without ELK, loaded from jsDelivr on first use | 508 KiB (174 KiB) |
-| `dist/graphx-fx.min.js` | the effects module alone (the bundles already include it) | 103 KiB (35 KiB) |
+| `dist/graphx.bundle.min.js` | everything in one `<script>`, ELK included, works offline | 1.76 MiB (566 KiB) |
+| `dist/graphx.lite.min.js` | the same without ELK, loaded from jsDelivr on first use | 562 KiB (194 KiB) |
+| `dist/graphx.core.min.js` | engine, shapes and built-in layouts only; ELK from jsDelivr on first use | 314 KiB (106 KiB) |
+| `dist/graphx-elk.min.js` | ELK alone, evaluated the first time a diagram needs it | 1.21 MiB (372 KiB) |
+| `dist/graphx-fx.min.js` | the effects module alone (the bundles already include it) | 104 KiB (35 KiB) |
+| `dist/esm/` · `types/` | one ES module per capability, with types | |
 | `graphx.js` · `graphx.css` | the engine and its token-based theme (light and dark) | |
 | `graphx-mermaid.js` | Mermaid → GraphX JSON converter, no Mermaid dependency | |
 | `graphx-plantuml.js` | PlantUML → GraphX JSON converter (class, object, component, deployment, use case, state, activity, sequence), no PlantUML dependency | |
@@ -418,6 +421,39 @@ const g = GraphX.mount(el, spec, { fx: 'neon', lang: 'en' });   // or GraphX.mou
 | `mod/` | the Claude Code mod `graphx-mod`: terminal, desktop and browser ([mod/README.md](mod/README.md)) | |
 | `skills/graphx/` | the Claude Code skill `graphx` | |
 | `install.mjs` | the interactive installer for the skill and the mod | |
+
+**Which file to use**
+
+| You want | Use | Size (gzip) |
+|---|---|---|
+| a page to send, open from disk or publish | `node graphx-build.mjs spec.json --out page.html` | 1.63 MiB (516 KiB) with an ELK graph; 424 KiB (142 KiB) with a Gantt, a sequence, a grid or any built-in layout |
+| the smallest file on disk | the same with `--compress` | 691 KiB (520 KiB) and 194 KiB (145 KiB) |
+| a page that can load ELK from jsDelivr | the same with `--mode lite` | about 424 KiB (143 KiB), plus ELK when the layout needs it |
+| a page that mounts diagrams it does not know in advance | `dist/graphx.bundle.min.js`, or `--mode bundle` | 1.76 MiB (566 KiB) |
+| your own pages, with network access | `dist/graphx.lite.min.js`, or `dist/graphx.core.min.js` without effects or converters | 562 KiB (194 KiB) · 314 KiB (106 KiB) |
+| an app with a bundler | `import { mount } from 'graphx'` | 244 KiB (92 KiB) before your code, without styles, effects or ELK |
+| only the Mermaid or PlantUML converter | `import { fromMermaid } from 'graphx'` | 74 KiB (28 KiB) · 57 KiB (21 KiB) |
+
+`graphx-build.mjs` includes only what the diagram needs. ELK stays out when a built-in layout places the nodes, and the
+converters stay out because the page already carries the converted JSON. `--with mermaid,tree` adds modules back for pages that call
+their API. `npm run verify:dist` compares every example with the full bundle in a real browser, at load and after each
+interaction.
+
+`--compress` is opt-in. It makes the file less than half as large and shows its first paint sooner, but over HTTP with gzip it
+weighs the same, it does not load faster, and the source of the page is no longer readable. The diagram mounts asynchronously, so scripts
+that need it must wait for `el._gx`.
+
+```js
+import { mount } from 'graphx';          // engine, shapes and built-in layouts
+import 'graphx/fx';                      // effects (optional)
+import 'graphx/elk';                     // ELK in the bundle (optional; otherwise from jsDelivr on first use)
+import 'graphx/graphx.css';
+mount(el, spec);
+```
+
+ELK is [elkjs](https://github.com/kieler/elkjs) 0.12.0 (EPL-2.0). `dist/` ships a modified copy that keeps only the `layered` algorithm;
+the original is in `vendor/elk.bundled.js` and the transformation in `tools/elk-slim.mjs`. Set `GraphX.elkWorker = true` before
+mounting to run ELK in a worker; it falls back to the page where workers are not allowed.
 
 </details>
 
@@ -454,6 +490,8 @@ npm run dist                                               # rebuild both distri
 node tools/verify.mjs && node tools/verify-mermaid.mjs      # tests without a browser (jsdom)
 node tools/verify-shapes.mjs && node tools/verify-tree.mjs && node tools/verify-fx.mjs
 node tools/verify-uml.mjs && node tools/verify-plantuml.mjs && npm run verify:agent-flow
+PLAYWRIGHT=… CHROMIUM=… npm run verify:dist                 # size budgets, ESM, and page parity in a real browser
+PLAYWRIGHT=… CHROMIUM=… npm run bench -- --json before.json  # load, mount, expand, camera and memory
 node examples/fx/build.mjs docs/demo/index.html --standalone --lang en   # rebuild the live demo
 node tools/capture-gifs.mjs                                 # re-record the GIFs (Playwright + ffmpeg)
 node mod/tools/capture-media.mjs                            # re-record the Claude Code mod's captures (ffmpeg)

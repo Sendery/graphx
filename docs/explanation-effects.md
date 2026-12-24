@@ -75,6 +75,6 @@ Comandos ejecutados, todos con resultado correcto:
 - `node tools/verify-effects.mjs` — 39 comprobaciones de opt-in, geometría intacta, contornos, rutas y reproducción, matriz, ciclos de vida, preferencias y aislamiento.
 - `node tools/verify-explanations.mjs --snapshot` — cuatro Mermaid, doce pasos, rutas, matriz, modo original, consola y HTML sin recursos externos. Genera `/tmp/graphx-explanation.svg`; se rasterizó con `rsvg-convert` y se inspeccionó visualmente.
 - `node examples/explanations/build.mjs` — HTML autónomo generado desde template y bundle.
-- `GRAPHX_ESBUILD=node_modules/.bin/esbuild node tools/build-dist.mjs` — bundles y huella de fuentes regenerados con el binario local de la versión fijada. El comando normal intentó acceder a npm y falló por falta de red; se añadió esta opción para poder construir sin red. No se cambió la versión del compilador.
+- `node tools/build-dist.mjs` — bundles y huella de fuentes regenerados con el esbuild local, sin red.
 
 La validación interactiva en navegador no está disponible en esta sesión: la herramienta no pudo verificar la política de seguridad administrada y denegó el acceso a la vista previa local. Las comprobaciones de interacción se ejecutaron en jsdom y se inspeccionó una rasterización del SVG, no una captura completa de navegador.

@@ -268,7 +268,7 @@ una serie nueva), recoloca.
 
 ## Coste y accesibilidad
 
-- `graphx-fx.min.js` pesa 87 KB (29 KB con gzip) y trae sus estilos. Sin él, el motor es el de siempre.
+- `graphx-fx.min.js` pesa 104 KB (35 KB con gzip) y trae sus estilos. Sin él, el motor es el de siempre.
 - Las partículas usan SMIL (`animateMotion`), se paran fuera de pantalla y tienen un presupuesto.
 - Con `prefers-reduced-motion` no hay partículas, ondas, cascada ni latidos; los datos se siguen viendo.
 - El color nunca es el único canal: el calor lleva su cifra, la alerta su texto en el tooltip y el impacto su recuento.
