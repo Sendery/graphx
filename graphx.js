@@ -257,6 +257,13 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const lerpRect = (a, b, t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), w: lerp(a.w, b.w, t), h: lerp(a.h, b.h, t) });
   const raf = global.requestAnimationFrame ? global.requestAnimationFrame.bind(global) : (f => setTimeout(() => f(Date.now()), 16));
+  /* huella de un texto en 53 bits */
+  function hash(t) {
+    let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return 4294967296 * (2097151 & b) + (a >>> 0);
+  }
   const now = () => (global.performance && performance.now) ? performance.now() : Date.now();
   const measureText = textW, trimText = fitText;
   let uid = 0;
@@ -400,6 +407,8 @@
     const kindName = k => (spec.legend && spec.legend.kinds && spec.legend.kinds[k]) || k;
     const M = G.M;
     const I = 'gx' + (++uid);
+    /* el host es de la página y sobrevive al diagrama: lo que se escucha en él se suelta en `destroy()` */
+    const hostEvents = [], onHost = (k, fn) => { host.addEventListener(k, fn); hostEvents.push([k, fn]); };
     const reduce = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const dur = reduce ? 0 : DUR;
     if (G.warn.length && global.console) console.warn('[GraphX]', G.warn.join('\n'));
@@ -1257,6 +1266,23 @@
 
     /* --- layout con ELK --- */
     let elk = null;
+    /* ELK se lleva casi todo el tiempo de un layout, y el mismo grafo da siempre el mismo dibujo: se guardan los
+       últimos (hasta unos 4 MB de texto). Volver a desplegar, girar y deshacer, o plegar y abrir salen de aquí. */
+    const placed = new Map(), placing = new Map(); let placedSize = 0;
+    async function place(graph) {
+      const key = hash(JSON.stringify(graph)), hit = placed.get(key);
+      if (hit) { placed.delete(key); placed.set(key, hit); return { res: JSON.parse(hit), key }; }
+      /* encargado ya por adelantado (`ahead`) */
+      if (placing.has(key)) return { res: await placing.get(key), key };
+      const job = elk.layout(graph); placing.set(key, job);
+      let res; try { res = await job; } finally { placing.delete(key); }
+      const text = JSON.stringify(res);
+      if (text.length < 4e6 && !placed.has(key)) {
+        placed.set(key, text); placedSize += text.length;
+        for (const [k, t] of placed) { if (placedSize <= 4e6) break; placed.delete(k); placedSize -= t.length; }
+      }
+      return { res, key };
+    }
     const strictLanes = (spec.layout && spec.layout.lanes) !== 'flow' && (spec.lanes || []).length > 1;
     /* `layout.cycles`: cómo se rompen los ciclos. "dfs" invierte solo las aristas de retorno de un
        recorrido en profundidad que empieza por las piezas escritas primero (como dagre, el layout de
@@ -1341,11 +1367,12 @@
        columnas) en la misma dirección y, solo si quien lo escribió no fijó la orientación, la otra
        orientación. Una alternativa tiene que ganar con holgura a la anterior. `layout.adapt: false` lo apaga. */
     const freeDir = !spec.direction || !!(spec.layout && spec.layout.orient === 'auto');
+    const picks = new Map();
     async function fitLayout(vis, vedges, exp, keep) {
       const my = S.layoutId, v = viewSize(), dir0 = S.dir, t0 = now();
-      const run = async o => {
+      const run = async (o, back) => {
         S.flow = o.dir; S.form = o.form || '';
-        const L = o.form ? inColumns(vis, vedges, exp, o.form, v) : await elkLayout(vis, vedges, exp, o);
+        const L = o.form ? inColumns(vis, vedges, exp, o.form, v) : await elkLayout(vis, vedges, exp, o, back);
         L.dir = o.dir; L.form = o.form || ''; L.plan = o; return L;
       };
       /* al abrir o plegar una pieza se conserva la forma que ya tenía el diagrama */
@@ -1354,29 +1381,36 @@
       const phone = adaptive && sized() && isNarrow(v) && LAYOUTS.columns && !(S.dirPinned && dir0 === 'right');
       if (phone && [...vis].filter(id => !isOpen(id, vis, exp)).length > 4) return run(S.plan = { dir: 'down', form: 'column' });
       S.plan = { dir: dir0 };
-      const base = await run(S.plan);
-      if (!adaptive || !sized()) return base;
-      const k = readK(v), pad = isNarrow(v) ? 10 : 26, W = v.w - 2 * pad, H = v.h - 2 * pad;
-      if (phone && Math.min(W / base.bbox.w, H / base.bbox.h) < k * READ_OK) return run(S.plan = { dir: 'down', form: 'column' });
-      const zoom = L => { S.flow = L.dir; S.form = L.form; const b = boundsOf(L); return Math.min(W / b.w, H / b.h) / k; };
-      const area = L => { S.flow = L.dir; S.form = L.form; const b = boundsOf(L); return Math.min(1, W / (b.w * k)) * Math.min(1, H / (b.h * k)); };
+      const k = readK(v), pad = isNarrow(v) ? 10 : 26, W = v.w - 2 * pad, H = v.h - 2 * pad, aspect = Math.max(.5, W / H);
       const other = dir0 === 'down' ? 'right' : 'down', plans = [[{ dir: dir0, tight: 1 }, 1]];
-      const aspect = Math.max(.5, W / H);
       /* carriles: cada uno, del ancho de una tarjeta, con su recorrido hacia abajo */
       if (strictLanes && dir0 === 'right' && LAYOUTS.columns) plans.push([{ dir: 'right', form: 'lanes' }, 1]);
       if (!strictLanes) plans.push([{ dir: dir0, tight: 1, wrap: aspect }, .86]);
       if (freeDir && !S.dirPinned) { plans.push([{ dir: other, tight: 1 }, .84]); if (!strictLanes) plans.push([{ dir: other, tight: 1, wrap: aspect }, .74]); }
+      /* uno grande no va a caber entero: si hay workers para ello, las dos primeras alternativas se calculan a la vez */
+      const wide = adaptive && sized() && !phone && elk && elk.wide && elk.wide() > 2 && vis.size >= 100;
+      const first = run(S.plan);
+      if (wide) { plans.filter(([o]) => !o.form).slice(0, 2).forEach(([o]) => elkLayout(vis, vedges, exp, o, 'ahead')); S.flow = dir0; S.form = ''; }
+      const base = await first;
+      if (!adaptive || !sized()) return base;
+      if (phone && Math.min(W / base.bbox.w, H / base.bbox.h) < k * READ_OK) return run(S.plan = { dir: 'down', form: 'column' });
+      const zoom = L => { S.flow = L.dir; S.form = L.form; const b = boundsOf(L); return Math.min(W / b.w, H / b.h) / k; };
+      const area = L => { S.flow = L.dir; S.form = L.form; const b = boundsOf(L); return Math.min(1, W / (b.w * k)) * Math.min(1, H / (b.h * k)); };
+      /* ya se eligió para este mismo dibujo y este lienzo: la misma, sin probar las demás */
+      const pickKey = [base.key, Math.round(W), Math.round(H), S.dirPinned].join(), was = picks.get(pickKey);
+      if (was) return was.plan ? run(S.plan = was.plan, was.back) : base;
       let best = base, z = zoom(base), score = Math.min(z, 1.05) + area(base);
       /* un grafo grande cuesta más de colocar: se prueba mientras no se note la espera */
       const budget = Math.max(260, (now() - t0) * 2.5);
       for (const [o, bias] of plans) {
         if (z >= .98 || my !== S.layoutId || now() - t0 > budget) break;
-        let L; try { L = await run(o); } catch (_) { continue; }
+        let L; try { L = await run(o, o === plans[0][0] ? base.back : null); } catch (_) { continue; }
         const zl = zoom(L), sc = (Math.min(zl, 1.05) + area(L)) * bias;
         if (sc > score * 1.03) { best = L; z = zl; score = sc; }
       }
       S.flow = best.dir; S.form = best.form; S.plan = best.plan;
       vedges.forEach(e => { e.back = best.back.has(e.id); });
+      if (my === S.layoutId) picks.set(pickKey, { plan: best === base ? null : best.plan, back: best.back });
       return best;
     }
     const isOpen = (id, vis, exp) => exp.has(id) && M.get(id).children.some(c => vis.has(c));
@@ -1408,7 +1442,9 @@
       const x0 = Math.min(...B.map(b => b.x)), x1 = Math.max(...B.map(b => b.x + b.w)), y0 = Math.min(...B.map(b => b.y)), y1 = Math.max(...B.map(b => b.y + b.h));
       return { x: x0 - 12, y: y0 - 12, w: x1 - x0 + 24, h: y1 - y0 + 24 };
     }
-    async function elkLayout(vis, vedges, exp, how) {
+    /* `known`: las aristas que vuelven atrás, si ya se saben de otra colocación en la misma dirección. No dependen
+       de los huecos, así que se ahorra la pasada que las busca. */
+    async function elkLayout(vis, vedges, exp, how, known) {
       const tight = !!how.tight, dirNow = how.dir;
       const make = id => {
         const n = M.get(id);
@@ -1511,7 +1547,7 @@
         const dfs = id => { st.set(id, 1); (out.get(id) || []).forEach(v => { const k = st.get(v.to); if (k === 1) rev.add(v.id); else if (!k) dfs(v.to); }); st.set(id, 2); };
         ids.filter(id => !indeg.get(id)).concat(ids).forEach(id => { if (!st.get(id)) dfs(id); });
       }
-      if (!elk) elk = new (await loadELK())();
+      if (!elk) elk = new (await loadELK(M.size + G.edges.length >= 200))();
       const rectsOf = res => {
         const r = new Map(); const walk = n => { if (n.id !== ' gx-root') r.set(n.id, { x: n.x, y: n.y, w: n.width, h: n.height }); (n.children || []).forEach(walk); }; walk(res);
         /* el carril que fue suelto (`looseLanes`) vuelve a ser la caja de sus piezas */
@@ -1546,17 +1582,18 @@
       /* Una arista que acaba «antes» que su origen obliga a ELK a rodear contenedores enteros
          y a reservar canales vacíos para ello. Se detecta en una primera pasada, se saca del
          layout y se dibuja como arco sobre las posiciones de la segunda. */
-      let res = await elk.layout(buildGraph(vedges));
+      if (known === 'ahead') { place(buildGraph(vedges)).catch(() => { }); return null; }
+      let { res, key } = known ? {} : await place(buildGraph(vedges));
       const down = dirNow === 'down';
-      const c1 = rectsOf(res), ctr = (m, id) => { const r = m.get(id); return down ? r.y + r.h / 2 : r.x + r.w / 2; };
+      const c1 = res && rectsOf(res), ctr = (m, id) => { const r = m.get(id); return down ? r.y + r.h / 2 : r.x + r.w / 2; };
       const laneIx = id => { const l = M.get(id).laneId; return l != null ? M.get(l).order : -1; };
       /* `layout.backEdges: "route"`: ELK traza también las que vuelven atrás, esquivando piezas y notas */
       /* con el recorrido partido, ir hacia atrás es lo normal al cambiar de fila: las traza todas ELK */
       const routeBack = how.wrap || (spec.layout && spec.layout.backEdges === 'route');
-      const back = new Set(routeBack ? [] : vedges.filter(v => c1.has(v.from) && c1.has(v.to) && (
+      const back = known || new Set(routeBack ? [] : vedges.filter(v => c1.has(v.from) && c1.has(v.to) && (
         (strictLanes && laneIx(v.to) >= 0 && laneIx(v.from) >= 0 ? laneIx(v.to) < laneIx(v.from) : false) ||
         ((!strictLanes || laneIx(v.to) === laneIx(v.from)) && ctr(c1, v.to) < ctr(c1, v.from) - 12))).map(v => v.id));
-      if (back.size) res = await elk.layout(buildGraph(vedges.filter(v => !back.has(v.id))));
+      if (back.size || known) ({ res, key } = await place(buildGraph(vedges.filter(v => !back.has(v.id)))));
       vedges.forEach(v => { v.back = back.has(v.id); });
       const rects = rectsOf(res);
       const paths = new Map();
@@ -1598,7 +1635,7 @@
         paths.set(v.id, { d, label: lb ? { x: lx - lb.w / 2, y: ly - lb.h / 2, w: lb.w, h: lb.h } : null });
       }
       if (bb.y < 0) { bb.h -= bb.y; }
-      return { rects, paths, bbox: bb, back };
+      return { rects, paths, bbox: bb, back, key };
     }
 
     /* --- elementos de nodo --- */
@@ -2115,7 +2152,6 @@
       clearTimeout(busyTimer); busy.classList.remove('on');
       if (my !== S.layoutId) return;
       if (L.dir) { S.flow = L.dir; S.form = L.form || ''; host.classList.toggle('gx-framed', framed()); }
-      const prevVisible = S.visible;
       syncDir();
       const bands = computeBands(L);
       if (bands.length) {
@@ -2255,6 +2291,7 @@
       const D = FX ? FX.beforeTween(items, prevRects.size === 0, dur) : dur;
       await tween(t0 => {
         const t = t0;
+        if (camTo && camTurn === camEpoch && !eyeT) box = look();
         for (const it of bandItems) {
           const r = it.from ? lerpRect(it.from, it.to, t) : it.to;
           placeBand(it.el, Object.assign({}, it.to, r), it.n);
@@ -2339,12 +2376,37 @@
     }
 
     /* --- cámara --- */
-    function setCam(c) { S.cam = c; world.setAttribute('transform', `translate(${c.x},${c.y}) scale(${c.k})`); drawMiniView(); drawSticky(); drawMore(); if (FX) FX.cam(c); }
+    /* Lo que sigue a la cámara (minimapa, cabecera fija, avisos, efectos) se dibuja con ella. Un gesto (rueda, arrastre,
+       pellizco) puede moverla varias veces por fotograma: la primera se dibuja al momento y las demás, juntas en el
+       siguiente. El tamaño del lienzo se lee antes de escribir nada: leerlo entre escrituras obliga al navegador a
+       recolocar todo el diagrama otra vez. */
+    let eyeT = 0, box = null, drawn = false, eyeDue = false;
+    const look = () => ({ stage: stage.getBoundingClientRect(), svg: svg.getBoundingClientRect() });
+    /* lo llama cada gesto: las medidas valen hasta el fotograma siguiente */
+    function eye() { if (!eyeT) { eyeT = raf(eyeFrame); box = null; } return box || (box = look()); }
+    const eyeSize = el => { const r = (box || look())[el || 'stage']; return { w: r.width || 900, h: r.height || 560 }; };
+    function eyeFrame() {
+      eyeT = 0; if (!eyeDue || S.dead) { box = null; drawn = false; return; }
+      eyeDue = false; eyeT = raf(eyeFrame); if (!box) box = look();
+      if (S.view === 'graph') { placeMore(); drawMiniView(); drawSticky(); if (FX) FX.cam(S.cam); } else { pinHeads(); placeMore(); syncZoom(); }
+      box = null;
+    }
+    /* escribe la cámara y dibuja lo que la sigue, ahora o en el próximo fotograma del gesto */
+    function follow(write, draw) {
+      if (!box) box = look();
+      write();
+      if (eyeT && drawn) { eyeDue = true; return; }
+      drawn = !!eyeT; draw(); if (!eyeT) box = null;
+    }
+    function setCam(c) {
+      S.cam = c;
+      follow(() => world.setAttribute('transform', `translate(${c.x},${c.y}) scale(${c.k})`), () => { drawMiniView(); drawSticky(); drawMore(); if (FX) FX.cam(c); });
+    }
     /* Cuando la cabecera real sale de la vista (zoom o desplazamiento), su nombre queda
        fijado al borde del lienzo, en el tramo de pantalla que ocupa su carril. */
     function drawSticky() {
-      if (!S.bands.length || S.view !== 'graph') { sticky.className = 'gx-sticky'; return; }
-      const v = viewSize(), c = S.cam, dn = S.bands[0].down;
+      if (!S.bands.length || S.view !== 'graph') { if (sticky.className !== 'gx-sticky') sticky.className = 'gx-sticky'; return; }
+      const v = eyeSize(), c = S.cam, dn = S.bands[0].down;
       const headOut = dn ? (S.bands[0].x + BAND_SIDE) * c.k + c.x < 6 : (S.bands[0].y + BAND_HEAD) * c.k + c.y < 6;
       sticky.className = 'gx-sticky' + (headOut ? ' on' : '') + (dn ? ' v' : '');
       if (!headOut) return;
@@ -2429,7 +2491,7 @@
         S.whole = true;
         const v = viewSize(), pad = v.w < 640 ? 12 : 24, k = clamp((v.w - pad * 2) / Math.max(b.w, 1), .5, 1.2);
         /* sin un alto pedido, el lienzo crece con el tablero y se recorre con el scroll de la página */
-        if (!opts.height) { host.classList.add('gx-autoh'); stage.style.setProperty('--gx-h', Math.ceil(clamp(b.h * k + pad * 2, 200, 6000)) + 'px'); if (!S.present && !S.expanded2) return { k, x: (v.w - b.w * k) / 2 - b.x * k, y: pad - b.y * k }; }
+        if (!opts.height) { box = null; host.classList.add('gx-autoh'); stage.style.setProperty('--gx-h', Math.ceil(clamp(b.h * k + pad * 2, 200, 6000)) + 'px'); if (!S.present && !S.expanded2) return { k, x: (v.w - b.w * k) / 2 - b.x * k, y: pad - b.y * k }; }
         const all = camFor(b, pad, null, 1.2);
         return all.k >= Math.min(k, .78) ? all : { k, x: (v.w - b.w * k) / 2 - b.x * k, y: pad - b.y * k };
       }
@@ -2533,23 +2595,27 @@
     function placeMore() {
       const seq = S.view !== 'graph', c = seq ? S.seqCam : S.cam, n = { up: 0, down: 0, left: 0, right: 0 };
       const quiet = !sized() || !c || S.present || (S.tour >= 0 && !seq) || insight;
-      const v = viewSize(), top = seq && S.seq && S.seq.shift ? (S.seq.pinH + S.seq.shift) * c.k + c.y : 0;
+      const v = eyeSize(), top = seq && S.seq && S.seq.shift ? (S.seq.pinH + S.seq.shift) * c.k + c.y : 0;
+      /* cuenta como «fuera» la que asoma tan poco que no se lee: menos de dos tercios */
+      const weigh = r => { const o = beyond(r, c, v, top), d = SIDES.reduce((p, q) => (o[q] - o.of[q] > o[p] - o.of[p] ? q : p)); if (o[d] > o.of[d]) n[d]++; };
       if (!quiet) {
-        const list = seq ? ((S.seq && S.seq.msgEls) || []).map(g => ({ x: Math.min(g._pts.x1, g._pts.x2), w: Math.abs(g._pts.x1 - g._pts.x2), y: g._pts.y - 8, h: 16 })) : [...S.rects].filter(([id]) => !isGroup(id)).map(([, r]) => r);
-        list.forEach(r => {
-          /* cuenta como «fuera» la que asoma tan poco que no se lee: menos de dos tercios */
-          const o = beyond(r, c, v, top), d = SIDES.reduce((p, q) => (o[q] - o.of[q] > o[p] - o.of[p] ? q : p));
-          if (o[d] > o.of[d]) n[d]++;
-        });
+        if (seq) ((S.seq && S.seq.msgEls) || []).forEach(g => weigh({ x: Math.min(g._pts.x1, g._pts.x2), w: Math.abs(g._pts.x1 - g._pts.x2), y: g._pts.y - 8, h: 16 }));
+        else S.rects.forEach((r, id) => { if (!isGroup(id)) weigh(r); });
       }
       /* con todo a la vista el minimapa no dice nada y quita sitio: aparece cuando hay algo fuera */
       const all = !SIDES.some(d => n[d]) && sized() && !seq && !S.miniForced && S.bbox && !!adaptive;
       if (S.allSeen !== all) { S.allSeen = all; stage.classList.toggle('gx-allseen', all); markMini(); clearCorner(); }
       const any = SIDES.some(d => n[d]), spots = any ? safeArea().spots : [];
-      SIDES.forEach(d => {
-        const b = moreB[d]; b.hidden = !n[d]; if (!n[d]) return;
-        const text = T.more[d].replace('{n}', n[d]), side = d === 'left' || d === 'right';
+      /* primero los textos, luego las medidas y al final los sitios: medir entre escrituras recoloca el diagrama en cada borde */
+      const on = SIDES.filter(d => {
+        const b = moreB[d]; if (b.hidden !== !n[d]) b.hidden = !n[d]; if (!n[d]) return false;
+        const text = T.more[d].replace('{n}', n[d]);
         if (b.textContent !== text) { b.textContent = text; b.setAttribute('aria-label', T.moreAria[d].replace('{n}', n[d])); b.title = b.getAttribute('aria-label'); }
+        return true;
+      });
+      const sizes = seq ? [] : on.map(d => ({ w: moreB[d].offsetWidth, h: moreB[d].offsetHeight }));
+      on.forEach((d, i) => {
+        const b = moreB[d], side = d === 'left' || d === 'right', z = sizes[i];
         /* en el tramo libre más largo de su borde: ni debajo del minimapa ni de la leyenda */
         const size = side ? v.h : v.w, cuts = spots.filter(s => (d === 'up' ? s.y < 44 : d === 'down' ? s.y + s.h > v.h - 44 : d === 'left' ? s.x < 100 : s.x + s.w > v.w - 100)).map(s => (side ? [s.y, s.y + s.h] : [s.x, s.x + s.w])).sort((p, q) => p[0] - q[0]);
         let from = 0, best = [0, 0];
@@ -2557,7 +2623,7 @@
         const mid = Math.round((best[0] + best[1]) / 2), key = side ? 'top' : 'left';
         if (seq) { b.style[key] = mid + 'px'; return; }
         /* y dentro de ese tramo, donde no pise ninguna pieza; si ya está en un hueco, ni se mueve */
-        const half = (side ? b.offsetHeight : b.offsetWidth) / 2 + 4, deep = (side ? b.offsetWidth : b.offsetHeight) + 10;
+        const half = (side ? z.h : z.w) / 2 + 4, deep = (side ? z.w : z.h) + 10;
         const under = []; S.rects.forEach((r, id) => {
           if (isGroup(id)) return;
           const x = r.x * c.k + c.x, y = r.y * c.k + c.y, w = r.w * c.k, h = r.h * c.k;
@@ -2566,13 +2632,13 @@
         const free = p => p - half >= best[0] && p + half <= best[1] && !under.some(([p0, p1]) => p + half > p0 && p - half < p1);
         let at = parseFloat(b.style[key]);
         if (!(at >= 0) || !free(at)) { at = mid; for (let i = 0; i <= (best[1] - best[0]) / 2; i += 6) { if (free(mid - i)) { at = mid - i; break; } if (free(mid + i)) { at = mid + i; break; } } }
-        b.style[key] = at + 'px';
+        if (b.style[key] !== at + 'px') b.style[key] = at + 'px';
       });
     }
     function zoomAt(f, cx, cy, which) {
       const c = which === 'seq' ? S.seqCam : S.cam;
       /* hacia fuera, hasta ver el diagrama entero con algo de aire; hacia dentro, hasta tres veces */
-      const b = which === 'seq' ? S.seq && S.seq.bbox : S.bbox, v = viewSize();
+      const b = which === 'seq' ? S.seq && S.seq.bbox : S.bbox, v = eyeSize();
       const lo = b ? clamp(Math.min(v.w / Math.max(b.w, 1), v.h / Math.max(b.h, 1)) * .7, .05, .6) : .08;
       const k = clamp(c.k * f, Math.min(lo, c.k), 3.2);
       const nc = { k, x: cx - (cx - c.x) * (k / c.k), y: cy - (cy - c.y) * (k / c.k) };
@@ -2616,7 +2682,7 @@
       if (pinch && ptrs.size === 2) {
         const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
         const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-        const r = stage.getBoundingClientRect();
+        const r = eye().stage;
         grab();
         const c = which() === 'seq' ? S.seqCam : S.cam;
         (which() === 'seq' ? setSeqCam : setCam)({ k: c.k, x: c.x + mx - pinch.mx, y: c.y + my - pinch.my });
@@ -2629,6 +2695,7 @@
         drag.on = drag.side = false; hideTip(); capture(ev);
       }
       if (drag.moved >= 4) grab();
+      eye();
       const c = which() === 'seq' ? S.seqCam : S.cam;
       (which() === 'seq' ? setSeqCam : setCam)({ k: c.k, x: drag.cx + ev.clientX - drag.x, y: drag.cy + ev.clientY - drag.y });
     });
@@ -2649,13 +2716,13 @@
       if (ev.target.closest && ev.target.closest('.gx-panel,.gx-legend,.gx-mini,.gx-search-list,.gx-seqctl,.gx-sticky,.gx-ex-matrix,.gx-insight,.gx-help')) return;
       if (!(S.engaged || S.present || ev.ctrlKey || ev.metaKey)) { hint.classList.add('on'); clearTimeout(hint._t); hint._t = setTimeout(() => hint.classList.remove('on'), 1400); return; }
       ev.preventDefault(); grab();
-      endCoach();
+      endCoach(); eye();
       /* dos dedos en un panel táctil desplazan el lienzo, como en cualquier editor; pellizcar (o la rueda de un ratón) acerca */
       if (!ev.ctrlKey && !ev.metaKey && (ev.shiftKey || (ev.deltaMode === 0 && ev.wheelDeltaY != null && (ev.wheelDeltaY === -3 * ev.deltaY) && (ev.wheelDeltaX || ev.wheelDeltaY)))) {
         const c = which() === 'seq' ? S.seqCam : S.cam, side = ev.shiftKey && !ev.deltaX;
         (which() === 'seq' ? setSeqCam : setCam)({ k: c.k, x: c.x - (side ? ev.deltaY : ev.deltaX), y: c.y - (side ? 0 : ev.deltaY) }); return;
       }
-      const r = stage.getBoundingClientRect();
+      const r = eye().stage;
       zoomAt(Math.exp(-ev.deltaY * (ev.ctrlKey ? .01 : .0018)), ev.clientX - r.left, ev.clientY - r.top, which());
     }, { passive: false });
     let touchHints = 0;
@@ -3496,7 +3563,7 @@
     function drawMiniView() {
       syncZoom();
       if (!S.bbox || !(S.minimap || S.miniPeek)) return;
-      const v = viewSize(svg), c = S.cam, b = S.bbox;
+      const v = eyeSize('svg'), c = S.cam, b = S.bbox;
       const x = clamp(-c.x / c.k, b.x, b.x + b.w), y = clamp(-c.y / c.k, b.y, b.y + b.h);
       miniView.setAttribute('x', x); miniView.setAttribute('y', y);
       miniView.setAttribute('width', clamp((v.w - c.x) / c.k - x, 0, b.w));
@@ -3536,7 +3603,7 @@
     miniSvg.addEventListener('pointermove', ev => {
       if (miniDrag?.id !== ev.pointerId) return;
       const p = miniPoint(ev); if (!p) return;
-      miniDrag.moved = true; miniCenter(p.x + miniDrag.x, p.y + miniDrag.y);
+      eye(); miniDrag.moved = true; miniCenter(p.x + miniDrag.x, p.y + miniDrag.y);
     });
     const miniEnd = ev => {
       if (miniDrag?.id !== ev.pointerId) return;
@@ -3549,13 +3616,16 @@
     for (const evt of ['pointerup', 'pointercancel', 'lostpointercapture']) miniSvg.addEventListener(evt, miniEnd);
 
     /* --- vista de secuencia --- */
-    function setSeqCam(c) { S.seqCam = c; seqWorld.setAttribute('transform', `translate(${c.x},${c.y}) scale(${c.k})`); pinHeads(); syncZoom(); drawMore(); }
+    function setSeqCam(c) {
+      S.seqCam = c;
+      follow(() => seqWorld.setAttribute('transform', `translate(${c.x},${c.y}) scale(${c.k})`), () => { pinHeads(); syncZoom(); drawMore(); });
+    }
     const seqKey = () => { const v = viewSize(seqSvg); return !adaptive || !sized() ? '' : isNarrow(v) ? 'n' + Math.round(v.w / 24) : String(Math.round(v.w / 60)); };
     /* cabeceras a la vista: ni el desplazamiento del lienzo ni el de la página (en un móvil, donde el lienzo
        es tan alto como la secuencia) las esconde */
     function pinHeads() {
       const q = S.seq; if (!q || !q.pin || !S.seqCam) return;
-      const base = stage.getBoundingClientRect(), page = stage.classList.contains('gx-stacked') && !S.present && !S.expanded2 ? Math.max(0, -base.top) : 0;
+      const page = stage.classList.contains('gx-stacked') && !S.present && !S.expanded2 ? Math.max(0, -(box || look()).stage.top) : 0;
       const c = S.seqCam;
       const dy = Math.min((page - c.y) / c.k - q.skip, q.bbox.h - q.pinH - 60), on = dy > 1;
       q.pin.setAttribute('transform', `translate(0,${on ? dy : 0})`); q.pin.classList.toggle('on', on); q.shift = on ? dy : 0;
@@ -3566,9 +3636,9 @@
     function liftFloats() {
       let up = 0;
       if (longStage()) { const r = stage.getBoundingClientRect(), bar = compact ? tools.offsetHeight : 0; up = Math.round(clamp(r.bottom + bar - (global.innerHeight || r.bottom), 0, Math.max(0, r.height - 140))); }
-      if (up !== lift) stage.style.setProperty('--gx-lift', -(lift = up) + 'px');
+      if (up !== lift) { lift = up; [zoomBox, seqCtl].forEach(el => el.style.setProperty('--gx-lift', -up + 'px')); }
     }
-    const onScroll = () => { if (!longStage()) return; liftFloats(); if (S.view !== 'graph' && stage.classList.contains('gx-stacked')) pinHeads(); };
+    const onScroll = () => { if (!longStage()) return; box = null; liftFloats(); if (S.view !== 'graph' && stage.classList.contains('gx-stacked')) pinHeads(); };
     global.addEventListener && global.addEventListener('scroll', onScroll, { passive: true, capture: true });
     const seqHome = () => fitSeq();
     /* La secuencia se lee de arriba abajo: si no cabe entera, a lo ancho y desde el principio */
@@ -3592,7 +3662,7 @@
       const px = S.tour >= 0 ? 0 : S.view === 'graph' ? S.stackH : S.seqH;
       if (px) stage.style.setProperty('--gx-stack-h', px + 'px');
       if (stage.classList.contains('gx-stacked') !== !!px) stage.classList.toggle('gx-stacked', !!px);
-      liftFloats();
+      box = null; liftFloats();
     }
     /* los mensajes que dibujan algo en la secuencia (no marcos, notas ni activaciones). Uno encontrado
        (`from: null`, `found: true`) llega desde un punto junto a la línea de vida; uno perdido
@@ -4040,7 +4110,7 @@
     }
     bPresent.onclick = () => setPresent(!S.present);
     /* a pantalla completa el diagrama es un diálogo: el foco no sale de él */
-    const hostRole = () => { const full = S.present || S.expanded2; host.setAttribute('role', full ? 'dialog' : 'region'); if (full) host.setAttribute('aria-modal', 'true'); else host.removeAttribute('aria-modal'); };
+    const hostRole = () => { box = null; const full = S.present || S.expanded2; host.setAttribute('role', full ? 'dialog' : 'region'); if (full) host.setAttribute('aria-modal', 'true'); else host.removeAttribute('aria-modal'); };
     function syncExplore() {
       const on = S.expanded2, b = bExplore;
       face(b, on ? 'unfull' : 'full', esc(on ? T.shrink : T.enlarge)); b.setAttribute('aria-label', on ? T.exitFull : T.full); b.setAttribute('aria-pressed', String(on));
@@ -4067,7 +4137,10 @@
     function placeTools() {
       if (S.dead) return;
       const q = c => tools.querySelector(c), shown = el => !!el && el.style.display !== 'none';
-      const ae = document.activeElement, w = host.clientWidth; barW = w;
+      const ae = document.activeElement, w = host.clientWidth;
+      /* un rótulo colocado para el ancho de antes se saldría de la página */
+      if (barW >= 0 && w !== barW) { hideTT(); tt.style.transform = ''; }
+      barW = w;
       compact = w > 0 && w < 720;
       host.classList.toggle('gx-compact', compact);
       if (panel.classList.contains('on')) showPanel(true); legend.setAttribute('data-gx-float', compact ? 'bottom' : 'left');
@@ -4152,10 +4225,10 @@
       }, wait);
     }
     const ttOf = ev => { const b = ev.target.closest && ev.target.closest('[data-tt]'); return b && !menu.contains(b) ? b : null; };
-    host.addEventListener('pointerover', ev => { if (ev.pointerType === 'touch') return; const b = ttOf(ev); if (b) showTT(b, 350); else if (ttB) hideTT(); });
-    host.addEventListener('pointerleave', hideTT); host.addEventListener('pointerdown', hideTT);
-    host.addEventListener('focusin', ev => { const b = ttOf(ev); let kb = false; try { kb = !!b && b.matches(':focus-visible'); } catch (_) { } if (kb) showTT(b, 0); });
-    host.addEventListener('focusout', hideTT);
+    onHost('pointerover', ev => { if (ev.pointerType === 'touch') return; const b = ttOf(ev); if (b) showTT(b, 350); else if (ttB) hideTT(); });
+    onHost('pointerleave', hideTT); onHost('pointerdown', hideTT);
+    onHost('focusin', ev => { const b = ttOf(ev); let kb = false; try { kb = !!b && b.matches(':focus-visible'); } catch (_) { } if (kb) showTT(b, 0); });
+    onHost('focusout', hideTT);
 
     /* --- zoom --- */
     let pct = '', goal = null;
@@ -4214,7 +4287,7 @@
       coachEl = h('div', 'gx-coach', `<span>${esc(mod(T.coach))}</span>`, stage); coachEl.setAttribute('role', 'status');
       btn(coachEl, T.gotIt, T.gotIt).onclick = () => endCoach(true);
     });
-    ['pointerdown', 'keydown'].forEach(k => host.addEventListener(k, ev => { if (coachEl && !coachEl.contains(ev.target)) endCoach(); }));
+    ['pointerdown', 'keydown'].forEach(k => onHost(k, ev => { if (coachEl && !coachEl.contains(ev.target)) endCoach(); }));
     let help = null, helpBack = null;
     const focusables = root => [...root.querySelectorAll('a[href],button,input,select,summary,[tabindex]')].filter(e => !e.disabled && e.getAttribute('tabindex') !== '-1' && e.getClientRects().length);
     function trapTab(ev, root) {
@@ -4271,7 +4344,7 @@
     panel.addEventListener('keydown', ev => { if (ev.target.closest('.gx-grip') && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); sheetTo(panel.offsetHeight / (stage.clientHeight || 1) > .76 ? SHEET[0] : SHEET[1]); } });
 
     /* --- teclado --- */
-    host.addEventListener('keydown', ev => {
+    onHost('keydown', ev => {
       const el = ev.target, at = c => !!(el.closest && el.closest(c)), k = ev.key;
       if (k === 'Tab' && !help && (S.present || S.expanded2)) trapTab(ev, host);
       if (at('.gx-ex-matrix,.gx-ex-route,.gx-insight,.gx-help')) return;
@@ -4326,6 +4399,7 @@
       return best;
     }
     function resized() {
+      box = null;
       const q = stage.getBoundingClientRect(), w = q.width, h0 = q.height;
       if (!w || S.dead || (Math.abs(w - lastW) < 1 && Math.abs(h0 - lastH) < 1)) return;
       const dx = lastW ? (w - lastW) / 2 : 0, dy = lastH ? (h0 - lastH) / 2 : 0;
@@ -4434,7 +4508,7 @@
         if (FX) FX.destroy();
         if (PN) PN.destroy();
         S.dead = true; S.layoutId++; clearTimeout(S.qT);
-        S.tourTok++; clearTimeout(roT);
+        S.tourTok++; clearTimeout(roT); if (global.cancelAnimationFrame) [eyeT, moreT].forEach(t => t && cancelAnimationFrame(t)); hostEvents.forEach(([k, fn]) => host.removeEventListener(k, fn)); if (lookBox) lookBox.destroy();
         closeInsights(); insightCache.clear(); clearEffects(); clearTimeout(fxTimer); fxObserver && fxObserver.disconnect();
         document.removeEventListener('visibilitychange', effectVisibility);
         if (fxMedia && fxMedia.removeEventListener) fxMedia.removeEventListener('change', effectVisibility);
@@ -4454,7 +4528,13 @@
      está admitido por la CSP de los artifacts de claude.ai. */
   const ELK_URL = 'https://cdn.jsdelivr.net/npm/elkjs@0.12.0/lib/elk.bundled.js';
   let elkLoading = null;
-  function loadELK() {
+  /* `big`: un diagrama cuyo layout bloquearía la página más de ~50 ms se calcula en un worker, si ELK viene de
+     vendor/graphx-elk.js y la página no lo ha desactivado con `GraphX.elkWorker = false` */
+  function loadELK(big) {
+    if (big && global.GraphX.elkWorker == null) {
+      const own = Object.getOwnPropertyDescriptor(global, 'ELK'), W = own && own.get && own.get.worker && own.get.worker();
+      if (W) return Promise.resolve(W);
+    }
     if (global.ELK) return Promise.resolve(global.ELK);
     if (elkLoading) return elkLoading;
     elkLoading = new Promise((res, rej) => {

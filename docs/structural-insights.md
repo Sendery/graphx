@@ -30,6 +30,9 @@ await gx.explore({ view: 'corridor', source: 'web', target: 'payments', exclude:
 await gx.explore({ view: 'cycles' }); // por defecto muestra solo componentes cíclicas
 await gx.explore({ view: 'cycles', onlyCycles: false }); // modelo completo por componentes
 
+// `source`, `target` y `exclude` son piezas o extremos de una relación. Un grupo sin relaciones propias
+// no forma parte del modelo: pedirlo rechaza la promesa y deja la vista como estaba.
+
 const result = gx.getInsight(); // null cuando la vista está cerrada
 // result.nodes / result.blocked / result.lost: Set de IDs
 // result.edges: relaciones originales; result.layers: Map de distancias

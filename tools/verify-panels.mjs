@@ -162,6 +162,10 @@ const servicio = JSON.parse(R('examples/panels/servicio.json')), energia = JSON.
   gx.select('lat'); await wait(150); ok(host.querySelector('.gx-panel svg.gx-pnb[data-gxn="lat"]'), 'al abrir un panel, el lateral lo enseña ampliado'); w.close();
 }
 {
+  const spec = { title: 't', nodes: [{ id: 'k', label: 'Pedidos', shape: 'kpi', value: 0 }], timeline: { data: 'time\tk.value\n10:00\t1\n10:01\t2\n10:02\t4' } }, h = async panels => { const m = await mount(spec, { panels }), z = m.rect('k').h; m.w.close(); return z; };
+  const [a, b] = [await h(true), await h(false)]; ok(a === b && a > 100, `un kpi con línea de tiempo conserva su tendencia con el módulo cargado (${a} y ${b} px)`);
+}
+{
   const spec = clone(servicio); delete spec.layout; const { host, w } = await mount(spec, { attrs: 'data-fx="false"' }); ok(host.querySelectorAll('.gx-pn').length > 10, 'fuera del tablero y sin efectos, los paneles se dibujan igual'); w.close();
   const old = await mount({ title: 't', nodes: [{ id: 'a', label: 'A', shape: 'timeseries', values: [1, 2] }, { id: 'b', label: 'B', blocks: [{ type: 'chart', labels: ['a', 'b'], series: [{ label: 's', values: [1, 2] }] }] }] }, { panels: false }); ok(old.el('a') && !old.host.querySelector('.gx-pn'), 'sin cargar el módulo, una forma suya se queda en tarjeta y nada se rompe'); old.w.close();
 }

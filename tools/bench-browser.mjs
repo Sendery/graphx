@@ -13,6 +13,7 @@
  *   camera   duración mediana y p95 de cada fotograma mientras la rueda acerca, aleja y desplaza
  *   long     la tarea más larga del hilo principal durante montar y expandir
  *   dom, heap  elementos del SVG y memoria viva (tras recoger la basura) con el diagrama abierto
+ *   pan, zoom, resize  ms del hilo principal por fotograma, con tres eventos en cada uno; …Lay, layouts del navegador
  *   leak     memoria que no se recupera después de `destroy()`
  * Tiempos en ms y memoria en KB; de cada medida se dan la mediana y todas las muestras.
  *
@@ -110,7 +111,8 @@ if (only.includes('run')) {
   fs.writeFileSync(harness, `<!doctype html><meta charset="utf-8"><body style="margin:0"><div id="h" class="gx-host"></div><script>${fs.readFileSync(path.join(DIST, 'graphx.bundle.min.js'), 'utf8')}</script>`);
   for (const [name, make] of cases) {
     const spec = make(), acc = {}, frames = [];
-    const { ctx, page } = await newPage();
+    const { ctx, page, cdp } = await newPage();
+    await cdp.send('Performance.enable');
     await page.goto(pathToFileURL(harness).href);
     if (args.includes('--elk-worker')) await page.evaluate(() => { GraphX.elkWorker = true; });
     await page.evaluate(() => {
@@ -137,6 +139,25 @@ if (only.includes('run')) {
         window.ticks = []; let last = t(); (function tick() { const n = t(); ticks.push(n - last); last = n; window.raf = requestAnimationFrame(tick); })();
         return r;
       }, spec);
+      /* cuánto trabaja el hilo principal por fotograma al desplazar, ampliar y redimensionar, con tres eventos por
+         fotograma como un panel táctil. La cámara puede ir a 60 fps y aun así comerse el margen */
+      const busy = async act => {
+        const m = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x => [x.name, x.value])), a = await m();
+        const n = await page.evaluate(async act => {
+          const st = document.querySelector('.gx-stage'), q = st.getBoundingClientRect(), host = document.getElementById('h'), N = 30, W = 1440;
+          /* sin haber entrado en el diagrama, la rueda es de la página */
+          window.g.state.engaged = true;
+          for (let i = 0; i < N; i++) {
+            await new Promise(requestAnimationFrame);
+            if (act === 'resize') host.style.width = W - 6 * (i < N / 2 ? i : N - i) + 'px';
+            else for (let k = 0; k < 3; k++) st.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: q.left + 700, clientY: q.top + 400, ctrlKey: act === 'zoom', shiftKey: act === 'pan', deltaX: act === 'pan' ? (i < N / 2 ? 14 : -14) : 0, deltaY: act === 'zoom' ? (i < N / 2 ? -4 : 4) : 0 }));
+          }
+          await new Promise(requestAnimationFrame); await rest(act === 'resize' ? 250 : 0); host.style.width = ''; return N;
+        }, act);
+        const b = await m(); return { ms: (b.TaskDuration - a.TaskDuration) * 1000 / n, layouts: (b.LayoutCount - a.LayoutCount) / n };
+      };
+      for (const act of ['pan', 'zoom', 'resize']) { const x = await busy(act); s[act] = x.ms; s[act + 'Lay'] = x.layouts; }
+      await page.evaluate(() => { ticks.length = 0; });
       /* la cámara, con el ratón de verdad: acercar, arrastrar y alejar */
       const zoom = async dy => { await page.mouse.move(720, 700); await page.keyboard.down('Control'); for (let k = 0; k < 20; k++) await page.mouse.wheel(0, dy); await page.keyboard.up('Control'); };
       await zoom(-12);
@@ -158,7 +179,7 @@ fs.rmSync(TMP, { recursive: true, force: true });
 
 const table = (title, rows, cols) => { if (!Object.keys(rows).length) return; console.log(title.padEnd(30) + cols.map(c => c.padStart(9)).join('')); for (const [k, r] of Object.entries(rows)) console.log(k.padEnd(30) + cols.map(c => String(r[c] ?? '–').padStart(9)).join('')); };
 table('página', out.load_pages, ['kb', 'gzip', 'script', 'fcp', 'ready', 'heap']);
-table('diagrama', out.run, ['nodes', 'edges', 'mount', 'expand', 'again', 'dir', 'long', 'camera', 'camera95', 'dom', 'heap', 'leak']);
+table('diagrama', out.run, ['nodes', 'edges', 'mount', 'expand', 'again', 'dir', 'long', 'camera', 'camera95', 'pan', 'panLay', 'zoom', 'zoomLay', 'resize', 'resizeLay', 'dom', 'heap', 'leak']);
 if (opt('--compare')) {
   const was = JSON.parse(fs.readFileSync(opt('--compare'), 'utf8'));
   for (const part of ['load_pages', 'run']) for (const [k, r] of Object.entries(out[part])) {

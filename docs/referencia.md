@@ -122,7 +122,9 @@ que admita scripts en línea. Un servicio que rechace páginas con ficheros comp
 que GraphX no usa (force, stress, mrtree, radial, disco, rectpacking…) y conserva `layered`. Son 191 KB menos (60 KB con gzip). Lo que
 queda es `layered` y su base (EMF, colecciones de GWT), que no se puede separar sin riesgo. `verify:dist` lo compara con el
 original en grafos al azar. Si tu página pide a ELK otro algoritmo, carga `vendor/elk.bundled.js` antes que GraphX.
-`GraphX.elkWorker = true` ejecuta ELK en un worker creado desde un `blob:`; si no se puede crear, sigue en la página.
+Un diagrama de 200 piezas y relaciones o más se coloca en un worker creado desde un `blob:`, para que la página siga
+respondiendo; si no se puede crear, se calcula en la página. Antes de montar, `GraphX.elkWorker = true` lo usa siempre y `false`,
+nunca. Con `worker-src 'none'` en la CSP conviene `false`: evita el aviso en la consola.
 
 **Compilar.** `npm install` y `npm run dist` (un segundo, sin red). La lista de módulos está en `tools/sources.mjs`: un módulo nuevo es una
 línea en `MODULES`, y con ella entra en los bundles, en `dist/`, en las páginas y en el kit. `node tools/build-dist.mjs --profile

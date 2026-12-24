@@ -161,14 +161,18 @@ else {
     const el = document.querySelector('[data-gx]'); for (let i = 0; !el._gx && i < 400; i++) await new Promise(r => setTimeout(r, 10));
     if (!el._gx) return { error: 'no se montó' };
     const g = el._gx, out = {}, rest = ms => new Promise(r => setTimeout(r, ms));
-    const uid = /gx\d+(?=\b|-|_)/g, snap = k => { out[k] = (el.className + el.outerHTML.replace(/<script[\s\S]*?<\/script>/g, '')).replace(uid, 'gx#'); };
+    const uid = /gx\d+(?=\b|-|_)/g, snap = k => { out[k] = (el.className + el.outerHTML.replace(/<script[\s\S]*?<\/script>/g, '')).replace(uid, 'gx#')
+      /* «Aspecto» solo sale en las páginas que llevan los temas, y una a medida los lleva si los usa */
+      .replace('gx-msec gx-look" hidden=""', 'gx-msec gx-look"'); };
     const step = async (k, f) => { try { await f(); } catch (e) { out[k + '!'] = String(e.message); } await rest(180); snap(k); };
     await g.ready; await rest(250); snap('abrir');
     const ids = [...g.model.M ? g.model.M.keys() : []], id = (ids.length ? ids : JSON.parse(el.querySelector('.gx-spec')?.textContent || '{"nodes":[{}]}').nodes.map(n => n.id)).find(x => el.querySelector(`[data-id="${CSS.escape(String(x))}"]`)) || null;
     await step('niveles', () => g.expandTo(9)); await step('orientar', () => g.setDirection('down')); await step('volver', () => g.setDirection('right'));
     await step('plegar', () => g.expandTo(1));
     if (id) { await step('elegir', () => g.select(id)); await step('trazar', () => g.trace(id, 'down')); await step('impacto', () => g.blast(id)); await step('quitar', () => g.clearBlast()); await step('datos', () => g.setData({ nodes: { [id]: { heat: 3, progress: 40 } } }, { duration: 0 })); }
-    await step('explorar', () => g.explore({ view: 'impact', source: id })); await step('cerrar', () => g.closeInsights()); await step('matriz', () => g.showMatrix()); await step('sin matriz', () => g.closeMatrix());
+    /* un grupo sin relaciones propias no está en el modelo estructural: se explora desde una pieza */
+    const piece = ids.find(x => { const n = g.model.M.get(x); return !n.children.length && !n.isLane; }) || id;
+    await step('explorar', () => g.explore({ view: 'impact', source: piece })); await step('cerrar', () => g.closeInsights()); await step('matriz', () => g.showMatrix()); await step('sin matriz', () => g.closeMatrix());
     await step('paso', () => g.goStep(0)); const flow = [...el.querySelectorAll('[role=tab]')].length > 1; if (flow) { el.querySelectorAll('[role=tab]')[1].click(); await rest(200); snap('vista'); }
     out.modules = Object.keys(GraphX).sort().join(); out.elkEager = !!Object.getOwnPropertyDescriptor(window, 'ELK');
     return out;
@@ -227,6 +231,16 @@ else {
       const p = await open(h), n = await mounted(p); await p.page.waitForTimeout(100);
       pos.push(await p.frame.evaluate(() => [...document.querySelectorAll('.gx-node')].map(e => e.dataset.id + e.getAttribute('transform')).join())); const workers = p.page.workers().length;
       ok(n > 0 && pos[pos.length - 1] === pos[0] && workers === (name === 'en un worker' ? 1 : 0), `ELK ${name}: mismas posiciones, ${workers} workers`); await p.close();
+    }
+  }
+  /* un diagrama grande va solo al worker, en cada entorno en que se abre una página; `elkWorker: false` lo impide */
+  {
+    const N = 110, big = { title: 'Grande', nodes: Array.from({ length: N }, (_, i) => ({ id: 'n' + i, label: 'Pieza ' + i })), edges: Array.from({ length: N - 1 }, (_, i) => ({ from: 'n' + (i >> 1), to: 'n' + (i + 1) })) }, pos = [];
+    const rt = await pageRuntime(big, sandbox.GraphX, { dist: DIST }), off = { ...rt, tail: `<script>window.GraphX={elkWorker:false}</script>` + rt.tail };
+    for (const [name, h, o, inWorker] of [['con elkWorker: false', shell(off, big), {}, false], ['desde un fichero', shell(rt, big), {}, true], ['con CSP', shell(rt, big, CSP), {}, true], ['con CSP en iframe con sandbox', shell(rt, big, CSP), { sandboxed: true }, true], ['con el worker prohibido por la CSP', shell(rt, big, CSP.replace('worker-src blob:', "worker-src 'none'")), {}, false]]) {
+      const p = await open(h, o), n = await mounted(p); await p.page.waitForTimeout(100);
+      pos.push(await p.frame.evaluate(() => [...document.querySelectorAll('.gx-node')].map(e => e.dataset.id + e.getAttribute('transform')).join())); const workers = p.page.workers().length;
+      ok(n === N && pos[pos.length - 1] === pos[0] && workers > 0 === inWorker && !p.errs.length, `${N} piezas ${name}: mismas posiciones, ${workers} workers`); await p.close();
     }
   }
   /* una aplicación de React que importa el paquete por sus exports */

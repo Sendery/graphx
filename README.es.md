@@ -457,8 +457,9 @@ mount(el, spec);
 ```
 
 ELK es [elkjs](https://github.com/kieler/elkjs) 0.12.0 (EPL-2.0). `dist/` lleva una copia modificada que solo conserva el
-algoritmo `layered`; el original está en `vendor/elk.bundled.js` y la transformación, en `tools/elk-slim.mjs`. Con
-`GraphX.elkWorker = true` antes de montar, ELK se ejecuta en un worker; donde no se admiten workers, sigue en la página.
+algoritmo `layered`; el original está en `vendor/elk.bundled.js` y la transformación, en `tools/elk-slim.mjs`. Un
+diagrama de 200 piezas y relaciones o más se coloca en un worker, para que la página siga respondiendo; donde no se admiten workers,
+se calcula en la página. Antes de montar, `GraphX.elkWorker = true` lo usa siempre y `false`, nunca.
 
 </details>
 

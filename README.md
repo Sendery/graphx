@@ -457,8 +457,9 @@ mount(el, spec);
 ```
 
 ELK is [elkjs](https://github.com/kieler/elkjs) 0.12.0 (EPL-2.0). `dist/` ships a modified copy that keeps only the `layered` algorithm;
-the original is in `vendor/elk.bundled.js` and the transformation in `tools/elk-slim.mjs`. Set `GraphX.elkWorker = true` before
-mounting to run ELK in a worker; it falls back to the page where workers are not allowed.
+the original is in `vendor/elk.bundled.js` and the transformation in `tools/elk-slim.mjs`. A diagram with
+200 or more nodes and edges is laid out in a worker, so the page stays responsive; where workers are not allowed, it runs in the
+page. Before mounting, set `GraphX.elkWorker` to `true` to always use the worker, or to `false` to never use it.
 
 </details>
 

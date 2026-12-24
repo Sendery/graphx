@@ -339,7 +339,7 @@
 .gx-x:hover { background: var(--gx-glyph-bg); color: var(--gx-ink); }
 .gx-link { display: inline-flex; align-items: center; gap: 6px; font: inherit; color: var(--gx-accent); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
 .gx-link:hover { text-decoration: underline; }
-.gx-conn, .gx-kids, .gx-files, .gx-steps-l { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.gx-conn, .gx-kids, .gx-files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
 .gx-conn li, .gx-kids li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 12.5px; }
 .gx-conn li > span:not(.gx-pill) { color: var(--gx-muted); font-size: 11.5px; }
 .gx-files li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 7px; background: var(--gx-bg); }
@@ -349,7 +349,6 @@
 .gx-sq { display: inline-flex; gap: 1px; } .gx-sq i { width: 7px; height: 7px; border-radius: 1.5px; background: var(--gx-line); }
 .gx-sq i.a { background: var(--gx-add); } .gx-sq i.d { background: var(--gx-del); }
 .gx-flinks { display: flex; align-items: center; gap: 8px; font-size: 11.5px; } .gx-flinks a { color: var(--gx-accent); text-decoration: none; } .gx-flinks a:hover { text-decoration: underline; }
-.gx-steps-l b { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--gx-accent-soft); font-size: 10.5px; }
 .gx-note { margin-top: 6px; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; border-left: 3px solid var(--gx-warn); background: color-mix(in srgb, var(--gx-warn) 9%, transparent); }
 .gx-note.info { border-color: var(--gx-accent); background: var(--gx-accent-soft); } .gx-note.good { border-color: var(--gx-add); background: var(--gx-add-soft); }
 .gx-metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 8px; margin: 12px 0 0; }
@@ -555,14 +554,6 @@
 .gx-fown { grid-column: 1 / -1; font-size: 11.5px; color: var(--gx-muted); }
 .gx-ctxfiles { margin-top: 8px; } .gx-ctxfiles summary { cursor: pointer; font-size: 12px; color: var(--gx-muted); padding: 4px 0; }
 .gx-prlink { display: inline-block; text-decoration: none; margin-top: 10px; }
-.gx-xlinks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.gx-xlinks li { display: flex; flex-direction: column; gap: 2px; }
-.gx-xlink { display: flex; align-items: center; gap: 7px; padding: 7px 9px; border-radius: 8px; background: var(--gx-bg); color: var(--gx-ink); text-decoration: none; font-size: 12.5px; }
-.gx-xlink:hover { background: var(--gx-accent-soft); } .gx-xlink:hover b { color: var(--gx-accent); }
-.gx-xlink b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gx-xk { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gx-faint); min-width: 54px; }
-.gx-xlink.k-jira .gx-ic { color: #0c66e4; } .gx-xlink.k-pr .gx-ic { color: var(--gx-add); } .gx-xlink.k-artifact .gx-ic { color: #c15f3c; } .gx-xlink.k-notion .gx-ic { color: var(--gx-ink); }
-.gx-xn { font-size: 11.5px; color: var(--gx-muted); padding-left: 9px; }
 
 /* ---------- Explorar: el lienzo a pantalla completa, sin recorrido ---------- */
 .gx.gx-expanded { position: fixed; inset: 0; z-index: 2147483000; margin: 0; padding: 10px; background: var(--gx-canvas); gap: 8px; }
@@ -583,7 +574,7 @@ html.gx-noscroll, html.gx-noscroll body { overflow: hidden; }
   .gx-lchip { min-height: 36px; padding: 5px 12px 5px 9px; font-size: 13px; }
   .gx-diffb, .gx-flinks a { padding: 8px 10px; }
   .gx-x { width: 44px; height: 44px; top: 4px; right: 4px; } .gx-lg-h .gx-x { top: 0; right: 0; }
-  .gx-fold > summary, .gx-lg-body li button, .gx-xlink { min-height: 44px; }
+  .gx-fold > summary, .gx-lg-body li button { min-height: 44px; }
   .gx-pact .gx-btn { min-height: 40px; font-size: var(--gx-f3); }
   .gx-dotb { height: 6px; } .gx-dotb::after { inset: -19px 0; }
   .gx-mini-pin { width: 32px; height: 32px; }
@@ -985,7 +976,6 @@ html.gx-noscroll, html.gx-noscroll body { overflow: hidden; }
 .gx-fseg { fill: var(--gx-neu); }
 .gx-shape > .gx-card.gx-fopen { fill: color-mix(in srgb, var(--gx-accent) 5%, var(--gx-card)); stroke: color-mix(in srgb, var(--gx-accent) 32%, var(--gx-card-line)); }
 .gx-shape.has-c > .gx-card.gx-fopen { fill: color-mix(in srgb, var(--gx-c) 6%, var(--gx-card)); }
-.gx-fopen-l { fill: none; stroke: transparent; }
 .gx-ftitle { font-weight: 700; }
 .gx-exp.open rect { fill: var(--gx-card); stroke: color-mix(in srgb, var(--gx-accent) 58%, transparent); }
 /* coincidencias del filtro dentro de una carpeta */
@@ -1029,7 +1019,6 @@ html.gx-noscroll, html.gx-noscroll body { overflow: hidden; }
 .gx-dsum { font-size: 12px; fill: var(--gx-ink); }
 .gx-dtrack { fill: var(--gx-glyph-bg); }
 .gx-dfill { fill: var(--gx-accent); }
-.gx-ddot { fill: var(--gx-neu); } .gx-ddot.d-added { fill: var(--gx-add); } .gx-ddot.d-modified { fill: var(--gx-mod); } .gx-ddot.d-removed { fill: var(--gx-del); }
 .gx-node.det { filter: drop-shadow(0 6px 16px rgba(31, 35, 40, .12)); }
 /* líneas del árbol: del color del cambio que llevan debajo; el camino iluminado, en acento y en marcha */
 .gx-wire { fill: none; stroke: color-mix(in srgb, var(--gx-muted) 38%, var(--gx-line)); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: stroke .2s, stroke-width .2s; }

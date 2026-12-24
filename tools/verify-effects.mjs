@@ -74,6 +74,12 @@ other.seekRoute(1);ok(d.querySelector('#b .gx-ex-caption').textContent.includes(
 gx.setEffects(false);ok(!host.querySelector('.gx-ex')&&d.querySelector('#b .gx-ex'),'instances remain isolated');
 other.showMatrix();ok(d.querySelector('#b .gx-ex-cell'),'matrix also supports sequence messages');
 other.destroy();ok(!d.querySelector('#b').children.length,'destroy removes overlays and route controls');
+{ /* el host es de la página: al destruir no queda nada escuchando en él ni en el documento */
+  const h=d.createElement('div'),open=new Map(),count=(o,k)=>['addEventListener','removeEventListener'].forEach((m,i)=>{const f=o[m];o[m]=function(t,...a){open.set(k+t,(open.get(k+t)||0)+(i?-1:1));return f.call(this,t,...a);};});
+  d.body.appendChild(h);count(h,'host:');count(d,'document:');count(w,'window:');
+  const g=w.GraphX.mount(h,sp);await g.ready;const during=[...open.values()].filter(n=>n>0).length;g.destroy();
+  ok(during>6&&![...open.values()].some(n=>n>0),`destroy releases every host, document and window listener (${during} kinds)`);h.remove();delete d.addEventListener;delete d.removeEventListener;delete w.addEventListener;delete w.removeEventListener;
+}
 const large=w.GraphX.fromMermaid('flowchart LR\n'+Array.from({length:49},(_,i)=>`N${i} --> N${i+1}`).join('\n')).spec;
 const big=w.GraphX.mount(d.querySelector('#b'),large,{effects:{matrix:true}});await big.ready;big.showMatrix();
 const matrix=d.querySelector('#b .gx-ex-matrix');
