@@ -38,7 +38,8 @@ const P = {
   classd: page('examples/mermaid/class.mmd', 'classd'), er: page('examples/mermaid/er.mmd', 'er'),
   umlClases: page('examples/uml/clases.json', 'uml-clases'), umlComp: page('examples/uml/componentes.json', 'uml-componentes'), umlEstados: page('examples/uml/estados.json', 'uml-estados'),
   umlCasos: page('examples/uml/casos-de-uso.json', 'uml-casos'), umlDespliegue: page('examples/uml/despliegue.json', 'uml-despliegue'),
-  agentFlow: page('examples/agent-flow.json', 'agent-flow')
+  agentFlow: page('examples/agent-flow.json', 'agent-flow'),
+  agentFlowMigration: page('examples/agent-flow-migration.json', 'agent-flow-migration'), agentFlowIncident: page('examples/agent-flow-incident.json', 'agent-flow-incident')
 };
 P.neon = variant(P.viva, 'neon', `data-fx='{"preset":"neon","heat":{"label":"Latencia p95","unit":"ms","domain":[0,600]}}'`);
 P.blueprint = variant(P.viva, 'blueprint', `data-fx='{"preset":"blueprint","heat":{"label":"Latencia p95","unit":"ms","domain":[0,600]}}'`);
@@ -110,7 +111,9 @@ const S = [
   { name: 'demo-plantuml', url: P.demo + '#diagramas', act: async p => { await p.evaluate(() => document.querySelector('#dg-puml .tchip[data-id="puml-class"]').click()); await p.waitForSelector('#dg-mmd.code pre'); }, wait: 1800, sel: '#p-diagramas .console' },
   { name: 'demo-formas-uml', url: P.demo + '#formas', act: async p => { await p.waitForSelector('#fam-uml .cat-item svg', { timeout: 60000 }); }, wait: 800, sel: '#fam-uml' },
   /* Agent Flow: su propio visor, sin el motor de grafos */
-  { name: 'ej-agent-flow', url: P.agentFlow, view: [1400, 860], full: true }
+  { name: 'ej-agent-flow', url: P.agentFlow, view: [1400, 860], full: true },
+  { name: 'ej-agent-flow-migracion', url: P.agentFlowMigration, view: [1400, 860], full: true },
+  { name: 'ej-agent-flow-cronologia', url: P.agentFlowIncident, view: [1400, 640], act: async p => { await p.click('.gxf-views button:last-child'); await p.click('.gxf-tools > button'); }, full: true }
 ];
 
 /* ---------- captura ---------- */
