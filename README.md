@@ -411,6 +411,7 @@ const g = GraphX.mount(el, spec, { fx: 'neon', lang: 'en' });   // or GraphX.mou
 | `graphx-plantuml.js` | PlantUML → GraphX JSON converter (class, object, component, deployment, use case, state, activity, sequence), no PlantUML dependency | |
 | `graphx-shapes.js` · `graphx-layouts.js` · `graphx-tree.js` | shapes, built-in layouts (gantt, git, sankey, treemap…) and file trees | |
 | `graphx-fx.js` | effects, live data, timeline, blast radius, teams and rich panel blocks | |
+| `graphx-panels.js` | data panels (time series, states, traces, logs, SLO…) and the `dashboard` layout; optional, included in the bundles ([reference](docs/referencia.md#86--paneles-de-datos)) | 82 KiB (33 KiB) |
 | `react/` | React components over the same shapes | |
 | `agent-flow/` · `dist/agent-flow/` | the Agent Flow renderer (React + its own layout) and its builds | |
 | `graphx-build.mjs` | validates and emits a self-contained page | |

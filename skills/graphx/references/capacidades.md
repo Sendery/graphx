@@ -34,6 +34,7 @@ Para abrir una vista dentro de Terax consulta [Terax](terax.md). Para el catálo
 | En la tarjeta y el panel | `notes: [{tone: warn\|info\|good, text}]` (un punto), `metrics: [{label, value}]`, `files: [{path, lines, additions, deletions, url}]`, `links: [{kind: jira (key) \| pr (number, repo) \| notion \| artifact \| doc \| url (url, label) \| node (target), status, note}]` (raíz: `links: {repo, jira, related}`), `delta: added\|modified\|removed` |
 | UML | `shape`: `class` (`rows: [{name, type, vis: + - # ~, section: attr\|method, static, abstract, badge: "cc 3" \| {text, tone}}]`, `abstract`, `maxRows`), `object`, `component`, `interface` (la bola), `package`, `uml-node`, `artifact`, `state` (`rows: ["entry / abrir"]`), `usecase`, `actor`, `boundary`/`control`/`entity`, `collections` (una pila), `signal-send`/`signal-receive`, `flow-final`, `history`/`history-deep`; `stereotype: "interface" \| ["entity", "root"]` en cualquier pieza (el motor pone «…»); `kind`: `component interface state usecase artifact node enum actor` |
 | Indicadores como pieza | `shape: kpi` (`value`, `unit`, `decimals`, `change` %, `good: "down"`, `spark`) · `gauge` (`value`, `min`, `max`, `thresholds: [aviso, crítico]`, `good: "high"`) · `donut` (`parts: [{label, value, color}]`) — un carril «panel» con 3–4 indicadores resume el sistema |
+| Paneles de datos | `shape` (o bloque): `timeseries` (`series: [{label, values}]`, `from`, `step`, `unit`, `thresholds`, `annotations: [{at, label}]`, `bands`, `plot: line\|area\|stack\|bars\|step`) · `stat` (`value`, `change`, `spark`, `thresholds`) · `bargauge` y `funnel` (`items: [{label, value}]`) · `states` (`tracks: [{label, values}]`, `states`) · `heatmap` (`cells`, `rowLabels`) · `histogram` (`values` o `buckets`) · `datatable` (`columns: [{key, label, type}]`, `data`) · `logs` (`lines`) · `trace` (`spans: [{id, parent, label, start, duration}]`) · `scatter` (`points: [{x, y, label}]`) · `slo` (`value`, `target`, `window`) · `calendar` (`days`). Tablero: `layout: {mode: "dashboard"}` y `grid: {span: 1–12, rows}` en cada pieza |
 | Color | `color`, `fill`, `textColor` (CSS o `{light, dark}`); `fx.autoColor: lanes \| groups \| kinds`; `theme` (tokens) |
 | Estados propios | raíz `statuses: {clave: {label, color, pulse, alert}}` + `status` en la pieza; `legend: {kinds, edges: [{label, style, color, rel \| head, tail, line}]}`; `icons: {kind: path}` |
 | Marco | `frame: "network"` para redes plegables con puertos laterales y nodos hijo con `parent` · `frame: dashed \| dotted` en un contenedor (fronteras C4, grupos) · `package` (la pestaña de un paquete UML) · `node` (el canto de un nodo de despliegue) · `rounded` (estado compuesto) |
@@ -56,6 +57,7 @@ Estos son los valores de `shape`. Las barras de Gantt y Sankey y las piezas de �
 | Barras de layout | `gbar sbar` |
 | Árbol | `file folder folder-open` |
 | Indicadores | `dial bullet diverging kpi gauge donut` |
+| Paneles de datos (13 más, módulo `graphx-panels.js`) | `timeseries stat bargauge states heatmap histogram datatable logs trace funnel scatter slo calendar` |
 
 ## Aristas
 
@@ -75,7 +77,7 @@ Estos son los valores de `shape`. Las barras de Gantt y Sankey y las piezas de �
 · `table` (`columns`, `rows`; celda `{v, tone}`) · `stats` (`items: [{label, value, unit, change, good, spark}]`) ·
 `spark` · `chart` (`kind: line|area|bar|stack`, `labels`, `series: [{label, values}]`, `unit`) · `bars` · `progress` ·
 `gauge` · `donut` · `kpi` · `timeline` (`items: [{time, label, tone}]`) · `heatstrip` (`rows`, `labels`, `scheme`) ·
-`image` (`src`). El texto admite **negrita**, *cursiva*, `código` y enlaces.
+`image` (`src`) y los 13 paneles de datos. El texto admite **negrita**, *cursiva*, `código` y enlaces.
 
 ## Datos y efectos
 
