@@ -157,7 +157,10 @@ async function controls(t) {
 
   await press('.gx-explore-b'); await p.waitForTimeout(150);
   ok(await inst(() => { const r = host.getBoundingClientRect(); return host.getAttribute('role') === 'dialog' && r.top <= 1 && r.height >= innerHeight - 1; }), 'ampliar llena la ventana'); await audit(t, 'ampliado');
-  await press('.gx-explore-b'); ok(await inst(() => !S.expanded2 && host.getAttribute('role') !== 'dialog'), 'y se reduce');
+  /* con el rótulo del botón a la vista, colocado para la ventana entera */
+  if (t.how === 'keyboard') { await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press('Tab'); await p.focus('.gx-explore-b'); await p.waitForTimeout(250); }
+  await press('.gx-explore-b'); ok(await inst(() => !S.expanded2 && host.getAttribute('role') !== 'dialog'), 'y se reduce'); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'y el rótulo del botón no se queda fuera de la página');
 
   await press('.gx-tour [data-t="next"]'); await p.waitForTimeout(250);
   ok(await inst(() => S.tour === 0) && /Paso 1 de/.test(await p.textContent('.gx-tour')), '«Empezar» arranca el recorrido'); await audit(t, 'en el recorrido'); await shot(t, 'recorrido');

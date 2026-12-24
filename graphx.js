@@ -4127,7 +4127,10 @@
     function placeTools() {
       if (S.dead) return;
       const q = c => tools.querySelector(c), shown = el => !!el && el.style.display !== 'none';
-      const ae = document.activeElement, w = host.clientWidth; barW = w;
+      const ae = document.activeElement, w = host.clientWidth;
+      /* un rótulo colocado para el ancho de antes se saldría de la página */
+      if (barW >= 0 && w !== barW) { hideTT(); tt.style.transform = ''; }
+      barW = w;
       compact = w > 0 && w < 720;
       host.classList.toggle('gx-compact', compact);
       if (panel.classList.contains('on')) showPanel(true); legend.setAttribute('data-gx-float', compact ? 'bottom' : 'left');
