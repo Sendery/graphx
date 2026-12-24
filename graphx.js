@@ -3409,12 +3409,17 @@
       const laneOf = p => { const l = M.get(p.node).laneId; return l != null && M.get(l).isLane ? l : null; };
       const boxPad = P.some(laneOf) ? 28 : 0;
       const rowH = 54, top = headH + 40 + boxPad;
+      const W0 = P.length * (colW + CG);
       let y = top; const rows = [];
       const spanOf = m => m.kind === 'self' || m.from === m.to ? (small ? tailW + 40 : 220) : Math.max(Math.abs((xTo(m) || 0) - (xFrom(m) || 0)) - 28, minSpan);
       const noteLines = m => { const ov = overOf(m).filter(id => X.has(id)); return wrapLines(m.label, m.side === 'over' && ov.length > 1 ? Math.max(Math.abs(X.get(ov[ov.length - 1]) - X.get(ov[0])) + 60, 180) : 190, 12); };
       f.messages.forEach(m => {
         if (m.kind === 'phase') { rows.push({ m, y: y + 6 }); y += 40; return; }
-        if (m.kind === 'block') { rows.push({ m, y: y + 4 }); y += 34; return; }
+        if (m.kind === 'block') {
+          /* en columnas estrechas la condición no cabe junto a la pestaña: va debajo, entera */
+          const low = compact && !!m.label && textW(String(m.title || m.block).toUpperCase(), 10.5, 700) * 1.2 + textW(m.label, 11.5, 500) + 60 > W0 * .6;
+          rows.push({ m, y: y + 4, low }); y += low ? 50 : 34; return;
+        }
         if (m.kind === 'else') { rows.push({ m, y: y + 6 }); y += 30; return; }
         if (m.kind === 'end') { rows.push({ m, y: y + 2 }); y += 16; return; }
         if (m.kind === 'activate' || m.kind === 'deactivate' || m.kind === 'destroy') { rows.push({ m, y }); return; }
@@ -3432,7 +3437,7 @@
       const frames = [], open = [];
       rows.forEach((r, i) => {
         const m = r.m;
-        if (m.kind === 'block') open.push({ m, y0: r.y, depth: open.length, elses: [], xs: [], ids: [] });
+        if (m.kind === 'block') open.push({ m, low: r.low, y0: r.y, depth: open.length, elses: [], xs: [], ids: [] });
         else if (m.kind === 'else' && open.length) open[open.length - 1].elses.push(r);
         else if (m.kind === 'end' && open.length) { const fr = open.pop(); fr.y1 = r.y + 8; frames.push(fr); if (open.length) { open[open.length - 1].xs.push(...fr.xs); } }
         else if (isMsg(m)) open.forEach(fr => { fr.xs.push(xFrom(m), xTo(m)); fr.ids.push(m.id); if (m.kind === 'self' || m.from === m.to) fr.xs.push(X.get(m.from) + (V ? Math.max(70, 62 + Math.max(...(r.lines || ['']).map(l => textW(l, 12, 550))) - colW * .42) : 70)); });
@@ -3457,7 +3462,7 @@
           const tab = String(fr.m.title || fr.m.block).toUpperCase(), tw0 = textW(tab, 10.5, 700) * 1.1 + tab.length * .9 + 24;
           s('path', { class: 'gx-seq-ftab', d: `M${x0},${fr.y0 + 6}a6,6 0 0 1 6,-6H${x0 + tw0}V${fr.y0 + 13}l-7,7H${x0}Z` }, gt);
           const tt = s('text', { class: 'gx-seq-ftt', x: x0 + 9, y: fr.y0 + 14 }, gt); tt.textContent = tab;
-          if (fr.m.label) { const tl = s('text', { class: 'gx-seq-fl', x: x0 + tw0 + 10, y: fr.y0 + 14 }, gt); tl.textContent = '[' + fitText(fr.m.label, (compact ? Math.max(x1, W - 8) : x1) - x0 - tw0 - 24, 11.5, 500) + ']'; }
+          if (fr.m.label) { const tl = s('text', { class: 'gx-seq-fl', x: fr.low ? x0 + 9 : x0 + tw0 + 10, y: fr.y0 + (fr.low ? 33 : 14) }, gt); tl.textContent = '[' + fitText(fr.m.label, (compact ? Math.max(x1, W - 8) : x1) - x0 - (fr.low ? 18 : tw0 + 24), 11.5, 500) + ']'; }
           fr.elses.forEach(r => {
             s('path', { class: 'gx-seq-else', d: `M${x0},${r.y}H${x1}` }, g);
             const et = s('text', { class: 'gx-seq-fl', x: x0 + 10, y: r.y + 16 }, gt);
