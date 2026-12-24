@@ -6,3 +6,6 @@ examples/*.html
 
 # distribuibles de una versión (tools/release.mjs)
 release/
+
+# ramas de trabajo locales
+.worktrees/

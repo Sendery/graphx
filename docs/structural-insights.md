@@ -90,7 +90,7 @@ node tools/verify-insights.mjs
 node tools/verify-insights-demo.mjs --snapshot
 node examples/insights/build.mjs
 node examples/explanations/build.mjs
-node tools/build-dist.mjs
+GRAPHX_ESBUILD=node_modules/.bin/esbuild node tools/build-dist.mjs
 ```
 
 39 comprobaciones estructurales: BFS, alternativas, ciclos, exclusiones, dirección inversa, no mutación, geometría, aislamiento del lienzo original, cancelación, animación reducida, zoom y límites de trabajo. La demo comprueba además los resultados concretos del ejemplo, el modo original y conversión de otra secuencia Mermaid.
