@@ -133,6 +133,7 @@
 
   /* ---------- gitGraph: un carril por rama, los commits en orden cronológico ---------- */
   function git(ctx) {
+    ctx.M.forEach(n => { if (n.labelSide === 'row') n.labelSide = null; });
     if (ctx.view && ctx.view.narrow) return gitDown(ctx);
     const { M, roots, vis, vedges } = ctx, { open } = helpers(ctx);
     const lanes = roots.filter(r => vis.has(r) && M.get(r).isLane);
@@ -171,11 +172,12 @@
   /* En un móvil el historial baja: una columna por rama y los commits de arriba abajo */
   function gitDown(ctx) {
     const { M, roots, vis, vedges } = ctx, { open } = helpers(ctx);
-    const lanes = roots.filter(r => vis.has(r) && M.get(r).isLane), rects = new Map(), TOP = 46, ROW = 74;
+    const lanes = roots.filter(r => vis.has(r) && M.get(r).isLane), rects = new Map(), TOP = 62, ROW = 74;
     const commits = [...M.values()].filter(n => !n.isLane && vis.has(n.id)).sort((a, b) => a.order - b.order);
-    const colW = Math.max((ctx.view.w - 12) / Math.max(lanes.length, 1), 96, ...commits.map(n => ctx.size(n.id).w + 12));
-    const X = new Map(lanes.map((l, i) => [l, 6 + i * colW])), H = TOP + Math.max(commits.length, 1) * ROW;
-    commits.forEach((n, i) => { const z = ctx.size(n.id), cx = (X.get(n.laneId) != null ? X.get(n.laneId) : 6) + (colW - 6) / 2; rects.set(n.id, { x: cx - z.w / 2, y: TOP + i * ROW + (ROW - z.h) / 2, w: z.w, h: z.h }); });
+    const colW = Math.max((ctx.view.w - 6) / Math.max(lanes.length, 1), 92), DOT = 24;
+    const X = new Map(lanes.map((l, i) => [l, 6 + i * colW])), H = TOP + Math.max(commits.length, 1) * ROW + 14;
+    /* la línea baja por la izquierda de cada carril y los textos van a su derecha, en varias líneas */
+    commits.forEach((n, i) => { const cx = (X.get(n.laneId) != null ? X.get(n.laneId) : 6) + DOT; n.labelSide = 'row'; n._labelRoom = colW - 6 - DOT - 20; rects.set(n.id, { x: cx - 15, y: TOP + i * ROW + ROW / 2 - 15, w: 30, h: 30 }); });
     lanes.forEach(l => { const z = ctx.size(l); rects.set(l, open(l) ? { x: X.get(l), y: 0, w: colW - 6, h: H } : { x: X.get(l), y: 0, w: Math.min(z.w, colW - 6), h: z.h }); });
     const paths = new Map();
     for (const v of vedges) {
@@ -548,7 +550,7 @@
     const X = dim('x'), Y = dim('y');
     const bandName = (D, i) => (i < D.ax.bands.length ? tr(D.ax.bands[i].label || D.ax.bands[i].id) : NOPOS);
     /* márgenes para los rótulos: las bandas de y a la izquierda, las de x arriba */
-    const LEFT = Y.kind === 'bands' ? Math.max(110, ...Array.from({ length: Y.n }, (_, i) => textW(bandName(Y, i), 11, 600) + 34)) : Y.kind === 'num' ? 78 : PAD;
+    const LEFT = Y.kind === 'bands' ? Math.max(110, ...Array.from({ length: Y.n }, (_, i) => textW(bandName(Y, i), 11, 600) + 34)) : Y.kind === 'num' ? (ctx.view && ctx.view.narrow && X.kind === 'num' ? 62 : 78) : PAD;
     const TOP = X.kind === 'bands' ? 58 : Y.kind === 'num' ? 40 : PAD + 10;
     const rects = new Map(), deco = [], unplaced = [];
     if (X.kind !== 'num' && Y.kind !== 'num') {
@@ -567,7 +569,23 @@
     } else if (X.kind === 'num' && Y.kind === 'num') {
       /* dos ejes numéricos: cada pieza en su punto. Las que se pisan se separan lo mínimo, por el lado
          en el que menos se solapan, para que la posición siga diciendo lo que dice. */
-      const V = ctx.view && !ctx.view.narrow ? ctx.view : null, root = Math.sqrt(items.length);
+      const small = ctx.view && ctx.view.narrow, V = ctx.view, root = Math.sqrt(items.length);
+            if (small) {
+        /* En un móvil el plano ocupa el ancho y crece hacia abajo: cada pieza se queda a su altura (o la más
+           próxima libre) y un punto marca su sitio exacto en horizontal */
+        const x0 = LEFT, len = V.w - x0 - 10, tall = Math.max(420, items.length * (ch + 22) * 1.25), put = [];
+        X.at = x0; X.len = len; Y.at = TOP; Y.len = tall;
+        items.forEach(id => { const tx = X.t(id), ty = Y.t(id), z = size.get(id); if (tx == null || ty == null) unplaced.push(id); else put.push({ id, z, cx: x0 + tx * len, y: TOP + (1 - ty) * tall - z.h / 2 }); });
+        put.sort((a, b) => a.y - b.y || a.cx - b.cx);
+        const wideOf = p => { const x = clamp(p.cx - p.z.w / 2, x0 - 14, V.w - p.z.w); return [x, x + p.z.w]; };
+        put.forEach((p, i) => { put.slice(0, i).forEach(q => { const [a0, a1] = wideOf(p), [b0, b1] = wideOf(q); if (a0 < b1 + 6 && a1 > b0 - 6) p.y = Math.max(p.y, q.y + q.z.h + 20); }); });
+        put.forEach(p => {
+          rects.set(p.id, { x: wideOf(p)[0], y: p.y, w: p.z.w, h: p.z.h });
+          deco.push(E('circle', { class: 'gx-ax-pt', cx: r1(p.cx), cy: r1(p.y - 7), r: 3.5 }));
+        });
+        Y.len = Math.max(tall, ...put.map(p => p.y + p.z.h / 2 - TOP));
+        let uy = TOP + Y.len + 92; unplaced.forEach(id => { const z = size.get(id); rects.set(id, { x: LEFT, y: uy, w: z.w, h: z.h }); uy += z.h + GAP; });
+      } else {
       const W = V ? Math.max(V.w - LEFT - cw / 2 - 30, root * (cw + GAP) * 1.3) : Math.max(960, root * (cw + GAP) * 2.2), H = V ? Math.max(V.h - TOP - 110, root * (ch + GAP) * 1.5) : Math.max(600, root * (ch + GAP) * 2.6);
       X.at = LEFT; X.len = W; Y.at = TOP; Y.len = H;
       items.forEach(id => {
@@ -589,6 +607,7 @@
         if (!moved) break;
       }
       let ux = LEFT; unplaced.forEach(id => { const z = size.get(id); rects.set(id, { x: ux, y: TOP + H + 92, w: z.w, h: z.h }); ux += z.w + GAP; });
+      }
     } else {
       /* bandas en un eje y números en el otro: cada banda ordena sus piezas por el número y abre otra
          fila (o columna) solo cuando dos se pisarían */
@@ -647,13 +666,15 @@
       const t = v => (v - D.lo) / ((D.hi - D.lo) || 1);
       deco.push(E('path', { class: 'gx-ax-axis', d: isX ? `M${r1(D.at - 24)},${r1(base)}H${r1(D.at + D.len + 22)}` : `M${base},${r1(D.at + D.len + 24)}V${D.at - 22}` }));
       deco.push(E('path', { class: 'gx-ax-head', d: isX ? `M${r1(D.at + D.len + 14)},${r1(base - 5)}L${r1(D.at + D.len + 23)},${r1(base)}L${r1(D.at + D.len + 14)},${r1(base + 5)}` : `M${base - 5},${D.at - 14}L${base},${D.at - 23}L${base + 5},${D.at - 14}` }));
+      /* rótulos más anchos que su tramo: en dos alturas */
+      const stagger = isX && (D.ax.ranges || []).some(g => textW(tr(g.label), 11, 600) + 6 > Math.abs(at(t(g.to)) - at(t(g.from))));
       (D.ax.ranges || []).forEach((g, i) => {
         const p0 = at(t(g.from)), p1 = at(t(g.to)), m = (p0 + p1) / 2;
         if (i % 2) deco.push(E('rect', { class: 'gx-ax-band', ...(isX ? { x: r1(p0), y: TOP - 12, width: r1(p1 - p0), height: r1(base - TOP + 12) } : { x: base, y: r1(p1), width: r1(X1 - base), height: r1(p0 - p1) }) }));
         if (i) deco.push(E('path', { class: 'gx-ax-div', d: isX ? `M${r1(p0)},${TOP - 12}V${r1(base)}` : `M${base},${r1(p0)}H${r1(X1)}` }));
-        deco.push(E('text', { class: 'gx-ax-range', ...(isX ? { x: r1(m), y: r1(base + 18), 'text-anchor': 'middle' } : { x: base - 10, y: r1(m), 'text-anchor': 'middle', transform: `rotate(-90 ${base - 10} ${r1(m)})` }) }, null, tr(g.label)));
+        deco.push(E('text', { class: 'gx-ax-range', ...(isX ? { x: r1(m), y: r1(base + 18 + (stagger && i % 2 ? 14 : 0)), 'text-anchor': 'middle' } : { x: base - 10, y: r1(m), 'text-anchor': 'middle', transform: `rotate(-90 ${base - 10} ${r1(m)})` }) }, null, tr(g.label)));
       });
-      (D.ax.ends || []).forEach((e, i) => { const p = at(i); deco.push(E('text', { class: 'gx-ax-end', ...(isX ? { x: r1(p), y: r1(base + 34), 'text-anchor': i ? 'end' : 'start' } : { x: base + 7, y: r1(p + (i ? 12 : -5)) }) }, null, tr(e))); });
+      (D.ax.ends || []).forEach((e, i) => { const p = at(i); deco.push(E('text', { class: 'gx-ax-end', ...(isX ? { x: r1(p), y: r1(base + 34 + (stagger ? 12 : 0)), 'text-anchor': i ? 'end' : 'start' } : { x: base + 7, y: r1(p + (i ? 12 : -5)) }) }, null, tr(e))); });
       if (D.ax.label) deco.push(E('text', { class: 'gx-ax-title', ...(isX ? { x: r1(D.at + D.len), y: r1(base - 9), 'text-anchor': 'end' } : { x: base + 9, y: D.at - 9 }) }, null, tr(D.ax.label)));
     };
     [[X, true], [Y, false]].forEach(([D, isX]) => { if (D.kind === 'bands') bandsDeco(D, isX); else if (D.kind === 'num') numDeco(D, isX); });
@@ -666,7 +687,9 @@
       paths.set(v.id, { pts: [pa, pb], label: midLabel(v, pa, pb, textW) });
     }
     const room = [{ x: 0, y: TOP - 48, w: X1 + 36, h: Y1 - TOP + (X.kind === 'num' || unplaced.length ? 120 : 64) }];
-    return { rects, paths, bbox: bboxOf(rects, room), deco };
+    const slim = ctx.view && ctx.view.narrow && X.kind === 'num' && Y.kind === 'num';
+    if (slim) room[0] = { x: 0, y: TOP - 34, w: ctx.view.w, h: Y1 - TOP + 100 };
+    return { rects, paths, bbox: slim ? tight(rects, room) : bboxOf(rects, room), deco, grow: slim };
   }
 
   /* En un móvil una matriz de bandas no cabe: se lee por etapas (las bandas de x, una debajo de otra) y

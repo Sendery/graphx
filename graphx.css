@@ -1111,3 +1111,4 @@ html.gx-noscroll, html.gx-noscroll body { overflow: hidden; }
 /* cabeceras de la secuencia: al desplazar se quedan arriba, sobre un fondo opaco */
 .gx-seq-pinbg { fill: var(--gx-canvas); opacity: 0; }
 .gx-seq-pin.on .gx-seq-pinbg { opacity: .96; }
+.gx-ax-pt { fill: var(--gx-muted); stroke: var(--gx-canvas); stroke-width: 1.5; }

@@ -280,6 +280,15 @@
   };
   /* commits de gitGraph: el punto va en el centro (ahí llegan las aristas), la etiqueta debajo y
      el tag encima. Los de fusión son un anillo; los destacados, un cuadrado; los de reversión, una cruz. */
+  /* historial en vertical: los textos van a la derecha del punto y por debajo de su línea, repartidos en el ancho de su rama */
+  function beside(n, cx, cy, ctx, lay) {
+    const lines = wrap(ctx, n.label, n._labelRoom || 120, 11, 500, 3), out = lines.map((l, i) => T(cx + 18, cy + 17 + i * 13, l, 'gx-dl', 'start'));
+    if (lay.tag) {
+      const tag = fit(ctx, n.badge, (n._labelRoom || 120) - 12, 10, 700), tw0 = tw(ctx, tag, 10, 700) + 12;
+      out.push(E('g', { class: 'gx-tag', transform: `translate(${r1(cx + 18)},${r1(cy - 21)})` }, [P(rectD(tw0, 15, 3), 'gx-tagbg'), T(tw0 / 2, 11, tag, 'gx-tagt')]));
+    }
+    return out;
+  }
   function commitShape(variant) {
     return {
       family: 'dot',
@@ -294,6 +303,7 @@
         else body.push(P(circleD(cx, cy, 10), 'gx-card gx-shfill'));
         if (variant === 'reverse') body.push(P(`M${cx - 4.5},${cy - 4.5}L${cx + 4.5},${cy + 4.5}M${cx + 4.5},${cy - 4.5}L${cx - 4.5},${cy + 4.5}`, 'gx-shx'));
         if (n.head) body.push(P(circleD(cx, cy, 15), 'gx-pulse'));
+        if (n.labelSide === 'row') return dotBox(w, h, body, beside(n, cx, cy, ctx, lay));
         const extra = [T(cx, cy + 27, lay.label, 'gx-dl')];
         if (lay.tag) {
           const tw0 = tw(ctx, lay.tag, 10, 700) + 12;

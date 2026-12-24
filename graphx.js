@@ -1698,6 +1698,14 @@
         const tx = n.isLane ? 18 : 44;
         const chipW = p.chip ? textW(T.deltaShort[n.delta], 9.5, 700) + 10 : 0;
         const room = r.w - tx - 42 - (chipW ? chipW + 8 : 0);
+        /* un carril estrecho (las ramas de un historial en un móvil): el nombre va debajo del botón, en dos líneas */
+        const slim = n.isLane && r.w < 150 && !!MODE;
+        p.title.setAttribute('y', slim ? 42 : 26);
+        if (slim) {
+          p.title.textContent = ''; p.sub.textContent = '';
+          splitText(String(label).replace(/([/_-])/g, '$1 '), (r.w - tx - 4) / 1.14, 11, 700, false, 2).forEach((l, i) => { s('tspan', { x: tx, dy: i ? 13 : 0 }, p.title).textContent = l.replace(/([/_-]) /g, '$1'); });
+          p.col.setAttribute('transform', `translate(${r.w - 32},0)`); return;
+        }
         p.title.textContent = fitText(label, room - (n.isLane ? label.length * 1.32 : 0), n.isLane ? 11 : 12.5, 700);
         const tw = textW(p.title.textContent, n.isLane ? 11 : 12.5, 700) + (n.isLane ? p.title.textContent.length * 11 * .12 : 0);
         const sub = n.isLane ? (n.subtitle || '') : ((n.stNative ? [n.st, n.subtitle].filter(Boolean).join(' · ') : n.subtitle) || nItems(n.children.length));
