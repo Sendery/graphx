@@ -725,6 +725,7 @@
   /* lo que una columna de la línea de tiempo le da a un panel en el instante `i`: una serie temporal enseña lo
      recorrido hasta ahí, sobre el eje entero; lo demás recibe el valor y su ventana reciente */
   function feed(n, sr, i, labels, win) {
+    if (!has(n.shape)) return null; /* las formas del catálogo (un `kpi`) las alimenta graphx-fx.js */
     if (n.shape !== 'timeseries') return sr.field === 'value' ? Object.assign({ value: sr.vals[i] }, n.shape === 'stat' ? { spark: win } : null) : null;
     const v = sr.vals.map((x, k) => (k <= i ? x : null)), many = arr(n.series); if (!many.length) return { values: v, labels, times: null, from: null };
     const j = many.findIndex(s => s && (s.key === sr.field || s.label === sr.field)); return j < 0 ? null : { series: many.map((s, k) => (k === j ? Object.assign({}, s, { values: v }) : s)), labels, times: null, from: null };
