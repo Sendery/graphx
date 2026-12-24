@@ -416,6 +416,8 @@
 /* tarjetas y formas: relleno suave del color de la pieza, contorno del tema */
 .gx-themed .gx-card:not(.ghost), .gx-themed .gx-shape > .gx-card:not(.ghost) { stroke-width: calc(var(--gx-sw) * 1px); }
 .gx-themed .gx-leaf.has-c:not(.has-f):not(.gx-shape) > .gx-card, .gx-themed .gx-shape.has-c:is(.fam-flow, .fam-card, .fam-tile):not(.has-f):not(.sh-gbar):not(.sh-sbar) > .gx-card:not(.ghost) { fill: color-mix(in srgb, var(--gx-c) var(--gx-tint), var(--gx-card)); }
+/* las figuras de solo trazo (actor) no pueden quedarse sin él en un tema sin contorno */
+.gx-themed .gx-shape > .gx-card.gx-fig { stroke-width: max(1.8px, calc(var(--gx-sw) * 1px)); }
 .gx-themed.gx-ink .gx-leaf.has-c:not(.gx-shape) > .gx-card, .gx-themed.gx-ink .gx-shape.has-c:not(.fam-c4):not(.sh-sbar) > .gx-card:not(.ghost) { stroke: var(--gx-card-line); }
 .gx-themed.gx-ink .gx-leaf.has-c:not(.gx-shape) > .gx-accent { opacity: 1; }
 .gx-themed .gx-node:is(.lit, .sel) > .gx-card:not(.ghost) { stroke: var(--gx-accent); stroke-width: max(2.2px, calc(var(--gx-sw) * 1.35px)); }
@@ -468,6 +470,9 @@
 .gx-themed .gx-seq-box.has-c .gx-seq-boxt { fill: var(--gx-ink); }
 .gx-themed .gx-seq-fr.has-c .gx-seq-rect { fill: color-mix(in srgb, var(--gx-c) 10%, transparent); }
 .gx-themed .gx-seq-msg .gx-eline { stroke-width: clamp(1.4px, calc(var(--gx-ew) * 1px), 2.6px); }
+/* las cabeceras de participante van sobre cajas teñidas: sin contorno se fundirían con ellas */
+.gx-themed:not(.gx-ink) .gx-seq-p:not(.has-c):not(.lit) > .gx-card:not(.gx-fig) { stroke-width: max(1px, calc(var(--gx-sw) * 1px)); stroke: color-mix(in srgb, var(--gx-ink) 34%, var(--gx-card)); }
+.gx-themed .gx-seq-life path { stroke: color-mix(in srgb, var(--gx-ink) 34%, transparent); }
 /* selector de temas */
 .gx-tp { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .gx-tp-b { display: block; text-align: left; font: 600 12px/1.25 system-ui, sans-serif; padding: 0 0 7px; border: 1px solid var(--gx-line, #8884); border-radius: 10px; overflow: hidden; cursor: pointer; background: var(--gx-card, Canvas); color: var(--gx-ink, CanvasText); }

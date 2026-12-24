@@ -49,6 +49,7 @@ ok(MODES.every(m => { const g = pal('impresion', m).map(grey).sort((a, b) => a -
   ok(!near.length, 'cada tema se diferencia de los demás en al menos cuatro rasgos' + (near.length ? ' — ' + near.join(' / ') : ''));
 }
 ok(!/url\(|@import|https?:/.test(TH.css) && Object.values(TH.fonts).every(f => /sans-serif$|serif$|monospace$/.test(f)), 'sin recursos externos: pilas de fuentes del sistema con genérica al final');
+ok(/\.gx-fig \{ stroke-width: max\(1\.8px/.test(TH.css) && /\.gx-seq-p[^{]*\{ stroke-width: max\(1px/.test(TH.css), 'un tema sin contorno no borra las figuras de solo trazo ni las cabeceras de secuencia');
 
 console.log('— en el motor —');
 const page = (spec, attrs, themes) => `<!doctype html><html><head><style>${R('graphx.css')}</style></head><body>
