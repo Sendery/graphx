@@ -22,6 +22,7 @@
     "mod": "node mod/build.mjs",
     "mod:test": "claude plugin validate mod/graphx-mod && claude plugin test mod/graphx-mod",
     "mod:preview": "node mod/tools/term-preview.mjs",
+    "verify:panels": "node tools/verify-panels.mjs",
     "mod:fixtures": "node mod/tools/gen-fixtures.mjs",
     "build:agent-flow": "node tools/build-agent-flow.mjs",
     "verify:agent-flow": "node --test tools/verify-agent-flow.mjs"
@@ -50,6 +51,7 @@
     "./layouts": "./graphx-layouts.js",
     "./tree": "./graphx-tree.js",
     "./fx": "./graphx-fx.js",
+    "./panels": "./graphx-panels.js",
     "./agent-flow": {
       "types": "./dist/agent-flow/index.d.mts",
       "import": "./dist/agent-flow/index.mjs"

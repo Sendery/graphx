@@ -832,7 +832,7 @@
      Lo que cambia con los datos lleva `data-m` (una clave estable) y las cifras `data-num`: con
      datos en vivo (graphx-fx, `setData`) el motor anima de un dibujo al siguiente en vez de saltar. */
   const r3 = v => Math.round(v * 1000) / 1000;
-  /* Cifras compactas con la coma o el punto del idioma: 1234 → 1,2k · 0.456 → 0,46. Una unidad con
+  /* Cifras compactas con la coma o el punto del idioma: 1234 → 1,2k · 0.456 → 0,46 (y 99.94 % no se redondea a 100). Una unidad con
      familia sube de escalón en vez de acumular miles (1840 ms → 1,84 s · 1536 MB → 1,5 GB), y una moneda va
      donde la pone el idioma (4,2M € · €4.2M). Con `decimals` se respeta la unidad tal como llega. */
   const UP = [['µs', 'ms', 's'], ['B', 'kB', 'MB', 'GB', 'TB', 'PB'], ['B/s', 'kB/s', 'MB/s', 'GB/s', 'TB/s'], ['bit/s', 'kbit/s', 'Mbit/s', 'Gbit/s', 'Tbit/s'],
@@ -865,6 +865,7 @@
     else if (a >= 999.5e3) { s = (v / 1e6).toFixed(a >= 1e7 ? 0 : 1); suf = 'M'; }
     else if (a >= 1e4) { s = (v / 1e3).toFixed(0); suf = 'k'; }
     else if (a >= 1e3) { s = (v / 1e3).toFixed(1); suf = 'k'; }
+    else if (unit === '%' && a > 99 && a < 100) s = v.toFixed([2, 3, 4].find(d => a <= 100 - Math.pow(10, -d) * .5) || 5);
     else if (a && a < .01) s = a < 1e-6 ? '0' : Number(v.toPrecision(1)).toFixed(7);
     else s = v.toFixed(a >= 100 || Number.isInteger(v) ? 0 : a >= 10 ? 1 : 2);
     if (dec == null && s.indexOf('.') >= 0) s = s.replace(/\.?0+$/, '');
@@ -1448,5 +1449,7 @@
     'half-bottom': { d: 'M2,10 L20,10 L2,17 z', fill: 'solid', w: 20 }
   };
 
-  return { has: n => !!SHAPES[n], names, register, iconSets, iconEffects, finishes, finishOf, finishLayers, hasFacet, iconAt, iconSize, stereotype: guil, stereoNative: k => !!(SHAPES[k] && SHAPES[k].stereo), measure, render, outlineOf, headOf, safeColor, hull, hit, markers: MARKERS, wrap, fit, estW, fmt: fmtNum, fmtDelta, deltaTone, levelOf, wordUnit, sparkPts, sparkD, families };
+  /* `kit`: las primitivas de dibujo, para los módulos que registran formas propias (graphx-panels.js) */
+  const kit = { E, P, T, tw, fit, clamp, r1, rectD, nums, sparkPts, sparkD, fitNum, safeColor, noData, LEVEL };
+  return { kit, has: n => !!SHAPES[n], names, register, iconSets, iconEffects, finishes, finishOf, finishLayers, hasFacet, iconAt, iconSize, stereotype: guil, stereoNative: k => !!(SHAPES[k] && SHAPES[k].stereo), measure, render, outlineOf, headOf, safeColor, hull, hit, markers: MARKERS, wrap, fit, estW, fmt: fmtNum, fmtDelta, deltaTone, levelOf, wordUnit, sparkPts, sparkD, families };
 });

@@ -669,7 +669,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
   const fmtN = (v, lang, unit) => { const S = (typeof window !== 'undefined' ? window : globalThis).GraphX.shapes; if (S) return S.fmt(v, { lang, unit }); const a = Math.abs(v), t = String(+(a >= 1e6 ? v / 1e6 : a >= 1e3 ? v / 1e3 : v).toFixed(1)) + (a >= 1e6 ? 'M' : a >= 1e3 ? 'k' : ''); return (lang === 'en' ? t : t.replace('.', ',')) + (unit ? ' ' + unit : ''); };
   function renderBlocks(blocks, ctx) {
     ctx = ctx || {};
-    const lang = ctx.lang || 'es', SHP = (typeof window !== 'undefined' ? window : globalThis).GraphX.shapes, icons = ctx.icons || ((typeof window !== 'undefined' ? window : globalThis).GraphX.icons) || {};
+    const lang = ctx.lang || 'es', SHP = (typeof window !== 'undefined' ? window : globalThis).GraphX.shapes, PNL = (typeof window !== 'undefined' ? window : globalThis).GraphX.panels, icons = ctx.icons || ((typeof window !== 'undefined' ? window : globalThis).GraphX.icons) || {};
     const tone = t => (TONES[t] ? t : 'info');
     const one = b => {
       if (!b || typeof b !== 'object') return '';
@@ -693,12 +693,13 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
           return `${ttl}<div class="gx-bk-tw"><table class="gx-bk-table"><thead><tr>${cols.map((c, j) => `<th class="${num[j] ? 'num' : ''}">${escH(c)}</th>`).join('')}</tr></thead><tbody>${(b.rows || []).map(r => `<tr>${r.map(cell).join('')}</tr>`).join('')}</tbody></table></div>`;
         }
         case 'stat': case 'stats':
+          if (PNL && b.type === 'stat' && !b.items && (b.thresholds || b.text != null)) return PNL.block(b, ctx);
           return `${ttl}<div class="gx-bk-stats">${(b.items || [b]).map(x => {
             const ch = typeof x.change === 'number' ? x.change : null, d = ch == null ? null : SHP ? SHP.fmtDelta(ch, lang) : { dir: Math.sign(ch), text: `${ch > 0 ? '▲' : '▼'} ${Math.abs(ch).toFixed(0)}%` }, word = SHP && SHP.wordUnit(x.unit);
             return `<div class="gx-bk-stat"><span class="l">${escH(x.label)}</span><b>${escH(typeof x.value === 'number' ? fmtN(x.value, lang, word ? '' : x.unit) : x.value == null ? '—' : x.value)}${x.unit && (word || typeof x.value !== 'number') ? `<small>${escH(x.unit)}</small>` : ''}</b>${d ? `<span class="c${SHP ? SHP.deltaTone(d, x.good) : ''}">${d.text}</span>` : ''}${x.spark ? sparkSVG(x.spark, { w: 110, h: 22 }) : ''}</div>`;
           }).join('')}</div>`;
         case 'spark': return `${ttl}<div class="gx-bk-sparkw">${sparkSVG(b.values, { w: 260, h: 44, color: b.color })}<b>${escH(fmtN(blockNums(b.values).slice(-1)[0], lang, b.unit))}</b></div>`;
-        case 'chart': return `${ttl}<div class="gx-bk-chartw">${chartSVG(b, lang)}</div>`;
+        case 'chart': return PNL ? PNL.block(b, ctx) : `${ttl}<div class="gx-bk-chartw">${chartSVG(b, lang)}</div>`;
         case 'bars': {
           const it = (b.items || []).filter(x => x && isFinite(+x.value)), mx = b.max != null ? +b.max : Math.max(1, ...it.map(x => +x.value));
           return `${ttl}<div class="gx-bk-bars">${it.map((x, i) => `<div class="r"><span class="l">${escH(x.label)}</span><span class="t"><i style="--f:${Math.max(0, Math.min(1, +x.value / mx)).toFixed(3)};${safeC(x.color) ? 'background:' + safeC(x.color) : ''};animation-delay:${i * 60}ms"></i></span><span class="v">${escH(fmtN(+x.value, lang, b.unit))}</span></div>`).join('')}</div>`;
@@ -718,7 +719,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
         case 'badges': return `${ttl}<div class="gx-bk-badges">${(b.items || []).map(x => typeof x === 'string' ? `<span>${escH(x)}</span>` : `<span class="t-${tone(x.tone || 'neutral')}">${escH(x.label)}</span>`).join('')}</div>`;
         case 'steps': return `${ttl}<ol class="gx-bk-steps">${(b.items || []).map(x => `<li class="s-${escH(x.state || 'todo')}"><i></i><span>${md(x.label || x.text || '')}</span></li>`).join('')}</ol>`;
         case 'image': { const src = String(b.src || ''); if (!/^(data:image\/(png|jpe?g|gif|webp|svg\+xml);|https:\/\/)/i.test(src)) return ''; return `<figure class="gx-bk-img"><img src="${escH(src)}" alt="${escH(b.alt || '')}" loading="lazy">${b.caption ? `<figcaption>${escH(b.caption)}</figcaption>` : ''}</figure>`; }
-        default: return '';
+        default: return PNL && PNL.has(b.type) ? PNL.block(b, ctx) : '';
       }
     };
     return `<div class="gx-bk">${(Array.isArray(blocks) ? blocks : []).map(one).join('')}</div>`;
@@ -1227,7 +1228,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     }
 
     /* ---------- datos en vivo ---------- */
-    const NODE_KEYS = ['iconColor', 'iconEffect', 'finish', 'icon', 'iconSize', 'heat', 'spark', 'progress', 'alert', 'value', 'change', 'min', 'max', 'target', 'parts', 'metrics', 'summary', 'status', 'unit', 'subtitle', 'label', 'color', 'thresholds'];
+    const NODE_KEYS = ['iconColor', 'iconEffect', 'finish', 'icon', 'iconSize', 'heat', 'spark', 'progress', 'alert', 'value', 'change', 'min', 'max', 'target', 'parts', 'metrics', 'summary', 'status', 'unit', 'subtitle', 'label', 'color', 'thresholds', 'decimals', 'good', 'changeLabel'];
     const EDGE_KEYS = ['rate', 'weight', 'animated', 'speed', 'emphasis', 'label', 'summary'];
     function morph(old, el, ms) {
       const hOld = old.style.getPropertyValue('--gx-h'), hNew = el.style.getPropertyValue('--gx-h');
@@ -1266,6 +1267,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       const touched = new Set();
       Object.entries((patch && patch.nodes) || {}).forEach(([id, d]) => {
         const n = M.get(id); if (!n || !d) return;
+        if (A.panels && A.panels.live(id, d)) return;
         const before = extraOf(n);
         NODE_KEYS.forEach(k => {
           if (d[k] === undefined) return;
@@ -1670,10 +1672,12 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       cols.concat(rows.flatMap(r => Object.keys(r))).forEach(k => {
         if (series.has(k) || k === tcol || k === ec || k === idc || k === vc || k === fc) return;
         const dot = k.lastIndexOf('.'); let id = k, field = null;
-        if (dot > 0 && FIELDS.test(k.slice(dot + 1))) { id = k.slice(0, dot); field = k.slice(dot + 1); }
+        /* en una serie temporal, `nodo.serie` alimenta la serie con ese nombre */
+        const many = dot > 0 && M.has(k.slice(0, dot)) && M.get(k.slice(0, dot)).shape === 'timeseries' ? M.get(k.slice(0, dot)).series || [] : [];
+        if (dot > 0 && (FIELDS.test(k.slice(dot + 1)) || many.some(s => s && (s.key === k.slice(dot + 1) || s.label === k.slice(dot + 1))))) { id = k.slice(0, dot); field = k.slice(dot + 1); }
         const edge = edgeIds.has(id) && !M.has(id);
         if (!edge && !M.has(id)) return;
-        field = field || (edge ? 'rate' : (ts.field || 'heat'));
+        field = field || (edge ? 'rate' : (ts.field || (A.panels && M.get(id).shape && SHP && SHP.families[M.get(id).shape] === 'panel' ? 'value' : 'heat')));
         let lastV = null;
         const vals = rows.map(r => { const v = r[k]; if (v == null || v === '') return lastV; lastV = field === 'alert' ? (String(v) === '' || v === '-' ? null : v) : (typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.'))); return lastV; });
         series.set(k, { key: k, id, field, edge, vals });
@@ -1700,6 +1704,8 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
         const v = sr.vals[i]; if (v == null && sr.field !== 'alert') return;
         if (sr.edge) { (edges[sr.id] = edges[sr.id] || {})[sr.field] = v; return; }
         const o = nodes[sr.id] = nodes[sr.id] || {};
+        const own = A.panels && A.panels.feed(Object.assign({ id: sr.id }, M.get(sr.id), o), sr, i, TL.labels, win(sr));
+        if (own) { Object.assign(o, own); return; }
         if (sr.field === 'spark') o.spark = win(sr);
         else o[sr.field] = v;
         if (sr.field === 'value' && M.get(sr.id).shape === 'kpi' && !TL.series.has(sr.id + '.spark')) o.spark = win(sr);
@@ -1803,6 +1809,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       const prev = TL.i; if (i === prev && !o.force) return;
       TL.i = i;
       setData(patchAt(i), { duration: reduce ? 0 : o.dur != null ? o.dur : Math.min(TL.step * .8 / TL.speed, 650) });
+      if (A.panels) A.panels.now(TL.labels[i]);
       tlHead();
       if (prev >= 0 && i > prev) TL.events.filter(ev => ev.i > prev && ev.i <= i).forEach(tlEvent);
     }

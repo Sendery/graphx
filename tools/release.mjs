@@ -33,7 +33,7 @@ const pre = V.slice(VERSION.length);
 const MV = MOD_VERSION + pre;
 
 /* dist/ al día: la misma huella que comprueba graphx-build.mjs */
-const SRC = ['graphx.js', 'graphx.css', 'graphx-mermaid.js', 'graphx-plantuml.js', 'graphx-shapes.js', 'graphx-layouts.js', 'graphx-tree.js', 'graphx-fx.js'];
+const SRC = ['graphx.js', 'graphx.css', 'graphx-mermaid.js', 'graphx-plantuml.js', 'graphx-shapes.js', 'graphx-layouts.js', 'graphx-tree.js', 'graphx-fx.js', 'graphx-panels.js'];
 const hash = SRC.reduce((h, f) => h.update(fs.readFileSync(r(f))), crypto.createHash('sha256')).digest('hex');
 if (fs.readFileSync(r('dist', 'SOURCE_HASH'), 'utf8').trim() !== hash) { console.error('✗ dist/ no corresponde a las fuentes: ejecuta `node tools/build-dist.mjs`'); process.exit(1); }
 
@@ -58,12 +58,12 @@ fs.copyFileSync(r('dist', 'graphx.lite.min.js'), path.join(OUT, `graphx-${V}.lit
 
 /* por módulos */
 const mods = path.join(STAGE, `graphx-${V}-modules`);
-for (const f of ['graphx.min.js', 'graphx.min.css', 'graphx-mermaid.min.js', 'graphx-plantuml.min.js', 'graphx-shapes.min.js', 'graphx-layouts.min.js', 'graphx-tree.min.js', 'graphx-fx.min.js']) copy(r('dist', f), path.join(mods, f));
+for (const f of ['graphx.min.js', 'graphx.min.css', 'graphx-mermaid.min.js', 'graphx-plantuml.min.js', 'graphx-shapes.min.js', 'graphx-layouts.min.js', 'graphx-tree.min.js', 'graphx-fx.min.js', 'graphx-panels.min.js']) copy(r('dist', f), path.join(mods, f));
 fs.writeFileSync(path.join(mods, 'LEEME.txt'), `GraphX ${V} por módulos, minificados.
 
 Orden de carga: graphx.min.css · ELK (https://cdn.jsdelivr.net/npm/elkjs@0.12/lib/elk.bundled.js) ·
-graphx-shapes · graphx-layouts · graphx-tree · graphx.min.js · graphx-mermaid · graphx-plantuml · graphx-fx.
-Solo hacen falta las piezas que se usen: el motor necesita ELK y las formas; Mermaid, PlantUML, árboles y efectos son opcionales.
+graphx-shapes · graphx-layouts · graphx-panels · graphx-tree · graphx.min.js · graphx-mermaid · graphx-plantuml · graphx-fx.
+Solo hacen falta las piezas que se usen: el motor necesita ELK y las formas; Mermaid, PlantUML, árboles, efectos y paneles de datos son opcionales.
 Para un solo fichero, graphx-${V}.bundle.min.js (con ELK) o graphx-${V}.lite.min.js (ELK bajo demanda).
 `);
 zip(`graphx-${V}-modules.zip`, mods);

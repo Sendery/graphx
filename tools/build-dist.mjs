@@ -9,7 +9,8 @@
  * dist/graphx-mermaid.min.js  el conversor de Mermaid suelto (los dos bundles ya lo llevan)
  * dist/graphx-plantuml.min.js el conversor de PlantUML suelto (idem)
  * dist/graphx-shapes.min.js   las formas sueltas (idem); graphx-layouts.min.js, los layouts por tipo;
- *                             graphx-tree.min.js, los árboles de ficheros; graphx-fx.min.js, los efectos     */
+ *                             graphx-tree.min.js, los árboles de ficheros; graphx-fx.min.js, los efectos;
+ *                             graphx-panels.min.js, los paneles de datos */
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
@@ -28,12 +29,12 @@ esb(r('graphx-plantuml.js'), path.join(DIST, 'graphx-plantuml.min.js'));
 esb(r('graphx-shapes.js'), path.join(DIST, 'graphx-shapes.min.js'));
 esb(r('graphx-layouts.js'), path.join(DIST, 'graphx-layouts.min.js'));
 esb(r('graphx-tree.js'), path.join(DIST, 'graphx-tree.min.js'));
-/* los estilos de los efectos van dentro del módulo (se inyectan solos): esbuild no toca una plantilla,
+/* los estilos de los efectos y de los paneles van dentro de su módulo (se inyectan solos): esbuild no toca una plantilla,
    así que se compactan aquí antes (comentarios fuera, espacios mínimos) */
-{
-  const fxSrc = fs.readFileSync(r('graphx-fx.js'), 'utf8').replace(/const CSS = `([\s\S]*?)`;/, (_, css) => 'const CSS = `' + css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').replace(/\s*([{};,>])\s*/g, '$1').replace(/([{;])([a-z-]+):\s+/g, '$1$2:').replace(/;}/g, '}').trim() + '`;');
-  const tmp = path.join(DIST, '.graphx-fx.tmp.js'); fs.writeFileSync(tmp, fxSrc);
-  esb(tmp, path.join(DIST, 'graphx-fx.min.js')); fs.unlinkSync(tmp);
+for (const mod of ['graphx-fx', 'graphx-panels']) {
+  const src = fs.readFileSync(r(mod + '.js'), 'utf8').replace(/const CSS = `([\s\S]*?)`;/, (_, css) => 'const CSS = `' + css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').replace(/\s*([{};,>])\s*/g, '$1').replace(/([{;])([a-z-]+):\s+/g, '$1$2:').replace(/;}/g, '}').trim() + '`;');
+  const tmp = path.join(DIST, `.${mod}.tmp.js`); fs.writeFileSync(tmp, src);
+  esb(tmp, path.join(DIST, mod + '.min.js')); fs.unlinkSync(tmp);
 }
 const elkMin = path.join(DIST, '.elk.min.js');
 esb(r('vendor/elk.bundled.js'), elkMin);
@@ -42,7 +43,7 @@ esb(r('vendor/elk.bundled.js'), elkMin);
 const VERSION = JSON.parse(fs.readFileSync(r('package.json'), 'utf8')).version;
 const css = fs.readFileSync(path.join(DIST, 'graphx.min.css'), 'utf8').trim();
 const mermaid = fs.readFileSync(path.join(DIST, 'graphx-mermaid.min.js'), 'utf8').trim() + '\n' + fs.readFileSync(path.join(DIST, 'graphx-plantuml.min.js'), 'utf8').trim();
-const shapes = fs.readFileSync(path.join(DIST, 'graphx-shapes.min.js'), 'utf8').trim() + '\n' + fs.readFileSync(path.join(DIST, 'graphx-layouts.min.js'), 'utf8').trim() + '\n' + fs.readFileSync(path.join(DIST, 'graphx-tree.min.js'), 'utf8').trim() + '\n' + fs.readFileSync(path.join(DIST, 'graphx-fx.min.js'), 'utf8').trim();
+const shapes = fs.readFileSync(path.join(DIST, 'graphx-shapes.min.js'), 'utf8').trim() + '\n' + fs.readFileSync(path.join(DIST, 'graphx-layouts.min.js'), 'utf8').trim() + '\n' + fs.readFileSync(path.join(DIST, 'graphx-panels.min.js'), 'utf8').trim() + '\n' + fs.readFileSync(path.join(DIST, 'graphx-tree.min.js'), 'utf8').trim() + '\n' + fs.readFileSync(path.join(DIST, 'graphx-fx.min.js'), 'utf8').trim();
 const inject = `;(function(){if(typeof document==="undefined")return;function css(){if(document.querySelector("style[data-gx-css]"))return;var s=document.createElement("style");s.setAttribute("data-gx-css","${VERSION}");s.textContent=${JSON.stringify(css)};(document.head||document.documentElement).appendChild(s)}function go(){css();window.GraphX&&window.GraphX.mountAll(document)}window.GraphX&&(window.GraphX.injectCSS=css);if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",go);else go()})();`;
 const header = `/*! GraphX ${VERSION} · motor de diagramas navegables · incluye ELK 0.12 (EPL-2.0, https://eclipse.dev/elk) */\n`;
 fs.writeFileSync(path.join(DIST, 'graphx.bundle.min.js'),
@@ -53,12 +54,12 @@ fs.unlinkSync(elkMin);
 /* huella de las fuentes: los ensambladores la comparan para saber si dist/ está al día. Las fechas
    de fichero no sirven: una copia o un git clone las cambian. */
 const crypto = await import('crypto');
-const hash = crypto.createHash('sha256').update(fs.readFileSync(r('graphx.js'))).update(fs.readFileSync(r('graphx.css'))).update(fs.readFileSync(r('graphx-mermaid.js'))).update(fs.readFileSync(r('graphx-plantuml.js'))).update(fs.readFileSync(r('graphx-shapes.js'))).update(fs.readFileSync(r('graphx-layouts.js'))).update(fs.readFileSync(r('graphx-tree.js'))).update(fs.readFileSync(r('graphx-fx.js'))).digest('hex');
+const hash = crypto.createHash('sha256').update(fs.readFileSync(r('graphx.js'))).update(fs.readFileSync(r('graphx.css'))).update(fs.readFileSync(r('graphx-mermaid.js'))).update(fs.readFileSync(r('graphx-plantuml.js'))).update(fs.readFileSync(r('graphx-shapes.js'))).update(fs.readFileSync(r('graphx-layouts.js'))).update(fs.readFileSync(r('graphx-tree.js'))).update(fs.readFileSync(r('graphx-fx.js'))).update(fs.readFileSync(r('graphx-panels.js'))).digest('hex');
 fs.writeFileSync(path.join(DIST, 'SOURCE_HASH'), hash + '\n');
 
 const kb = n => (n / 1024).toFixed(0) + ' KB';
 const row = (label, f) => { const b = fs.readFileSync(f); console.log(`  ${label.padEnd(26)} ${kb(b.length).padStart(8)}  · gzip ${kb(zlib.gzipSync(b, { level: 9 }).length).padStart(7)}`); };
 console.log('fuentes');
-row('graphx.js', r('graphx.js')); row('graphx.css', r('graphx.css')); row('graphx-mermaid.js', r('graphx-mermaid.js')); row('graphx-plantuml.js', r('graphx-plantuml.js')); row('graphx-shapes.js', r('graphx-shapes.js')); row('graphx-layouts.js', r('graphx-layouts.js')); row('graphx-tree.js', r('graphx-tree.js')); row('graphx-fx.js', r('graphx-fx.js')); row('vendor/elk.bundled.js', r('vendor/elk.bundled.js'));
+row('graphx.js', r('graphx.js')); row('graphx.css', r('graphx.css')); row('graphx-mermaid.js', r('graphx-mermaid.js')); row('graphx-plantuml.js', r('graphx-plantuml.js')); row('graphx-shapes.js', r('graphx-shapes.js')); row('graphx-layouts.js', r('graphx-layouts.js')); row('graphx-tree.js', r('graphx-tree.js')); row('graphx-fx.js', r('graphx-fx.js')); row('graphx-panels.js', r('graphx-panels.js')); row('vendor/elk.bundled.js', r('vendor/elk.bundled.js'));
 console.log('dist');
-row('graphx.min.js', path.join(DIST, 'graphx.min.js')); row('graphx.min.css', path.join(DIST, 'graphx.min.css')); row('graphx-mermaid.min.js', path.join(DIST, 'graphx-mermaid.min.js')); row('graphx-plantuml.min.js', path.join(DIST, 'graphx-plantuml.min.js')); row('graphx-shapes.min.js', path.join(DIST, 'graphx-shapes.min.js')); row('graphx-fx.min.js', path.join(DIST, 'graphx-fx.min.js')); row('graphx.bundle.min.js', path.join(DIST, 'graphx.bundle.min.js')); row('graphx.lite.min.js', path.join(DIST, 'graphx.lite.min.js'));
+row('graphx.min.js', path.join(DIST, 'graphx.min.js')); row('graphx.min.css', path.join(DIST, 'graphx.min.css')); row('graphx-mermaid.min.js', path.join(DIST, 'graphx-mermaid.min.js')); row('graphx-plantuml.min.js', path.join(DIST, 'graphx-plantuml.min.js')); row('graphx-shapes.min.js', path.join(DIST, 'graphx-shapes.min.js')); row('graphx-fx.min.js', path.join(DIST, 'graphx-fx.min.js')); row('graphx-panels.min.js', path.join(DIST, 'graphx-panels.min.js')); row('graphx.bundle.min.js', path.join(DIST, 'graphx.bundle.min.js')); row('graphx.lite.min.js', path.join(DIST, 'graphx.lite.min.js'));
