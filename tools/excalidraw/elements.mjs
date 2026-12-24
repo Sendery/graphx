@@ -61,11 +61,19 @@ export function assemble(prims, { id, piece, bg = [255, 255, 255, 1], base = p =
     let fill = p.fill, op = p.opacity;
     if (fill && fill[3] < .995) { if (p.stroke) fill = over(fill, bg); else { op *= fill[3]; fill = [...fill.slice(0, 3), 1]; } }
     let stroke = p.stroke; if (stroke && stroke[3] < .995) { if (fill) stroke = over(stroke, bg); else { op *= stroke[3]; stroke = [...stroke.slice(0, 3), 1]; } }
+    /* Excalidraw engancha una flecha al recipiente más pequeño que tenga cerca: la barra y el fondo del icono van como línea
+       cerrada, que no admite flechas, para que se enganche a la tarjeta */
+    if (p.kind === 'rectangle' && i !== bi && p.w < 64 && /\.(barra|icono-fondo)\d*$/.test(eid)) p = { ...p, kind: 'line', closed: true, pts: corners(p) };
     const style = { fill: fill ? hex(fill) : null, stroke: stroke ? hex(stroke) : null, sw: stroke ? Math.max(.5, p.sw) : 1, dash: p.dash, opacity: Math.max(1, Math.round(op * 100)), groups }, e = shape(eid, p, style);
     els.push(e); if (i === bi && !anchor) anchor = e;
   }
   if (anchor) anchor.customData = { graphx: piece };
   return { els, anchor };
+}
+/* un rectángulo redondeado, por puntos */
+function corners({ x, y, w, h, r = 0 }) {
+  const q = Math.min(r, w / 2, h / 2), k = q > 3 ? [0, 30, 60, 90] : q > .5 ? [0, 90] : [0], at = [[x + w - q, y + q, -90], [x + w - q, y + h - q, 0], [x + q, y + h - q, 90], [x + q, y + q, 180]];
+  const pts = at.flatMap(([cx, cy, a]) => k.map(d => { const t = (a + d) * Math.PI / 180; return q > .5 ? [cx + q * Math.cos(t), cy + q * Math.sin(t)] : [cx, cy]; })); return [...pts, pts[0]];
 }
 export function shape(id, p, style) {
   if (p.kind === 'line') return lineElement(id, p.pts, style, p.closed);
