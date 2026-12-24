@@ -422,6 +422,8 @@
       const kinds = {}; used.forEach(k => { const nm = this.kindNames[k] || T.kinds[k]; if (nm) kinds[k] = nm; });
       spec.legend = Object.assign({ kinds }, this.legendEdges && this.legendEdges.length ? { edges: this.legendEdges } : {});
       spec.layout = Object.assign({ cycles: 'dfs', backEdges: 'route' }, this.layout || {});
+      /* quien lo escribió no fijó la orientación: el motor puede elegir la que se lea mejor en cada pantalla */
+      if (this.freeDir) spec.layout.orient = 'auto';
       if (lanes.length) spec.lanes = lanes.filter(l => nodes.some(n => n.lane === l.id));
       spec.nodes = nodes;
       spec.edges = this.edges;
@@ -829,7 +831,7 @@
   const CLASS_REL = new RegExp(`^${CLASS_NAME}\\s*(?:"([^"]*)"\\s*)?(<\\||\\*|o|<|\\(\\))?(--|\\.\\.)(\\|>|\\*|o|>|\\(\\))?\\s*(?:"([^"]*)"\\s*)?${CLASS_NAME}\\s*(?::\\s*(.*))?$`);
   function parseClass(P, b) {
     const T = b.T;
-    b.direction = 'down';
+    b.direction = 'down'; b.freeDir = true;
     const members = new Map(), annos = new Map(), classes = new Map(), nodeClass = new Map(), nodeStyle = new Map();
     const stack = []; let body = null;
     const cname = s => { s = s.replace(/^`|`$/g, ''); return { raw: s.replace(/~.*$/, ''), label: s.replace(/~([^~]+)~/g, '<$1>') }; };
@@ -849,7 +851,7 @@
     for (const { t, n } of statements(P.lines.slice(1), false)) {
       let m;
       if (body) { if (t === '}') { body = null; continue; } addMember(body, t); continue; }
-      if ((m = /^direction\s+(\w+)$/.exec(t))) { b.direction = /^(LR|RL)$/i.test(m[1]) ? 'right' : 'down'; continue; }
+      if ((m = /^direction\s+(\w+)$/.exec(t))) { b.direction = /^(LR|RL)$/i.test(m[1]) ? 'right' : 'down'; b.freeDir = false; continue; }
       if ((m = /^namespace\s+([\w.$-]+)\s*\{?$/.exec(t))) { const g = b.node(m[1], { kind: 'group' }); if (stack.length) b.setParent(g.id, stack[stack.length - 1]); stack.push(g.id); continue; }
       if (t === '}' && stack.length) { stack.pop(); continue; }
       if ((m = new RegExp(`^class\\s+${CLASS_NAME}\\s*(?:\\["([^"]*)"\\])?\\s*(?::::([\\w-]+))?\\s*(\\{)?\\s*(.*?)\\s*(\\})?$`).exec(t))) {
@@ -943,7 +945,7 @@
   function parseState(P, b) {
     b.layout = { cycles: 'order' };
     const T = b.T;
-    b.direction = 'down';
+    b.direction = 'down'; b.freeDir = true;
     const stack = [], classes = new Map(), nodeClass = new Map(), nodeStyle = new Map();
     let note = null;
     const scope = () => stack[stack.length - 1] || '';
@@ -969,7 +971,7 @@
     for (const { t, n } of statements(P.lines.slice(1), false)) {
       let m;
       if (note) { if (/^end note$/i.test(t)) { b.note(note._txt.join(' '), note.id); delete note._txt; note = null; } else note._txt.push(t); continue; }
-      if ((m = /^direction\s+(\w+)$/.exec(t))) { if (!stack.length) b.direction = /^(LR|RL)$/i.test(m[1]) ? 'right' : 'down'; continue; }
+      if ((m = /^direction\s+(\w+)$/.exec(t))) { if (!stack.length) { b.direction = /^(LR|RL)$/i.test(m[1]) ? 'right' : 'down'; b.freeDir = false; } continue; }
       if (/^(hide empty description|scale\s)/.test(t) || t === '--') continue;
       if (t === '}') { stack.pop(); continue; }
       if ((m = /^state\s+"([^"]*)"\s+as\s+([\w.-]+)\s*(\{)?$/.exec(t)) || (m = /^state\s+([\w.-]+)\s+as\s+"([^"]*)"\s*(\{)?$/.exec(t))) {
@@ -1008,7 +1010,7 @@
   const ER_WORDS = { 'zero or one': 'zo', 'one or zero': 'zo', 'exactly one': 'one', 'only one': 'one', '1': 'one', 'zero or more': 'zm', 'zero or many': 'zm', 'many(0)': 'zm', '0+': 'zm', 'one or more': 'om', 'one or many': 'om', 'many(1)': 'om', '1+': 'om' };
   function parseER(P, b) {
     const T = b.T;
-    b.direction = 'right';
+    b.direction = 'right'; b.freeDir = true;
     const attrs = new Map(); let body = null;
     const ENT = '("[^"]+"|[\\w$\\u00C0-\\uFFFF-]+)(?:\\[("?)([^\\]"]*)\\2\\])?';
     const ent = (raw, alias) => { const n = b.node(unq(raw), { kind: 'table', shape: 'table', label: alias ? clean(alias) : null }); if (!attrs.has(n.id)) attrs.set(n.id, []); return n; };
@@ -1023,7 +1025,7 @@
         else b.warn(T.ignored(t), n);
         continue;
       }
-      if ((m = /^direction\s+(\w+)$/.exec(t))) { b.direction = /^(TB|TD|BT)$/i.test(m[1]) ? 'down' : 'right'; continue; }
+      if ((m = /^direction\s+(\w+)$/.exec(t))) { b.direction = /^(TB|TD|BT)$/i.test(m[1]) ? 'down' : 'right'; b.freeDir = false; continue; }
       if ((m = new RegExp(`^${ENT}\\s*\\{\\s*(\\})?$`).exec(t))) { const nd = ent(m[1], m[3]); if (!m[4]) body = nd; continue; }
       let a, c, ca, cb, dotted, label;
       if ((m = REL.exec(t))) { a = ent(m[1], m[3]); c = ent(m[7], m[9]); ca = ER_L[m[4]]; cb = ER_R[m[6]]; dotted = m[5] === '..'; label = m[10]; }
@@ -1313,7 +1315,7 @@
   /* ================= C4 ================= */
   function parseC4(P, b, type) {
     const T = b.T;
-    b.direction = 'down';
+    b.direction = 'down'; b.freeDir = true;
     const stack = []; let title = null;
     const dyn = type === 'C4Dynamic' ? { id: 'dinamica', title: T.dynamic, participants: [], messages: [] } : null;
     const ELEM = /^(Person|System|SystemDb|SystemQueue|Container|ContainerDb|ContainerQueue|Component|ComponentDb|ComponentQueue)(_Ext)?$/;
@@ -1428,7 +1430,7 @@
   /* ================= requirementDiagram ================= */
   function parseRequirement(P, b) {
     const T = b.T;
-    b.direction = 'down';
+    b.direction = 'down'; b.freeDir = true;
     const RT = /^(requirement|functionalRequirement|interfaceRequirement|performanceRequirement|physicalRequirement|designConstraint|element)\s+("[^"]+"|\S+)\s*\{$/;
     const RISK = { low: C.good, medium: C.warn, high: C.bad };
     let cur = null, fields = null;

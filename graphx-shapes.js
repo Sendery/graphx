@@ -618,16 +618,16 @@
     family: 'bar',
     measure(n, ctx) { const label = fit(ctx, n.label, 240, 12, 600); return { w: Math.round(tw(ctx, label, 12, 600) + 28), h: 24, label }; },
     render(n, w, h, ctx, lay) {
-      const lw = tw(ctx, lay.label, 12, 600), kids = [];
+      const lw = tw(ctx, lay.label, 12, 600), kids = [], side = n.labelSide === 'left';
       if (n.span && n.span.milestone) {
-        kids.push(P(poly(PTS.decision(w, h)), 'gx-card gx-gbms'), T(w + 8, h / 2 + 4, lay.label, 'gx-gbt out', 'start'));
+        kids.push(P(poly(PTS.decision(w, h)), 'gx-card gx-gbms'), T(side ? -8 : w + 8, h / 2 + 4, lay.label, 'gx-gbt out', side ? 'end' : 'start'));
         return { children: kids, chrome: { x: w + lw + 52, y: h / 2 } };
       }
       const inside = lw + 16 <= w;
       kids.push(P(rectD(w, h, Math.min(6, h / 2)), 'gx-card'));
       /* en curso: una franja que avanza por el borde de abajo, sin tapar la etiqueta */
       if (n.span && n.span.live) kids.push(P(`M5,${h - 3}H${Math.max(w - 5, 6)}`, 'gx-bar-live gx-gbar-live'));
-      kids.push(T(inside ? 9 : w + 8, h / 2 + 4, lay.label, 'gx-gbt' + (inside ? '' : ' out'), 'start'));
+      kids.push(T(inside ? 9 : side ? -8 : w + 8, h / 2 + 4, lay.label, 'gx-gbt' + (inside ? '' : ' out'), !inside && side ? 'end' : 'start'));
       return { children: kids, chrome: { x: inside ? w - 4 : w + lw + 52, y: h / 2 } };
     }
   };

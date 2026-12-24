@@ -48,6 +48,7 @@
       children: 'Contiene', files: 'Ficheros', stepsHere: 'Pasos que lo explican', notes: 'A tener en cuenta',
       data: 'Qué viaja', trigger: 'Qué lo dispara', from: 'Desde', to: 'Hacia', connections: 'conexiones',
       viaChildren: 'a través de piezas plegadas', clickHint: 'Clic para el detalle', dblHint: 'doble clic para centrar', expHint: '+N para abrir',
+      more: { up: '↑ {n} más', down: '↓ {n} más', left: '← {n} más', right: '{n} más →' }, moreAria: { up: 'Ver {n} piezas más arriba', down: 'Ver {n} piezas más abajo', left: 'Ver {n} piezas más a la izquierda', right: 'Ver {n} piezas más a la derecha' },
       zoomHint: 'Pulsa en el diagrama o usa ⌘/Ctrl + rueda para hacer zoom', play: 'Reproducir', pause: 'Pausa',
       stop: 'Detener', upShort: 'Depende de', downShort: 'Dependientes', inTour: 'En el recorrido',
       seeInGraph: 'Ver en el grafo', layouting: 'Recolocando…', noMatch: 'Sin resultados', items: 'piezas', item: 'pieza',
@@ -75,6 +76,7 @@
       children: 'Contains', files: 'Files', stepsHere: 'Steps that explain it', notes: 'Worth knowing',
       data: 'Data', trigger: 'Triggered by', from: 'From', to: 'To', connections: 'connections',
       viaChildren: 'through collapsed parts', clickHint: 'Click for details', dblHint: 'double-click to center', expHint: '+N to open',
+      more: { up: '↑ {n} more', down: '↓ {n} more', left: '← {n} more', right: '{n} more →' }, moreAria: { up: 'Show {n} more elements above', down: 'Show {n} more elements below', left: 'Show {n} more elements to the left', right: 'Show {n} more elements to the right' },
       zoomHint: 'Click the diagram or use ⌘/Ctrl + wheel to zoom', play: 'Play', pause: 'Pause',
       stop: 'Stop', upShort: 'Depends on', downShort: 'Dependents', inTour: 'In the tour',
       seeInGraph: 'Show in graph', layouting: 'Laying out…', noMatch: 'No matches', items: 'parts', item: 'part',
@@ -463,6 +465,7 @@
     const progress = h('div', 'gx-progress', '<i></i>', stage);
     const seqCtl = h('div', 'gx-seqctl', null, stage);
     const sticky = h('div', 'gx-sticky', null, stage);
+    const moreNav = h('div', 'gx-more-nav', null, stage);
 
     const tourBox = h('div', 'gx-tour', null, host);
     const themeEl = h('style', null, null, host);
@@ -506,7 +509,7 @@
     const S = {
       expanded: new Set(), visible: new Set(), rects: new Map(), vedges: [], els: new Map(), edgeEls: [],
       cam: { x: 0, y: 0, k: 1 }, seqCam: { x: 0, y: 0, k: 1 }, view: 'graph', selected: null, trace: null,
-      tourTok: 0, onlyChanges: false, dir: spec.direction === 'down' ? 'down' : 'right', expanded2: false, frames: !(spec.layout && spec.layout.frames === false), bands: [], bandEls: new Map(), tour: -1, present: false, engaged: false, seq: null, seqPlay: null, layoutId: 0, bbox: null,
+      tourTok: 0, onlyChanges: false, dir: spec.direction === 'down' ? 'down' : 'right', flow: spec.direction === 'down' ? 'down' : 'right', form: '', plan: null, aim: null, seqAim: null, expanded2: false, frames: !(spec.layout && spec.layout.frames === false), bands: [], bandEls: new Map(), tour: -1, present: false, engaged: false, seq: null, seqPlay: null, layoutId: 0, bbox: null,
       /* árbol: tarjetas con el detalle abierto, filtro por rutas (`focus`), carpetas que el filtro deja ver enteras, líneas */
       detail: new Set(), focus: null, unpruned: new Set(), wires: new Map(), order: null
     };
@@ -1055,7 +1058,10 @@
       const room = w - 38 - cardIcon(n), chip = n.delta && n.delta !== 'unchanged' ? textW(T.deltaShort[n.delta], 9.5, 700) + 16 : 0;
       const lines = splitText(n.label, room, 13, 600, false, TITLE_LINES, room - chip);
       const sub = n.subtitle ? splitText(n.subtitle, room, 11, 400, true, SUB_LINES) : [fitText(subOf(n), room, 11, 400, true)];
-      return { lines, sub, base: 64 + (lines.length - 1) * 16 + (sub.length - 1) * 14 };
+      /* la pastilla «+N» y los iconos de enlace van abajo a la derecha: si el subtítulo llega hasta ellos, una franja más */
+      const foot = (n.children.length ? textW('+' + n.descendants, 10.5, 700) + 18 : 0) + Math.min((n.links || []).length, 3) * 15;
+      const under = foot && !(n.stat && (n.stat.additions || n.stat.deletions)) && textW(sub[sub.length - 1], 11, 400, true) > room - foot ? 12 : 0;
+      return { lines, sub, base: 64 + (lines.length - 1) * 16 + (sub.length - 1) * 14 + under };
     }
     /* Lo que ocupa cada tarjeta a su texto: el nombre en una línea si cabe en el ancho máximo; si no, repartido */
     function cardFit(n) {
@@ -1098,6 +1104,13 @@
       const t = cardText(n, w), xh = FX ? FX.cardExtra(n) : 0;
       return (n._card = { w, h: t.base + xh, base: t.base, lines: t.lines, sub: t.sub, iconSize: cardIcon(n) });
     }
+    /* La misma tarjeta con otro ancho (una celda de rejilla, la columna de un móvil): el texto se reparte de nuevo */
+    function cardAt(n, w) {
+      const cl = cardLayout(n); if (hasShape(n) || Math.abs(cl.w - w) < 1) return cl;
+      const at = cl.at || (cl.at = new Map()), key = Math.round(w);
+      if (!at.has(key)) { const t = cardText(n, w); at.set(key, Object.assign({}, cl, { w, h: t.base + cl.h - cl.base, base: t.base, lines: t.lines, sub: t.sub, at: null })); }
+      return at.get(key);
+    }
     /* `head`: el alto de la cabecera de la tarjeta, sin el detalle abierto (ahí se anclan las líneas del árbol) */
     function leafSize(n) { const c = cardLayout(n); return { w: c.w, h: c.h, head: c.lay ? SHP.headOf(n, c.lay) : c.h }; }
 
@@ -1113,21 +1126,21 @@
         if (n.span) [n.span.start, n.span.end].forEach(v => { const t = v == null ? null : toMs(v); if (t != null) { lo = Math.min(lo, t); hi = Math.max(hi, t); } });
         if (typeof n.value === 'number') maxV = Math.max(maxV, n.value);
       }
-      return { textW, dir: S.dir, span: lo < hi ? { min: lo, max: hi } : null, maxValue: maxV || 1, now: Date.now(), lang };
+      return { textW, dir: S.flow, span: lo < hi ? { min: lo, max: hi } : null, maxValue: maxV || 1, now: Date.now(), lang };
     })();
     /* La forma que toca ahora: una carpeta abierta en el árbol cambia a su `openShape`. Lo que cambia el
        dibujo (forma, detalle abierto, coincidencias del filtro) va en la firma: si cambia, se rehace. */
     const effShape = n => (FLAT && SHP && n.openShape && n.children.length && S.expanded.has(n.id) && SHP.has(n.openShape) ? n.openShape : n.shape);
     const shapeNode = n => { const sh = effShape(n); return sh === n.shape ? n : Object.assign({}, n, { shape: sh }); };
-    const sigOf = n => `${S.dir}|${effShape(n)}|${FLAT && n.children.length && S.expanded.has(n.id) ? 'o' : ''}|${n._open ? 1 : 0}|${n._hits || 0}|${n._dense ? 1 : 0}|${n.labelSide || ''}`;
+    const sigOf = n => `${S.flow}|${effShape(n)}|${FLAT && n.children.length && S.expanded.has(n.id) ? 'o' : ''}|${n._open ? 1 : 0}|${n._hits || 0}|${n._dense ? 1 : 0}|${n.labelSide || ''}`;
     function shapeLayout(n) {
-      shapeCtx.dir = S.dir;
+      shapeCtx.dir = S.flow;
       const key = sigOf(n);
       if (n._card && n._card.key === key) return n._card;
       const lay = SHP.measure(shapeNode(n), shapeCtx);
       /* los extras de graphx-fx (sparkline, barra de progreso) van en una franja debajo de la forma */
       const xh = FX ? FX.shapeExtra(n, lay) : 0;
-      return (n._card = { w: lay.w, h: lay.h + xh, xh, lines: [n.label], lay, dir: S.dir, key });
+      return (n._card = { w: lay.w, h: lay.h + xh, xh, lines: [n.label], lay, dir: S.flow, key });
     }
 
     /* --- layout con ELK --- */
@@ -1138,7 +1151,7 @@
        Mermaid); "order" invierte toda arista que apunte a una pieza anterior. Por defecto, la heurística de ELK. */
     const CYCLES = { dfs: 'DEPTH_FIRST', order: 'MODEL_ORDER', greedy: 'GREEDY' };
     const cycleStrategy = CYCLES[spec.layout && spec.layout.cycles] || null;
-    const framed = () => S.frames && strictLanes;
+    const framed = () => S.frames && strictLanes && S.form !== 'column';
     if (!strictLanes) bFrames.style.display = 'none';
     bFrames.classList.toggle('on', S.frames);
     host.classList.toggle('gx-framed', framed());
@@ -1169,24 +1182,111 @@
     const MODE = wantMode && LAYOUTS && LAYOUTS.has && LAYOUTS.has(wantMode) ? wantMode : null;
     /* Las rejillas automáticas pueden pasar a una columna en contenedores estrechos.
        Las coordenadas explícitas se respetan incluso si cambia el ancho. */
-    const stackBelow = MODE === 'grid' && !G.roots.some(id => M.get(id).grid) && spec.layout.stackBelow;
+    const adaptive = !!(LAYOUTS && LAYOUTS.frame) && !(spec.layout && spec.layout.adapt === false);
+    const stackBelow = MODE === 'grid' && !G.roots.some(id => M.get(id).grid) && (spec.layout.stackBelow || (adaptive && 560));
     let stacked = false;
     const FLAT = !!(MODE && LAYOUTS.flat && LAYOUTS.flat(MODE));
     /* en el árbol, el botón de orientación cambia entre sangrado (↓, como `tree`) y columnas (→) */
     /* un layout propio no tiene marcos de carril: los carriles, si los hay, los coloca él */
     if (MODE) { host.classList.add('gx-mode-' + MODE); if (!FLAT) bDir.style.display = 'none'; S.frames = false; bFrames.style.display = 'none'; host.classList.remove('gx-framed'); }
-    if (FLAT) { host.classList.add('gx-flat'); if (spec.direction !== 'right') S.dir = 'down'; }
-    async function layout(vis, vedges, hidden) {
+    if (FLAT) { host.classList.add('gx-flat'); if (spec.direction !== 'right') S.dir = S.flow = 'down'; }
+    /* De qué depende el layout además de los datos: si cambia con el tamaño del lienzo, se recoloca */
+    const flowDown = () => S.flow === 'down';
+    function formKey() {
+      const v = viewSize();
+      if (!sized()) return '';
+      if (FLAT) return '';
+      if (stackBelow && !(adaptive && v.w < stackBelow)) return v.w < stackBelow ? 'stack' : 'grid';
+      return !adaptive ? '' : isNarrow(v) ? `n${Math.round(v.w / 24)}` : `${Math.round(v.w / 90)}x${Math.round(v.h / 90)}`;
+    }
+    /* La etiqueta de una arista en varias líneas: a lo largo, abriría un hueco de su ancho entre dos columnas */
+    const labelBox = text => {
+      const w = textW(text, 11, 500), lines = w <= 128 ? [String(text)] : splitText(text, Math.max(104, Math.min(150, w / Math.min(3, Math.ceil(w / 140)) * 1.12)), 11, 500, false, 4);
+      return { lines, w: Math.ceil(Math.max(...lines.map(l => textW(l, 11, 500)))) + 16, h: 20 + (lines.length - 1) * 13 };
+    };
+    async function layout(vis, vedges, hidden, keep) {
+      S.formKey = formKey();
       /* foto del estado: la segunda pasada de ELK ocurre tras un await, y para entonces otra
          acción (Detener, un paso nuevo) puede haber cambiado lo que está abierto */
       const exp = new Set(S.expanded);
       if (MODE) {
         stacked = !!stackBelow && viewSize().w < stackBelow;
-        const out = LAYOUTS[MODE]({ stacked, M, roots: G.roots, vis, exp, vedges, size: id => leafSize(M.get(id)), textW, spec, now: Date.now(), cvar: id => (M.get(id) || {}).cvar || null, lang, dir: S.dir, hidden: hidden || new Map(), rootsKey: ROOTS });
+        const v = viewSize(), gap = isNarrow(v) ? 8 : 26, k = readK(v), sizeAt = (id, w) => { const n = M.get(id), z = leafSize(n); if (!w || hasShape(n) || w <= z.w) return z; const c = cardAt(n, w); return { w: c.w, h: c.h, fill: true }; };
+        const view = adaptive && sized() ? { w: (v.w - 2 * gap) / k, h: (v.h - 2 * gap) / k, narrow: isNarrow(v) } : null;
+        const out = LAYOUTS[MODE]({ stacked, view, M, roots: G.roots, vis, exp, vedges, size: sizeAt, textW, spec, now: Date.now(), cvar: id => (M.get(id) || {}).cvar || null, lang, dir: S.flow, hidden: hidden || new Map(), rootsKey: ROOTS });
         vedges.forEach(v => { v.back = false; });
         clipPaths(out.rects, out.paths, vedges, vis, exp);
-        return { rects: out.rects, paths: out.paths, bbox: out.bbox, deco: out.deco || [], wires: out.wires || [], heads: out.heads || null, order: out.order || null, pos: out.pos || null };
+        return { rects: out.rects, paths: out.paths, bbox: out.bbox, deco: out.deco || [], wires: out.wires || [], heads: out.heads || null, order: out.order || null, pos: out.pos || null, grow: !!(out.grow && view && view.narrow) };
       }
+      return fitLayout(vis, vedges, exp, keep);
+    }
+    /* Un grafo se puede colocar de varias maneras; aquí se elige la que mejor se lee en el lienzo que hay.
+       La primera es la de siempre: si el diagrama entero se lee así, no se prueba ninguna más. Si no, se va
+       de lo que menos lo cambia a lo que más: huecos ajustados, el recorrido partido en varias filas (o
+       columnas) en la misma dirección y, solo si quien lo escribió no fijó la orientación, la otra
+       orientación. Una alternativa tiene que ganar con holgura a la anterior. `layout.adapt: false` lo apaga. */
+    const freeDir = !spec.direction || !!(spec.layout && spec.layout.orient === 'auto');
+    async function fitLayout(vis, vedges, exp, keep) {
+      const my = S.layoutId, v = viewSize(), dir0 = S.dir, t0 = now();
+      const run = async o => {
+        S.flow = o.dir; S.form = o.form || '';
+        const L = o.form ? inColumns(vis, vedges, exp, o.form, v) : await elkLayout(vis, vedges, exp, o);
+        L.dir = o.dir; L.form = o.form || ''; L.plan = o; return L;
+      };
+      /* al abrir o plegar una pieza se conserva la forma que ya tenía el diagrama */
+      if (keep && S.plan) return run(S.plan);
+      /* en un móvil el diagrama se lee bajando, como la página: una columna en el orden del recorrido */
+      const phone = adaptive && sized() && isNarrow(v) && LAYOUTS.columns && !(S.dirPinned && dir0 === 'right');
+      if (phone && [...vis].filter(id => !isOpen(id, vis, exp)).length > 4) return run(S.plan = { dir: 'down', form: 'column' });
+      S.plan = { dir: dir0 };
+      const base = await run(S.plan);
+      if (!adaptive || !sized()) return base;
+      const k = readK(v), pad = isNarrow(v) ? 10 : 26, W = v.w - 2 * pad, H = v.h - 2 * pad;
+      if (phone && Math.min(W / base.bbox.w, H / base.bbox.h) < k * READ_OK) return run(S.plan = { dir: 'down', form: 'column' });
+      const zoom = L => { S.flow = L.dir; S.form = L.form; const b = boundsOf(L); return Math.min(W / b.w, H / b.h) / k; };
+      const area = L => { S.flow = L.dir; S.form = L.form; const b = boundsOf(L); return Math.min(1, W / (b.w * k)) * Math.min(1, H / (b.h * k)); };
+      const other = dir0 === 'down' ? 'right' : 'down', plans = [[{ dir: dir0, tight: 1 }, 1]];
+      const aspect = Math.max(.5, W / H);
+      /* carriles: cada uno, del ancho de una tarjeta, con su recorrido hacia abajo */
+      if (strictLanes && dir0 === 'right' && LAYOUTS.columns) plans.push([{ dir: 'right', form: 'lanes' }, 1]);
+      if (!strictLanes) plans.push([{ dir: dir0, tight: 1, wrap: aspect }, .86]);
+      if (freeDir && !S.dirPinned) { plans.push([{ dir: other, tight: 1 }, .84]); if (!strictLanes) plans.push([{ dir: other, tight: 1, wrap: aspect }, .74]); }
+      let best = base, z = zoom(base), score = Math.min(z, 1.05) + area(base);
+      /* un grafo grande cuesta más de colocar: se prueba mientras no se note la espera */
+      const budget = Math.max(260, (now() - t0) * 2.5);
+      for (const [o, bias] of plans) {
+        if (z >= .98 || my !== S.layoutId || now() - t0 > budget) break;
+        let L; try { L = await run(o); } catch (_) { continue; }
+        if (global.GXDBG) console.log(JSON.stringify(o), 'z', zoom(L).toFixed(2), 'a', area(L).toFixed(2), Math.round(now() - t0) + 'ms', 'base', z.toFixed(2), score.toFixed(2));
+        const zl = zoom(L), sc = (Math.min(zl, 1.05) + area(L)) * bias;
+        if (sc > score * 1.03) { best = L; z = zl; score = sc; }
+      }
+      S.flow = best.dir; S.form = best.form; S.plan = best.plan;
+      vedges.forEach(e => { e.back = best.back.has(e.id); });
+      return best;
+    }
+    const isOpen = (id, vis, exp) => exp.has(id) && M.get(id).children.some(c => vis.has(c));
+    /* Columnas de tarjetas (graphx-layouts): «column», una sola para todo; «lanes», una por carril */
+    function inColumns(vis, vedges, exp, form, v) {
+      const one = form === 'column';
+      const L = LAYOUTS.columns({
+        M, roots: G.roots, vis, exp, vedges, lanes: !one, framed: framed(), width: Math.min((v.w - 20) / readK(v) - 12, 420),
+        size: (id, w) => { const n = M.get(id), z = leafSize(n); if (!w || hasShape(n)) return z; const c = cardAt(n, Math.max(w, z.w)); return { w: c.w, h: c.h, fill: true }; },
+        /* una pieza plegada con otras dentro asoma 8 px por debajo y por la derecha: la línea acaba ahí */
+        over: id => (M.get(id).children.length && !hasShape(M.get(id)) && !isOpen(id, vis, exp) ? 8 : 0),
+        label: text => { const b = labelBox(text); return { w: b.w, h: b.h }; }
+      });
+      clipPaths(L.rects, L.paths, vedges, vis, exp);
+      return L;
+    }
+    /* la caja del dibujo con sus marcos de carril, que se añaden después de colocar */
+    function boundsOf(L) {
+      const B = computeBands(L); if (!B.length) return L.bbox;
+      const x0 = Math.min(...B.map(b => b.x)), x1 = Math.max(...B.map(b => b.x + b.w)), y0 = Math.min(...B.map(b => b.y)), y1 = Math.max(...B.map(b => b.y + b.h));
+      return { x: x0 - 12, y: y0 - 12, w: x1 - x0 + 24, h: y1 - y0 + 24 };
+    }
+    async function elkLayout(vis, vedges, exp, how) {
+      const tight = !!how.tight, dirNow = how.dir;
       const make = id => {
         const n = M.get(id);
         const kids = n.children.filter(c => vis.has(c));
@@ -1239,18 +1339,21 @@
         return byNode;
       };
       const buildGraph = list => {
+        S.flow = dirNow; S.form = '';
         ends(list); looseLanes(list);
         const ports = trunks(list);
         const part = id => ({ 'elk.partitioning.partition': String(M.get(id).order) });
         const g = {
           id: ' gx-root',
           layoutOptions: {
-            'elk.algorithm': 'layered', 'elk.direction': S.dir === 'down' ? 'DOWN' : 'RIGHT',
+            'elk.algorithm': 'layered', 'elk.direction': dirNow === 'down' ? 'DOWN' : 'RIGHT',
             'elk.hierarchyHandling': 'INCLUDE_CHILDREN', 'elk.edgeRouting': 'ORTHOGONAL',
             'elk.json.edgeCoords': 'ROOT', 'elk.json.shapeCoords': 'ROOT',
             'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
-            'elk.layered.spacing.nodeNodeBetweenLayers': '54', 'elk.spacing.nodeNode': '22',
-            'elk.layered.spacing.edgeNodeBetweenLayers': '22', 'elk.spacing.edgeNode': '18', 'elk.spacing.edgeEdge': '12',
+            /* una etiqueta ocupa su propia capa: con hueco a los dos lados, el ajustado deja 26 + 26 */
+            'elk.layered.spacing.nodeNodeBetweenLayers': tight ? (list.some(v => v.label) ? '24' : '40') : '54', 'elk.spacing.nodeNode': tight ? '18' : '22',
+            'elk.layered.spacing.edgeNodeBetweenLayers': tight ? '14' : '22', 'elk.spacing.edgeNode': tight ? '14' : '18', 'elk.spacing.edgeEdge': tight ? '10' : '12',
+            ...(how.wrap ? { 'elk.layered.wrapping.strategy': 'MULTI_EDGE', 'elk.aspectRatio': String(Math.round(how.wrap * 100) / 100), 'elk.layered.wrapping.additionalEdgeSpacing': '14' } : {}),
             'elk.spacing.edgeLabel': '4', 'elk.edgeLabels.inline': 'false', 'elk.padding': '[top=24,left=24,bottom=24,right=24]',
             'elk.partitioning.activate': strictLanes ? 'true' : 'false',
             /* con los carriles sueltos, cada pieza tan a la izquierda de su carril como le dejen sus
@@ -1266,7 +1369,7 @@
           }),
           edges: list.map(v => ({
             id: v.id, sources: [rev.has(v.id) ? v.to : v.from], targets: [port.get(v.id) || (rev.has(v.id) ? v.from : v.to)],
-            labels: v.label && !quiet.has(v.id) ? [{ text: v.label, width: Math.ceil(textW(v.label, 11, 500)) + 16, height: 20 }] : []
+            labels: v.label && !quiet.has(v.id) ? [(b => ({ text: v.label, width: b.w, height: b.h }))(labelBox(v.label))] : []
           }))
         };
         const put = n => { if (ports.has(n.id)) n.ports = ports.get(n.id); (n.children || []).forEach(put); };
@@ -1302,7 +1405,7 @@
          entero, así que las líneas siguen siendo ortogonales. Solo en horizontal: en vertical la
          cabecera va a un lado, con su ancho fijo. */
       function roomForHeads(rects, paths, bb) {
-        if (!loose.size || S.dir === 'down') return;
+        if (!loose.size || S.flow === 'down') return;
         const lanes = G.roots.filter(id => M.get(id).isLane && rects.has(id)).sort((a, b) => rects.get(a).x - rects.get(b).x);
         const headW = id => { const n = M.get(id); return textW(n.label, 11, 700) * 1.25 + textW(n.subtitle || '', 11, 400) + 120; };
         lanes.forEach((id, i) => {
@@ -1321,11 +1424,12 @@
          y a reservar canales vacíos para ello. Se detecta en una primera pasada, se saca del
          layout y se dibuja como arco sobre las posiciones de la segunda. */
       let res = await elk.layout(buildGraph(vedges));
-      const down = S.dir === 'down';
+      const down = dirNow === 'down';
       const c1 = rectsOf(res), ctr = (m, id) => { const r = m.get(id); return down ? r.y + r.h / 2 : r.x + r.w / 2; };
       const laneIx = id => { const l = M.get(id).laneId; return l != null ? M.get(l).order : -1; };
       /* `layout.backEdges: "route"`: ELK traza también las que vuelven atrás, esquivando piezas y notas */
-      const routeBack = spec.layout && spec.layout.backEdges === 'route';
+      /* con el recorrido partido, ir hacia atrás es lo normal al cambiar de fila: las traza todas ELK */
+      const routeBack = how.wrap || (spec.layout && spec.layout.backEdges === 'route');
       const back = new Set(routeBack ? [] : vedges.filter(v => c1.has(v.from) && c1.has(v.to) && (
         (strictLanes && laneIx(v.to) >= 0 && laneIx(v.from) >= 0 ? laneIx(v.to) < laneIx(v.from) : false) ||
         ((!strictLanes || laneIx(v.to) === laneIx(v.from)) && ctr(c1, v.to) < ctr(c1, v.from) - 12))).map(v => v.id));
@@ -1367,11 +1471,11 @@
           d = `M${sx},${sy} C${sx},${cy} ${tx},${cy} ${tx},${ty - 6}`; lx = (sx + tx) / 2; ly = .125 * sy + .75 * cy + .125 * ty;
           bb.y = Math.min(bb.y, cy + 20); 
         }
-        const lw = v.label ? Math.ceil(textW(v.label, 11, 500)) + 16 : 0;
-        paths.set(v.id, { d, label: v.label ? { x: lx - lw / 2, y: ly - 10, w: lw, h: 20 } : null });
+        const lb = v.label ? labelBox(v.label) : null;
+        paths.set(v.id, { d, label: lb ? { x: lx - lb.w / 2, y: ly - lb.h / 2, w: lb.w, h: lb.h } : null });
       }
       if (bb.y < 0) { bb.h -= bb.y; }
-      return { rects, paths, bbox: bb };
+      return { rects, paths, bbox: bb, back };
     }
 
     /* --- elementos de nodo --- */
@@ -1464,7 +1568,7 @@
       parts.accent = s('rect', { class: 'gx-accent', x: 7, y: 12, width: 3, rx: 1.5 }, g);
       const sizeIcon = cardIcon(n), x = 27 + sizeIcon;
       nodeIcon(g, n, 17 + sizeIcon / 2, 31, sizeIcon);
-      const cl = cardLayout(n);
+      const cl = size && size.w > cardLayout(n).w ? cardAt(n, size.w) : cardLayout(n);
       parts.text = s('g', { class: 'gx-ctext' }, g); parts.textX = x;
       if (n.delta && n.delta !== 'unchanged') { parts.chip = s('g', { class: 'gx-chip' }, g); parts.chipR = s('rect', { rx: 4, height: 15, y: 9 }, parts.chip); parts.chipT = s('text', { y: 20 }, parts.chip); parts.chipT.textContent = T.deltaShort[n.delta]; }
       if (n.stat && (n.stat.additions || n.stat.deletions)) {
@@ -1514,7 +1618,7 @@
         parts.exp.addEventListener('click', ev => { ev.stopPropagation(); toggle(n.id); });
       }
       g._parts = parts; g._kind = 'leaf';
-      if (FX) FX.leaf(g, n, parts, size && size.w > cl.w ? Object.assign({}, cl, { w: size.w }) : cl);
+      if (FX) FX.leaf(g, n, parts, cl);
       return g;
     }
     function placeLeaf(g, r, n) {
@@ -1535,7 +1639,7 @@
       if (g._w !== Math.round(r.w)) {
         g._w = Math.round(r.w);
         /* una celda más ancha que la tarjeta (rejilla) reparte el texto en su ancho de verdad */
-        const cl = cardLayout(n), t = Math.abs(cl.w - r.w) < 1 || r.w < cl.w ? cl : cardText(n, r.w);
+        const t = r.w > cardLayout(n).w ? cardAt(n, r.w) : cardLayout(n);
         p.text.innerHTML = '';
         t.lines.forEach((l, i) => { s('text', { class: 'gx-t', x: p.textX, y: 26 + i * 16 }, p.text).textContent = l; });
         t.sub.forEach((l, i) => { s('text', { class: 'gx-st', x: p.textX, y: 26 + t.lines.length * 16 + i * 14 }, p.text).textContent = l; });
@@ -1714,7 +1818,9 @@
       const lab = path.label && v.label ? s('g', { class: `gx-elabel d-${v.delta}`, 'data-id': v.id, transform: `translate(${path.label.x},${path.label.y})` }) : null;
       if (lab) {
         s('rect', { width: path.label.w, height: path.label.h, rx: 6 }, lab);
-        const t = s('text', { x: path.label.w / 2, y: 14 }, lab); t.textContent = v.label;
+        const lines = path.label.h > 22 ? labelBox(v.label).lines : [v.label], t = s('text', { x: path.label.w / 2, y: 14 }, lab);
+        if (lines.length < 2) t.textContent = v.label;
+        else lines.forEach((l, i) => { s('tspan', { x: path.label.w / 2, dy: i ? 13 : 0 }, t).textContent = l + (i < lines.length - 1 ? ' ' : ''); });
         if (v.list.length > 1) lab.classList.add('agg');
       }
       return { g, lab };
@@ -1726,7 +1832,7 @@
     const BAND_HEAD = 70, BAND_SIDE = 172;
     function computeBands(L) {
       if (!framed()) return [];
-      const down = S.dir === 'down';
+      const down = S.flow === 'down';
       const lanes = G.roots.filter(id => M.get(id).isLane && L.rects.has(id)).map(id => ({ id, r: L.rects.get(id) }))
         .sort((a, b) => down ? a.r.y - b.r.y : a.r.x - b.r.x);
       if (!lanes.length) return [];
@@ -1865,10 +1971,12 @@
         for (const n of M.values()) n._dense = dense && !n.children.length;
       }
       let L;
-      try { L = await layout(vis, vedges, hidden); } catch (err) { busy.classList.remove('on'); clearTimeout(busyTimer); if (global.console) console.error(err); return; }
+      try { L = await layout(vis, vedges, hidden, !!o.anchor); } catch (err) { busy.classList.remove('on'); clearTimeout(busyTimer); if (global.console) console.error(err); return; }
       clearTimeout(busyTimer); busy.classList.remove('on');
       if (my !== S.layoutId) return;
+      if (L.dir) { S.flow = L.dir; S.form = L.form || ''; host.classList.toggle('gx-framed', framed()); }
       const prevVisible = S.visible;
+      syncDir();
       const bands = computeBands(L);
       if (bands.length) {
         const x0 = Math.min(...bands.map(b => b.x)), x1 = Math.max(...bands.map(b => b.x + b.w));
@@ -1884,17 +1992,22 @@
       if (L.deco && L.deco.length && !reduce) { gDeco.classList.remove('gx-in'); raf(() => gDeco.classList.add('gx-in')); }
       syncDepthUI();
 
-      if (stackBelow) {
-        stage.classList.toggle('gx-stacked', stacked);
-        if (stacked) stage.style.setProperty('--gx-stack-h', Math.min(1200, Math.ceil(L.bbox.h) + 52) + 'px');
+      /* En un móvil, un diagrama en una columna crece con ella y se recorre con la página, sin una segunda zona
+         de desplazamiento dentro. Con una altura pedida al montar, o muy largo, no crece más y avisa de que sigue. */
+      if (stackBelow || adaptive) {
+        const col = !!(S.form === 'column' || L.grow) && !opts.height, was = stage.classList.contains('gx-stacked');
+        if (stackBelow ? stacked : col) stage.style.setProperty('--gx-stack-h', (stackBelow ? Math.min(1200, Math.ceil(L.bbox.h) + 52) : clamp(Math.ceil(L.bbox.h * Math.min(1.25, (viewSize().w - 20) / L.bbox.w)) + 20, 240, STACK_MAX)) + 'px');
+        if (was !== (stackBelow ? stacked : col)) stage.classList.toggle('gx-stacked', !was);
       }
       /* cámara: la pieza que se abre o se cierra se queda donde estaba en pantalla */
       let camTo = null;
       if (o.anchor && prevRects.has(o.anchor) && L.rects.has(o.anchor)) {
         const a = prevRects.get(o.anchor), b = L.rects.get(o.anchor);
         camTo = { k: S.cam.k, x: S.cam.x - (b.x - a.x) * S.cam.k, y: S.cam.y - (b.y - a.y) * S.cam.k };
-      } else if (o.focus) camTo = camFor(bboxOf(o.focus.nodes, o.focus.edges) || L.bbox, o.pad);
-      else if (o.fit || prevRects.size === 0) camTo = fitCam(L.bbox);
+        S.aim = null;
+      } else if (o.focus) camTo = (S.aim = () => camFor(bboxOf(o.focus.nodes, o.focus.edges) || S.bbox, o.pad))();
+      else if (o.fit || prevRects.size === 0) camTo = (S.aim = () => fitCam(S.bbox))();
+      const camTurn = camTo ? ++camEpoch : 0;
 
       const items = [];
       const next = new Map(), handled = new Set();
@@ -2030,7 +2143,7 @@
         };
         wireNext.forEach(o => drawWire(o, o.fresh ? t0 : null));
         wireOut.forEach(o => drawWire(o, 1 - t0));
-        if (camTo) setCam(lerpCam(camFrom, camTo, t0));
+        if (camTo && camTurn === camEpoch) setCam(lerpCam(camFrom, camTo, t0));
       }, (items.length ? D : 0));
       items.forEach(it => { if (it.dying) it.el.remove(); else { it.el.style.opacity = ''; it.el._r = it.to; } it.el.style.clipPath = ''; });
       wireOut.forEach(o => o.el.remove());
@@ -2080,7 +2193,7 @@
     }
 
     /* --- cámara --- */
-    function setCam(c) { S.cam = c; world.setAttribute('transform', `translate(${c.x},${c.y}) scale(${c.k})`); drawMiniView(); drawSticky(); if (FX) FX.cam(c); }
+    function setCam(c) { S.cam = c; world.setAttribute('transform', `translate(${c.x},${c.y}) scale(${c.k})`); drawMiniView(); drawSticky(); drawMore(); if (FX) FX.cam(c); }
     /* Cuando la cabecera real sale de la vista (zoom o desplazamiento), su nombre queda
        fijado al borde del lienzo, en el tramo de pantalla que ocupa su carril. */
     function drawSticky() {
@@ -2106,29 +2219,76 @@
     }
     const lerpCam = (a, b, t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), k: lerp(a.k, b.k, t) });
     function viewSize(el) { const r = (el || stage).getBoundingClientRect(); return { w: r.width || 900, h: r.height || 560 }; }
-    function camFor(b, pad, el, maxK) {
-      const v = viewSize(el);
-      pad = pad != null ? pad : 36;
-      /* el panel abierto tapa la derecha (o el fondo, en pantallas estrechas): se centra en lo que queda */
-      const pOn = panel.classList.contains('on') && (!el || el === svg);
-      const narrow = v.w < 720;
-      const pr = pOn ? panel.getBoundingClientRect() : null;
-      const reserve = pOn && !narrow ? Math.min((pr && pr.width ? pr.width + 20 : 380), v.w * .5) : 0;
-      let bottom = S.present && S.tour >= 0 ? 150 : 0;
-      if (pOn && narrow) bottom = Math.max(bottom, Math.min(pr && pr.height ? pr.height + 12 : v.h * .6, v.h * .7));
-      const W = v.w - reserve, H = v.h - bottom;
-      const k = clamp(Math.min((W - pad * 2) / Math.max(b.w, 1), (H - pad * 2) / Math.max(b.h, 1)), .12, maxK || 1.6);
-      return { k, x: (W - b.w * k) / 2 - b.x * k, y: (H - b.h * k) / 2 - b.y * k };
+    /* --- márgenes seguros: una sola función dice qué parte del lienzo está tapada --- */
+    /* Todo lo que flota sobre el lienzo quita sitio al encuadre. Para que un elemento nuevo cuente basta con
+       que lleve `data-gx-float` (y `data-gx-float="ignore"` si no debe contar). Se mide su sitio final, sin
+       la transición con la que entra. Devuelve { w, h, spots: [{x, y, w, h}] } en px del lienzo. */
+    const FLOATS = '.gx-panel.on,.gx-legend.on,.gx-mini,.gx-seqctl,.gx-heatkey,.gx-tour,[data-gx-float]';
+    function safeArea(el, but) {
+      const v = viewSize(el), base = stage.getBoundingClientRect(), spots = [];
+      if (base.width) host.querySelectorAll(FLOATS).forEach(f => {
+        if (f === but || f.dataset.gxFloat === 'ignore') return;
+        const q = f.getBoundingClientRect(); if (!q.width || !q.height) return;
+        const own = f.offsetParent === stage;
+        const b = own ? { x: f.offsetLeft, y: f.offsetTop, w: f.offsetWidth, h: f.offsetHeight } : { x: q.left - base.left, y: q.top - base.top, w: q.width, h: q.height };
+        const x0 = Math.max(b.x, 0), y0 = Math.max(b.y, 0), x1 = Math.min(b.x + b.w, v.w), y1 = Math.min(b.y + b.h, v.h);
+        if (x1 - x0 < 4 || y1 - y0 < 4 || (x1 - x0) * (y1 - y0) > v.w * v.h * .85) return;
+        spots.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+      });
+      return { w: v.w, h: v.h, spots };
     }
-    /* Encuadre del diagrama entero. Un árbol largo, encajado entero, deja tarjetas ilegibles: si no cabe
-       a un tamaño que se lea, se encaja a lo ancho y se empieza por arriba (el resto, desplazando). */
-    function fitCam(b) {
-      if (stacked) return camFor(b, 16, null, 1.15);
-      if (!FLAT || !b) return camFor(b);
-      const all = camFor(b, null, null, 1.1);
-      if (all.k >= .72) return all;
-      const v = viewSize(), pad = 36, k = clamp((v.w - pad * 2) / Math.max(b.w, 1), .72, 1.05);
-      return { k, x: b.w * k < v.w - pad * 2 ? (v.w - b.w * k) / 2 - b.x * k : pad - b.x * k, y: pad - b.y * k };
+    /* lo que no debe quedar tapado ni cortado: tarjetas, cabeceras de grupo y de carril, y etiquetas */
+    function frameItems() {
+      const out = [];
+      S.rects.forEach((r, id) => out.push(isGroup(id) ? { x: r.x, y: r.y, w: Math.min(r.w, 220), h: 40, head: true } : Object.assign({ id }, r)));
+      S.bands.forEach(b => out.push(b.down ? { x: b.x, y: b.y, w: BAND_SIDE, h: Math.min(b.h, 90), head: true } : { x: b.x, y: b.y, w: Math.min(b.w, 200), h: BAND_HEAD, head: true }));
+      return out;
+    }
+    /* Escala a la que el texto (11–13 px en el mundo) se lee sin esfuerzo. Por debajo de `READ_OK` de ella,
+       en vez de encoger el diagrama entero se abre por el principio y se avisa de que hay más. */
+    const READ_OK = .92, STACK_MAX = 1800;
+    const isNarrow = v => (v || viewSize()).w < 560;
+    const readK = v => (isNarrow(v) ? 1.1 : 1);
+    const sized = () => stage.getBoundingClientRect().width > 0;
+    /* Encuadra una caja del mundo, sin nada tapado. Con `minK`, si no cabe a esa escala se ve su principio. */
+    function camFor(b, pad, el, maxK, minK) {
+      pad = pad != null ? pad : 36;
+      const graph = !el || el === svg, a = safeArea(el);
+      if (!LAYOUTS || !LAYOUTS.frame) {
+        const k = clamp(Math.min((a.w - pad * 2) / Math.max(b.w, 1), (a.h - pad * 2) / Math.max(b.h, 1)), .12, maxK || 1.6);
+        return { k, x: (a.w - b.w * k) / 2 - b.x * k, y: (a.h - b.h * k) / 2 - b.y * k };
+      }
+      const inside = r => r.x < b.x + b.w && r.x + r.w > b.x && r.y < b.y + b.h && r.y + r.h > b.y;
+      const items = graph ? frameItems().filter(inside) : [];
+      const o = { w: a.w, h: a.h, pad: Math.min(pad, a.w * .06), spots: a.spots, items, max: maxK || 1.6 };
+      const cam = LAYOUTS.frame(b, o);
+      return minK && cam.k < minK && sized() ? LAYOUTS.reading(b, Object.assign(o, { k: minK, pad: 16 })) : cam;
+    }
+    /* por dónde empieza el diagrama: las piezas a las que no llega nada, en la primera capa */
+    function startItems(items) {
+      const leaves = items.filter(r => !r.head); if (!leaves.length) return [];
+      const down = flowDown(), at = r => (down ? r.y : r.x);
+      const first = Math.min(...leaves.map(at)), layer = leaves.filter(r => at(r) < first + 40), into = new Set(S.vedges.filter(v => !v.back).map(v => v.to));
+      const src = MODE ? [] : layer.filter(r => !into.has(r.id));
+      return (src.length ? src : layer).sort((p, q) => (MODE ? p.y - q.y || p.x - q.x : M.get(p.id).order - M.get(q.id).order)).slice(0, 3);
+    }
+    /* Encuadre con el que se abre: el diagrama entero si se lee; si no, su principio a tamaño de lectura.
+       `whole`: entero aunque no se lea (segunda pulsación en ◎). `layout.fit: "all"` lo pide siempre. */
+    function fitCam(b, whole) {
+      if (!b) return S.cam;
+      const v = viewSize(), narrow = isNarrow(v), pad = narrow ? 10 : 26, a = safeArea();
+      if (!LAYOUTS || !LAYOUTS.frame) return camFor(b);
+      const items = frameItems(), k = readK(v);
+      const o = { w: a.w, h: a.h, pad, spots: a.spots, items, max: narrow ? 1.25 : FLAT ? 1.1 : 1.5 };
+      /* en una columna que se ve entera al bajar por la página no hay minimapa: no cuenta */
+      if (stage.classList.contains('gx-stacked') && !S.expanded2 && !S.present) o.spots = safeArea(null, mini).spots;
+      const all = LAYOUTS.frame(b, o);
+      S.whole = whole || !sized() || (spec.layout && spec.layout.fit === 'all') || all.k >= k * READ_OK;
+      stage.classList.toggle('gx-allseen', S.whole && stage.classList.contains('gx-stacked'));
+      if (S.whole) return all;
+      o.spots = a.spots;
+      const band = S.bands[0];
+      return LAYOUTS.reading(b, Object.assign(o, { k, pad: narrow ? 8 : 18, start: startItems(items), sticky: band && !band.down ? band.y + BAND_HEAD : null }));
     }
     function bboxOf(nodes, edges) {
       const R = [];
@@ -2140,14 +2300,71 @@
       const p = 40; return { x: x0 - p, y: y0 - p, w: x1 - x0 + 2 * p, h: y1 - y0 + 2 * p };
     }
     let camEpoch = 0;
+    /* Lo que está encuadrado, para repetirlo si cambia el tamaño del lienzo. En cuanto alguien mueve la
+       cámara a mano deja de valer: entonces se conserva el punto que está mirando. */
+    function aim(fn, which) { if (which === 'seq') S.seqAim = fn; else S.aim = fn; return animateCam(fn(), which); }
+    function grab() { camEpoch++; if (S.view === 'graph') S.aim = null; else S.seqAim = null; }
     function animateCam(to, which) {
       const epoch = ++camEpoch;
       const from = Object.assign({}, which === 'seq' ? S.seqCam : S.cam);
       return tween(t => epoch === camEpoch && (which === 'seq' ? setSeqCam : setCam)(lerpCam(from, to, t)), dur);
     }
+    /* Al abrirse el panel (o la leyenda) sobre la pieza elegida, el lienzo se corre lo justo para que se vea */
+    function uncover(id) {
+      const r = S.rects.get(repOf(id)); if (!r || S.view !== 'graph' || !sized() || !LAYOUTS || !LAYOUTS.freeAreas) return;
+      const a = safeArea(), c = S.cam, q = { x: r.x * c.k + c.x, y: r.y * c.k + c.y, w: r.w * c.k, h: Math.min(r.h * c.k, 120) };
+      if (!a.spots.some(p => q.x < p.x + p.w && q.x + q.w > p.x && q.y < p.y + p.h && q.y + q.h > p.y)) return;
+      let best = null;
+      LAYOUTS.freeAreas({ x: 12, y: 12, w: a.w - 24, h: a.h - 24 }, a.spots.map(p => ({ x: p.x - 12, y: p.y - 12, w: p.w + 24, h: p.h + 24 }))).forEach(f => {
+        const go = (at, len, lo, room) => (len > room ? lo - at : Math.max(lo - at, 0) + Math.min(lo + room - at - len, 0));
+        const dx = go(q.x, q.w, f.x, f.w), dy = go(q.y, q.h, f.y, f.h), d = Math.hypot(dx, dy) + (q.w > f.w || q.h > f.h ? 1e4 : 0);
+        if (!best || d < best.d) best = { d, dx, dy };
+      });
+      if (best) { S.nudged = true; animateCam({ k: c.k, x: c.x + best.dx, y: c.y + best.dy }); }
+    }
+    /* --- «hay más»: en cada borde por el que sigue el diagrama, cuántas piezas quedan y cómo ir --- */
+    const SIDES = ['up', 'left', 'right', 'down'];
+    const moreB = Object.fromEntries(SIDES.map(d => { const b = h('button', 'gx-moreb ' + d, null, moreNav); b.type = 'button'; b.hidden = true; b.onclick = ev => { ev.stopPropagation(); step(d); }; return [d, b]; }));
+    function step(d) {
+      const seq = S.view !== 'graph', c = seq ? S.seqCam : S.cam, v = viewSize(), b = seq ? S.seq.bbox : S.bbox, pad = 24;
+      grab();
+      const to = { k: c.k, x: c.x, y: c.y }, axis = d === 'up' || d === 'down' ? 'y' : 'x', size = axis === 'y' ? v.h : v.w, at = b[axis], len = axis === 'y' ? b.h : b.w;
+      const first = pad - at * c.k, last = Math.min(size - pad - (at + len) * c.k, first);
+      to[axis] = clamp(c[axis] + (d === 'down' || d === 'right' ? -1 : 1) * size * .78, Math.min(last, c[axis]), Math.max(first, c[axis]));
+      animateCam(to, seq ? 'seq' : 'graph');
+    }
+    let moreT = 0;
+    function drawMore() { if (reduce) return placeMore(); if (!moreT) moreT = raf(() => { moreT = 0; if (!S.dead) placeMore(); }); }
+    function placeMore() {
+      const seq = S.view !== 'graph', c = seq ? S.seqCam : S.cam, n = { up: 0, down: 0, left: 0, right: 0 };
+      const quiet = !sized() || !c || S.present || (S.tour >= 0 && !seq) || insight;
+      const v = viewSize();
+      if (!quiet) {
+        const list = seq ? ((S.seq && S.seq.msgEls) || []).map(g => ({ x: Math.min(g._pts.x1, g._pts.x2), w: Math.abs(g._pts.x1 - g._pts.x2), y: g._pts.y - 8, h: 16 })) : [...S.rects].filter(([id]) => !isGroup(id)).map(([, r]) => r);
+        list.forEach(r => {
+          const x = (r.x + r.w / 2) * c.k + c.x, y = (r.y + r.h / 2) * c.k + c.y;
+          const o = { up: -y, down: y - v.h, left: -x, right: x - v.w }, d = SIDES.reduce((p, q) => (o[q] > o[p] ? q : p));
+          if (o[d] > 0) n[d]++;
+        });
+      }
+      const any = SIDES.some(d => n[d]), spots = any ? safeArea().spots : [];
+      SIDES.forEach(d => {
+        const b = moreB[d]; b.hidden = !n[d]; if (!n[d]) return;
+        const text = T.more[d].replace('{n}', n[d]), side = d === 'left' || d === 'right';
+        if (b.textContent !== text) { b.textContent = text; b.setAttribute('aria-label', T.moreAria[d].replace('{n}', n[d])); b.title = b.getAttribute('aria-label'); }
+        /* en el tramo libre más largo de su borde: ni debajo del minimapa ni de la leyenda */
+        const size = side ? v.h : v.w, cuts = spots.filter(s => (d === 'up' ? s.y < 44 : d === 'down' ? s.y + s.h > v.h - 44 : d === 'left' ? s.x < 100 : s.x + s.w > v.w - 100)).map(s => (side ? [s.y, s.y + s.h] : [s.x, s.x + s.w])).sort((p, q) => p[0] - q[0]);
+        let from = 0, best = [0, 0];
+        cuts.concat([[size, size]]).forEach(([p, q]) => { if (p - from > best[1] - best[0]) best = [from, p]; from = Math.max(from, q); });
+        b.style[side ? 'top' : 'left'] = Math.round((best[0] + best[1]) / 2) + 'px';
+      });
+    }
     function zoomAt(f, cx, cy, which) {
       const c = which === 'seq' ? S.seqCam : S.cam;
-      const k = clamp(c.k * f, .08, 3.2);
+      /* hacia fuera, hasta ver el diagrama entero con algo de aire; hacia dentro, hasta tres veces */
+      const b = which === 'seq' ? S.seq && S.seq.bbox : S.bbox, v = viewSize();
+      const lo = b ? clamp(Math.min(v.w / Math.max(b.w, 1), v.h / Math.max(b.h, 1)) * .7, .05, .6) : .08;
+      const k = clamp(c.k * f, Math.min(lo, c.k), 3.2);
       const nc = { k, x: cx - (cx - c.x) * (k / c.k), y: cy - (cy - c.y) * (k / c.k) };
       (which === 'seq' ? setSeqCam : setCam)(nc);
     }
@@ -2162,7 +2379,7 @@
     stage.addEventListener('pointerdown', ev => {
       S.touched = true;
       if (ev.pointerType !== 'touch') { S.engaged = true; host.classList.add('gx-engaged'); }
-      if (ev.target.closest('.gx-panel,.gx-legend,.gx-mini,.gx-seqctl,.gx-sticky')) return;
+      if (ev.target.closest('.gx-panel,.gx-legend,.gx-mini,.gx-seqctl,.gx-sticky,.gx-more-nav,[data-gx-float]')) return;
       ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       if (ptrs.size === 2) {
         const [a, b] = [...ptrs.values()];
@@ -2170,6 +2387,7 @@
       }
       if (ev.target.closest('.gx-node,.gx-ghead,.gx-bandhead,.gx-edge,.gx-elabel,.gx-seq-msg,.gx-seq-p,.gx-fpill,.gx-more')) return;
       if (ev.pointerType === 'touch' && !ownsOneFinger()) { touchHint(); return; }
+      camEpoch++;
       const c = which() === 'seq' ? S.seqCam : S.cam;
       drag = { x: ev.clientX, y: ev.clientY, cx: c.x, cy: c.y, moved: 0 };
       try { stage.setPointerCapture(ev.pointerId); } catch (_) { }
@@ -2181,12 +2399,14 @@
         const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
         const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
         const r = stage.getBoundingClientRect();
+        grab();
         const c = which() === 'seq' ? S.seqCam : S.cam;
         (which() === 'seq' ? setSeqCam : setCam)({ k: c.k, x: c.x + mx - pinch.mx, y: c.y + my - pinch.my });
         zoomAt(d / pinch.d, mx - r.left, my - r.top, which()); pinch.d = d; pinch.mx = mx; pinch.my = my; return;
       }
       if (!drag) return;
       drag.moved = Math.max(drag.moved, Math.abs(ev.clientX - drag.x) + Math.abs(ev.clientY - drag.y));
+      if (drag.moved >= 4) grab();
       const c = which() === 'seq' ? S.seqCam : S.cam;
       (which() === 'seq' ? setSeqCam : setCam)({ k: c.k, x: drag.cx + ev.clientX - drag.x, y: drag.cy + ev.clientY - drag.y });
     });
@@ -2204,7 +2424,7 @@
     stage.addEventListener('wheel', ev => {
       if (ev.target.closest && ev.target.closest('.gx-panel,.gx-legend,.gx-mini,.gx-search-list,.gx-seqctl,.gx-sticky,.gx-ex-matrix,.gx-insight')) return;
       if (!(S.engaged || S.present || ev.ctrlKey || ev.metaKey)) { hint.classList.add('on'); clearTimeout(hint._t); hint._t = setTimeout(() => hint.classList.remove('on'), 1400); return; }
-      ev.preventDefault();
+      ev.preventDefault(); grab();
       const r = stage.getBoundingClientRect();
       zoomAt(Math.exp(-ev.deltaY * (ev.ctrlKey ? .01 : .0018)), ev.clientX - r.left, ev.clientY - r.top, which());
     }, { passive: false });
@@ -2392,10 +2612,11 @@
       if (S.view !== 'graph') showView('graph');
       S.selected = id; S.trace = null; hideTip(); renderPanel(); applyHighlight();
       if (FX) FX.select(id);
+      uncover(id);
       emit('select', { id });
     }
     function selectEdge(v) { S.selected = v.id; S.selEdge = v; S.trace = null; hideTip(); renderPanel(); applyHighlight(); emit('edge', { id: v.id, from: v.from, to: v.to, edges: v.list.map(e => e.id) }); }
-    function clearSelection() { if (!S.selected && !S.trace) return; S.selected = null; S.selEdge = null; S.trace = null; panel.classList.remove('on'); applyHighlight(); emit('select', { id: null }); }
+    function clearSelection() { if (!S.selected && !S.trace) return; S.selected = null; S.selEdge = null; S.trace = null; panel.classList.remove('on'); applyHighlight(); emit('select', { id: null }); if (S.nudged) { S.nudged = false; if (S.aim) aim(S.aim); } }
     const prFilesURL = spec.links && spec.links.repo && spec.links.pr ? `https://github.com/${spec.links.repo}/pull/${spec.links.pr}/files` : null;
     const churn = f => (f.additions || 0) + (f.deletions || 0);
     function filesUnder(id) {
@@ -2542,7 +2763,7 @@
       panel.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
         const a = b.dataset.act;
         if (a === 'toggle') toggle(id);
-        if (a === 'center') animateCam(camFor(bboxOf([id]) || S.bbox, 60));
+        if (a === 'center') aim(() => camFor(bboxOf([id]) || S.bbox, 60, null, null, FOCUS_K));
         if (a === 'up' || a === 'down') trace(id, a);
         if (a === 'untrace') { S.trace = null; applyHighlight(); renderPanel(); }
         if (FX) FX.panelAct(a, id);
@@ -2560,13 +2781,15 @@
       if (typeof opts.on === 'function') { try { opts.on(name, detail); } catch (err) { if (global.console) console.error('[GraphX]', err); } }
       if (typeof global.CustomEvent === 'function') host.dispatchEvent(new global.CustomEvent('gx:' + name, { detail, bubbles: true }));
     }
+    /* escala mínima al enfocar algo: un contenedor o un paso enormes se ven desde su principio, no en miniatura */
+    const FOCUS_K = .62;
     function focusNode(id) {
       emit('open', { id });
       if (S.selected !== id) select(id);
       const b = bboxOf([id]); if (!b) return;
       const r = S.rects.get(repOf(id));
       /* una tarjeta se acerca hasta leerse cómoda; un contenedor se encuadra entero */
-      return animateCam(camFor(b, r && r.w > 400 ? 40 : 70, null, r && r.w > 400 ? 1.6 : 1.35));
+      return aim(() => camFor(bboxOf([id]) || S.bbox, r && r.w > 400 ? 40 : 70, null, r && r.w > 400 ? 1.6 : 1.35, FOCUS_K));
     }
     function toggle(id) {
       const n = M.get(id); if (!n || !n.children.length) return;
@@ -2602,6 +2825,7 @@
       const r = S.rects.get(id); if (!r) return;
       const v = viewSize(), c = S.cam, x0 = r.x * c.k + c.x, y0 = r.y * c.k + c.y, x1 = x0 + r.w * c.k, y1 = y0 + r.h * c.k;
       if (x0 >= 16 && y0 >= 16 && x1 <= v.w - 16 && y1 <= v.h - 16) return;
+      S.aim = null;
       animateCam({ k: c.k, x: x0 < 16 || x1 > v.w - 16 ? v.w / 2 - (r.x + r.w / 2) * c.k : c.x, y: v.h / 2 - (r.y + r.h / 2) * c.k });
     }
     function treeKey(k) {
@@ -2683,7 +2907,7 @@
       }
       if (changed) await relayout({});
       if (!noSelect) select(id);
-      await animateCam(camFor(bboxOf([id]) || S.bbox, 80));
+      await aim(() => camFor(bboxOf([id]) || S.bbox, 80, null, null, FOCUS_K));
     }
 
     /* --- búsqueda --- */
@@ -2780,9 +3004,11 @@
     function pickHit(id) { clearTimeout(S.qT); hideHits(); searchIn.value = ''; searchIn.blur(); reveal(id); }
 
     /* --- filtros, leyenda, ajustar --- */
-    const syncDir = () => { bDir.innerHTML = S.dir === 'down' ? '↧' : '↦'; bDir.title = `${T.orient}: ${S.dir === 'down' ? '↓' : '→'}`; };
+    function syncDir() { bDir.innerHTML = S.flow === 'down' ? '↧' : '↦'; bDir.title = `${T.orient}: ${S.flow === 'down' ? '↓' : '→'}`; }
     syncDir();
-    bDir.onclick = () => { S.dir = S.dir === 'down' ? 'right' : 'down'; syncDir(); S.frameBox = null; relayout({ fit: true }); };
+    /* quien pulsa el botón (o llama a `setDirection`) manda: desde ahí el motor ya no elige la orientación */
+    const turn = d => { S.dir = S.flow = d; S.dirPinned = true; syncDir(); S.frameBox = null; return relayout({ fit: true }); };
+    bDir.onclick = () => turn(S.flow === 'down' ? 'right' : 'down');
     bFiles.onclick = () => { if (S.selected === '__files__') return clearSelection(); S.selected = '__files__'; S.selEdge = null; S.trace = null; renderPanel(); applyHighlight(); };
     const nChanged = filesUnder(null).filter(x => churn(x.f)).length;
     bFiles.innerHTML = `${esc(T.filesBtn)} <b>${nChanged}</b>`;
@@ -2932,7 +3158,12 @@
       filter(ids, { label, prune: false });
     });
     showLegend(false);
-    bFit.onclick = () => S.view === 'graph' ? animateCam(fitCam(S.bbox)) : animateCam(camFor(S.seq.bbox, 30, seqSvg), 'seq');
+    /* ◎: al encuadre con el que se abre; si ya se está en él y no enseña el diagrama entero, al entero */
+    bFit.onclick = () => {
+      if (S.view !== 'graph') return aim(() => fitSeq(S.seqAim === seqHome && !S.seqWhole), 'seq');
+      const home = fitCam(S.bbox), here = S.cam, same = !S.whole && Math.abs(home.x - here.x) + Math.abs(home.y - here.y) < 3 && Math.abs(home.k - here.k) < .01;
+      return aim(() => fitCam(S.bbox, same));
+    };
 
     /* --- minimapa --- */
     const miniWorld = s('g', null, miniSvg), miniView = s('rect', { class: 'gx-mini-v' }, miniSvg);
@@ -2992,7 +3223,7 @@
     }
     function miniCenter(x, y) {
       const v = viewSize(svg), b = S.bbox, k = S.cam.k;
-      camEpoch++;
+      grab();
       setCam({ k, x: v.w / 2 - clamp(x, b.x, b.x + b.w) * k, y: v.h / 2 - clamp(y, b.y, b.y + b.h) * k });
     }
     miniSvg.addEventListener('keydown', ev => {
@@ -3037,7 +3268,14 @@
     for (const evt of ['pointerup', 'pointercancel', 'lostpointercapture']) miniSvg.addEventListener(evt, miniEnd);
 
     /* --- vista de secuencia --- */
-    function setSeqCam(c) { S.seqCam = c; seqWorld.setAttribute('transform', `translate(${c.x},${c.y}) scale(${c.k})`); }
+    function setSeqCam(c) { S.seqCam = c; seqWorld.setAttribute('transform', `translate(${c.x},${c.y}) scale(${c.k})`); drawMore(); }
+    const seqHome = () => fitSeq();
+    function fitSeq(whole) {
+      const b = S.seq.bbox, all = camFor(b, 24, seqSvg), v = viewSize(seqSvg), k = readK(v);
+      S.seqWhole = whole || !sized() || all.k >= k * READ_OK;
+      if (S.seqWhole) return all;
+      return LAYOUTS.reading(b, { w: v.w, h: v.h, k: Math.min(k, Math.max(v.w / b.w, .8 * k)), pad: 10, spots: safeArea(seqSvg).spots, items: S.seq.items || [] });
+    }
     /* los mensajes que dibujan algo en la secuencia (no marcos, notas ni activaciones). Uno encontrado
        (`from: null`, `found: true`) llega desde un punto junto a la línea de vida; uno perdido
        (`to: null`, `lost: true`) acaba en él. Siempre con un extremo de verdad. */
@@ -3320,7 +3558,7 @@
       host.classList.toggle('gx-flowview', v !== 'graph');
       if (v !== 'graph') {
         const f = G.flows.find(x => 'flow:' + x.id === v); if (!f) return showView('graph');
-        renderFlow(f); setSeqCam(camFor(S.seq.bbox, 30, seqSvg));
+        renderFlow(f); S.seqAim = seqHome; setSeqCam(fitSeq());
         panel.classList.remove('on');
       }
       syncTabs(); refreshEffects();
@@ -3363,8 +3601,8 @@
         if (rows.length) {
           const ys = rows.map(g => g._pts.y), xs = rows.flatMap(g => [g._pts.x1, g._pts.x2]);
           const b = { x: Math.min(...xs) - 140, y: Math.min(...ys) - 110, w: Math.max(...xs) - Math.min(...xs) + 330, h: Math.max(...ys) - Math.min(...ys) + 170 };
-          animateCam(camFor(b, 20, seqSvg), 'seq');
-        } else animateCam(camFor(S.seq.bbox, 30, seqSvg), 'seq');
+          aim(() => camFor(b, 20, seqSvg, 1.3, FOCUS_K), 'seq');
+        } else aim(seqHome, 'seq');
         refreshEffects();
         if (st.route) playRoute(st.route);
         return;
@@ -3381,7 +3619,7 @@
       await relayout({ after: () => { if (tok !== S.tourTok) return; setFocusSet(f.nodes, f.edges); if (st.select) renderPanel(); if (FX) FX.step(st); } });
       if (tok !== S.tourTok) return;
       const b = bboxOf(f.nodes, f.edges);
-      await animateCam(camFor(b || S.bbox, 50));
+      await aim(() => (b ? camFor(bboxOf(f.nodes, f.edges) || S.bbox, 50, null, null, FOCUS_K) : fitCam(S.bbox)));
       if (tok !== S.tourTok || S.dead) return;
       refreshEffects(); if (st.route) playRoute(st.route);
     }
@@ -3392,7 +3630,7 @@
       endTour(); stopSeq();
       S.trace = null; S.selected = null; S.selEdge = null; panel.classList.remove('on');
       if (S.view !== homeView) showView(homeView);
-      else if (S.view !== 'graph' && S.seq) animateCam(camFor(S.seq.bbox, 30, seqSvg), 'seq');
+      else if (S.view !== 'graph' && S.seq) aim(seqHome, 'seq');
       dropFocus(); S.detail = new Set(); setDepthSet(initial); applyInitialFocus(); S.frameBox = null;
       return relayout({ fit: true });
     }
@@ -3401,14 +3639,14 @@
       if (on) { try { host.requestFullscreen && host.requestFullscreen().catch(() => { }); } catch (_) { } host.focus(); if (S.tour < 0) goStep(0); }
       else { try { document.fullscreenElement === host && document.exitFullscreen(); } catch (_) { } endTour(); }
       renderTour();
-      setTimeout(() => { if (S.view === 'graph') animateCam(camFor(bboxOf((G.steps[S.tour] || {}).focus && G.steps[S.tour].focus.nodes) || S.bbox, 50)); }, 60);
+      setTimeout(() => { if (S.view === 'graph' && !S.dead) aim(() => { const st = G.steps[S.tour], b = st && st.focus && bboxOf(st.focus.nodes, st.focus.edges); return b ? camFor(b, 50, null, null, FOCUS_K) : fitCam(S.bbox); }); }, 60);
     }
     bPresent.onclick = () => setPresent(!S.present);
     function setExplore(on) {
       S.expanded2 = on; host.classList.toggle('gx-expanded', on);
       bExplore.innerHTML = on ? '✕ ' + esc(T.exitExplore) : '⤢ ' + esc(T.explore);
       document.documentElement.classList.toggle('gx-noscroll', on);
-      setTimeout(() => { if (S.view === 'graph') animateCam(camFor(S.bbox)); else animateCam(camFor(S.seq.bbox, 30, seqSvg), 'seq'); }, 60);
+      setTimeout(() => { if (S.dead) return; if (S.view === 'graph') aim(() => fitCam(S.bbox)); else aim(seqHome, 'seq'); }, 60);
     }
     bExplore.onclick = () => setExplore(!S.expanded2);
     const onFs = () => { if (!document.fullscreenElement && S.present && host.classList.contains('gx-fs')) setPresent(false); host.classList.toggle('gx-fs', document.fullscreenElement === host); };
@@ -3425,29 +3663,29 @@
       if ((k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && S.present)) && (S.tour >= 0 || S.present)) { ev.preventDefault(); goStep(S.tour + 1); }
       else if ((k === 'ArrowLeft' || k === 'PageUp') && S.tour >= 0) { ev.preventDefault(); goStep(Math.max(0, S.tour - 1)); }
       else if (k === 'Escape') { if (S.present) setPresent(false); else if (S.expanded2) setExplore(false); else if (S.tour >= 0) resetView(); else clearSelection(); }
-      else if (k === '+' || k === '=') { const v = viewSize(activeSvg()); zoomAt(1.2, v.w / 2, v.h / 2, which()); }
-      else if (k === '-') { const v = viewSize(activeSvg()); zoomAt(1 / 1.2, v.w / 2, v.h / 2, which()); }
+      else if (k === '+' || k === '=') { const v = viewSize(activeSvg()); grab(); zoomAt(1.2, v.w / 2, v.h / 2, which()); }
+      else if (k === '-') { const v = viewSize(activeSvg()); grab(); zoomAt(1 / 1.2, v.w / 2, v.h / 2, which()); }
       else if (k === '0') bFit.onclick();
       else if (k === '/') { ev.preventDefault(); searchIn.focus(); }
       else if ((k === 'm' || k === 'M') && !ev.metaKey && !ev.ctrlKey && !ev.altKey && S.view === 'graph') setMinimap(!S.minimap);
     });
 
-    let roT = null;
-    let lastW = 0;
-    const ro = global.ResizeObserver ? new ResizeObserver(() => {
-      clearTimeout(roT);
-      roT = setTimeout(() => {
-        const w0 = stage.getBoundingClientRect().width;
-        if (w0 && stackBelow && (w0 < stackBelow) !== stacked) {
-          lastW = w0; relayout({ fit: true }); return;
-        }
-        if (w0 && (!lastW || (stackBelow && w0 !== lastW)) && !S.touched) {
-          if (S.view !== 'graph' && S.seq) setSeqCam(camFor(S.seq.bbox, 30, seqSvg));
-          else if (S.bbox) setCam(fitCam(S.bbox));
-        }
-        lastW = w0; drawMiniView();
-      }, 80);
-    }) : null;
+    /* --- cambios de tamaño: ventana, giro del móvil, pantalla completa, un panel que empuja la página --- */
+    let roT = null, lastW = 0, lastH = 0;
+    function resized() {
+      const q = stage.getBoundingClientRect(), w = q.width, h0 = q.height;
+      if (!w || S.dead || (Math.abs(w - lastW) < 1 && Math.abs(h0 - lastH) < 1)) return;
+      const dx = lastW ? (w - lastW) / 2 : 0, dy = lastH ? (h0 - lastH) / 2 : 0;
+      lastW = w; lastH = h0;
+      if (S.seq) { if (S.seqAim) setSeqCam(S.seqAim()); else setSeqCam({ k: S.seqCam.k, x: S.seqCam.x + dx, y: S.seqCam.y + dy }); }
+      if (S.bbox) {
+        if (S.formKey !== undefined && S.formKey !== formKey()) { relayout({ fit: true }); return; }
+        camEpoch++;
+        if (S.aim) setCam(S.aim()); else setCam({ k: S.cam.k, x: S.cam.x + dx, y: S.cam.y + dy });
+      }
+      drawMiniView();
+    }
+    const ro = global.ResizeObserver ? new ResizeObserver(() => { clearTimeout(roT); roT = setTimeout(resized, 80); }) : null;
     if (ro) ro.observe(stage);
 
     /* --- efectos (graphx-fx.js) --- */
@@ -3472,7 +3710,7 @@
       FX = FXM.create({
         host, stage, svg, defs, world, gEdges, gNodes, gGroups, gLabels, legend, tools, bFit, I, spec, opts, T, lang, reduce, dur,
         S, M, G, s, h, esc, btn, textW, fitText, colorVar, paint, isGroup, hasShape, repOf, descendantsOf, ancestors: id => ancestors(M, id),
-        viewSize, camFor, animateCam, relayout, select, applyHighlight, rerender, drawMini, framed, renderPanel, toSVG, reveal, iconHTML,
+        viewSize, camFor, safeArea, animateCam, relayout, select, applyHighlight, rerender, drawMini, framed, renderPanel, toSVG, reveal, iconHTML,
         clearSelection: () => clearSelection(), panel, mini,
         invalidateSearch: () => { searchIndex = null; if (document.activeElement === searchIn) showHits(); },
         renderLegend, refreshTheme: () => { themeEl.textContent = themeCSS(); }
@@ -3488,8 +3726,8 @@
 
     return {
       legendData: () => ({ groups: legendGroups, edges: legendEdges }),
-      ready, diffReady, model: G, state: S, setExplore, resetView, focusNode,
-      setDirection: d => { S.dir = d === 'down' ? 'down' : 'right'; syncDir(); S.frameBox = null; return relayout({ fit: true }); },
+      safeArea, ready, diffReady, model: G, state: S, setExplore, resetView, focusNode,
+      setDirection: d => turn(d === 'down' ? 'down' : 'right'),
       expandTo: d => { dropFocus(); setDepthSet(d); return relayout({ fit: true }); },
       toggle, reveal, select, goStep, showView, setPresent, trace, setMinimap,
       /* árbol y filtros: `filter(ids | n => bool, { label, prune })`, `clearFilter()`, `toggleDetail(id, on?)` */
