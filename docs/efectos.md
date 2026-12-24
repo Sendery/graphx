@@ -5,10 +5,11 @@ engancha; si no, nada cambia. Este documento los clasifica por lo que hacen, dic
 se configura. Lo que se puede dibujar está en [catalogo.md](catalogo.md).
 
 - [Cómo se configura](#cómo-se-configura)
-- [1. Lo dibujan los datos](#1-lo-dibujan-los-datos): partículas, calor, series y progreso, alertas, equipos, bloques, línea de tiempo, formas con datos
+- [1. Lo dibujan los datos](#1-lo-dibujan-los-datos): partículas, calor, series y progreso, alertas, equipos, bloques, línea de tiempo, formas con datos, señales, camino crítico, antes y después
 - [2. Responde al lector](#2-responde-al-lector): ondas, impacto, ▶ Flujo, marcha al pasar, foco
 - [3. Ayuda a leer](#3-ayuda-a-leer): zoom semántico, retícula viva, vecindad, minimapa plegable
 - [4. Estilo y presentación](#4-estilo-y-presentación): cascada, brillo, degradado, colores automáticos, pieles, trazo a mano
+- [5. Temas](#5-temas): doce temas completos, el de tu marca, selector y contraste
 - [Datos en vivo desde JS](#datos-en-vivo-desde-js) · [Recetas](#recetas) · [Coste y accesibilidad](#coste-y-accesibilidad)
 
 ## Cómo se configura
@@ -158,6 +159,48 @@ e1@{ rate: 900, speed: fast }
 
 ![Formas de Mermaid con sus datos](img/fx-formas-mermaid.webp)
 
+### Señales
+
+Marcas que salen de un campo de la pieza o de la conexión. Cada una lleva su texto en una pastilla, su
+explicación al pasar por encima y su frase para el lector de pantalla. Se apagan juntas con `signals: false`.
+
+| Dato | Dónde | Qué se ve |
+|---|---|---|
+| `progress` (0 a 1, o 0 a 100) | conexión | la línea se llena hasta ese punto; al 100 % se cierra con ✓ |
+| `latency` (ms) | conexión | un paquete que tarda en cruzar lo que le toca: la más lenta del diagrama, 6 s; las demás, en proporción |
+| `retry` (n) | conexión | el paquete rebota antes de llegar, `↻ n` |
+| `error` (`true`, un número o `"503"`) | conexión | línea roja y `✕ 503`; el paquete no llega |
+| `queue` (n, o `{ value, max }`) | pieza o conexión | cinco celdas que se llenan; ámbar desde el 70 %, rojo desde el 90 % |
+| `age` (`"15m"`, o segundos) · `updatedAt` (fecha) | pieza | cuánto hace del último dato; pasado `freshness.max`, la tarjeta se apaga y su borde se parte |
+| `protocol` | conexión | un trazo por protocolo, con su entrada en la leyenda; `fx.protocol: { "grpc": "8 3" }` lo cambia |
+
+![Las señales, cada una con su campo](img/fx-senales.webp)
+
+```json
+"fx": { "freshness": { "max": "1h" } },
+"nodes": [ { "id": "cola", "label": "Envíos", "queue": { "value": 930, "max": 1000 }, "age": "2m" } ],
+"edges": [ { "from": "api", "to": "correo", "protocol": "smtp", "error": "421" } ]
+```
+
+`freshness.now` fija la hora de referencia, para un documento que no debe envejecer. En Mermaid:
+`cola@{ shape: das, label: "Envíos", queue: "930/1000", age: "2m" }`.
+
+### Camino crítico
+
+`critical` (no por defecto): `true`, o `{ "by": "duration" | "latency", "unit": "ms" }`. Marca la cadena de
+piezas y conexiones que más suma, y escribe el total al final. `g.critical(false)` lo quita y
+`g.criticalPath()` devuelve `{ by, nodes, edges, total, text }` sin pintar nada. Una conexión que cierra un ciclo no cuenta.
+
+### Antes y después, y lo recién cambiado
+
+- `before: { "queue": 80 }` en una pieza o una conexión guarda su valor anterior. Con alguno presente sale el
+  conmutador «Antes · Después» sobre el lienzo, y cada pieza cambiada lleva su diferencia (▲ 200 %).
+  `compare: { control: false }` deja solo `g.compare('before')`.
+- `g.setData(datos, { highlight: true })` rodea lo que acaba de cambiar, con su diferencia, durante ocho
+  segundos (`hold`, en ms). `changes: true` lo hace en todas las actualizaciones.
+
+Ejemplo con todas: [señales](../examples/fx/senales.json).
+
 ---
 
 ## 2. Responde al lector
@@ -226,7 +269,7 @@ Apagados por defecto: cambian el aspecto, así que se piden (o vienen en un pres
 | Cascada | `entrance: "cascade"` | al abrir, las piezas entran en orden de lectura y las aristas detrás |
 | Brillo | `glow` | halo en las aristas principales e iluminadas y en la selección |
 | Degradado | `gradient` | cada arista va del color de su origen al de su destino |
-| Colores automáticos | `autoColor: "auto" \| "lanes" \| "groups" \| "kinds"` | la paleta donde no hay color (no en un diff) |
+| Colores automáticos | `autoColor: "auto" \| "lanes" \| "groups" \| "kinds" \| "owners" \| "depth" \| "nodes"` | la paleta donde no hay color (no en un diff): por carril, grupo, tipo, equipo, nivel o pieza. Sin decir nada, `auto` si hay un tema de la casa puesto y el JSON no trae colores |
 | Pieles | `skin: "neon" \| "blueprint" \| "glass"` | el diagrama entero con otra identidad |
 | Trazo a mano | `sketch` | el contorno tiembla; lo enciende `look: handDrawn` de Mermaid |
 
@@ -235,6 +278,70 @@ Apagados por defecto: cambian el aspecto, así que se piden (o vienen en un pres
 | ![neon](img/fx-piel-neon.webp) | ![blueprint](img/fx-piel-blueprint.webp) | ![glass](img/fx-piel-glass.webp) |
 
 ![Trazo a mano con el tema forest de Mermaid](img/fx-trazo-mano.webp)
+
+---
+
+## 5. Temas
+
+Un tema cambia el diagrama entero: fondo del lienzo, tipografía (de sistema), radios, grosor, sombra, paleta,
+cabeceras de grupo, conexiones y etiquetas. Todos tienen versión clara y oscura y siguen a la página.
+
+```json
+"theme": "atardecer"
+"theme": { "name": "menta", "radius": 6, "canvas": "plain", "mode": "dark" }
+"theme": { "brand": ["#6b2fd6", "#ff7a00"], "base": "nordico" }
+```
+
+| Tema (en inglés) | Carácter |
+|---|---|
+| `editorial` | papel cálido, serifa y filetes finos |
+| `milimetrado` (`graph-paper`) | cuadrícula de delineante, rotulación técnica y lápiz rojo |
+| `atardecer` (`sunset`) | coral, magenta y violeta en degradado |
+| `menta` (`mint`) | fresco y redondeado, con rellenos suaves |
+| `pizarra` (`chalkboard`) | rotulador sobre pizarra blanca; tiza en la verde |
+| `terminal` | monoespaciada y vídeo inverso |
+| `pop` | contornos negros, sombra dura y color a manchas |
+| `metro` (`subway`) | líneas gruesas del color de su origen |
+| `nordico` (`nordic`) | sin contornos: planos de color apagado |
+| `contraste` (`high-contrast`) | texto a 7:1 y trazo grueso |
+| `daltonismo` (`colorblind`) | paleta que se distingue con protanopia, deuteranopia y tritanopia |
+| `impresion` (`print`) | blanco y tinta, también en una impresora en blanco y negro |
+
+![Los doce temas en claro](img/temas-claro.webp)
+
+![Los doce temas en oscuro](img/temas-oscuro.webp)
+
+`neon`, `blueprint`, `glass` y `orbital` también valen como `theme`, y `fx.skin` sigue igual. Un `theme` con
+solo tokens (`{ "accent": "#0b6e8c" }`) hace lo de siempre.
+
+**A medida.** Sobre cualquiera: `font`, `radius`, `stroke`, `edgeWidth`, `tint` (0 a 0,6), `canvas` (`dots`,
+`plain`, `mm`, `glow`, `smudge`, `scan`, `halftone`), `head` (`band`, `solid`, `rule`, `none`), `edges` (`plain`,
+`source`, `gradient`), `labels` (`pill`, `box`, `plain`), `mode`, `colors: "keep"` (respeta los colores del JSON tal
+cual) y `light`/`dark` con los tokens de siempre.
+
+**Con tu marca.** De dos a cuatro colores en `brand`; `base` presta la forma de otro tema. Los fondos, el texto y el
+resto de la paleta se calculan. Si un color no llega al contraste, se ajusta su claridad y se conserva el tono.
+
+**Contraste.** El texto llega a 4,5:1 sobre su fondo (7:1 en `contraste`) y las líneas y los colores a 3:1,
+calculado al resolver el tema. Los colores que trae el JSON también se ajustan, salvo con `colors: "keep"`.
+`GraphX.themes.check(tema)` devuelve lo que no cumple, y `npm run verify:themes` lo comprueba en los doce y en
+marcas difíciles.
+
+**En vivo.**
+
+```js
+await g.setTheme('pizarra');            // o un objeto, o null para volver al de siempre
+g.theme;                                // "pizarra"; al cambiar, el evento gx:theme
+g.mountThemePicker(document.querySelector('#temas'), { names: ['graphx', 'menta', 'pop'] });
+GraphX.themes.define('acme', { brand: ['#0a5', '#fc0'], label: 'Acme' });
+GraphX.themes.list('es');               // nombre, etiqueta, descripción, colores y tipografía de cada uno
+```
+
+El estudio, con los seis tipos de diagrama, el tema de tu marca y el contraste medido, es una página
+autocontenida: `node examples/temas/build.mjs estudio.html` (`--lang en` para inglés).
+
+**Lo que se dejó fuera** por no decir nada del diagrama: confeti al entregar, tarjetas que respiran, fondos en
+movimiento, brillos que recorren los bordes y conexiones que vibran por latencia.
 
 ---
 
@@ -264,11 +371,15 @@ una serie nueva), recoloca.
 | explicar una pieza en profundidad | `blocks` con su runbook, sus SLO, su código y sus gráficas |
 | enriquecer un Mermaid existente | `@{ heat, spark, owner, progress }` y `%% @gx` ([CI/CD](../examples/fx/ci-cd.mmd)) |
 | presentar | `fx: "present"` y un `tour` |
+| ver qué está fallando ahora mismo | `error`, `retry` y `queue` en su sitio y `freshness.max` ([señales](../examples/fx/senales.json)) |
+| saber qué acorta el plazo | `duration` en las piezas y `fx: { "critical": true }` |
+| el diagrama con los colores de la casa | `theme: { "brand": ["#…", "#…"] }` |
 | que no se mueva nada | `fx: false`, o el sistema con `prefers-reduced-motion` |
 
 ## Coste y accesibilidad
 
-- `graphx-fx.min.js` pesa 87 KB (29 KB con gzip) y trae sus estilos. Sin él, el motor es el de siempre.
-- Las partículas usan SMIL (`animateMotion`), se paran fuera de pantalla y tienen un presupuesto.
-- Con `prefers-reduced-motion` no hay partículas, ondas, cascada ni latidos; los datos se siguen viendo.
+- `graphx-fx.min.js` pesa 122 KB (41 KB con gzip) y `graphx-themes.min.js`, 35 KB (14 KB). Traen sus estilos. Sin ellos, el motor es el de siempre.
+- Las partículas y los paquetes de las señales usan SMIL (`animateMotion`), se paran fuera de pantalla y comparten un presupuesto.
+- Los temas no usan filtros SVG: la sombra es una segunda forma y el fondo, un degradado CSS del lienzo.
+- Con `prefers-reduced-motion` no hay partículas, paquetes, ondas, cascada ni latidos; los datos se siguen viendo, con su pastilla.
 - El color nunca es el único canal: el calor lleva su cifra, la alerta su texto en el tooltip y el impacto su recuento.

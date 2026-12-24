@@ -25,6 +25,7 @@ graphx-build.mjs    valida el JSON (o un .mmd/.md de Mermaid), lo enriquece (opc
 graphx-mermaid.js   conversor de Mermaid → JSON de GraphX, sin depender de Mermaid (§7)
 graphx-shapes.js    las formas (rombos, tablas, barras de gantt, KPI, gauge, donut…) como funciones puras (§7.1)
 graphx-fx.js        los efectos y los datos en vivo (§8): opcional, sin él todo funciona igual
+graphx-themes.js    los temas (§4): opcional, sin él `theme` solo admite tokens
 react/              componentes de React sobre las mismas formas (§7.1)
 dist/               versión compacta — ver §1.1 (se regenera con tools/build-dist.mjs)
 docs/               catálogo de assets, efectos clasificados, la página de demostración y los ejemplos, con capturas
@@ -83,7 +84,8 @@ Mermaid (§7) o PlantUML (§7.5).
 | `dist/graphx.bundle.min.js` | 1,7 MB (545 KB) | **un solo `<script>`**: ELK + motor + estilos (se inyectan solos) + monta todos los `[data-gx]` al cargar. Funciona sin red. |
 | `dist/graphx.lite.min.js` | 335 KB (115 KB) | lo mismo **sin ELK**: lo carga de jsDelivr la primera vez (admitido por la CSP de los artifacts de claude.ai). Cambia el origen con `GraphX.elkURL = '…'` antes de cargar. |
 | `dist/graphx.min.js` + `dist/graphx.min.css` | 109 KB + 56 KB | por separado, si la página ya trae ELK o gestiona sus estilos |
-| `dist/graphx-fx.min.js` | 37 KB (14 KB) | los efectos sueltos (los bundles ya los llevan); trae sus estilos y los inyecta |
+| `dist/graphx-fx.min.js` | 122 KB (41 KB) | los efectos sueltos (los bundles ya los llevan); trae sus estilos y los inyecta |
+| `dist/graphx-themes.min.js` | 35 KB (14 KB) | los temas sueltos (los bundles ya los llevan) |
 
 ELK es el 95 % del peso y ya viene compilado, así que minificarlo apenas ahorra: la compactación de
 verdad es el bundle `lite`. Con cualquiera de los dos bundles, una página solo necesita:
@@ -252,6 +254,11 @@ Sirven para enlazar vistas: abrir otro diagrama al entrar en una pieza, o guarda
 ---
 
 ## 4 · Colores (todo opcional)
+
+**Tema con nombre** — el aspecto entero, en claro y oscuro: `"theme": "menta"`. O un objeto: `name` o `brand` (de dos
+a cuatro colores) con `base`, y encima `mode`, `font`, `radius`, `stroke`, `edgeWidth`, `tint`, `canvas`, `head`, `edges`,
+`labels`, `colors: "keep"`, `light` y `dark`. Lista, capturas y API en [efectos, §5](efectos.md#5-temas). `graphx-build.mjs
+--theme <nombre>` lo pone al generar la página; en Mermaid, `theme: atardecer` en el frontmatter; en React, la prop `theme`.
 
 **Tema global** — sobreescribe tokens por modo:
 
@@ -708,13 +715,19 @@ Todo se configura con `fx`, en la raíz del JSON o en las opciones de montaje (`
 | `entrance` | no | `"cascade"`: al abrir, las piezas entran en orden de lectura y las aristas detrás |
 | `glow` | no | brillo en las aristas principales e iluminadas y en la pieza seleccionada |
 | `gradient` | no | cada arista, un degradado del color de su origen al de su destino |
-| `autoColor` | no | colores de la paleta donde no los hay: `"lanes"`, `"groups"`, `"kinds"` o `"auto"` (no en un diff) |
+| `autoColor` | con un tema | colores de la paleta donde no los hay: `"lanes"`, `"groups"`, `"kinds"`, `"owners"`, `"depth"`, `"nodes"` o `"auto"` (no en un diff) |
 | `skin` | — | una piel completa: `neon`, `orbital`, `blueprint` (oscuras, con su propio fondo) o `glass` (clara y oscura) |
 | `owners` | si hay datos | equipos: iniciales en la tarjeta, botón «Equipos» para filtrar y colorear (§8.3) |
 | `blast` | sí | «✺ Impacto» en el panel: el radio de impacto de la pieza (§8.2) |
 | `blocks` | si hay datos | bloques ricos en el panel (§8.4) |
 | `timeline` | si hay datos | la línea de tiempo bajo el lienzo (§8.1) |
 | `attach` | sí | la serie y el progreso en las formas de Mermaid, en una franja con su sitio (§8.5) |
+| `signals` | si hay datos | `progress`, `latency`, `retry`, `error` y `queue` en una conexión; `queue` en una pieza ([efectos](efectos.md#señales)) |
+| `freshness` | si hay datos | la antigüedad del dato (`age`, `updatedAt`); `{ max: "1h", now }` marca lo que ha caducado |
+| `protocol` | si hay datos | un trazo por protocolo (`protocol` en la conexión); un objeto cambia los trazos |
+| `compare` | si hay datos | el conmutador «Antes · Después» cuando algo trae `before`; `{ control: false }` lo esconde |
+| `changes` | no | anilla lo que cambia en cada `setData`; `{ hold: 8000 }` |
+| `critical` | no | el camino crítico: `true` o `{ by: "duration" \| "latency", unit }` |
 | `sketch` | no | trazo a mano (lo enciende `look: handDrawn` de Mermaid) |
 
 El preset `orbital` activa una escena oscura con fondo estrellado, entrada en cascada y recorrido del flujo. El botón **Órbitas** desactiva el movimiento ambiental de los emblemas. La preferencia de movimiento reducido del sistema deja los símbolos estáticos. Las cajas `callout` admiten `kind: "test"` o `"ui"` para añadir un matraz o una pantalla.
@@ -727,7 +740,8 @@ por defecto) y `off`. Todo respeta `prefers-reduced-motion` y las partículas se
 edges: { id: { rate, weight, speed } } })` cambia los datos sin recolocar: cada pieza se rehace en su
 sitio y se anima de un dibujo al siguiente (las cifras cuentan, las series y los arcos se deslizan, el
 color de calor transita). Si el cambio mueve el layout (una etiqueta, una serie nueva), recoloca.
-`g.playFlow({ from, hop, loop })` y `g.stopFlow()` controlan «▶ Flujo» desde fuera.
+`g.playFlow({ from, hop, loop })` y `g.stopFlow()` controlan «▶ Flujo» desde fuera. `g.setData(datos, { highlight: true })`
+señala lo que ha cambiado; `g.critical(…)`, `g.criticalPath()` y `g.compare("before" \| "after")` manejan lo demás.
 
 ```bash
 node examples/fx/build.mjs /tmp/fx.html --standalone   # la demostración, en pestañas: software, galería, en vivo, Mermaid, referencia

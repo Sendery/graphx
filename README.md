@@ -403,14 +403,16 @@ const g = GraphX.mount(el, spec, { fx: 'neon', lang: 'en' });   // or GraphX.mou
 
 | File | What it is | Size (gzip) |
 |---|---|---|
-| `dist/graphx.bundle.min.js` | everything in one `<script>`, ELK included, works offline | 1.89 MiB (603 KiB) |
-| `dist/graphx.lite.min.js` | the same without ELK, loaded from jsDelivr on first use | 508 KiB (174 KiB) |
-| `dist/graphx-fx.min.js` | the effects module alone (the bundles already include it) | 103 KiB (35 KiB) |
+| `dist/graphx.bundle.min.js` | everything in one `<script>`, ELK included, works offline | 1.99 MiB (645 KiB) |
+| `dist/graphx.lite.min.js` | the same without ELK, loaded from jsDelivr on first use | 617 KiB (214 KiB) |
+| `dist/graphx-fx.min.js` | the effects module alone (the bundles already include it) | 122 KiB (41 KiB) |
+| `dist/graphx-themes.min.js` | the themes alone (the bundles already include them) | 35 KiB (14 KiB) |
 | `graphx.js` · `graphx.css` | the engine and its token-based theme (light and dark) | |
 | `graphx-mermaid.js` | Mermaid → GraphX JSON converter, no Mermaid dependency | |
 | `graphx-plantuml.js` | PlantUML → GraphX JSON converter (class, object, component, deployment, use case, state, activity, sequence), no PlantUML dependency | |
 | `graphx-shapes.js` · `graphx-layouts.js` · `graphx-tree.js` | shapes, built-in layouts (gantt, git, sankey, treemap…) and file trees | |
-| `graphx-fx.js` | effects, live data, timeline, blast radius, teams and rich panel blocks | |
+| `graphx-fx.js` | effects, live data, signals, critical path, timeline, blast radius, teams and rich panel blocks | |
+| `graphx-themes.js` | twelve themes in light and dark, themes from brand colours with computed contrast, and a picker | |
 | `react/` | React components over the same shapes | |
 | `agent-flow/` · `dist/agent-flow/` | the Agent Flow renderer (React + its own layout) and its builds | |
 | `graphx-build.mjs` | validates and emits a self-contained page | |

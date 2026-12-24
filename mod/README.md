@@ -123,10 +123,15 @@ inicia esa sesión con `CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1 claude`. [Compatibil
 | Color | truecolor · 256 (paleta xterm exacta) · 16 (por tono, con los colores del tema del terminal) · sin color (negrita, atenuado, inverso) |
 | Caracteres | unicode con braille (curvas, series finas) · básico (consola de Linux) · ASCII |
 | Tema | oscuro o claro, el de Claude Code |
+| Aspecto | `/graphx-mod look <tema>`, o `theme` en `show` y en el JSON: los doce temas de GraphX y los de marca |
 
 Lo detecta solo al arrancar (`TERM`, `COLORTERM`, `TERM_PROGRAM`, `NO_COLOR`, `FORCE_COLOR`, la configuración regional,
 tmux/screen/zellij, SSH, el tema de Claude Code…) y `/graphx-mod caps` dice qué ha visto y por qué; `/graphx-mod caps
 color=256 glyphs=ascii motion=off theme=light lang=en` (o las opciones del mod en `/config`) lo fuerzan.
+
+En el terminal, un tema pone fondo, texto y paleta, y las señales (cola, avance, error, antigüedad…) se escriben en el
+subtítulo de la pieza o en la etiqueta de la conexión. La tipografía, los radios, las sombras y la trama del fondo solo se
+ven en la imagen, en el escritorio y en el navegador.
 
 ![El flowchart en truecolor, 256 colores, 16 colores y sin color](docs/img/color.png)
 
