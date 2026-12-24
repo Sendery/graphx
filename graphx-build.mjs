@@ -239,6 +239,27 @@ for (const e of spec.edges || []) {
     if (n.thresholds != null && !(Array.isArray(n.thresholds) && n.thresholds.length === 2 && n.thresholds.every(v => typeof v === 'number'))) errors.push(`nodo ${n.id}: thresholds debe ser [aviso, crítico]`);
     if (Array.isArray(n.parts)) n.parts.forEach((p, i) => { if (p && p.color != null && !sandbox.GraphX.safeColor(p.color)) errors.push(`nodo ${n.id}: parts[${i}].color no válido`); });
   }
+  /* señales: avance, latencia, cola, reintentos, antigüedad, antes/después y camino crítico */
+  const DUR = v => typeof v === 'number' ? v >= 0 : /^\s*\d+(?:[.,]\d+)?\s*(ms|min|s|m|h|d|w)\s*$/i.test(String(v));
+  for (const [what, list] of [['nodo', spec.nodes || []], ['arista', spec.edges || []]]) for (const x of list) {
+    const at = `${what} ${x.id}`;
+    for (const k of ['latency', 'duration']) if (x[k] != null && k === 'latency' && (!Number.isFinite(x[k]) || x[k] < 0)) errors.push(`${at}: latency debe ser un número de milisegundos`); else if (x[k] != null && spec.fx?.critical && !Number.isFinite(x[k])) warns.push(`${at}: ${k} no es un número y no cuenta en el camino crítico`);
+    if (x.queue != null) { const q = typeof x.queue === 'number' ? { value: x.queue } : x.queue; if (!q || !Number.isFinite(q.value) || (q.max != null && !(Number.isFinite(q.max) && q.max > 0))) errors.push(`${at}: queue debe ser un número o { value, max }`); }
+    if (x.before != null && (typeof x.before !== 'object' || Array.isArray(x.before))) warns.push(`${at}: before debe ser un objeto con los valores de antes ({ "heat": 310 }); no se compara`);
+  }
+  for (const n of spec.nodes || []) {
+    if (n.updatedAt != null && isNaN(+new Date(n.updatedAt))) errors.push(`nodo ${n.id}: updatedAt debe ser una fecha (ISO 8601 o milisegundos)`);
+    if (n.age != null && !DUR(n.age)) warns.push(`nodo ${n.id}: age «${n.age}» no se entiende (usa segundos o «15m», «2h», «3d»)`);
+  }
+  for (const e of spec.edges || []) {
+    if (e.progress != null && (!Number.isFinite(e.progress) || e.progress < 0 || e.progress > 100)) errors.push(`arista ${e.id}: progress debe ser un número entre 0 y 1 (o 0–100)`);
+    if (e.retry != null && !(typeof e.retry === 'boolean' || (Number.isFinite(e.retry) && e.retry >= 0))) errors.push(`arista ${e.id}: retry debe ser true o un número de reintentos`);
+    if (e.protocol != null && typeof e.protocol !== 'string') warns.push(`arista ${e.id}: protocol debe ser un texto («https», «grpc», «amqp»…)`);
+  }
+  if (fx && typeof fx === 'object') {
+    if (fx.freshness?.max != null && !DUR(fx.freshness.max)) errors.push('fx.freshness.max debe ser una duración («15m», «2h») o segundos');
+    if (fx.critical?.by != null && !['duration', 'latency'].includes(fx.critical.by)) errors.push('fx.critical.by debe ser duration o latency');
+  }
   /* equipos, bloques del panel y línea de tiempo (1.9) */
   const owners = spec.owners && typeof spec.owners === 'object' ? spec.owners : null;
   if (spec.owners != null && !owners) errors.push('owners debe ser un objeto { id: { label, color, short, contact, url } }');
@@ -259,7 +280,7 @@ for (const e of spec.edges || []) {
     else {
       const known = new Set([...ids, ...(spec.edges || []).map(e => e.id)]), lc = c => String(c).toLowerCase();
       const skip = /^(time|t|timestamp|ts|fecha|hora|date|event|evento|id|target|node|edge|pieza|arista|value|valor|v|field|metric|campo|metrica|métrica)$/;
-      const unknown = tab.columns.filter(c => !skip.test(lc(c))).filter(c => { const d = String(c).lastIndexOf('.'); const id = d > 0 && /^(heat|rate|value|target|progress|change|spark|weight|alert)$/.test(String(c).slice(d + 1)) ? String(c).slice(0, d) : String(c); return !known.has(id); });
+      const unknown = tab.columns.filter(c => !skip.test(lc(c))).filter(c => { const d = String(c).lastIndexOf('.'); const id = d > 0 && !known.has(String(c)) && /^(heat|rate|value|target|progress|change|spark|weight|alert|latency|queue|retry|error|duration)$/.test(String(c).slice(d + 1)) ? String(c).slice(0, d) : String(c); return !known.has(id); });
       if (unknown.length) warns.push(`timeline: ${unknown.length} columnas no apuntan a ninguna pieza ni arista (se ignoran): ${unknown.slice(0, 5).join(', ')}`);
     }
   }

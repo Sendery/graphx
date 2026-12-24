@@ -25,11 +25,12 @@
 
   /* ---------- configuración ---------- */
   const KEYS = ['particles', 'waves', 'play', 'heat', 'spark', 'progress', 'alerts', 'spotlight', 'entrance', 'grid', 'lod', 'glow', 'gradient', 'autoColor', 'skin', 'sketch', 'hoverFlow',
-    'owners', 'blast', 'blocks', 'timeline', 'attach', 'loops'];
+    'owners', 'blast', 'blocks', 'timeline', 'attach', 'loops', 'signals', 'freshness', 'changes', 'critical', 'compare', 'protocol'];
   const OFF = KEYS.reduce((o, k) => (o[k] = false, o), {});
   /* lo que se enciende sin pedirlo: mejoras discretas y lo que piden los datos */
   const DEFAULTS = Object.assign({}, OFF, { particles: 'data', waves: true, heat: true, spark: true, progress: true, alerts: true, grid: true, lod: true, hoverFlow: true,
-    owners: true, blast: true, blocks: true, timeline: true, attach: true, loops: true, autoColor: 'theme' });
+    owners: true, blast: true, blocks: true, timeline: true, attach: true, loops: true, autoColor: 'theme',
+    signals: true, freshness: true, compare: true, protocol: true });
   const VIVID = { particles: true, play: true, spotlight: true, entrance: 'cascade', glow: true, gradient: true, autoColor: 'auto' };
   const PRESETS = {
     calm: {}, off: OFF, none: OFF,
@@ -79,11 +80,13 @@
   const PAL = [['#0969da', '#4493f8'], ['#0f7b6c', '#2fbfa8'], ['#8250df', '#a371f7'], ['#bc4c00', '#f0883e'], ['#bf3989', '#f778ba'], ['#1a7f37', '#3fb950'], ['#9a6700', '#d29922'], ['#cf222e', '#f85149']].map(([light, dark]) => ({ light, dark }));
 
   const STR = {
-    es: { owners: 'Equipos', ownersT: 'Filtrar y marcar por equipo', noOwner: 'Sin equipo', colorOwn: 'Colorear por equipo', clear: 'Limpiar', owner: 'Equipo',
+    es: { sPct: 'completado', sDone: 'entregado', sLat: 'de latencia', sRetry: n => n + (n === 1 ? ' reintento' : ' reintentos'), sErr: 'Falla', sQueue: 'en cola', sOf: 'de', ageNow: 'ahora mismo', age: t => 'hace ' + t, stale: 'dato atrasado',
+      crit: 'Camino crítico', critT: 'La cadena más larga: acortar otra cosa no adelanta el final', cmpB: 'Antes', cmpA: 'Después', cmpT: 'Comparar antes y después', was: 'antes', proto: 'Protocolos', owners: 'Equipos', ownersT: 'Filtrar y marcar por equipo', noOwner: 'Sin equipo', colorOwn: 'Colorear por equipo', clear: 'Limpiar', owner: 'Equipo',
       loops: 'Bucles', loopR: 'refuerza', loopB: 'equilibra', loopGoal: 'meta', loopOsc: 'equilibra con retraso: puede oscilar', loopsT: 'Bucles de realimentación: R refuerza, B equilibra', loopsMore: 'hay más bucles de los que se enseñan',
       blast: 'Impacto', blastT: 'Radio de impacto: qué deja de funcionar si esto falla', blastH: 'Radio de impacto', hop: 'salto', hops: 'saltos', affected: 'piezas afectadas',
       teams: 'equipos', unblast: 'Quitar el impacto', origin: 'origen', tlPlay: 'Reproducir la línea de tiempo', tlPause: 'Pausa', total: 'Actividad total', now: 'ahora', play: 'Flujo', playT: 'Recorrer el flujo: una onda sale de los orígenes y sigue las conexiones', stop: 'Detener', heat: 'Calor', progress: 'Progreso', trend: 'Serie', min: 'mín', max: 'máx', last: 'último', flow: 'flujo · partículas según el caudal', alert: { crit: 'Crítico', warn: 'Atención', info: 'Aviso', ok: 'Correcto' } },
-    en: { owners: 'Teams', ownersT: 'Filter and mark by team', noOwner: 'No team', colorOwn: 'Color by team', clear: 'Clear', owner: 'Team',
+    en: { sPct: 'complete', sDone: 'delivered', sLat: 'latency', sRetry: n => n + (n === 1 ? ' retry' : ' retries'), sErr: 'Failing', sQueue: 'queued', sOf: 'of', ageNow: 'just now', age: t => t + ' ago', stale: 'stale data',
+      crit: 'Critical path', critT: 'The longest chain: shortening anything else does not bring the end forward', cmpB: 'Before', cmpA: 'After', cmpT: 'Compare before and after', was: 'was', proto: 'Protocols', owners: 'Teams', ownersT: 'Filter and mark by team', noOwner: 'No team', colorOwn: 'Color by team', clear: 'Clear', owner: 'Team',
       loops: 'Loops', loopR: 'reinforcing', loopB: 'balancing', loopGoal: 'goal', loopOsc: 'balancing with a delay: may oscillate', loopsT: 'Feedback loops: R reinforces, B balances', loopsMore: 'there are more loops than shown',
       blast: 'Impact', blastT: 'Blast radius: what stops working if this fails', blastH: 'Blast radius', hop: 'hop', hops: 'hops', affected: 'parts affected',
       teams: 'teams', unblast: 'Clear the impact', origin: 'origin', tlPlay: 'Play the timeline', tlPause: 'Pause', total: 'Total activity', now: 'now', play: 'Flow', playT: 'Play the flow: a wave leaves the sources and follows the connections', stop: 'Stop', heat: 'Heat', progress: 'Progress', trend: 'Series', min: 'min', max: 'max', last: 'last', flow: 'flow · particles by throughput', alert: { crit: 'Critical', warn: 'Warning', info: 'Notice', ok: 'OK' } }
@@ -105,6 +108,17 @@
     for (let k = 0; k < nb.length; k++) out += String(Math.round((+na[k] + (+nb[k] - +na[k]) * t) * 100) / 100) + sb[k + 1];
     return out;
   }
+  /* «15m», «2h», «1.5d» o un número (segundos) → milisegundos */
+  const UNIT_MS = { ms: 1, s: 1e3, m: 6e4, min: 6e4, h: 36e5, d: 864e5, w: 6048e5 };
+  function durMs(v) {
+    if (typeof v === 'number' && isFinite(v)) return v * 1e3;
+    const m = /^\s*(\d+(?:[.,]\d+)?)\s*(ms|min|s|m|h|d|w)\s*$/i.exec(String(v == null ? '' : v));
+    return m ? parseFloat(m[1].replace(',', '.')) * UNIT_MS[m[2].toLowerCase()] : null;
+  }
+  const ageTxt = ms => { for (const [u, k] of [['d', 864e5], ['h', 36e5], ['min', 6e4], ['s', 1e3]]) if (ms >= k) return Math.floor(ms / k) + ' ' + u; return '0 s'; };
+  /* cada protocolo, su trazo: lo síncrono es continuo o de raya larga; lo que va por cola o evento, de puntos */
+  const PROTO = [[/^(https?|rest|graphql|api|soap)/i, ''], [/^(grpc|rpc|thrift)/i, '15 4'], [/^(ws|wss|websocket|sse|stream|webrtc)/i, '10 3 2 3'], [/^(sql|jdbc|odbc|tcp|tls|postgres|mysql|redis|mongo|db)/i, '5 3'],
+    [/^(amqp|kafka|sqs|sns|nats|mqtt|queue|event|pubsub|cola|evento|webhook)/i, '1.5 5'], [/^(s?ftps?|file|s3|batch|etl|csv|fichero|smtp|email)/i, '16 4 1.5 4 1.5 4']];
   const nums = a => (Array.isArray(a) ? a.filter(v => typeof v === 'number' && isFinite(v)) : []);
   /* largo de un trazado: el del navegador o, sin él (jsdom), el de la polilínea */
   function pathLen(el, pts, d) {
@@ -186,6 +200,36 @@
 .gx-alert.b { animation-delay: 1s; }
 .gx-alert.a-crit { --gx-al: var(--gx-del); } .gx-alert.a-info { --gx-al: var(--gx-accent); } .gx-alert.a-ok { --gx-al: var(--gx-add); }
 @keyframes gx-al { 0% { opacity: .85; transform: scale(1); } 100% { opacity: 0; transform: scale(1.16, 1.32); } }
+/* señales: cada una sale de un dato de la pieza o de la arista, y su pastilla lo dice en texto */
+.gx-sig-p { pointer-events: none; }
+.gx-sig-p rect.bg { fill: var(--gx-card); stroke: var(--gx-line); stroke-width: 1; }
+.gx-sig-p text { font: 650 9.5px var(--gx-mono); fill: var(--gx-ink); font-variant-numeric: tabular-nums; }
+.gx-sig-p .t-ok { fill: var(--gx-add); } .gx-sig-p .t-warn { fill: var(--gx-warn-ink, var(--gx-mod)); } .gx-sig-p .t-crit { fill: var(--gx-del); } .gx-sig-p .t-mut { fill: var(--gx-muted); }
+.gx-sig-p rect.c { fill: var(--gx-glyph-bg); stroke: var(--gx-card-line); stroke-width: .6; }
+.gx-sig-p rect.c.on { fill: var(--gx-accent); stroke: none; } .gx-sig-p rect.c.on.t-warn { fill: var(--gx-warn); } .gx-sig-p rect.c.on.t-crit { fill: var(--gx-del); }
+.gx-epr { fill: none; stroke: var(--gx-ptc, var(--gx-accent)); stroke-width: 4.5; pointer-events: none; transition: stroke-dasharray .8s cubic-bezier(.2, .8, .2, 1); }
+.gx-epr.done { stroke: var(--gx-add); }
+.gx-edge.gx-prog:not(.weighted) > .gx-eline { stroke-opacity: .45; }
+.gx-pk { fill: var(--gx-pkc, var(--gx-accent)); stroke: var(--gx-canvas); stroke-width: 1.5; }
+.gx-edge.gx-proto:not(.weighted) > .gx-eline { stroke-dasharray: var(--gx-pd); }
+.gx-lg-proto svg { flex: none; } .gx-lg-proto path { fill: none; stroke: var(--gx-muted); stroke-width: 2; stroke-linecap: round; }
+/* dato atrasado: la tarjeta pierde el relleno y el contorno se corta; el texto no pierde contraste */
+.gx-node.gx-stale > .gx-card { stroke-dasharray: 5 4; fill: var(--gx-canvas); } .gx-node.gx-stale > .gx-glyph, .gx-node.gx-stale > .gx-spark, .gx-node.gx-stale > .gx-accent { opacity: .45; }
+/* lo que cambió con los últimos datos */
+.gx-chgr { fill: none; stroke: var(--gx-accent); stroke-width: 2.4; pointer-events: none; animation: gx-chg 1.1s ease-out both; }
+@keyframes gx-chg { 0% { stroke-width: 9; opacity: 0; } 35% { opacity: 1; } 100% { stroke-width: 2.4; opacity: 1; } }
+/* camino crítico */
+.gx-critr { fill: none; stroke: var(--gx-warn); stroke-width: 2.6; pointer-events: none; }
+.gx-critl { fill: none; stroke: var(--gx-warn); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; opacity: .38; pointer-events: none; }
+.gx-critical:not(.gx-dim) .gx-edge:not(.gx-crit):not(.gx-err) > .gx-eline { opacity: .55; }
+.gx-lg-crit p { margin: 0 0 8px; color: var(--gx-muted); max-width: 240px; } .gx-lg-crit b { color: var(--gx-ink); }
+/* antes / después */
+.gx-cmp { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 11; display: flex; padding: 3px; gap: 2px; background: var(--gx-card); border: 1px solid var(--gx-line); border-radius: 9px; box-shadow: var(--gx-shadow); }
+.gx-cmp button { font: 600 12px var(--gx-sans, inherit); color: var(--gx-muted); background: none; border: 0; border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+.gx-cmp button[aria-pressed=true] { background: var(--gx-ink); color: var(--gx-canvas); }
+.gx-cmp button:focus-visible { outline: 2px solid var(--gx-accent); outline-offset: 1px; }
+.gx-flowview .gx-cmp { display: none; }
+@media (prefers-reduced-motion: reduce) { .gx-chgr { animation: none; } .gx-epr { transition: none; } }
 /* foco sobre la selección */
 .gx-spot { position: absolute; inset: 0; z-index: 8; pointer-events: none; opacity: 0; transition: opacity .4s;
   --gx-spotc: color-mix(in srgb, var(--gx-canvas) 68%, transparent);
@@ -960,12 +1004,97 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
         const a = alertOf(n);
         if (a) [0, 1].forEach(k => g.insertBefore(s('rect', { class: `gx-alert a-${a}${k ? ' b' : ''}`, x: -2, y: -2, width: W + 4, height: H + 4, rx: 12 }), g.firstChild));
       }
+      nodeMarks(g, n, W, H);
+    }
+    /* ---------- señales ----------
+       Cada marca sale de un dato y tiene su lectura en texto, así que sin movimiento se entiende igual:
+         arista: progress (0–1), latency (ms), retry (n), error (true | n | "503"), queue (n | { value, max }), protocol
+         pieza:  queue, updatedAt (fecha) o age ("15m"), before { campo: valor }, duration o latency (camino crítico) */
+    const finite = v => typeof v === 'number' && isFinite(v);
+    const msTxt = v => (v >= 1000 ? fmt(Math.round(v / 100) / 10, { unit: 's' }) : fmt(Math.round(v), { unit: 'ms' }));
+    const queueOf = q => { const o = finite(q) ? { value: q } : obj(q); if (!finite(o.value)) return null; const t = finite(o.max) && o.max > 0 ? clamp(o.value / o.max, 0, 1) : null; return { v: o.value, max: t == null ? null : o.max, t, tone: t == null ? '' : t >= .9 ? 't-crit' : t >= .7 ? 't-warn' : '' }; };
+    /* varias aristas en una (plegadas): la media del avance, la peor latencia, la suma de lo demás */
+    function sigOf(v) {
+      if (!cfg.signals) return null;
+      const L1 = v.list, P = L1.map(e => progOf(e)).filter(p => p != null), T1 = L1.map(e => e.latency).filter(finite);
+      const R = L1.reduce((a, e) => a + (finite(e.retry) ? e.retry : e.retry ? 1 : 0), 0), E = L1.find(e => e.error), Q = L1.map(e => queueOf(e.queue)).filter(Boolean);
+      const q = Q.length > 1 ? queueOf({ value: Q.reduce((a, x) => a + x.v, 0), max: Q.every(x => x.max) ? Q.reduce((a, x) => a + x.max, 0) : null }) : Q[0] || null;
+      const df = L1.length === 1 ? diffOf(L1[0], L1[0]._chg || (cmp === 'after' ? L1[0].before : null), true) : null;
+      return P.length || T1.length || R || E || q || df ? { p: P.length ? P.reduce((a, b) => a + b, 0) / P.length : null, lat: T1.length ? Math.max(...T1) : null, retry: R, err: E ? E.error : null, q, df } : null;
+    }
+    /* qué cambió: la primera medida que tiene un valor de antes, su diferencia y si es para bien */
+    let cmp = 'after';
+    function diffOf(x, prev, edge) {
+      if (!prev || typeof prev !== 'object') return null;
+      const last = a => { const n = nums(a); return n.length ? n[n.length - 1] : null; }, side = x.good === 'down' ? -1 : x.good === 'up' ? 1 : 0;
+      const F = edge ? [['latency', 'ms', -1], ['rate', '', side], ['queue', '', -1], ['progress', '', 1], ['weight', '', side]]
+        : [['value', x.unit, side], ['heat', HC ? HC.unit : '', HC && HC.scheme === 'traffic' ? (HC.invert ? 1 : -1) : 0], ['queue', '', -1], ['progress', '', 1], ['latency', 'ms', -1], ['duration', '', -1], ['spark', x.unit, side]];
+      for (const [k, unit, good] of F) {
+        const val = o => (k === 'queue' ? (queueOf(o[k]) || {}).v : k === 'spark' ? last(o[k]) : o[k]), a = val(prev), b = val(x);
+        if (!finite(a) || !finite(b) || a === b) continue;
+        const pc = a ? Math.abs((b - a) / a) * 100 : null, up = b > a;
+        const amount = k !== 'progress' && pc != null && pc >= .5 && pc < 1000 ? fmt(pc < 10 ? Math.round(pc * 10) / 10 : Math.round(pc), { unit: '%' }) : fmt(k === 'progress' && Math.max(a, b) <= 1 ? Math.round(Math.abs(b - a) * 100) : Math.abs(b - a), { unit: k === 'progress' ? 'pt' : unit || '' });
+        return { txt: (up ? '▲ ' : '▼ ') + amount, tone: !good ? 't-mut' : (up ? 1 : -1) === good ? 't-ok' : 't-crit', from: fmt(k === 'progress' && a <= 1 ? a * 100 : a, { unit: k === 'progress' ? '%' : unit || '' }) };
+      }
+      return null;
+    }
+    /* una pastilla con varias lecturas; `ax`: 0 crece a la derecha, .5 centrada, 1 a la izquierda */
+    const partsW = ps => ps.reduce((a, p) => a + (p.cells != null ? 27 : 0) + (p.txt ? A.textW(p.txt, 9.5, 650, true) : 0) + 7, 5);
+    function pill(g, ps, x, y, ax, title) {
+      const w = Math.ceil(partsW(ps)), b = s('g', { class: 'gx-sig-p', transform: `translate(${(x - w * (ax || 0)).toFixed(1)},${y.toFixed(1)})` }, g);
+      s('rect', { class: 'bg', width: w, height: 16, rx: 8 }, b);
+      let cx = 6;
+      ps.forEach(p => {
+        if (p.cells != null) { for (let i = 0; i < 5; i++) s('rect', { class: 'c' + (i < Math.ceil(p.cells * 5 - .001) ? ' on ' + p.tone : ''), x: cx + i * 4.6, y: 4.5, width: 3.6, height: 7, rx: 1 }, b); cx += 27; }
+        if (p.txt) { const t = s('text', { x: cx.toFixed(1), y: 11.4, class: p.tone || '' }, b); t.textContent = p.txt; cx += A.textW(p.txt, 9.5, 650, true); }
+        cx += 7;
+      });
+      if (title) s('title', null, b).textContent = title;
+      return b;
+    }
+    const queuePart = q => ({ cells: q.t, tone: q.tone, txt: fmt(q.v) + (q.max ? '/' + fmt(q.max) : '') });
+    const queueSay = q => `${fmt(q.v)}${q.max ? ` ${L.sOf} ${fmt(q.max)}` : ''} ${L.sQueue}`;
+    function sigSay(k) {
+      const o = [];
+      if (k.err) o.push(L.sErr + (k.err === true ? '' : ': ' + k.err));
+      if (k.retry) o.push(L.sRetry(k.retry));
+      if (k.p != null) o.push(k.p >= 1 ? L.sDone : `${Math.round(k.p * 100)}% ${L.sPct}`);
+      if (k.lat != null) o.push(`${msTxt(k.lat)} ${L.sLat}`);
+      if (k.q) o.push(queueSay(k.q));
+      if (k.df) o.push(`${k.df.txt} (${L.was} ${k.df.from})`);
+      return o.join(' · ');
+    }
+    /* antigüedad del dato: `fx.freshness: { max: "1h", now }` dice cuándo deja de valer */
+    const FR = cfg.freshness ? obj(cfg.freshness) : null, frMax = FR ? durMs(FR.max) : null, frNow = FR && FR.now != null ? +new Date(FR.now) : null;
+    const ageOf = n => {
+      if (!FR) return null;
+      const a = n.updatedAt != null ? (frNow || Date.now()) - +new Date(n.updatedAt) : n.age != null ? durMs(n.age) : null;
+      return a == null || !isFinite(a) ? null : Math.max(0, a);
+    };
+    const agePart = a => ({ txt: a < 1e3 ? L.ageNow : ageTxt(a), tone: frMax != null && a > frMax ? 't-warn' : 't-mut' });
+    function nodeMarks(g, n, W, H) {
+      const say = [];
+      const q = cfg.signals && queueOf(n.queue);
+      if (q) { pill(g, [queuePart(q)], 9, H - 8, 0, queueSay(q)); say.push(queueSay(q)); }
+      const a = ageOf(n);
+      if (a != null) {
+        const late = frMax != null && a > frMax, txt = L.age(ageTxt(a)) + (late ? ' · ' + L.stale : '');
+        g.classList.toggle('gx-stale', late);
+        const b = pill(g, [agePart(a)], W - 9, H - 8, 1, txt); b.classList.add('gx-age'); say.push(txt);
+      }
+      const chg = n._chg, d = diffOf(n, chg || (cfg.compare && cmp === 'after' ? n.before : null));
+      if (chg) g.insertBefore(s('rect', { class: 'gx-chgr', x: -3, y: -3, width: W + 6, height: H + 6, rx: 13 }), g.firstChild);
+      if (d) { const b = pill(g, [d], 9, -8, 0, `${d.txt} (${L.was} ${d.from})`); b.classList.add('gx-df'); say.push(`${d.txt} (${L.was} ${d.from})`); }
+      if (say.length && g.getAttribute('aria-label')) g.setAttribute('aria-label', g.getAttribute('aria-label') + ' — ' + say.join(' · '));
     }
     function tip(n) {
       const out = [], hv = heatOf(n);
       if (hv != null) out.push(`<span><i style="background:${heat.col(hv)}"></i>${esc(HC.label || HC.metric || L.heat)}: <b>${esc(heatTxt(hv))}</b></span>`);
       const p = progOf(n); if (p != null) out.push(`<span>${esc(L.progress)}: <b>${Math.round(p * 100)}%</b></span>`);
       const sp = sparkOf(n); if (sp) out.push(`<span>${esc(L.trend)}: ${esc(L.min)} ${esc(fmt(Math.min(...sp)))} · ${esc(L.max)} ${esc(fmt(Math.max(...sp)))} · ${esc(L.last)} <b>${esc(fmt(sp[sp.length - 1], { unit: n.unit || '' }))}</b></span>`);
+      const q = cfg.signals && queueOf(n.queue); if (q) out.push(`<span>${esc(queueSay(q))}</span>`);
+      const ag = ageOf(n); if (ag != null) out.push(`<span>${esc(L.age(ageTxt(ag)))}${frMax != null && ag > frMax ? ` · <b>${esc(L.stale)}</b>` : ''}</span>`);
+      const df = cfg.compare && cmp === 'after' ? diffOf(n, n.before) : null; if (df) out.push(`<span><b>${esc(df.txt)}</b> (${esc(L.was)} ${esc(df.from)})</span>`);
       const a = alertOf(n); if (a) out.push(`<span><b>⚠ ${esc(L.alert[a])}</b></span>`);
       const o = OWN && ownerOf(n.id); if (o) out.push(`<span><i style="background:${o.cvar}"></i>${esc(o.label)}</span>`);
       return out.length ? `<div class="gx-tip-f gx-tip-fx">${out.join('')}</div>` : '';
@@ -978,10 +1107,16 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     /* ---------- aristas: partículas, degradado, halo ---------- */
     const maxRate = () => Math.max(0, ...G.edges.map(e => (typeof e.rate === 'number' ? e.rate : 0)));
     let MR = maxRate();
+    const maxLat = () => Math.max(1, ...G.edges.map(e => (finite(e.latency) ? e.latency : 0)));
+    let ML = maxLat();
     const SPEED = { fast: 1.9, slow: .5 };
     function flowOf(v) {
       if (!PT || reduce) return null;
-      const rate = v.list.reduce((a, e) => a + (typeof e.rate === 'number' ? e.rate : 0), 0);
+      const rate = v.list.reduce((a, e) => a + (typeof e.rate === 'number' ? e.rate : 0), 0), k0 = sigOf(v);
+      /* un error o un reintento se cuentan con su propio paquete; la latencia fija cuánto tarda en cruzar */
+      if (k0 && (k0.err || k0.retry)) return { pk: k0.err ? 'err' : 'retry', prio: 6 };
+      if (k0 && k0.p != null && !rate && k0.lat == null) return null;
+      if (k0 && k0.lat != null) return { t: rate > 0 && MR ? clamp(rate / MR, .08, 1) : .45, k: 1, n: rate > 0 ? 0 : 1, dur: clamp(k0.lat / ML * 6, .35, 6), prio: 5 };
       if (!(PT.mode === 'all' || rate > 0 || (PT.mode === 'flow' && (v.animated || v.hero)))) return null;
       const sp = (v.list.find(e => e.speed != null) || {}).speed;
       return { t: rate > 0 && MR ? clamp(rate / MR, .08, 1) : v.hero ? .7 : .45, k: typeof sp === 'number' ? sp : SPEED[sp] || 1, prio: (v.hero ? 3 : 0) + (v.animated ? 2 : 0) + (rate > 0 ? 1 + rate / (MR || 1) : 0) };
@@ -998,10 +1133,11 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     function addParticles(g, fl) {
       const old = g.querySelector('.gx-pts'); if (old) old.remove();
       if (!fl) { g.classList.remove('gx-has-pt'); return 0; }
+      if (fl.pk) return addPacket(g, fl.pk);
       const len = pathLen(g._line, g._pts, g._d);
-      const n = clamp(Math.round(len * (.5 + fl.t * 1.7) * PT.density / 120), 1, 14);
+      const n = fl.n || clamp(Math.round(len * (.5 + fl.t * 1.7) * PT.density / 120), 1, 14);
       if (n > budget) return 0;
-      const speed = (70 + 120 * fl.t) * PT.speed * fl.k, dur = Math.max(len / speed, .5);
+      const speed = (70 + 120 * fl.t) * PT.speed * fl.k, dur = fl.dur || Math.max(len / speed, .5);
       const wpx = g._line.style.strokeWidth ? parseFloat(g._line.style.strokeWidth) : 0;
       const r = Math.max(2.5 + 2 * fl.t, wpx ? wpx * .34 : 0), col = colorOf(g._v), gr = gradFor(col);
       const grp = s('g', { class: 'gx-pts' }, g); grp.style.setProperty('--gx-ptc', col);
@@ -1014,7 +1150,69 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       g.classList.add('gx-has-pt');
       budget -= n; return n;
     }
-    function edge(g, v) {
+    /* el paquete que no llega (vuelve al origen) y el que llega a la segunda */
+    function addPacket(g, kind) {
+      if (budget < 1) return 0;
+      const err = kind === 'err', grp = s('g', { class: 'gx-pts' }, g), p = s('g', { class: 'gx-pt' }, grp);
+      const c = s('circle', { r: 5, class: 'gx-pk' }, p); c.style.setProperty('--gx-pkc', err ? 'var(--gx-del)' : 'var(--gx-warn)');
+      s('animateMotion', { dur: err ? '2.6s' : '3.6s', repeatCount: 'indefinite', path: g._d, calcMode: 'linear',
+        keyPoints: err ? '0;.9;.86;.9;0;0' : '0;.86;0;0;1;1', keyTimes: err ? '0;.38;.42;.46;.86;1' : '0;.26;.48;.54;.88;1' }, p);
+      g.classList.add('gx-has-pt'); budget--; return 1;
+    }
+    /* el avance sobre la línea y la pastilla de la arista, en un hueco que no tape etiquetas ni tarjetas */
+    function signals(g, v) {
+      g.querySelectorAll(':scope > .gx-sig-p').forEach(x => x.remove());
+      const k = sigOf(v);
+      g.classList.toggle('gx-err', !!(k && k.err)); g.classList.toggle('gx-prog', !!(k && k.p != null));
+      let pr = g.querySelector(':scope > .gx-epr');
+      if (!k || k.p == null) { if (pr) pr.remove(); }
+      else {
+        if (!pr) { pr = s('path', { class: 'gx-epr', d: g._d, pathLength: 1 }); g._line.after(pr); }
+        pr.classList.toggle('done', k.p >= 1); pr.style.strokeDasharray = `${k.p.toFixed(3)} 1.2`; pr.style.display = k.p > 0 ? '' : 'none';
+      }
+      if (!k) return;
+      const ps = [];
+      if (k.err) ps.push({ txt: '✕' + (k.err === true ? '' : ' ' + String(k.err).slice(0, 18)), tone: 't-crit' });
+      if (k.retry) ps.push({ txt: '↻ ' + k.retry, tone: 't-warn' });
+      if (k.p != null) ps.push(k.p >= 1 ? { txt: '✓', tone: 't-ok' } : { txt: Math.round(k.p * 100) + '%' });
+      if (k.lat != null) ps.push({ txt: msTxt(k.lat) });
+      if (k.q) ps.push(queuePart(k.q));
+      if (k.df) ps.push(k.df);
+      const geo = A.edgeGeom({ pts: g._pts, d: g._d }); if (!geo) return;
+      const w = partsW(ps), lab = g._lab, hits = (r, x, y) => x < r.x + r.w + 3 && x + w > r.x - 3 && y < r.y + r.h + 3 && y + 16 > r.y - 3;
+      const boxes = [...S.rects].filter(([id]) => S.visible.has(id) && !A.isGroup(id)).map(([, r]) => r);
+      /* si dos líneas se cruzan, la pastilla busca un tramo que sea solo de la suya */
+      const near = S.edgeEls.length > 300 ? [] : S.edgeEls.filter(o => o.g !== g && o.g._pts).map(o => o.g._pts);
+      const crossed = (x, y) => near.some(P => P.some((b, i) => { const a = P[i - 1]; return a && Math.max(a.x, b.x) > x && Math.min(a.x, b.x) < x + w && Math.max(a.y, b.y) > y && Math.min(a.y, b.y) < y + 16; }));
+      let best = null;
+      const seek = T => { for (const t of T) {
+        const a = geo.at(t), x = a.x - w / 2, y = a.y - 8;
+        const bad = (lab && hits(lab, x, y) ? 3 : 0) + boxes.filter(r => hits(r, x, y)).length * 2 + sigBoxes.filter(r => r.v !== v.id && hits(r, x, y)).length * 2 + (crossed(x, y) ? 1 : 0);
+        if (!best || bad < best.bad) best = { bad, a, x, y };
+        if (!bad) break;
+      } };
+      seek([.5, .4, .6, .3, .7]);
+      /* sin hueco sobre la línea, justo debajo de su etiqueta */
+      if (best.bad && lab) { const x = lab.x + lab.w / 2 - w / 2, y = lab.y + lab.h + 2; if (!boxes.some(r => hits(r, x, y + 3))) best = { bad: 0, a: { x: x + w / 2 }, x, y }; }
+      if (best.bad) seek([.2, .8, .88]);
+      sigBoxes = sigBoxes.filter(r => r.v !== v.id); sigBoxes.push({ v: v.id, x: best.x, y: best.y, w, h: 16 });
+      pill(g, ps, best.a.x, best.y, .5, sigSay(k));
+    }
+    let sigBoxes = [];
+    /* el trazo de cada protocolo; los que no se conocen se reparten los patrones por orden de aparición */
+    const PRO = cfg.protocol && G.edges.some(e => e.protocol) ? new Map() : null;
+    if (PRO) {
+      const own = obj(cfg.protocol), spare = ['7 3', '3 3', '12 3 3 3', '1.5 3', '20 5'];
+      G.edges.forEach(e => {
+        const k = e.protocol && String(e.protocol); if (!k || PRO.has(k)) return;
+        const hit = PROTO.find(([re]) => re.test(k));
+        PRO.set(k, typeof own[k] === 'string' && /^[\d. ]*$/.test(own[k]) ? own[k] : hit ? hit[1] : spare[PRO.size % spare.length]);
+      });
+      h('div', 'gx-lg-proto', `<h4>${esc(L.proto)}</h4><ul>${[...PRO].map(([k, d]) => `<li><svg viewBox="0 0 36 10"><path d="M1,5H35"${d ? ` stroke-dasharray="${d}"` : ''}/></svg><span>${esc(k)}</span></li>`).join('')}</ul>`, A.legend);
+    }
+    function edge(g, v, path) {
+      g._lab = path && path.label && v.label ? path.label : null;
+      if (PRO) { const ks = new Set(v.list.map(e => e.protocol || '')); const d = ks.size === 1 && PRO.get(String([...ks][0])); if (d != null && d !== false) { g.classList.add('gx-proto'); g.style.setProperty('--gx-pd', d || 'none'); } }
       g.style.setProperty('--gx-ptc', colorOf(v));
       const sp = (v.list.find(e => e.speed != null) || {}).speed;
       if (sp != null) g.style.setProperty('--gx-fs', (1.1 / (typeof sp === 'number' ? sp : SPEED[sp] || 1)).toFixed(2) + 's');
@@ -1039,7 +1237,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     /* ---------- entrada en cascada ---------- */
     let entry = null;
     function beforeTween(items, first, dur) {
-      stop(); cands = []; budget = PT ? PT.max : 0;
+      stop(); cands = []; sigBoxes = []; budget = PT ? PT.max : 0;
       entry = null;
       if (!first || !cfg.entrance || reduce || !items.length) return dur;
       const down = S.dir === 'down', pos = it => (down ? it.to.y + it.to.h / 2 : it.to.x + it.to.w / 2);
@@ -1056,6 +1254,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       /* partículas: primero las aristas que cuentan la historia, hasta el presupuesto */
       cands.sort((a, b) => b.fl.prio - a.fl.prio).forEach(c => addParticles(c.g, c.fl));
       cands = []; entry = null;
+      if (cfg.signals) S.edgeEls.forEach(x => signals(x.g, x.g._v));
       drawLod();
       cam(S.cam);
       spot();
@@ -1063,6 +1262,78 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       if (blast) { if (M.has(blast.id) && A.repOf(blast.id) != null) applyBlast(false); else clearBlast(true); }
       if (TL && TL.i < 0) tlSeek(TL.start === 'start' ? 0 : TL.n - 1, { dur: 0, force: true });
       drawLoops();
+      drawCritical();
+    }
+
+    /* ---------- camino crítico: la cadena que más suma ---------- */
+    /* `fx.critical: true | { by: "duration" | "latency", unit }`. Suma las piezas y las conexiones; las aristas
+       que cierran un ciclo no cuentan. */
+    let CR = cfg.critical ? obj(cfg.critical) : null;
+    const critBy = o => o.by || (['duration', 'latency'].find(k => [...M.values()].some(n => finite(n[k])) || G.edges.some(e => finite(e[k]))) || 'duration');
+    function criticalPath(o) {
+      const by = critBy(o || CR || {}), w = x => (finite(x[by]) && x[by] > 0 ? x[by] : 0), out = new Map(), state = new Map(), post = [];
+      G.edges.forEach(e => { if (e.from === e.to) return; if (!out.has(e.from)) out.set(e.from, []); out.get(e.from).push(e); });
+      const used = new Set();
+      for (const id of M.keys()) {
+        if (state.has(id)) continue;
+        const st = [[id, 0]]; state.set(id, 1);
+        while (st.length) {
+          const top = st[st.length - 1], e = (out.get(top[0]) || [])[top[1]++];
+          if (!e) { state.set(top[0], 2); post.push(top[0]); st.pop(); continue; }
+          if (!M.has(e.to) || state.get(e.to) === 1) continue;
+          used.add(e); if (!state.has(e.to)) { state.set(e.to, 1); st.push([e.to, 0]); }
+        }
+      }
+      const best = new Map(); let end = null;
+      post.forEach(id => {
+        let b = { t: 0, e: null };
+        (out.get(id) || []).forEach(e => { if (used.has(e)) { const t = w(e) + best.get(e.to).t; if (!b.e || t > b.t) b = { t, e }; } });
+        b.t += w(M.get(id)); best.set(id, b);
+        if (!end || b.t > best.get(end).t) end = id;
+      });
+      if (!end || !best.get(end).t) return null;
+      const nodes = [], edges = []; let x = end;
+      while (x != null) { nodes.push(x); const e = best.get(x).e; if (!e || !best.get(x).t) break; edges.push(e.id); x = e.to; }
+      const unit = (o || CR || {}).unit || (by === 'latency' ? 'ms' : ''), total = best.get(end).t;
+      return { by, nodes, edges, total, text: unit === 'ms' ? msTxt(total) : fmt(total, { unit }) };
+    }
+    function drawCritical() {
+      world.querySelectorAll('.gx-critr,.gx-critl,.gx-critp').forEach(x => x.remove());
+      world.querySelectorAll('.gx-crit').forEach(x => x.classList.remove('gx-crit'));
+      A.legend.querySelector('.gx-lg-crit')?.remove();
+      const p = CR ? criticalPath() : null;
+      world.classList.toggle('gx-critical', !!p);
+      if (!p) return p;
+      const on = new Set(p.edges), reps = [...new Set(p.nodes.map(A.repOf))].filter(id => id != null && S.els.has(id));
+      for (const x of S.edgeEls) if (x.g._v.list.some(e => on.has(e.id))) { x.g.classList.add('gx-crit'); x.g.insertBefore(s('path', { class: 'gx-critl', d: x.g._d }), x.g.firstChild); }
+      reps.forEach(id => { const el = S.els.get(id), r = S.rects.get(id); el.classList.add('gx-crit'); if (r) el.insertBefore(s('rect', { class: 'gx-critr', x: -4, y: -4, width: r.w + 8, height: r.h + 8, rx: 13 }), el.firstChild); });
+      const last = reps[reps.length - 1];
+      if (last != null) { const el = S.els.get(last), r = S.rects.get(last); if (r) pill(el, [{ txt: 'Σ ' + p.text, tone: 't-warn' }], r.w / 2, r.h + 8, .5, `${L.crit}: ${p.text}`).classList.add('gx-critp'); }
+      h('div', 'gx-lg-crit', `<h4>${esc(L.crit)}</h4><p><b>${esc(p.text)}</b> · ${esc(L.critT)}</p>`, A.legend);
+      return p;
+    }
+    function critical(o) { CR = o === false || o === null ? null : obj(o); return drawCritical(); }
+
+    /* ---------- antes y después ---------- */
+    /* `before: { campo: valor }` en piezas y aristas. Por defecto se ve el después con su diferencia; `compare("before")`
+       pasa al antes y `compare("after")` vuelve. */
+    const CMP = cfg.compare ? { nodes: [...M.values()].filter(n => n.before && typeof n.before === 'object'), edges: G.edges.filter(e => e.before && typeof e.before === 'object') } : null;
+    let cmpEl = null;
+    if (CMP && CMP.nodes.length + CMP.edges.length && obj(cfg.compare).control !== false) {
+      cmpEl = h('div', 'gx-cmp', ['before', 'after'].map(k => `<button type="button" data-cmp="${k}" aria-pressed="${k === 'after'}">${esc(k === 'before' ? L.cmpB : L.cmpA)}</button>`).join(''), stage);
+      cmpEl.setAttribute('role', 'group'); cmpEl.setAttribute('aria-label', L.cmpT);
+      cmpEl.addEventListener('pointerdown', ev => ev.stopPropagation());
+      cmpEl.addEventListener('click', ev => { const b = ev.target.closest('[data-cmp]'); if (b) compare(b.dataset.cmp); });
+    }
+    function compare(to) {
+      to = to === 'before' ? 'before' : 'after';
+      if (!CMP || to === cmp) return Promise.resolve();
+      const swap = x => { if (to === 'after') { const a = x._after; x._after = null; return a || {}; } const a = x._after = {}; Object.keys(x.before).forEach(k => { a[k] = x[k] === undefined ? null : x[k]; }); return x.before; };
+      const patch = { nodes: {}, edges: {} };
+      CMP.nodes.forEach(n => { patch.nodes[n.id] = swap(n); }); CMP.edges.forEach(e => { patch.edges[e.id] = swap(e); });
+      cmp = to;
+      if (cmpEl) cmpEl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cmp === to)));
+      return setData(patch, { highlight: false });
     }
 
     /* ---------- zoom semántico ---------- */
@@ -1246,8 +1517,24 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     }
 
     /* ---------- datos en vivo ---------- */
-    const NODE_KEYS = ['iconColor', 'iconEffect', 'finish', 'icon', 'iconSize', 'heat', 'spark', 'progress', 'alert', 'value', 'change', 'min', 'max', 'target', 'parts', 'metrics', 'summary', 'status', 'unit', 'subtitle', 'label', 'color', 'thresholds'];
-    const EDGE_KEYS = ['rate', 'weight', 'animated', 'speed', 'emphasis', 'label', 'summary'];
+    const NODE_KEYS = ['iconColor', 'iconEffect', 'finish', 'icon', 'iconSize', 'heat', 'spark', 'progress', 'alert', 'value', 'change', 'min', 'max', 'target', 'parts', 'metrics', 'summary', 'status', 'unit', 'subtitle', 'label', 'color', 'thresholds', 'queue', 'updatedAt', 'age', 'duration', 'latency', 'before'];
+    const EDGE_KEYS = ['rate', 'weight', 'animated', 'speed', 'emphasis', 'label', 'summary', 'progress', 'latency', 'retry', 'error', 'queue', 'duration', 'before'];
+    const MEAS = ['value', 'heat', 'queue', 'progress', 'latency', 'duration', 'spark', 'rate', 'weight'];
+    /* deja anotado lo que valía cada medida que cambia; la marca dura hasta los siguientes datos o `hold` ms */
+    let chgT = null;
+    function noteChange(x, d) {
+      const was = {}; let hit = false;
+      MEAS.forEach(k => { if (d[k] !== undefined && JSON.stringify(d[k]) !== JSON.stringify(x[k])) { was[k] = x[k]; hit = true; } });
+      ['alert', 'status', 'error', 'retry', 'label', 'subtitle'].forEach(k => { if (d[k] !== undefined && d[k] !== x[k]) hit = true; });
+      x._chg = hit ? was : null; return hit;
+    }
+    function dropChanges() {
+      clearTimeout(chgT); timers.delete(chgT); chgT = null;
+      for (const n of M.values()) n._chg = null; G.edges.forEach(e => { e._chg = null; });
+      world.querySelectorAll('.gx-chgr').forEach(x => x.remove());
+      world.querySelectorAll('.gx-node > .gx-df').forEach(x => { const n = M.get(x.parentNode.getAttribute('data-id')); if (!n || !n.before || cmp !== 'after') x.remove(); });
+      S.edgeEls.forEach(x => { if (x.g.querySelector(':scope > .gx-sig-p')) signals(x.g, x.g._v); });
+    }
     function morph(old, el, ms) {
       const hOld = old.style.getPropertyValue('--gx-h'), hNew = el.style.getPropertyValue('--gx-h');
       const attrs = [], numsT = [], styles = [];
@@ -1281,11 +1568,14 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       o = o || {};
       if (S.busy) return new Promise(res => setTimeout(() => res(setData(patch, o)), 90));
       const ms = o.duration != null ? o.duration : reduce ? 0 : 700;
+      const mark = o.highlight != null ? !!o.highlight : !!cfg.changes, hold = o.hold || obj(cfg.changes).hold || 8000;
+      if (mark || chgT) dropChanges();
       let relay = false, themed = false, reindex = false;
       const touched = new Set();
       Object.entries((patch && patch.nodes) || {}).forEach(([id, d]) => {
         const n = M.get(id); if (!n || !d) return;
         const before = extraOf(n);
+        if (mark) noteChange(n, d);
         NODE_KEYS.forEach(k => {
           if (d[k] === undefined) return;
           n[k] = d[k];
@@ -1307,10 +1597,12 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       const eTouched = new Set();
       Object.entries((patch && patch.edges) || {}).forEach(([id, d]) => {
         const e = G.edges.find(x => x.id === id); if (!e || !d) return;
+        const err0 = !!e.error; if (mark) noteChange(e, d);
         EDGE_KEYS.forEach(k => { if (d[k] !== undefined) e[k] = d[k]; });
-        if (d.label !== undefined) relay = true;
+        if (d.label !== undefined || (cfg.signals && !!e.error !== err0)) relay = true;
         eTouched.add(e);
       });
+      if (mark) chgT = later(dropChanges, hold);
       const prevHeat = heat;
       computeHeat();
       if (heat && (!prevHeat || prevHeat.lo !== heat.lo || prevHeat.hi !== heat.hi)) for (const n of M.values()) if (heat.val.has(n.id)) touched.add(n.id);
@@ -1324,12 +1616,13 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
         if (ms) morph(r.old, r.el, ms);
       });
       if (eTouched.size) {
-        MR = maxRate();
+        MR = maxRate(); ML = maxLat();
         const mw = Math.max(0, ...G.edges.map(e => (typeof e.weight === 'number' ? e.weight : 0)));
         budget = PT ? PT.max - [...world.querySelectorAll('.gx-pt')].length : 0;
         for (const x of S.edgeEls) {
           const v = x.g._v, hit = v.list.some(e => eTouched.has(e));
-          if (!hit && !(PT && v.list.some(e => typeof e.rate === 'number'))) continue;
+          if (!hit && !(PT && v.list.some(e => typeof e.rate === 'number' || typeof e.latency === 'number'))) continue;
+          if (hit) { signals(x.g, v); if (mark && !reduce && v.list.some(e => e._chg)) pulse(x.g, 0, 700, false); }
           if (hit && mw && x.g.classList.contains('weighted')) { const ws = v.list.reduce((a, e) => a + (typeof e.weight === 'number' ? e.weight : 0), 0); x.g._line.style.strokeWidth = (1.6 + 13 * Math.min(ws / mw, 1)).toFixed(1) + 'px'; }
           v.animated = v.list.some(e => e.animated);
           budget += x.g.querySelectorAll('.gx-pt').length;
@@ -1341,6 +1634,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
         if (table) showChanges(table, M.get(S.selected), +table.dataset.start);
       }
       A.drawMini();
+      if (CR) drawCritical();
       applyOwners(); if (blast) applyBlast(false);
       return Promise.resolve();
     }
@@ -1690,7 +1984,8 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       cols.concat(rows.flatMap(r => Object.keys(r))).forEach(k => {
         if (series.has(k) || k === tcol || k === ec || k === idc || k === vc || k === fc) return;
         const dot = k.lastIndexOf('.'); let id = k, field = null;
-        if (dot > 0 && FIELDS.test(k.slice(dot + 1))) { id = k.slice(0, dot); field = k.slice(dot + 1); }
+        const more = /^(latency|queue|retry|error|duration)$/.test(k.slice(dot + 1)) && !M.has(k) && !edgeIds.has(k);
+        if (dot > 0 && (more || FIELDS.test(k.slice(dot + 1)))) { id = k.slice(0, dot); field = k.slice(dot + 1); }
         const edge = edgeIds.has(id) && !M.has(id);
         if (!edge && !M.has(id)) return;
         field = field || (edge ? 'rate' : (ts.field || 'heat'));
@@ -1852,7 +2147,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       const i0 = TL.start === 'start' ? 0 : TL.n - 1, p0 = patchAt(i0);
       Object.entries(p0.nodes).forEach(([id, d]) => { const n = M.get(id); Object.keys(d).forEach(k => { n[k] = d[k]; }); n._card = null; });
       Object.entries(p0.edges).forEach(([id, d]) => { const e = G.edges.find(x => x.id === id); if (e) Object.assign(e, d); });
-      TL.i = i0; computeHeat(); heatKey(); MR = maxRate();
+      TL.i = i0; computeHeat(); heatKey(); MR = maxRate(); ML = maxLat();
       tlBuild();
     }
 
@@ -1886,6 +2181,20 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     if (orbits) enableMotion(customMotion);
     else if (PT) watchVisibility();
 
+    /* la antigüedad avanza sola mientras la página está a la vista (con `now` fijo, no) */
+    if (FR && !frNow && [...M.values()].some(n => n.updatedAt != null)) {
+      const beat = () => {
+        if (inView && !document.hidden) for (const [id, el] of S.els) {
+          const n = M.get(id), old = n && n.updatedAt != null && el.querySelector(':scope > .gx-age'), r = old && S.rects.get(id); if (!r) continue;
+          const a = ageOf(n); if (a == null) continue;
+          el.classList.toggle('gx-stale', frMax != null && a > frMax);
+          const b = pill(el, [agePart(a)], r.w - 9, r.h - 8, 1, L.age(ageTxt(a)) + (frMax != null && a > frMax ? ' · ' + L.stale : '')); b.classList.add('gx-age'); old.replaceWith(b);
+        }
+        later(beat, 2e4);
+      };
+      later(beat, 2e4);
+    }
+
     function destroy() {
       stop();
       timers.forEach(t => clearTimeout(t)); timers.clear();
@@ -1905,7 +2214,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
 
     const config = Object.assign({}, cfg);
     return { config, owners: OWN, cardExtra, shapeExtra, leaf, edge, beforeTween, afterLayout, cam, highlight, trace, select, step, tip, mini, setData, play, stop, destroy, retheme,
-      panelActs, panelTop, panelAct, panelMount, edgeBlocks: e => (cfg.blocks && e && Array.isArray(e.blocks) && e.blocks.length ? renderBlocks(e.blocks, { lang }) : ''), timeline, blast: toggleBlast, clearBlast, filterOwners: ids => { ownSel = new Set([].concat(ids || [])); applyOwners(); }, colorOwners: on => { ownColor = !!on; applyOwners(); },
+      panelActs, panelTop, panelAct, panelMount, edgeBlocks: e => (cfg.blocks && e && Array.isArray(e.blocks) && e.blocks.length ? renderBlocks(e.blocks, { lang }) : ''), timeline, blast: toggleBlast, clearBlast, filterOwners: ids => { ownSel = new Set([].concat(ids || [])); applyOwners(); }, colorOwners: on => { ownColor = !!on; applyOwners(); }, critical, criticalPath, compare,
       wave: (ids, dir, o) => wave([].concat(ids).map(A.repOf), dir || 'out', o) };
   }
 

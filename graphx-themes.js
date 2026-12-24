@@ -394,7 +394,7 @@
   const CSS = `
 .gx.gx-themed { font-family: var(--gx-font); }
 .gx-themed .gx-node text, .gx-themed .gx-edges text, .gx-themed .gx-deco text { font-family: var(--gx-font); }
-.gx-themed :is(.gx-st, .gx-gst, .gx-bandst, .gx-bandidx, .gx-rt, .gx-rn.mono, .gx-keyt, .gx-vis, .gx-eend, .gx-epol, .gx-tk-bt, .gx-fbt, .gx-fadd, .gx-fdel, .gx-gitlt, .gx-fcount, .gx-lg-tick) { font-family: var(--gx-mono) !important; }
+.gx-themed :is(.gx-st, .gx-gst, .gx-bandst, .gx-bandidx, .gx-rt, .gx-rn.mono, .gx-keyt, .gx-vis, .gx-eend, .gx-epol, .gx-tk-bt, .gx-fbt, .gx-fadd, .gx-fdel, .gx-gitlt, .gx-fcount, .gx-lg-tick, .gx-sig-p text) { font-family: var(--gx-mono) !important; }
 .gx.gx-themed > .gx-stage { background-color: var(--gx-canvas); border-width: max(1px, calc(var(--gx-sw) * .7px)); }
 .gx.gx-r0 :is(.gx-stage, .gx-btn, .gx-panel, .gx-tip, .gx-legend, .gx-tour, .gx-search input, .gx-search-list, .gx-seg, .gx-mini) { border-radius: 0; }
 .gx.gx-r9 :is(.gx-btn, .gx-search input, .gx-seg) { border-radius: 99px; }

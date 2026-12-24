@@ -1652,7 +1652,7 @@
       s('path', { class: 'gx-ehit', d }, g);
       /* halo en vez de filtro: un filtro sobre una línea recta tiene caja de altura 0 y no se pinta */
       if (v.hero) s('path', { class: 'gx-ehalo', d }, g);
-      v.cvar = (v.list.find(e => e.cvar) || {}).cvar || (TX && TX.edgeColor(v)) || null;
+      v.cvar = (FX && FX.config.signals && v.list.some(e => e.error) ? 'var(--gx-del)' : null) || (v.list.find(e => e.cvar) || {}).cvar || (TX && TX.edgeColor(v)) || null;
       paint(g, v.cvar);
       const line = s('path', { class: 'gx-eline', d }, g);
       /* grosor por valor (sankey): la arista se lee como un caudal */
@@ -2847,11 +2847,11 @@
         const leaf = !n.children.length;
         if (n.status && STATUSES[n.status]) add('status', n.status, STATUSES[n.status].label || n.status, statusCvar(n.status), n);
         if (LG.delta !== false && HAS_DELTA && T.delta[n.delta]) add('delta', n.delta, T.delta[n.delta], null, n);
-        if (n.kind && n.kind !== 'other') add('kinds', n.kind, kindLabel(n.kind), null, n, n.kind);
+        if (n.kind && n.kind !== 'other') add('kinds', n.kind, kindLabel(n.kind), n._auto === 'kinds' ? n.cvar : null, n, n.kind);
         if (LG.kinds && LG.kinds.other && n.kind === 'other') add('kinds', 'other', LG.kinds.other, null, n, 'other');
         const cv = n.cvar || (spec.layout?.inheritLaneColor && M.get(n.laneId)?.cvar);
-        /* un color automático por carril o por grupo ya se explica en su propia sección */
-        if (cv && (n.color || !n.status) && !/^(lanes|groups|owners)$/.test(n._auto)) add('colors', cv, colorLabels.get(cv) || n._autoLabel, cv, n);
+        /* un color automático por carril, grupo o tipo ya se explica en su propia sección */
+        if (cv && (n.color || !n.status) && !/^(lanes|groups|owners|kinds)$/.test(n._auto)) add('colors', cv, colorLabels.get(cv) || n._autoLabel, cv, n);
         if (n.ivar && n.ivar !== cv && n.ivar !== n.fvar) add('colors', n.ivar, colorLabels.get(n.ivar), n.ivar, n);
         if (n.fvar && n.fvar !== cv) add('colors', n.fvar, colorLabels.get(n.fvar), n.fvar, n);
         if (!leaf) continue;
@@ -2879,7 +2879,7 @@
         const rows = [];
         for (const [key, r] of map) {
           if (group === 'colors' && !r.label) r.label = r.samples.join(' · ') + (r.ids.length > 2 ? ' …' : '');
-          const mark = r.glyph ? iconHTML(r.glyph) : group === 'delta' ? '<i class="gx-lg-sw d-' + esc(key) + '"></i>'
+          const mark = r.glyph ? (r.cv ? iconHTML(r.glyph).replace('<svg', `<svg style="color:${r.cv}"`) : iconHTML(r.glyph)) : group === 'delta' ? '<i class="gx-lg-sw d-' + esc(key) + '"></i>'
             : r.cv ? '<i class="gx-lg-sw on" style="--gx-pc:' + r.cv + '"></i>' : '<i class="gx-lg-sw"></i>';
           const index = legendRows.push(r) - 1;
           rows.push(`<li><button type="button" data-row="${index}" ${r.ids.length ? '' : 'disabled'}>${mark}<span>${esc(r.label)}</span><b>${r.ids.length}</b></button></li>`);
@@ -3454,7 +3454,7 @@
     if (FXM && FXM.create) {
       FX = FXM.create({
         host, stage, svg, defs, world, gEdges, gNodes, gGroups, gLabels, legend, tools, bFit, I, spec, opts, T, lang, reduce, dur,
-        S, M, G, s, h, esc, btn, textW, fitText, colorVar, paint, isGroup, hasShape, repOf, descendantsOf, ancestors: id => ancestors(M, id),
+        S, M, G, s, h, esc, btn, textW, fitText, edgeGeom, colorVar, paint, isGroup, hasShape, repOf, descendantsOf, ancestors: id => ancestors(M, id),
         viewSize, camFor, animateCam, relayout, select, applyHighlight, rerender, drawMini, framed, renderPanel, toSVG, reveal, iconHTML,
         clearSelection: () => clearSelection(), panel, mini,
         invalidateSearch: () => { searchIndex = null; if (document.activeElement === searchIn) showHits(); },
@@ -3503,6 +3503,8 @@
       timeline: FX ? FX.timeline : null,
       blast: id => (FX ? FX.blast(id) : null), clearBlast: () => { if (FX) FX.clearBlast(); },
       filterOwners: ids => { if (FX) FX.filterOwners(ids); }, colorOwners: on => { if (FX) FX.colorOwners(on); },
+      /* camino crítico (`critical(false)` lo quita, `criticalPath()` solo lo calcula) y antes/después */
+      critical: o => (FX ? FX.critical(o) : null), criticalPath: o => (FX ? FX.criticalPath(o) : null), compare: to => (FX ? FX.compare(to) : Promise.resolve()),
       explore, closeInsights, setInsights, fitInsights, zoomInsights, getInsight: () => insight && insight.result,
       setEffects, showMatrix, closeMatrix, playRoute, pauseRoute, seekRoute, stopRoute,
       /* deja el host como estaba: sin contenido, sin las clases de estado (una vista solo de secuencia
