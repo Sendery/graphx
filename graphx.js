@@ -2441,10 +2441,13 @@
          Y si se ve entero no hay minimapa (`placeMore`). */
       const key = stage.querySelector('.gx-heatkey'), soft = [S.miniForced ? null : mini, key].filter(Boolean);
       o.spots = safeArea(null, soft).spots;
+      /* si no se ve entero, el minimapa ocupa su esquina: la clave no se corre hasta allí */
+      const corner = () => (S.whole || !S.minimap || !mini.offsetWidth ? [] : [{ x: mini.offsetLeft, y: mini.offsetTop, w: mini.offsetWidth, h: mini.offsetHeight }]);
       const keep = (cam, again) => {
-        if (!key || slide(key, cam, items, o.spots)) return cam;
+        if (!key || slide(key, cam, items, o.spots.concat(corner()))) return cam;
         o.spots = safeArea(null, soft.filter(e => e !== key)).spots; return again();
       };
+      S.whole = true;
       const all = keep(LAYOUTS.frame(b, o), () => LAYOUTS.frame(b, o));
       S.whole = whole || !sized() || (spec.layout && spec.layout.fit === 'all') || all.k >= k * READ_OK;
       if (S.whole) return all;
@@ -2541,7 +2544,7 @@
       }
       /* con todo a la vista el minimapa no dice nada y quita sitio: aparece cuando hay algo fuera */
       const all = !SIDES.some(d => n[d]) && sized() && !seq && !S.miniForced && S.bbox && !!adaptive;
-      if (S.allSeen !== all) { S.allSeen = all; stage.classList.toggle('gx-allseen', all); markMini(); }
+      if (S.allSeen !== all) { S.allSeen = all; stage.classList.toggle('gx-allseen', all); markMini(); clearCorner(); }
       const any = SIDES.some(d => n[d]), spots = any ? safeArea().spots : [];
       SIDES.forEach(d => {
         const b = moreB[d]; b.hidden = !n[d]; if (!n[d]) return;
@@ -3439,11 +3442,16 @@
     miniSvg.setAttribute('aria-label', T.minimap);
     let miniDrag = null;
     const markMini = () => { const on = S.minimap && !S.allSeen; bMini.classList.toggle('on', on); bMini.setAttribute('aria-pressed', String(on)); };
+    /* al volver el minimapa a su esquina, la clave de calor que se hubiera corrido hasta allí regresa a la suya */
+    function clearCorner() {
+      const key = S.minimap && !S.allSeen && stage.querySelector('.gx-heatkey');
+      if (key && key.style.left && mini.offsetWidth && key.offsetLeft < mini.offsetLeft + mini.offsetWidth + 8) key.style.left = key.style.right = '';
+    }
     function setMinimap(on) {
       S.minimap = !!on;
       S.miniPeek = false; miniDrag = null;
       mini.classList.remove('peek');
-      host.classList.toggle('gx-nomini', !S.minimap);
+      host.classList.toggle('gx-nomini', !S.minimap); clearCorner();
       miniPin.classList.toggle('on', S.minimap);
       miniPin.title = S.minimap ? T.miniUnpin : T.miniPin;
       miniPin.setAttribute('aria-label', miniPin.title);

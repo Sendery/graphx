@@ -59,7 +59,7 @@ const S = [
   { name: 'demo-bloques', url: P.demo + '#galeria', sel: '#bk-grid' },
   { name: 'demo-iconos', url: P.demo + '#galeria', sel: '#icons' },
   { name: 'demo-vivo', url: P.demo + '#vivo', sel: '#p-vivo .console', wait: 5000 },
-  { name: 'demo-ejemplos', url: P.demo + '#ejemplos', sel: '#p-ejemplos .exs', wait: 3500 },
+  { name: 'demo-ejemplos', url: P.demo + '#ejemplos', clip: '#p-ejemplos .exs', h: 860, wait: 3500 },
   { name: 'demo-mermaid', url: P.demo + '#diagramas', act: async p => { await p.waitForFunction(() => document.querySelector('#dg-mmd svg'), null, { timeout: 60000 }); }, wait: 1500, sel: '#p-diagramas .console' },
   { name: 'demo-formas', url: P.demo + '#formas', act: async p => { await p.waitForSelector('.cat-item svg', { timeout: 60000 }); }, wait: 800, clip: '#p-formas', h: 1500 },
   { name: 'demo-arbol', url: P.demo + '#arbol', sel: '#p-arbol .console', wait: 3000 },
@@ -74,7 +74,7 @@ const S = [
   { name: 'fx-foco', url: P.software, act: async p => { await p.evaluate(`${gx}.focusNode('checkout')`); }, wait: 1500, sel: '.gx-stage' },
   { name: 'fx-vecindad', url: P.software, act: async p => { await p.evaluate(`${gx}.select('checkout')`); await p.evaluate(() => { const pl = document.querySelector('.gx-panel'); pl.scrollTop = pl.scrollHeight; }); }, wait: 900, sel: '.gx-egow' },
   { name: 'fx-zoom-semantico', url: P.demo + '#vivo', sel: '#g-grande .gx-stage', wait: 4500 },
-  { name: 'fx-minimapa', url: P.arq, act: async p => { await p.evaluate(`${gx}.setMinimap(false)`); await p.hover('.gx-mini'); }, wait: 700, clipBox: async p => { const r = await p.evaluate(() => { const b = document.querySelector('.gx-stage').getBoundingClientRect(); return { x: b.x, y: b.y + b.height - 230, width: 520, height: 230 }; }); return r; } },
+  { name: 'fx-minimapa', url: P.stack, act: async p => { await p.evaluate(`${gx}.setMinimap(true)`); }, wait: 700, clipBox: async p => { const r = await p.evaluate(() => { const b = document.querySelector('.gx-stage').getBoundingClientRect(); return { x: b.x, y: b.y + b.height - 230, width: 520, height: 230 }; }); return r; } },
   { name: 'fx-piel-neon', url: P.neon, dark: true, sel: '.gx-host' },
   { name: 'fx-piel-blueprint', url: P.blueprint, sel: '.gx-host' },
   { name: 'fx-piel-glass', url: P.glass, sel: '.gx-stage' },
@@ -126,7 +126,7 @@ const toWebp = png => conv.evaluate(async b64 => {
   const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0);
   return c.toDataURL('image/webp', .82).split(',')[1];
 }, png.toString('base64'));
-let n = 0, bytes = 0;
+let n = 0, bytes = 0, bad = 0;
 for (const sc of S) {
   if (only.size && !only.has(sc.name)) continue;
   const [w, h] = sc.view || [1400, 900];
@@ -135,13 +135,14 @@ for (const sc of S) {
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(pathToFileURL(sc.url.split('#')[0]).href + (sc.url.includes('#') ? '#' + sc.url.split('#')[1] : ''), { waitUntil: 'domcontentloaded', timeout: 90000 });
   await p.waitForTimeout(sc.wait && !sc.act ? sc.wait : 3000);
-  if (sc.act) { await sc.act(p); await p.waitForTimeout(sc.wait || 800); }
+  try { if (sc.act) { await sc.act(p); await p.waitForTimeout(sc.wait || 800); } }
+  catch (e) { console.log(`  ✗ ${sc.name}: ${e.message.split('\n')[0]}`); bad++; await ctx.close(); continue; }
   if (sc.closePanel) await p.evaluate(`(() => { const g = ${gx}; g.state.selected = null; document.querySelector('.gx-panel').classList.remove('on'); g.state.trace = null; })()`);
   let png;
   if (sc.full) png = await p.screenshot();
   else if (sc.clipBox) png = await p.screenshot({ clip: await sc.clipBox(p) });
   else if (sc.clip) { const el = await p.$(sc.clip); await el.scrollIntoViewIfNeeded(); const b = await el.boundingBox(); png = await p.screenshot({ clip: { x: b.x, y: b.y, width: b.width, height: Math.min(b.height, sc.h || b.height) } }); }
-  else { const el = await p.$(sc.sel); if (!el) { console.log(`  ✗ ${sc.name}: no encuentro ${sc.sel}`); await ctx.close(); continue; } await el.scrollIntoViewIfNeeded(); await p.waitForTimeout(250); png = await el.screenshot(); }
+  else { const el = await p.$(sc.sel); if (!el) { console.log(`  ✗ ${sc.name}: no encuentro ${sc.sel}`); bad++; await ctx.close(); continue; } await el.scrollIntoViewIfNeeded(); await p.waitForTimeout(250); png = await el.screenshot(); }
   const webp = Buffer.from(await toWebp(png), 'base64');
   fs.writeFileSync(path.join(OUT, sc.name + '.webp'), webp);
   n++; bytes += webp.length;
@@ -151,3 +152,4 @@ for (const sc of S) {
 await browser.close();
 fs.rmSync(TMP, { recursive: true, force: true });
 console.log(`✓ ${n} capturas en docs/img (${Math.round(bytes / 1024)} KB)`);
+if (bad) process.exit(1);

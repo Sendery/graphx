@@ -342,7 +342,7 @@
         const w = clamp(Math.max(rowW + 28, headW, anno ? tw(ctx, anno, 10.5, 500) + 24 : 0), kind === 'table' && !rows.length ? 120 : 170, 380);
         const sections = kind === 'class' ? 2 : 1;
         const body = rows.length ? rows.length * ROW + (more ? ROW : 0) + 8 + (kind === 'class' && rows.some(r => r.section === 'method') && rows.some(r => r.section !== 'method') ? 7 : 0) : (sections === 2 ? 26 : kind === 'table' ? 0 : 10);
-        return { w: Math.round(w), h: headH + body, rows, more, headH, keyW, visW, anno, mono };
+        return { w: Math.ceil(w) + 1, h: headH + body, rows, more, headH, keyW, visW, anno, mono };
       },
       render(n, w, h, ctx, lay) {
         const H = lay.headH, empty = kind === 'table' && !lay.rows.length;

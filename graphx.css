@@ -896,7 +896,7 @@ html.gx-noscroll, html.gx-noscroll body { overflow: hidden; }
 .gx-lg-axis { fill: none; stroke: var(--gx-line); stroke-width: 1.2; }
 .gx-lg-grid { fill: none; stroke: color-mix(in srgb, var(--gx-line) 70%, transparent); stroke-width: 1; stroke-dasharray: 2 4; }
 .gx-lg-tick { font: 10.5px var(--gx-mono); fill: var(--gx-muted); }
-.gx-lg-wknd { fill: color-mix(in srgb, var(--gx-glyph-bg) 60%, transparent); }
+.gx-lg-wknd { fill: color-mix(in srgb, var(--gx-ink) 5%, transparent); }
 .gx-lg-today { fill: none; stroke: var(--gx-del); stroke-width: 1.5; stroke-dasharray: 3 3; }
 .gx-lg-todayt { font-size: 10.5px; font-weight: 700; fill: var(--gx-del); letter-spacing: .06em; text-transform: uppercase; }
 .gx-lg-tl { fill: none; stroke: var(--gx-muted); stroke-width: 2.4; stroke-linecap: round; }
@@ -1274,6 +1274,6 @@ html.gx-noscroll, html.gx-noscroll body { overflow: hidden; }
    El diagrama en una columna (o un tablero) se recorre con la página. Lo que flota sube con --gx-lift, y las hojas
    y los botones se quedan pegados a la ventana, no al final del lienzo. */
 .gx:not(.gx-present, .gx-expanded) .gx-stage > :is(.gx-zoom, .gx-seqctl) { transform: translateY(var(--gx-lift, 0)); }
-.gx-compact:not(.gx-present, .gx-expanded, .gx-touring) > .gx-tools { position: sticky; bottom: 6px; z-index: 30; }
+.gx-compact:not(.gx-present, .gx-expanded, .gx-touring):is(.gx-autoh, :has(> .gx-stage.gx-stacked)) > .gx-tools { position: sticky; bottom: 6px; z-index: 30; }
 .gx-compact:not(.gx-present, .gx-expanded):is(.gx-autoh, :has(> .gx-stage.gx-stacked)) :is(.gx-panel, .gx-legend) { position: fixed; z-index: 60; }
 .gx-compact:not(.gx-present, .gx-expanded):is(.gx-autoh, :has(> .gx-stage.gx-stacked)) .gx-stage > .gx-search.on { position: fixed; z-index: 60; }

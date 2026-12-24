@@ -143,6 +143,7 @@ if (EN) {
 }
 let page = tpl
   .replace(/__LANG__/g, LANG)
+  .replace(/__VER__/g, JSON.parse(R('package.json')).version.split('.').slice(0, 2).join('.'))
   .replace(/__NSHAPES__/g, String(nShapes)).replace('__NEX__', String(data.ejemplos.length))
   .replace(/__NMMD__/g, String(ORDER.length)).replace(/__NPUML__/g, String(PUML.length)).replace(/__NDIAG__/g, String(ORDER.length + PUML.length))
   .replace('__REACT_BRIDGE__', () => noClose(R('react/graphx-react.js')))

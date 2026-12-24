@@ -441,8 +441,8 @@
 => // { id, flow }: a message
 @@ { on(nombre, detalle) { … } }
 => { on(name, detail) { … } }
-@@ <footer>GraphX 1.9 · motor de diagramas navegables. El motor, ELK y los datos van dentro de esta página; solo la comparación con Mermaid (jsDelivr) y el catálogo de React (cdnjs) se cargan de la red al abrir sus pestañas.</footer>
-=> <footer>GraphX 1.9 · a navigable diagram engine. The engine, ELK and the data are inside this page; only the Mermaid comparison (jsDelivr) and the React catalog (cdnjs) load from the network when you open their tabs.</footer>
+@@ <footer>GraphX __VER__ · motor de diagramas navegables. El motor, ELK y los datos van dentro de esta página; solo la comparación con Mermaid (jsDelivr) y el catálogo de React (cdnjs) se cargan de la red al abrir sus pestañas.</footer>
+=> <footer>GraphX __VER__ · a navigable diagram engine. The engine, ELK and the data are inside this page; only the Mermaid comparison (jsDelivr) and the React catalog (cdnjs) load from the network when you open their tabs.</footer>
 
 ## en vivo: controles
 @@ ['particles', 'Partículas'], ['heat', 'Calor'], ['spark', 'Series'], ['progress', 'Progreso'], ['alerts', 'Alertas'],

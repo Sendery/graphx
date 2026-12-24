@@ -466,7 +466,6 @@
 .gx-lab-plain .gx-elabel rect { fill: var(--gx-canvas); stroke: none; fill-opacity: .88; }
 .gx-lab-plain .gx-elabel text { fill: var(--gx-ink); font-style: italic; }
 /* los fines de semana de un gantt son un velo: pasan por encima de las cabeceras */
-.gx-themed .gx-lg-wknd { fill: color-mix(in srgb, var(--gx-ink) 5%, transparent); }
 /* secuencia: las cajas y los fondos de bloque tiñen, no tapan */
 .gx-themed .gx-seq-box.has-c rect { fill: color-mix(in srgb, var(--gx-c) 10%, transparent); stroke: color-mix(in srgb, var(--gx-c) 60%, transparent); }
 .gx-themed .gx-seq-box.has-c .gx-seq-boxt { fill: var(--gx-ink); }
