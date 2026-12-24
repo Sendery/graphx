@@ -10,7 +10,7 @@ export function element(type, id, box, style = {}, extra = {}) {
   return {
     id, type, x: r2(box.x), y: r2(box.y), width: r2(box.w), height: r2(box.h), angle: 0,
     strokeColor: style.stroke || 'transparent', backgroundColor: style.fill || 'transparent', fillStyle: 'solid', strokeWidth: style.sw || 1, strokeStyle: style.dash || 'solid', roughness: 0, opacity: style.opacity ?? 100,
-    groupIds: style.groups || [], frameId: null, roundness: null, seed: hash(id), version: 1, versionNonce: hash(id + '#'), isDeleted: false, boundElements: [], updated: 1, link: null, locked: false, ...extra
+    groupIds: [...(style.groups || [])], frameId: null, roundness: null, seed: hash(id), version: 1, versionNonce: hash(id + '#'), isDeleted: false, boundElements: [], updated: 1, link: null, locked: false, ...extra
   };
 }
 /* nombre de cada parte según la clase con la que la pinta GraphX: va en su identificador */
@@ -27,7 +27,7 @@ export function bindText(text, box) {
   text.x = r2(box.x + box.width / 2 - text.width / 2); text.y = r2(box.y + box.height / 2 - text.height / 2);
   box.boundElements.push({ type: 'text', id: text.id });
 }
-const TYPES = new Set(['rectangle', 'ellipse', 'diamond']);
+const TYPES = new Set(['rectangle', 'ellipse', 'diamond']), ROOM = { rectangle: 1, ellipse: Math.SQRT1_2, diamond: .5 };
 
 /* trazos de una pieza → elementos agrupados. Devuelve también `anchor`: el elemento al que se enganchan las flechas.
    `base(p)` dice cuál es el contorno; si no es una forma nativa, se añade una zona invisible del mismo tamaño. */
@@ -51,8 +51,9 @@ export function assemble(prims, { id, piece, bg = [255, 255, 255, 1], base = p =
     if (p.kind === 'text') {
       const e = textElement(eid, { ...p, color: hex(over(p.color, bg)), opacity: Math.round(p.opacity * 100), groups });
       if (bind && p.anchor === 'center' && !p.angle) {
-        /* el último recipiente que lo contiene y con el que comparte centro */
-        const cy = e.y + e.height / 2, host = [...els].reverse().find(q => TYPES.has(q.type) && !q.boundElements.length && Math.abs(q.x + q.width / 2 - p.x) < 1.6 && Math.abs(q.y + q.height / 2 - cy) < 3 && q.width + 1 >= e.width && q.height + 1 >= e.height * .8);
+        /* el último recipiente que lo contiene, con el que comparte centro y donde cabe con el margen de Excalidraw: si no cupiera,
+           al editar o estirar crecería el recipiente. Una elipse y un rombo dejan menos sitio dentro */
+        const cy = e.y + e.height / 2, host = [...els].reverse().find(q => TYPES.has(q.type) && !q.boundElements.length && Math.abs(q.x + q.width / 2 - p.x) < 1.6 && Math.abs(q.y + q.height / 2 - cy) < 3 && q.width * ROOM[q.type] >= e.width + 10 && q.height * ROOM[q.type] >= e.height + 10);
         if (host) bindText(e, host);
       }
       els.push(e); return;
@@ -85,9 +86,9 @@ export const HEADS = {
 const side = (el, p) => [r2((p[0] - el.x) / el.width * 1e4) / 1e4, r2((p[1] - el.y) / el.height * 1e4) / 1e4];
 /* `pts` en coordenadas de la escena. Los trazos en ángulo recto salen como flechas acodadas: Excalidraw las vuelve a trazar
    al mover una pieza. `label.at` es donde GraphX pone la etiqueta: se añaden puntos en línea para que caiga ahí. */
-export function arrow(id, pts, { from, to, startHead = null, endHead = 'triangle', stroke = '#656d76', sw = 1, dash, opacity, groups = [], label, piece } = {}) {
+export function arrow(id, pts, { from, to, startHead = null, endHead = 'triangle', stroke = '#656d76', sw = 1, dash, opacity, groups = [], label, piece, elbow = true } = {}) {
   pts = pts.map(p => [r2(p[0]), r2(p[1])]);
-  const ortho = pts.every((p, i) => !i || Math.abs(p[0] - pts[i - 1][0]) < .5 || Math.abs(p[1] - pts[i - 1][1]) < .5);
+  const ortho = elbow && pts.every((p, i) => !i || Math.abs(p[0] - pts[i - 1][0]) < .5 || Math.abs(p[1] - pts[i - 1][1]) < .5);
   if (ortho) pts = room(square(pts), startHead, endHead);
   if (label && label.at && ortho) pts = through(pts, label.at);
   const [ox, oy] = pts[0], xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
@@ -134,9 +135,18 @@ function through(pts, [lx, ly]) {
   const n = Math.max(before.length, after.length);
   return [...grow([...before].reverse(), n).reverse(), p, ...grow(after, n)];
 }
-/* `focus` de las flechas rectas y curvas: hacia dónde apunta la recta que entra en la pieza, de -1 a 1 (determineFocusDistance) */
-function focusOf(el, p, other) {
-  const cx = el.x + el.width / 2, cy = el.y + el.height / 2, dx = p[0] - other[0], dy = p[1] - other[1], L = Math.hypot(dx, dy) || 1;
-  const dist = (dx * (cy - p[1]) - dy * (cx - p[0])) / L, half = (Math.abs(dy) * el.width + Math.abs(dx) * el.height) / (2 * L) || 1;
-  return Math.max(-1, Math.min(1, r2(dist / half * 1e4) / 1e4)) || 0;
+/* `focus` de las flechas rectas y curvas, con la misma cuenta que Excalidraw (determineFocusDistance): dónde corta la recta que
+   entra en la pieza a sus diagonales, o a sus ejes si es un rombo. Si no coincide, la flecha se tuerce al mover la pieza. */
+function focusOf(el, b, a) {
+  const { x, y, width: w, height: h } = el, cx = x + w / 2, cy = y + h / 2, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (!L) return 0;
+  const sign = -Math.sign(dx * (b[1] - cy) - dy * (b[0] - cx)), far = Math.max(w, h) * 2, end = [b[0] + dx / L * far, b[1] + dy / L * far], rhomb = el.type === 'diamond';
+  const axes = rhomb ? [[[cx, y - h], [cx, y + h * 2], h / 2], [[x - w, cy], [x + w * 2, cy], w / 2]] : [[[x - w, y - h], [x + w * 2, y + h * 2]], [[x + w * 2, y - h], [x - w, y + h * 2]]], half = Math.hypot(w, h) / 2;
+  const hits = axes.map(([p, q, l]) => { const c = cross(b, end, p, q); return c && { c, l: l || half }; }).filter(Boolean).sort((g, k) => Math.hypot(g.c[0] - b[0], g.c[1] - b[1]) - Math.hypot(k.c[0] - b[0], k.c[1] - b[1]));
+  const f = hits.map(({ c, l }) => sign * Math.hypot(c[0] - cx, c[1] - cy) / l).sort((g, k) => Math.abs(g) - Math.abs(k))[0] || 0;
+  return Math.round(f * 1e6) / 1e6 || 0;
+}
+/* cruce de dos segmentos */
+function cross(a, b, c, d) {
+  const rx = b[0] - a[0], ry = b[1] - a[1], sx = d[0] - c[0], sy = d[1] - c[1], k = rx * sy - ry * sx; if (Math.abs(k) < 1e-9) return null;
+  const t = ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / k, u = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / k; return t < 0 || t > 1 || u < 0 || u > 1 ? null : [a[0] + rx * t, a[1] + ry * t];
 }

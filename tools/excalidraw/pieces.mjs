@@ -84,7 +84,7 @@ export async function pieces(engine) {
   const flow = f => (m, G, o) => { m.inst.showView('flow:' + f); return sequenceOf(m, o); };
   s = await draw(C.SEQUENCE, { prefix: 'gx.secuencia' }, flow('f'));
   const part = (sc, piece, id) => { const q = sc.parts.find(x => x.piece === piece && (!id || x.id === id)); if (!q) throw new Error('Falta en la secuencia: ' + piece); return q.els; };
-  for (const [k, name] of Object.entries(C.SEQ_MESSAGES)) add('secuencia/mensaje-' + k, `Secuencia · ${name}`, part(s, 'secuencia/mensaje-' + k), 'principal');
+  for (const [k, name] of Object.entries(C.SEQ_MESSAGES)) add('secuencia/mensaje-' + k, `Secuencia · ${name}`, part(s, 'secuencia/mensaje-' + k).map(e => ({ ...e, groupIds: e.groupIds.slice(0, 1) })), 'principal');
   add('secuencia/nota', 'Secuencia · Nota', part(s, 'secuencia/nota'), 'principal'); add('secuencia/fase', 'Secuencia · Fase', part(s, 'secuencia/fase'), 'principal');
   /* los participantes, con una línea de vida corta: se estira al usarla */
   s = await draw({ ...C.SEQUENCE, flows: [{ ...C.SEQUENCE.flows[0], messages: C.SEQUENCE.flows[0].messages.slice(1, 5) }] }, { prefix: 'gx.secuencia' }, flow('f'));

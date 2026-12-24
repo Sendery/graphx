@@ -49,12 +49,12 @@ export function sceneOf(mounted, GraphX, { prefix = 'x', edgeName } = {}) {
     /* el camino crítico va debajo, como otra flecha vinculada: así acompaña a la conexión */
     if (crit) { const c = strokeOf(css, crit, canvas); res.push(...arrow(eid + '.critica', pts, { ...ends, startHead: null, endHead: null, ...c, piece: 'conexion/critica' })); }
     /* el avance, igual de tenue: el porcentaje ya lo dice la pastilla y la etiqueta tiene que leerse encima */
-    if (part) { const c = strokeOf(css, part, canvas), n = parseFloat(part.style.strokeDasharray); if (n > 0) res.push(lineElement(eid + '.avance', cut(pts, n), { stroke: c.stroke, sw: 7, opacity: 40 })); }
+    if (part) { const c = strokeOf(css, part, canvas), n = parseFloat(part.style.strokeDasharray); if (n > 0) res.push(lineElement(eid + '.avance', cut(pts, n), { stroke: c.stroke, sw: 7, opacity: 40, groups: [eid + '.marcas'] })); }
     if (done) Object.assign(st, { stroke: strokeOf(css, done, canvas).stroke, sw: 3 });
     res.push(...arrow(eid, pts, { ...ends, startHead: mk('marker-start'), endHead: mk('marker-end'), ...st, label, piece: kind }));
     /* cardinalidades, signo, retraso y señales: sueltas, junto a su trazo */
     const extra = [...g.children].filter(c => /gx-(eend|epol|edelay|sg|sig-p)/.test(c.getAttribute('class') || '')).flatMap(c => convert(c, css, { self: true }));
-    if (extra.length) res.push(...assemble(extra, { id: eid + '.marcas', bg: canvas, base: () => false, bind: false, group: extra.length > 1 }).els);
+    if (extra.length) res.push(...assemble(extra, { id: eid + '.marcas', bg: canvas, base: () => false, bind: false, group: extra.length > 1 || res[0].id === eid + '.avance' || !!(res[1] && res[1].id === eid + '.avance') }).els);
     return res;
   }
   function uniq(id) { let k = id, n = 2; while (els.some(e => e.id === k)) k = `${id}-${n++}`; return k; }
@@ -86,7 +86,8 @@ function curvePoints(d, steps = 4) {
 }
 
 /* ---------- secuencia ---------- */
-/* Los mensajes se enganchan a una zona invisible sobre la línea de vida, que va en el grupo de su participante */
+/* La línea de vida lleva una zona invisible a la que enganchar mensajes nuevos. Los que ya hay tienen cada uno su punto, porque
+   contra un recipiente tan alto y estrecho Excalidraw no mantiene la altura. Zona y puntos van en el grupo del participante */
 export function sequenceOf(mounted, { prefix = 'x' } = {}) {
   const { host, inst } = mounted, css = cascade(host.ownerDocument), S = inst.state, canvas = css.color(host, '--gx-canvas') || parseColor(css.variable(host, '--gx-canvas')) || [255, 255, 255, 1];
   const world = host.querySelector('.gx-seq .gx-world'), els = [], anchors = new Map(), nest = new Map(), q = sel => [...world.querySelectorAll(sel)], ids = new Set(), parts = [];
@@ -117,9 +118,16 @@ export function sequenceOf(mounted, { prefix = 'x' } = {}) {
     if (B && (self || Math.abs(last[0] - (B.x + 7)) < 14)) last[0] = edge(B, self || last[0] > raw[0][0] === false);
     const mk = k => { const v = g._line.getAttribute(k); if (!v) return null; const h = /-m-([a-z-]+?)-(?:added|modified|removed|unchanged|lit|c\w*|u\d+)\)?/.exec(v); return HEADS[(h && h[1]) || 'arrow'][0]; };
     const piece = 'secuencia/mensaje-' + (m.from == null ? 'encontrado' : m.to == null ? 'perdido' : self ? 'self' : m.kind || 'call');
+    /* rectas, no acodadas: una acodada rodearía la línea de vida entera al mover a un participante */
     const target = B && !self && Math.abs(last[0] - (B.x + 7)) > 20 && nest.get(m.to) ? nest.get(m.to) : B;
-    const flecha = arrow(gid + '.flecha', pts, { from: A, to: target, startHead: mk('marker-start'), endHead: mk('marker-end'), ...st, groups: [gid], piece }); els.push(...flecha);
-    const rest = [...g.children].filter(c => c !== g._line).flatMap(from); const r = assemble(rest, { id: gid, bg: canvas, base: () => false }); els.push(...r.els); parts.push({ piece, els: [...flecha, ...r.els] });
+    const point = (el, p, end) => {
+      if (!el || self) return null; if (el.type !== 'rectangle' || el.width !== 14) return el;
+      const q = element('rectangle', `${gid}.${end}`, { x: el.x, y: p[1] - 5, w: 14, h: 10 }, { groups: el.groupIds }); q.customData = { graphx: 'secuencia/linea' }; els.splice(els.indexOf(el) + 1, 0, q); return q;
+    };
+    /* uno a sí mismo no se engancha (Excalidraw aplastaría el lazo): va en el grupo de su participante y se mueve con él */
+    const groups = self && A ? [gid, A.groupIds[0]] : [gid];
+    const flecha = arrow(gid + '.flecha', pts, { from: point(A, pts[0], 'sale'), to: point(target, last, 'llega'), startHead: mk('marker-start'), endHead: mk('marker-end'), ...st, groups, piece, elbow: self }); els.push(...flecha);
+    const rest = [...g.children].filter(c => c !== g._line).flatMap(from); const r = assemble(rest, { id: gid, bg: canvas, base: () => false }); if (self && A) r.els.forEach(e => { e.groupIds.push(A.groupIds[0]); }); els.push(...r.els); parts.push({ piece, els: [...flecha, ...r.els] });
   });
   return { css, canvas, bg: hex(canvas), els, anchors, parts };
 }

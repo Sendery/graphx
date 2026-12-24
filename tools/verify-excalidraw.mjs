@@ -63,7 +63,7 @@ console.log('— vínculos —');
     ...['startBinding', 'endBinding'].map(k => { const b = e[k], o = b && at.get(b.elementId); return b && (!o ? `${k} a ${b.elementId}, que no existe` : !BIND.includes(o.type) ? `${k} a un ${o.type}` : !o.boundElements.some(x => x.id === e.id) ? `${b.elementId} no la reconoce` : e.elbowed && !(b.fixedPoint && b.fixedPoint.every(num)) && `${k} sin punto fijo`); })
   ]);
   const arrows = sets.flatMap(s => s[1]).filter(e => e.type === 'arrow'); ok(!bad.length, `${arrows.filter(e => e.startBinding || e.endBinding).length} flechas y ${sets.flatMap(s => s[1]).filter(e => e.containerId).length} textos vinculados en los dos sentidos`, bad);
-  const free = scenes.flatMap(([f, d]) => d.elements.filter(e => e.type === 'arrow' && !(e.startBinding && e.endBinding) && !/encontrado|perdido/.test((e.customData || {}).graphx)).map(e => `${f} · ${e.id}`)); ok(!free.length, 'en los ejemplos, todas las conexiones están enganchadas por los dos extremos', free);
+  const free = scenes.flatMap(([f, d]) => d.elements.filter(e => e.type === 'arrow' && !(e.startBinding && e.endBinding) && !/encontrado|perdido/.test((e.customData || {}).graphx) && !(/self$/.test((e.customData || {}).graphx) && e.groupIds.length > 1)).map(e => `${f} · ${e.id}`)); ok(!free.length, 'en los ejemplos, todas las conexiones están enganchadas por los dos extremos (un mensaje a sí mismo, en el grupo de su participante)', free);
 }
 console.log('— cobertura del catálogo —');
 const engine = createEngine(), { GraphX } = engine, has = new Set(items.map(i => i.id)), used = new Set(items.flatMap(i => i.elements.map(e => (e.customData || {}).graphx)).filter(Boolean));
