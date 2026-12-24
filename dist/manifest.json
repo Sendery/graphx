@@ -1,6 +1,6 @@
 {
   "version": "1.9.0",
-  "source": "972e40f00dee74fb43b5284c10e27d473dd15c89c81ba8fb2a755004fb92f760",
+  "source": "cc199d850e34ae59ddbd99fdf3dbbdf3bfc36289cb9e04433cad7b81cefca428",
   "esbuild": "0.25.12",
   "elk": {
     "version": "0.12.0",
@@ -61,9 +61,9 @@
       "sha256": "b3f1694757ae8a36c54064b9d9b0bfca50fc3960d3735f101d8f3c7d0ae93705"
     },
     "graphx-panels.min.js": {
-      "bytes": 84789,
-      "gzip": 34364,
-      "sha256": "54738f49f29fc1347ad41e8642dfd53d2eb83dfb44632f7e56b28488fe9ca1be"
+      "bytes": 84793,
+      "gzip": 34366,
+      "sha256": "755ed3953f84b2d8fa5b9cf3bb5c5de844b3df05f83065b23d5e86333837ae1b"
     },
     "graphx-tree.min.js": {
       "bytes": 10977,
@@ -71,14 +71,14 @@
       "sha256": "b3a4218d6995725308b330ef2219c6ebaf461f6b8dc9630dd239a8987b6edc0d"
     },
     "graphx-fx.min.js": {
-      "bytes": 125791,
-      "gzip": 42889,
-      "sha256": "5e5650477860a1109658ac6edfdc04c2726bcc5bc0d7d016bcdf35994fd78df1"
+      "bytes": 126240,
+      "gzip": 43083,
+      "sha256": "e9506e8745e7eb36821e2225eee2448057d584c728903e94695f6c0d2d3706bd"
     },
     "graphx.min.js": {
-      "bytes": 173951,
-      "gzip": 65676,
-      "sha256": "66c70c9430a40a4fd04d5c4496d2cfcd4e93421547b72297adf681908649cdd2"
+      "bytes": 202126,
+      "gzip": 75916,
+      "sha256": "e43240e590e08a47bcbfa181e9adfa335191a1aeb6271121a4a55d082949f229"
     },
     "graphx-mermaid.min.js": {
       "bytes": 78142,
@@ -111,9 +111,9 @@
       "sha256": "00df0d6f14927f7ba025d844815a1c50b7704836ede6501c5785ffadb4b53081"
     },
     "graphx.min.css": {
-      "bytes": 76581,
-      "gzip": 15024,
-      "sha256": "c170df1882af7c0cb49b7de60b88207434db718dc34da817688aa91d512ca037"
+      "bytes": 95551,
+      "gzip": 18936,
+      "sha256": "d56430de5c3fb18e526d8baecba6e26df8ab3e0c3e2063a3a4890127f5fb394d"
     },
     "graphx-visuals.min.css": {
       "bytes": 2281,
@@ -121,19 +121,19 @@
       "sha256": "a959eb160b6a578abf3e7f57c2335cb6eed4692632e3d2271c21c28e1c1650df"
     },
     "graphx.bundle.min.js": {
-      "bytes": 2038805,
-      "gzip": 655594,
-      "sha256": "532e0211af56a2ac7f4fb9990eb1dbe9e86e4f7bea2b8e0de38097d4b1c0614e"
+      "bytes": 2086425,
+      "gzip": 670375,
+      "sha256": "24bb83c7dd10afff321b5aa1b7d03e940ea2cc11835579b097b7dcc4f976d3e9"
     },
     "graphx.lite.min.js": {
-      "bytes": 767942,
-      "gzip": 274874,
-      "sha256": "3d8072332c2c882e2a07fe37d4f463942a1a96193d176afa8e83a4f7a8ef04dd"
+      "bytes": 815562,
+      "gzip": 289388,
+      "sha256": "dc7f2c85eebe01a7e8dd85b9ab92848a9facaad4ee183e25427a342e379720b8"
     },
     "graphx.core.min.js": {
-      "bytes": 373455,
-      "gzip": 129716,
-      "sha256": "26b91736336ef1de70f4f3d14983fdf97c453ce2d68c38dcc2d1994c3710df3e"
+      "bytes": 420622,
+      "gzip": 143908,
+      "sha256": "5903289b0c012fb34d297768950b8cfec17143f7dbc7847831be1f75e32f9a8f"
     },
     "esm/mod/shapes.mjs": {
       "bytes": 67156,
@@ -156,9 +156,9 @@
       "sha256": "e6e9c5df25fb48a5857609f8abcbf1e19243e9828de92f2475cc847b94079411"
     },
     "esm/mod/panels.mjs": {
-      "bytes": 84853,
-      "gzip": 34410,
-      "sha256": "ce014e851532cf044190747e088609c1cbbff39e33b5c8c06e5433cf02821472"
+      "bytes": 84857,
+      "gzip": 34411,
+      "sha256": "62e032325e65a6e087d190fb72738316a35c3674c294259d228ee08faa7d9cb4"
     },
     "esm/panels.mjs": {
       "bytes": 108,
@@ -176,9 +176,9 @@
       "sha256": "2c0fe5632aefbed9ca1e2c829c5157e292bba124e5f9d6033b750be0021ff2e9"
     },
     "esm/mod/fx.mjs": {
-      "bytes": 125781,
-      "gzip": 42902,
-      "sha256": "a6eba302006069b85a84c0396ae82060c0d58eb4f65d7d5015005b8e73fc7626"
+      "bytes": 126230,
+      "gzip": 43096,
+      "sha256": "bade3c65753014c31e4cf91d05d2f543bc40183fdc911bd55324fe09f6103545"
     },
     "esm/fx.mjs": {
       "bytes": 92,
@@ -186,9 +186,9 @@
       "sha256": "7cff09704d7f2ba888cab586f815a12f588f40e496c22d03223e1b17059d3ea8"
     },
     "esm/mod/core.mjs": {
-      "bytes": 174393,
-      "gzip": 65851,
-      "sha256": "6a73951309b479e4eb3eba3b88767b0a73f1ebc6a1f430bffaf4e5d2f331507c"
+      "bytes": 202568,
+      "gzip": 76087,
+      "sha256": "2a0db2ac435a40a07981b71e590e8b7afa974cb9aa088338e05c805fbfe83939"
     },
     "esm/core.mjs": {
       "bytes": 362,

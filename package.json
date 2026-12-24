@@ -20,6 +20,7 @@
     "verify:layout": "node tools/verify-layout.mjs",
     "verify:uml": "node tools/verify-uml.mjs",
     "verify:plantuml": "node tools/verify-plantuml.mjs",
+    "verify:ui": "node tools/verify-ui.mjs",
     "verify:dist": "node tools/verify-dist.mjs",
     "bench": "node tools/bench-browser.mjs",
     "tree": "node tools/tree-spec.mjs",

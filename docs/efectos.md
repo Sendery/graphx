@@ -337,6 +337,9 @@ GraphX.themes.define('acme', { brand: ['#0a5', '#fc0'], label: 'Acme' });
 GraphX.themes.list('es');               // nombre, etiqueta, descripción, colores y tipografía de cada uno
 ```
 
+Las páginas que llevan el módulo de temas muestran ese mismo selector en «Vista» → «Aspecto»; `themePicker: false`
+(en el JSON o en las opciones de `mount`) lo quita. Para añadir el módulo a una página sin tema: `--with themes`.
+
 El estudio, con los seis tipos de diagrama, el tema de tu marca y el contraste medido, es una página
 autocontenida: `node examples/temas/build.mjs estudio.html` (`--lang en` para inglés).
 

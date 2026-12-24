@@ -82,8 +82,9 @@
   /* ---------- montaje ---------- */
   function fitHeight() {
     const el = host.firstElementChild; if (!el) return;
-    const bar = el.querySelector('.gx-bar');
-    const h = Math.max(240, stage.clientHeight - (bar ? bar.offsetHeight : 48) - 22);
+    /* lo que el motor pone alrededor del lienzo: la barra, los controles cuando van debajo y el recorrido sin empezar */
+    const around = [...el.children].filter(c => c.matches('.gx-bar, .gx-tools, .gx-tour:not(.on)') && c.offsetHeight);
+    const h = Math.max(240, stage.clientHeight - (around.length ? around.reduce((t, c) => t + c.offsetHeight + 10, 0) : 58) - 12);
     el.style.setProperty('--gx-h', h + 'px');
   }
   async function mount(b) {

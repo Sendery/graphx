@@ -147,7 +147,7 @@ o, desde JS: `const g = GraphX.mount(elemento, spec, { height: 640, lang: 'es', 
 efectos, §8; los dos mandan sobre el JSON). La instancia expone `ready`, `expandTo(n)`, `reveal(id)`,
 `select(id)`, `goStep(i)`, `showView('flow:<id>')`, `setPresent(bool)`, `setExplore(bool)`,
 `setDirection('right'|'down')`, `setMinimap(bool)`, `setData(cambios)`, `playFlow()`, `stopFlow()`, `timeline`,
-`blast(id)`, `clearBlast()`, `filterOwners(ids)`, `colorOwners(bool)` y `destroy()`.
+`blast(id)`, `clearBlast()`, `filterOwners(ids)`, `colorOwners(bool)`, `showHelp(bool)`, `refreshTools()` y `destroy()`.
 
 `safeArea()` devuelve `{ w, h, spots }`: el tamaño del lienzo y los rectángulos que tapan los elementos flotantes
 (§3.1).
@@ -207,7 +207,9 @@ Sirven para enlazar vistas: abrir otro diagrama al entrar en una pieza, o guarda
 | | `graphTab` | `false` — solo secuencia: sin vista de grafo; las piezas son solo participantes y pulsarlas ilumina sus mensajes |
 | | `layout` | `{ "lanes": "strict" \| "flow", "frames": true \| false, "cycles": "dfs" \| "order", "backEdges": "route", "cards": "fit", "trunks": false, "adapt": false, "orient": "auto", "fit": "all" }` — orden de carriles fijo o libre; marcos de fondo (con marcos, las piezas de un carril abierto se colocan sueltas y el carril se dibuja alrededor: las aristas lo cruzan sin quiebros); cómo se rompen los ciclos (`dfs` u `order`: el motor recorre en profundidad desde lo escrito primero y solo vuelven atrás las aristas de retorno, como en dagre/Mermaid); `route`: ELK traza también las aristas que vuelven atrás (esquivan piezas) en vez de arcos. Por defecto todas las tarjetas miden lo que la más ancha del diagrama (`cards: "fit"`: cada una a su texto), las aristas con el mismo destino, tipo y etiqueta llegan juntas por un tronco con una sola etiqueta (`trunks: false` las separa) y lo que solo tiene aristas de salida empieza en la primera columna. `adapt`, `orient` y `fit` deciden cómo se ajusta al lienzo (§3.1) |
 | | `collapsed` | ids que arrancan plegados aunque su nivel diga lo contrario |
+| | `hints` | `false` — sin la explicación de la primera visita |
 | | `minimap` | `false` — abre con el minimapa oculto (se abre desde el borde o con la tecla `m`) |
+| | `themePicker` | `false` — quita «Aspecto» del menú «Vista». Solo sale en las páginas que llevan el módulo de temas |
 | | `fx` | efectos: un preset (`"vivid"`, `"neon"`…), un objeto o `false` — ver §8 |
 | | `statuses` | estados propios `{ "<clave>": { "label", "color" } }` — ver §4.1 |
 | | `legend` | `{ "edges": [{ "label", "style", "color", "rel", "head", "tail", "line" }], "kinds": { "<kind>": "etiqueta" }, "delta": false }` — ver §4.1 |
@@ -267,12 +269,14 @@ Sirven para enlazar vistas: abrir otro diagrama al entrar en una pieza, o guarda
 
 ## 3 · Lo que hace el motor por ti
 
+Los controles, los atajos y el modo estrecho se explican en [interfaz.md](interfaz.md).
+
 - **Layout** jerárquico con ELK: carriles en orden, contenedores anidados, aristas ortogonales;
   las que van hacia atrás salen como arcos para no abrir canales vacíos.
-- **Niveles**: selector de profundidad, ⊕/⊖, `+N` en la tarjeta o `−` en la cabecera para abrir o plegar en su sitio.
+- **Niveles**: selector de profundidad, «Expandir todo» y «Plegar todo» en el menú «Vista», `+N` en la tarjeta o `−` en la cabecera para abrir o plegar en su sitio.
 - **Doble clic** en una pieza: la selecciona, abre su panel y la centra y acerca en el hueco que deja el panel.
 - **Tooltip** al pasar (resumen, estado, entradas y salidas) con la vecindad iluminada.
-- **Panel** al pulsar: migas de pan, acciones en una línea (◎ Centrar · ⟵ Depende de · Dependientes ⟶),
+- **Panel** al pulsar: migas de pan, acciones (Centrar · Depende de · Dependientes),
   enlaces como chips con el estado en color, ficheros, notas, métricas, los pasos del recorrido que
   la explican como números (título en el tooltip), y la vecindad como un mini-grafo (entradas · pieza ·
   salidas, cada una navegable) con la lista completa plegada en una línea.
@@ -280,14 +284,14 @@ Sirven para enlazar vistas: abrir otro diagrama al entrar en una pieza, o guarda
 - **Tarjetas** estrechas: un título largo se reparte en hasta cuatro líneas antes que ensanchar la caja o recortarse, y
   llevan el icono de cada tipo de enlace que hay en su detalle (GitHub, Jira, Notion, Claude…).
 - **Búsqueda** (tecla `/`), sin tildes; **trazado** de «de qué depende» / «qué depende de esto».
-- **Marcos** por carril con cabecera que queda fija al borde al acercarse; **↦/↧** cambia la orientación.
+- **Marcos** por carril con cabecera que queda fija al borde al acercarse; la orientación se cambia en «Vista».
 - **Minimapa** plegable con la chincheta o la tecla `m`. No sale si el diagrama se ve entero, y se recoge en su pestaña si al abrir taparía piezas; `minimap: true` lo deja siempre. Se abre con un toque y admite arrastre y flechas al recibir el foco. `minimap: false` lo abre plegado.
-  **leyenda**, «Solo cambios» (solo si el JSON trae algún `delta`), zoom con rueda (o ⌘/Ctrl + rueda) y arrastre.
+- **Leyenda**, «Solo cambios» (solo si el JSON trae algún `delta`), zoom con ⌘/Ctrl + rueda o con los botones del lienzo, y arrastre.
 - **Secuencias** por flujo con reproducción animada.
 - **Presentación**: pantalla completa, `← → espacio`, `Esc`. El recorrido también funciona en línea.
-  **■ Detener** (o `Esc`) sale del recorrido y devuelve el diagrama al estado con el que se abrió.
-- **Móvil**: en la página un dedo desplaza la página y dos mueven el diagrama; **⤢ Explorar** lo
-  pone a pantalla completa. Botones de 40–46 px.
+  **Salir** (o `Esc`) termina el recorrido y devuelve el diagrama al estado con el que se abrió.
+- **Móvil**: un dedo de arriba abajo desplaza la página y de lado mueve el diagrama; dos dedos lo mueven y amplían.
+  **Ampliar** lo pone a pantalla completa. Botones de 44 px.
 - **Se adapta al lienzo** (§3.1): cada diagrama abre a un tamaño que se lee.
 - **Tema claro/oscuro** en los tres estados (marcado claro, marcado oscuro, sin marcar); hereda
   los tokens de la página anfitriona si los define (`--ink`, `--muted`, `--hairline`, `--accent-ink`…).
@@ -673,7 +677,7 @@ node tools/tree-spec.mjs <dir> --base origin/main --html arbol.html   # el árbo
   (que entran en cascada), cada tramo de tronco toma el color del cambio más fuerte que queda por
   debajo y, al pasar por una tarjeta, se ilumina su camino desde la raíz.
 - **Teclado.** ↑ ↓ mueven el cursor, → abre (o entra), ← pliega (o sube), espacio abre el detalle.
-- **Dos orientaciones.** ↧ sangrado como `tree`; ↦ en columnas, cada carpeta centrada en sus hijos.
+- **Dos orientaciones.** En vertical, sangrado como `tree`; en horizontal, en columnas, cada carpeta centrada en sus hijos.
 - **Árboles grandes.** Con `layout.density: "auto"` (lo pone el constructor), por encima de 140 ficheros
   a la vista cada fichero pasa a una línea; `"compact"` lo fuerza. Buscar pide dos letras y mira la
   ruta solo si la consulta lleva `/`.

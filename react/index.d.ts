@@ -187,6 +187,7 @@ export interface GraphXMountOptions {
   /** Manda sobre el `theme` del JSON. */
   theme?: GraphXTheme;
   minimap?: boolean;
+  hints?: boolean;
   title?: string;
   /** Recibe los eventos del diagrama sin escuchar el DOM. */
   on?: GraphXEventHandler;
@@ -390,6 +391,8 @@ export interface GraphXInstance {
   showView(view: string): void;
   setPresent(on: boolean): void;
   setExplore(on: boolean): void;
+  showHelp(on?: boolean): void;
+  refreshTools(): void;
   resetView(): void;
   /** Filtra por rutas: deja abiertas solo las ramas que llevan a esas piezas (ids o una función). */
   filter(sel: string[] | ((node: GraphXShapeNode & { id: string }) => boolean), opts?: { label?: string; prune?: boolean; fit?: boolean }): Promise<void>;

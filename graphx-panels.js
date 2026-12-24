@@ -857,7 +857,7 @@ ${['ok', 'warn', 'crit', 'info', 'none'].map(t => `.gx-pn-tip .t-${t} { --s: var
     function light(pn, s) { pn.classList.toggle('hl', s != null); pn.querySelectorAll('[data-s]').forEach(x => x.classList.toggle('on', x.getAttribute('data-s') === s)); }
     const legOf = t => (t && t.closest ? t.closest('.gx-pn-lg') : null), pin = pn => (pinned && pinned.pn === pn ? pinned.s : null);
     let queued = null;
-    const onMove = ev => { if (ev.pointerType === 'touch') return; const first = !queued; queued = ev; if (first) later(() => { const e = queued; queued = null; if (!dead) probe(e); }); };
+    const onMove = ev => { if (ev.pointerType === 'touch') return; const first = !queued; queued = ev; if (first) later(() => { const e = queued; queued = null; if (e && !dead) probe(e); }); };
     const onOver = ev => { const g = legOf(ev.target); if (g) light(g.closest('.gx-pn'), g.getAttribute('data-s')); }, onOut = ev => { const g = legOf(ev.target); if (g && !g.contains(ev.relatedTarget)) { const pn = g.closest('.gx-pn'); light(pn, pin(pn)); } };
     const onLeave = () => { queued = null; later(() => { if (!queued) clear(); }); }, onDown = ev => { if (ev.pointerType === 'touch') probe(ev); };
     const onClick = ev => { const g = legOf(ev.target); if (!g) return; ev.stopPropagation(); const pn = g.closest('.gx-pn'), s = g.getAttribute('data-s'); if (pinned && pinned.pn !== pn) light(pinned.pn, null); pinned = pin(pn) === s ? null : { pn, s }; light(pn, pin(pn)); };
