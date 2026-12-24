@@ -1615,16 +1615,20 @@
   /* En `A@{ shape: rect, heat: 310, spark: "1 2 3", owner: pagos }` (las claves que Mermaid no conoce) o en un
      comentario `%% @gx A { "blocks": [ … ] }` (JSON). `%% @gx { … }` sin id va a la raíz: fx, owners, timeline… */
   const NODE_RICH = ['icon', 'iconSize', 'iconColor', 'iconEffect', 'finish', 'module', 'heat', 'spark', 'unit', 'progress', 'alert', 'owner', 'value', 'change', 'good', 'min', 'max', 'target', 'thresholds', 'decimals', 'parts', 'summary', 'subtitle', 'metrics', 'blocks', 'links', 'notes', 'status', 'color', 'tags', 'kind', 'files', 'delta',
+    'queue', 'updatedAt', 'age', 'duration', 'latency', 'before',
     /* la forma y sus datos, para lo que Mermaid no sabe dibujar (kpi, gauge, tablas…): solo desde `%% @gx id {…}` */
     'shape', 'maxWidth', 'maxRows', 'rows', 'span', 'score', 'badge', 'avatar', 'fill', 'textColor', 'frame', 'details_html'];
-  const EDGE_RICH = ['rate', 'speed', 'weight', 'emphasis', 'summary', 'data', 'trigger', 'animated', 'label', 'delta', 'color', 'head', 'tail', 'headLabel', 'tailLabel', 'links', 'curve'];
-  const ROOT_RICH = ['iconSize', 'fx', 'owners', 'timeline', 'statuses', 'tour', 'filters', 'legend', 'title', 'summary', 'initialDepth', 'focus', 'flows'];
-  const NUMERIC = { iconSize: 1, heat: 1, progress: 1, value: 1, change: 1, min: 1, max: 1, target: 1, decimals: 1, rate: 1, weight: 1 };
+  const EDGE_RICH = ['rate', 'speed', 'weight', 'emphasis', 'summary', 'data', 'trigger', 'animated', 'label', 'delta', 'color', 'head', 'tail', 'headLabel', 'tailLabel', 'links', 'curve',
+    'progress', 'latency', 'retry', 'error', 'queue', 'protocol', 'duration', 'before'];
+  const ROOT_RICH = ['iconSize', 'fx', 'theme', 'owners', 'timeline', 'statuses', 'tour', 'filters', 'legend', 'title', 'summary', 'initialDepth', 'focus', 'flows'];
+  const NUMERIC = { iconSize: 1, heat: 1, progress: 1, value: 1, change: 1, min: 1, max: 1, target: 1, decimals: 1, rate: 1, weight: 1, latency: 1, retry: 1, duration: 1 };
   const toNums = v => (Array.isArray(v) ? v : String(v).replace(/[[\]]/g, '').split(/[\s,;]+/)).map(Number).filter(x => isFinite(x));
   function richVal(k, v) {
     if (typeof v !== 'string') return v;
     if (NUMERIC[k]) { const x = parseFloat(v.replace(',', '.')); return isFinite(x) ? x : undefined; }
     if (k === 'spark' || k === 'thresholds') return toNums(v);
+    /* `queue: 930/1000` */
+    if (k === 'queue') { const [q, max] = v.split('/').map(x => parseFloat(x.replace(',', '.'))); return isFinite(q) ? (max > 0 ? { value: q, max } : q) : undefined; }
     if (k === 'tags') return v.split(/[\s,;]+/).filter(Boolean);
     if (k === 'animated') return /^(true|1|yes|sí|si)$/i.test(v);
     return v;
@@ -1651,7 +1655,7 @@
 
   /* ---------- tema y look de Mermaid → tema y efectos de GraphX ---------- */
   /* `%%{init: { "theme": "forest", "themeVariables": {…} }}%%` o, en el frontmatter, `config: theme / look /
-     themeVariables`. Los temas con nombre se traducen a tokens de GraphX (en claro y en oscuro); las
+     themeVariables`. Los temas de Mermaid con nombre se traducen a tokens de GraphX (en claro y en oscuro); las
      variables de `base`, a los tokens equivalentes; `look: handDrawn` enciende el trazo a mano. */
   const HEX = /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla)\([0-9.,%\s/+-]+\))$/i;
   const MM_THEMES = {
@@ -1696,6 +1700,9 @@
     const out = {};
     const named = MM_THEMES[String(theme || '').toLowerCase()];
     if (named) out.theme = { light: Object.assign({}, named.light), dark: Object.assign({}, named.dark) };
+    /* `theme: atardecer`: un tema de GraphX con nombre, si el módulo de temas está cargado */
+    const TH = !named && theme && global.GraphX && global.GraphX.themes, mine = TH ? TH.nameOf(theme) : null;
+    if (mine && TH.names.includes(mine)) out.theme = mine;
     const own = {};
     Object.keys(VAR_TOKENS).forEach(k => { if (typeof vars[k] === 'string' && HEX.test(vars[k].trim())) own[VAR_TOKENS[k]] = vars[k].trim(); });
     if (Object.keys(own).length) {
@@ -1706,7 +1713,8 @@
         own.muted = own.ink === '#1f2328' ? '#4a525c' : '#c2c9d1';
       }
       if (own['card-line'] && !own.accent) own.accent = own['card-line'];
-      out.theme = { light: Object.assign((out.theme && out.theme.light) || {}, own), dark: Object.assign((out.theme && out.theme.dark) || {}, own) };
+      if (typeof out.theme === 'string') out.theme = { name: out.theme, light: own, dark: own };
+      else out.theme = { light: Object.assign((out.theme && out.theme.light) || {}, own), dark: Object.assign((out.theme && out.theme.dark) || {}, own) };
     }
     if (look === 'handDrawn') out.fx = { sketch: true };
     else if (look === 'neo') out.fx = { glow: true, gradient: true };

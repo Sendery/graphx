@@ -147,5 +147,26 @@ console.log('— selector y temas propios —');
   ok(l.every((x, i) => x.label && x.about && e[i].label && e[i].about && x.light.colors.length === 8 && x.alias), '`list` da nombre, descripción y muestra, en español y en inglés');
 }
 
+console.log('— Mermaid y React —');
+{
+  const m = await mount(base());
+  m.w.eval(R('graphx-mermaid.js'));
+  const F = t => m.w.GraphX.fromMermaid(t).spec;
+  ok(F('---\nconfig:\n  theme: atardecer\n---\nflowchart LR\nA-->B').theme === 'atardecer' && F('%%{init: {"theme":"mint"}}%%\nflowchart LR\nA-->B').theme === 'menta', 'Mermaid: `theme` admite un tema de GraphX en el frontmatter y en init');
+  ok(F('%%{init: {"theme":"forest"}}%%\nflowchart LR\nA-->B').theme.light.accent === '#13540c' && !F('%%{init: {"theme":"default"}}%%\nflowchart LR\nA-->B').theme, 'Mermaid: sus propios temas siguen igual');
+  ok(F('%% @gx { "theme": { "brand": ["#0b6e4f"] } }\nflowchart LR\nA-->B').theme.brand[0] === '#0b6e4f', 'Mermaid: un tema de marca en `%% @gx`');
+  const s = F('flowchart LR\nA e1@--> B\ne1@{ latency: 120, retry: 2, error: 503, protocol: grpc }\nB@{ queue: "930/1000", age: 15m }'), e = s.edges[0], b = s.nodes.find(n => n.label === 'B');
+  ok(e.latency === 120 && e.retry === 2 && String(e.error) === '503' && e.protocol === 'grpc' && b.queue.value === 930 && b.queue.max === 1000 && b.age === '15m', 'Mermaid: las señales en @{…}');
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  m.w.eval(R('node_modules/react/umd/react.development.js')); const React = m.w.React;
+  m.w.eval(R('node_modules/react-dom/umd/react-dom.development.js')); m.w.eval(R('react/graphx-react.js'));
+  const box = m.w.document.createElement('div'); m.w.document.body.appendChild(box);
+  const C = m.w.GraphXReact.GraphX, spec = base(); let inst = null, n = 0;
+  const root = m.w.ReactDOM.createRoot(box), draw = theme => root.render(React.createElement(C, { spec, theme, onReady: i => { inst = i; n++; } }));
+  draw('menta'); await wait(900); const t0 = inst.theme; draw('pop'); await wait(900);
+  ok(t0 === 'menta' && inst.theme === 'pop' && n === 1, 'React: cambiar `theme` no vuelve a montar el diagrama');
+  root.unmount();
+}
+
 console.log('\n' + (fail.length ? `FALLOS (${fail.length}):\n - ` + fail.join('\n - ') : '✅ Sin fallos'));
 process.exit(fail.length ? 1 : 0);
