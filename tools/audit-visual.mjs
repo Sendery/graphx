@@ -14,7 +14,8 @@
  *   clip     textos más anchos que la tarjeta que los contiene
  *   use      parte del lienzo que ocupa el diagrama
  *   bar      alto de la barra superior; hscroll: la página se desborda en horizontal
- * --baseline compara con un --json anterior y termina con error si algo empeora.
+ * --baseline compara con un --json anterior y termina con error si algo empeora: piezas tapadas, solapes, textos
+ * cortados, partes fuera sin aviso, o un texto que baja y se queda por debajo de 11 px (12 en un móvil).
  *
  * Necesita Playwright (`playwright` instalado o PLAYWRIGHT=/…/playwright/index.mjs) y, si su Chromium no está,
  * CHROMIUM=/ruta/al/ejecutable. */
@@ -109,9 +110,17 @@ await Promise.all(Array.from({ length: 4 }, async () => {
   }
 }));
 
+/* texto que se lee sin esfuerzo: la referencia de cada tamaño */
+const GOAL = k => (/ mobile$/.test(k) ? 12 : 11);
+/* un fichero de datos que no monta ninguna pieza (un catálogo de bloques, un atlas) no es un diagrama: no cuenta */
+Object.keys(results).forEach(k => { if (!results[k].error && !results[k].nodes) { delete results[k]; console.log(`· ${k}: sin piezas, no se mide`); } });
 const keys = Object.keys(results).sort();
 console.log('diagrama · vista'.padEnd(46) + ['piezas', 'px10', 'px50', 'zoom', 'ven', 'out', 'cover', 'solape', 'clip', 'uso', 'barra'].map(x => x.padStart(7)).join(''));
 for (const k of keys) { const r = results[k]; console.log(k.padEnd(46) + (r.error ? '  ' + r.error : [r.nodes, r.p10, r.p50, r.zoom, r.seen, r.out, r.covered, r.overlap, r.clip, r.use, r.bar].map(x => String(x ?? '–').padStart(7)).join('') + (r.hscroll ? '  ↔' : ''))); }
+for (const v of views) {
+  const rs = keys.filter(k => k.endsWith(' · ' + v) && !results[k].error).map(k => results[k]), mid = f => rs.map(f).sort((a, b) => a - b)[rs.length >> 1];
+  if (rs.length) console.log(`${v}: ${rs.length} diagramas · texto mediano ${mid(r => r.p50)} px · ${rs.filter(r => r.p50 < 9).length} por debajo de 9 px · ${rs.filter(r => r.seen === 1).length} se ven enteros · ${rs.filter(r => r.seen < 1 && r.out && !r.more).length} cortados sin avisar`);
+}
 errors.forEach(e => console.log('✗ ' + e));
 if (opt('--json')) fs.writeFileSync(opt('--json'), JSON.stringify(results, null, 1));
 
@@ -133,7 +142,7 @@ if (opt('--baseline')) {
   const base = JSON.parse(fs.readFileSync(opt('--baseline'), 'utf8'));
   for (const k of keys) {
     const a = base[k], b = results[k]; if (!a || a.error) continue;
-    const w = [b.error && 'error', b.p50 < a.p50 * .93 && `texto ${a.p50}→${b.p50}px`, b.seen < 1 && b.out && !b.more && 'recorta sin avisar', ...['covered', 'overlap', 'clip'].map(m => b[m] > a[m] && `${m} ${a[m]}→${b[m]}`), b.hscroll && !a.hscroll && 'desborde'].filter(Boolean);
+    const w = [b.error && 'error', b.p50 < a.p50 * .93 && b.p50 < GOAL(k) && `texto ${a.p50}→${b.p50}px`, b.seen < 1 && b.out && !b.more && 'recorta sin avisar', ...['covered', 'overlap', 'clip'].map(m => b[m] > a[m] && `${m} ${a[m]}→${b[m]}`), b.hscroll && !a.hscroll && 'desborde'].filter(Boolean);
     if (w.length) { worse++; console.log(`✗ peor · ${k}: ${w.join(', ')}`); }
   }
   console.log(worse ? `✗ ${worse} vistas empeoran` : '✓ ninguna vista empeora');

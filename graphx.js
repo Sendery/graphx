@@ -2013,6 +2013,10 @@
         const a = prevRects.get(o.anchor), b = L.rects.get(o.anchor);
         camTo = { k: S.cam.k, x: S.cam.x - (b.x - a.x) * S.cam.k, y: S.cam.y - (b.y - a.y) * S.cam.k };
         S.aim = null;
+      } else if (o.hold && L.rects.has(o.hold.id) && !S.whole) {
+        const r = L.rects.get(o.hold.id), v = viewSize(), k = Math.max(S.cam.k, readK(v) * READ_OK);
+        camTo = { k, x: clamp(v.w * o.hold.fx, r.w * k / 2, v.w - r.w * k / 2) - (r.x + r.w / 2) * k, y: clamp(v.h * o.hold.fy, r.h * k / 2, v.h - r.h * k / 2) - (r.y + r.h / 2) * k };
+        S.aim = null;
       } else if (o.focus) camTo = (S.aim = () => camFor(bboxOf(o.focus.nodes, o.focus.edges) || S.bbox, o.pad))();
       else if (o.fit || prevRects.size === 0) camTo = (S.aim = () => fitCam(S.bbox))();
       const camTurn = camTo ? ++camEpoch : 0;
@@ -2277,6 +2281,8 @@
       const leaves = items.filter(r => !r.head); if (!leaves.length) return [];
       const down = flowDown(), at = r => (down ? r.y : r.x);
       const first = Math.min(...leaves.map(at)), layer = leaves.filter(r => at(r) < first + 40), into = new Set(S.vedges.filter(v => !v.back).map(v => v.to));
+      /* en un dibujo partido en filas la primera capa no dice nada: manda la primera pieza escrita sin entradas */
+      if (S.plan && S.plan.wrap && !MODE) { const one = leaves.filter(r => !into.has(r.id)).sort((p, q) => M.get(p.id).order - M.get(q.id).order)[0]; if (one) return [one]; }
       const src = MODE ? [] : layer.filter(r => !into.has(r.id));
       return (src.length ? src : layer).sort((p, q) => (MODE ? p.y - q.y || p.x - q.x : M.get(p.id).order - M.get(q.id).order)).slice(0, 3);
     }
@@ -2306,7 +2312,7 @@
       if (!S.miniForced && (S.minimap || S.tucked)) {
         const m = { x: mini.offsetParent && !S.tucked ? mini.offsetLeft : 12, w: S.tucked ? S.tucked.w : mini.offsetWidth, h: S.tucked ? S.tucked.h : mini.offsetHeight };
         m.y = v.h - m.h - 12;
-        const over = m.w > 0 && items.some(r => !r.head && r.x * cam.k + cam.x < m.x + m.w && (r.x + r.w) * cam.k + cam.x > m.x && r.y * cam.k + cam.y < m.y + m.h && (r.y + r.h) * cam.k + cam.y > m.y);
+        const over = m.w > 0 && items.some(r => r.x * cam.k + cam.x < m.x + m.w && (r.x + r.w) * cam.k + cam.x > m.x && r.y * cam.k + cam.y < m.y + m.h && (r.y + r.h) * cam.k + cam.y > m.y);
         if (over !== !!S.tucked) { S.tucked = over ? { w: m.w, h: m.h } : null; setMinimap(!over); }
       }
       return cam;
@@ -2371,18 +2377,18 @@
     function placeMore() {
       const seq = S.view !== 'graph', c = seq ? S.seqCam : S.cam, n = { up: 0, down: 0, left: 0, right: 0 };
       const quiet = !sized() || !c || S.present || (S.tour >= 0 && !seq) || insight;
-      const v = viewSize();
+      const v = viewSize(), top = seq && S.seq && S.seq.shift ? (S.seq.pinH + S.seq.shift) * c.k + c.y : 0;
       if (!quiet) {
         const list = seq ? ((S.seq && S.seq.msgEls) || []).map(g => ({ x: Math.min(g._pts.x1, g._pts.x2), w: Math.abs(g._pts.x1 - g._pts.x2), y: g._pts.y - 8, h: 16 })) : [...S.rects].filter(([id]) => !isGroup(id)).map(([, r]) => r);
         list.forEach(r => {
           /* cuenta como «fuera» la que asoma tan poco que no se lee: menos de dos tercios */
           const x0 = r.x * c.k + c.x, y0 = r.y * c.k + c.y, w = Math.max(r.w * c.k, 1), h = r.h * c.k, m = .34;
-          const o = { up: -y0 - h * m, down: y0 + h - v.h - h * m, left: -x0 - w * m, right: x0 + w - v.w - w * m }, d = SIDES.reduce((p, q) => (o[q] > o[p] ? q : p));
+          const o = { up: top - y0 - h * m, down: y0 + h - v.h - h * m, left: -x0 - w * m, right: x0 + w - v.w - w * m }, d = SIDES.reduce((p, q) => (o[q] > o[p] ? q : p));
           if (o[d] > 0) n[d]++;
         });
       }
       /* con todo a la vista el minimapa no dice nada y quita sitio: aparece cuando hay algo fuera */
-      const all = !SIDES.some(d => n[d]) && sized() && !seq && !S.miniForced && S.bbox && S.rects.size > 0 && !!adaptive;
+      const all = !SIDES.some(d => n[d]) && sized() && !seq && !S.miniForced && S.bbox && !!adaptive;
       if (S.allSeen !== all) { S.allSeen = all; stage.classList.toggle('gx-allseen', all); }
       const any = SIDES.some(d => n[d]), spots = any ? safeArea().spots : [];
       SIDES.forEach(d => {
@@ -3315,8 +3321,8 @@
       const q = S.seq; if (!q || !q.pin || !S.seqCam) return;
       const base = stage.getBoundingClientRect(), page = stage.classList.contains('gx-stacked') && !S.present && !S.expanded2 ? Math.max(0, -base.top) : 0;
       const ctl = seqCtl.offsetHeight ? seqCtl.offsetTop + seqCtl.offsetHeight - 4 : 0, c = S.seqCam;
-      const dy = Math.min((Math.max(page, page ? 0 : ctl) - c.y) / c.k, q.bbox.h - q.pinH - 60), on = dy > 1;
-      q.pin.setAttribute('transform', `translate(0,${on ? dy : 0})`); q.pin.classList.toggle('on', on);
+      const dy = Math.min((Math.max(page, page ? 0 : ctl) - c.y) / c.k - q.skip, q.bbox.h - q.pinH - 60), on = dy > 1;
+      q.pin.setAttribute('transform', `translate(0,${on ? dy : 0})`); q.pin.classList.toggle('on', on); q.shift = on ? dy : 0;
     }
     const onScroll = () => { if (S.view !== 'graph' && stage.classList.contains('gx-stacked')) pinHeads(); };
     global.addEventListener && global.addEventListener('scroll', onScroll, { passive: true, capture: true });
@@ -3589,7 +3595,7 @@
       /* una nota a la izquierda del primer participante (o a la derecha del último) amplía el encuadre */
       const edge = small ? 4 : 20, bx = Math.min(0, minX - edge), bw = Math.max(W, maxX + edge) - bx;
       pinBg.setAttribute('x', bx - 4000); pinBg.setAttribute('width', bw + 8000); pinBg.setAttribute('y', -4000); pinBg.setAttribute('height', 4000 + headH + boxPad + 18);
-      S.seq = { f, msgEls, frames: [...gfr.children, ...gtab.children], bbox: { x: bx, y: 0, w: bw, h: H }, X, pin: V && gpin, pinH: headH + boxPad + 18, key: seqKey() };
+      S.seq = { f, msgEls, frames: [...gfr.children, ...gtab.children], bbox: { x: bx, y: 0, w: bw, h: H }, X, pin: V && gpin, skip: boxPad + 4, pinH: headH + boxPad + 18, key: seqKey() };
       seqCtl.innerHTML = `<button type="button" class="gx-btn gx-primary" data-sq="play">▶ ${esc(T.play)}</button>${f.summary ? `<span>${esc(f.summary)}</span>` : ''}`;
       seqCtl.querySelector('[data-sq=play]').onclick = playSeq;
     }
@@ -3764,6 +3770,16 @@
 
     /* --- cambios de tamaño: ventana, giro del móvil, pantalla completa, un panel que empuja la página --- */
     let roT = null, lastW = 0, lastH = 0;
+    /* la pieza que está más cerca del centro de lo que se ve, y dónde: para seguir en ella si todo se recoloca */
+    function lookingAt(w, h1) {
+      const c = S.cam; let best = null;
+      S.rects.forEach((r, id) => {
+        if (isGroup(id)) return;
+        const x = (r.x + r.w / 2) * c.k + c.x, y = (r.y + r.h / 2) * c.k + c.y, d = Math.hypot(x - w / 2, y - h1 / 2);
+        if (x > 0 && y > 0 && x < w && y < h1 && (!best || d < best.d)) best = { id, d, fx: x / w, fy: y / h1 };
+      });
+      return best;
+    }
     function resized() {
       const q = stage.getBoundingClientRect(), w = q.width, h0 = q.height;
       if (!w || S.dead || (Math.abs(w - lastW) < 1 && Math.abs(h0 - lastH) < 1)) return;
@@ -3772,7 +3788,7 @@
       if (S.seq) { if (S.view !== 'graph' && S.seq.key !== seqKey()) { stopSeq(); renderFlow(S.seq.f); growSeq(); S.seqAim = seqHome; }
         if (S.seqAim) setSeqCam(S.seqAim()); else setSeqCam({ k: S.seqCam.k, x: S.seqCam.x + dx, y: S.seqCam.y + dy }); }
       if (S.bbox) {
-        if (S.formKey !== undefined && S.formKey !== formKey()) { relayout({ fit: true }); return; }
+        if (S.formKey !== undefined && S.formKey !== formKey()) { relayout(S.aim ? { fit: true } : { fit: true, hold: lookingAt(w - 2 * dx, h0 - 2 * dy) }); return; }
         camEpoch++;
         if (S.aim) setCam(S.aim()); else setCam({ k: S.cam.k, x: S.cam.x + dx, y: S.cam.y + dy });
       }

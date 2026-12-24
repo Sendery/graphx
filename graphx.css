@@ -1,7 +1,7 @@
 /* GraphX — estilos. Todo se lee de tokens: si la página anfitriona define los suyos
    (--ink, --muted, --hairline, --surface-2, --accent-ink…) el motor los hereda. */
 .gx {
-  --gx-h: 620px;
+  --gx-h: min(620px, max(400px, 84vh)); /* nunca más alto que la ventana: lo de abajo no se vería */
   --gx-bg: var(--surface-2, #f6f7f9);
   --gx-canvas: var(--bg, #fbfbfc);
   --gx-ink: var(--ink, #1f2328);
@@ -1110,5 +1110,5 @@ html.gx-noscroll, html.gx-noscroll body { overflow: hidden; }
 .gx-stage.gx-allseen .gx-mini:not(:focus-within) { opacity: 0; visibility: hidden; pointer-events: none; }
 /* cabeceras de la secuencia: al desplazar se quedan arriba, sobre un fondo opaco */
 .gx-seq-pinbg { fill: var(--gx-canvas); opacity: 0; }
-.gx-seq-pin.on .gx-seq-pinbg { opacity: .96; }
+.gx-seq-pin.on .gx-seq-pinbg { opacity: 1; }
 .gx-ax-pt { fill: var(--gx-muted); stroke: var(--gx-canvas); stroke-width: 1.5; }
