@@ -407,6 +407,8 @@
     const kindName = k => (spec.legend && spec.legend.kinds && spec.legend.kinds[k]) || k;
     const M = G.M;
     const I = 'gx' + (++uid);
+    /* el host es de la página y sobrevive al diagrama: lo que se escucha en él se suelta en `destroy()` */
+    const hostEvents = [], onHost = (k, fn) => { host.addEventListener(k, fn); hostEvents.push([k, fn]); };
     const reduce = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const dur = reduce ? 0 : DUR;
     if (G.warn.length && global.console) console.warn('[GraphX]', G.warn.join('\n'));
@@ -4211,10 +4213,10 @@
       }, wait);
     }
     const ttOf = ev => { const b = ev.target.closest && ev.target.closest('[data-tt]'); return b && !menu.contains(b) ? b : null; };
-    host.addEventListener('pointerover', ev => { if (ev.pointerType === 'touch') return; const b = ttOf(ev); if (b) showTT(b, 350); else if (ttB) hideTT(); });
-    host.addEventListener('pointerleave', hideTT); host.addEventListener('pointerdown', hideTT);
-    host.addEventListener('focusin', ev => { const b = ttOf(ev); let kb = false; try { kb = !!b && b.matches(':focus-visible'); } catch (_) { } if (kb) showTT(b, 0); });
-    host.addEventListener('focusout', hideTT);
+    onHost('pointerover', ev => { if (ev.pointerType === 'touch') return; const b = ttOf(ev); if (b) showTT(b, 350); else if (ttB) hideTT(); });
+    onHost('pointerleave', hideTT); onHost('pointerdown', hideTT);
+    onHost('focusin', ev => { const b = ttOf(ev); let kb = false; try { kb = !!b && b.matches(':focus-visible'); } catch (_) { } if (kb) showTT(b, 0); });
+    onHost('focusout', hideTT);
 
     /* --- zoom --- */
     let pct = '', goal = null;
@@ -4273,7 +4275,7 @@
       coachEl = h('div', 'gx-coach', `<span>${esc(mod(T.coach))}</span>`, stage); coachEl.setAttribute('role', 'status');
       btn(coachEl, T.gotIt, T.gotIt).onclick = () => endCoach(true);
     });
-    ['pointerdown', 'keydown'].forEach(k => host.addEventListener(k, ev => { if (coachEl && !coachEl.contains(ev.target)) endCoach(); }));
+    ['pointerdown', 'keydown'].forEach(k => onHost(k, ev => { if (coachEl && !coachEl.contains(ev.target)) endCoach(); }));
     let help = null, helpBack = null;
     const focusables = root => [...root.querySelectorAll('a[href],button,input,select,summary,[tabindex]')].filter(e => !e.disabled && e.getAttribute('tabindex') !== '-1' && e.getClientRects().length);
     function trapTab(ev, root) {
@@ -4330,7 +4332,7 @@
     panel.addEventListener('keydown', ev => { if (ev.target.closest('.gx-grip') && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); sheetTo(panel.offsetHeight / (stage.clientHeight || 1) > .76 ? SHEET[0] : SHEET[1]); } });
 
     /* --- teclado --- */
-    host.addEventListener('keydown', ev => {
+    onHost('keydown', ev => {
       const el = ev.target, at = c => !!(el.closest && el.closest(c)), k = ev.key;
       if (k === 'Tab' && !help && (S.present || S.expanded2)) trapTab(ev, host);
       if (at('.gx-ex-matrix,.gx-ex-route,.gx-insight,.gx-help')) return;
@@ -4494,7 +4496,7 @@
         if (FX) FX.destroy();
         if (PN) PN.destroy();
         S.dead = true; S.layoutId++; clearTimeout(S.qT);
-        S.tourTok++; clearTimeout(roT);
+        S.tourTok++; clearTimeout(roT); if (global.cancelAnimationFrame) [eyeT, moreT].forEach(t => t && cancelAnimationFrame(t)); hostEvents.forEach(([k, fn]) => host.removeEventListener(k, fn)); if (lookBox) lookBox.destroy();
         closeInsights(); insightCache.clear(); clearEffects(); clearTimeout(fxTimer); fxObserver && fxObserver.disconnect();
         document.removeEventListener('visibilitychange', effectVisibility);
         if (fxMedia && fxMedia.removeEventListener) fxMedia.removeEventListener('change', effectVisibility);
