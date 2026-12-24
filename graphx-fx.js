@@ -242,7 +242,10 @@
 .gx-far .gx-lodt { opacity: .92; }
 .gx-far .gx-elabel, .gx-far .gx-eend { opacity: 0; transition: opacity .25s; }
 .gx-far.gx-lodg .gx-world:not(.gx-dim) .gx-group > .gx-ghead { opacity: .25; }
-/* retícula que sigue a la cámara */
+/* retícula que sigue a la cámara: sus variables no se heredan, o cada fotograma recalcularía los estilos de todas las piezas */
+@property --gx-gs { syntax: "*"; inherits: false; }
+@property --gx-gx { syntax: "*"; inherits: false; }
+@property --gx-gy { syntax: "*"; inherits: false; }
 .gx.gx-fx-grid > .gx-stage { background-size: var(--gx-gs, 22px) var(--gx-gs, 22px); background-position: var(--gx-gx, 0) var(--gx-gy, 0); }
 /* ---------- pieles ---------- */
 /* Orbital · símbolos encendidos sobre un fondo de estrellas. */
@@ -849,7 +852,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     host.classList.add('gx-fx');
     [['glow', cfg.glow], ['grid', cfg.grid], ['hover', cfg.hoverFlow && !reduce], ['sketch', cfg.sketch]].forEach(([k, on]) => { if (on) host.classList.add('gx-fx-' + k); });
     if (skin) host.classList.add('gx-skin-' + skin);
-    const gFx = s('g', { class: 'gx-fxl' }, world), gLod = s('g', { class: 'gx-lod' }, world);
+    const gFx = s('g', { class: 'gx-fxl' }, world), gLod = s('g', { class: 'gx-lod' }, world), scaled = [gLod];
 
     /* --- colores automáticos: por carril, grupo, tipo, equipo o profundidad, solo donde no hay color ---
        Con un tema puesto se encienden solos si el diagrama no trae colores ni cambios que contar. Se pueden
@@ -1356,6 +1359,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     }
 
     /* ---------- cámara: retícula, zoom semántico y foco ---------- */
+    let lastK = '';
     function cam(c) {
       if (!c) return;
       if (cfg.grid) {
@@ -1363,7 +1367,9 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
         stage.style.setProperty('--gx-gs', gs.toFixed(2) + 'px');
         stage.style.setProperty('--gx-gx', c.x.toFixed(1) + 'px'); stage.style.setProperty('--gx-gy', c.y.toFixed(1) + 'px');
       }
-      if (LOD) { world.style.setProperty('--gx-k', c.k.toFixed(3)); host.classList.toggle('gx-far', c.k < LOD.k); }
+      /* la escala, solo en las dos capas que la leen */
+      const k = c.k.toFixed(3);
+      if (LOD && k !== lastK) { lastK = k; scaled.forEach(g => g.style.setProperty('--gx-k', k)); host.classList.toggle('gx-far', c.k < LOD.k); }
       if (spotOn) placeSpot();
     }
 
@@ -1720,7 +1726,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     const BL = cfg.blast ? Object.assign({ mode: 'auto' }, obj(cfg.blast)) : null;
     const FORWARD = { event: 1, queue: 1, async: 1 };
     let blast = null;
-    const gBlast = s('g', { class: 'gx-blastl' });
+    const gBlast = s('g', { class: 'gx-blastl' }); scaled.push(gBlast); if (lastK) gBlast.style.setProperty('--gx-k', lastK);
     if (A.gGroups && A.gGroups.parentNode === world) world.insertBefore(gBlast, A.gGroups); else world.insertBefore(gBlast, world.firstChild);
     function computeBlast(id) {
       const start = [id, ...A.descendantsOf(id)], D = new Map(start.map(x => [x, 0])), used = new Map(), q = start.slice();

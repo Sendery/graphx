@@ -2288,6 +2288,7 @@
       const D = FX ? FX.beforeTween(items, prevRects.size === 0, dur) : dur;
       await tween(t0 => {
         const t = t0;
+        if (camTo && camTurn === camEpoch && !eyeT) box = look();
         for (const it of bandItems) {
           const r = it.from ? lerpRect(it.from, it.to, t) : it.to;
           placeBand(it.el, Object.assign({}, it.to, r), it.n);
@@ -2372,12 +2373,37 @@
     }
 
     /* --- cámara --- */
-    function setCam(c) { S.cam = c; world.setAttribute('transform', `translate(${c.x},${c.y}) scale(${c.k})`); drawMiniView(); drawSticky(); drawMore(); if (FX) FX.cam(c); }
+    /* Lo que sigue a la cámara (minimapa, cabecera fija, avisos, efectos) se dibuja con ella. Un gesto (rueda, arrastre,
+       pellizco) puede moverla varias veces por fotograma: la primera se dibuja al momento y las demás, juntas en el
+       siguiente. El tamaño del lienzo se lee antes de escribir nada: leerlo entre escrituras obliga al navegador a
+       recolocar todo el diagrama otra vez. */
+    let eyeT = 0, box = null, drawn = false, eyeDue = false;
+    const look = () => ({ stage: stage.getBoundingClientRect(), svg: svg.getBoundingClientRect() });
+    /* lo llama cada gesto: las medidas valen hasta el fotograma siguiente */
+    function eye() { if (!eyeT) { eyeT = raf(eyeFrame); box = null; } return box || (box = look()); }
+    const eyeSize = el => { const r = (box || look())[el || 'stage']; return { w: r.width || 900, h: r.height || 560 }; };
+    function eyeFrame() {
+      eyeT = 0; if (!eyeDue || S.dead) { box = null; drawn = false; return; }
+      eyeDue = false; eyeT = raf(eyeFrame); if (!box) box = look();
+      if (S.view === 'graph') { placeMore(); drawMiniView(); drawSticky(); if (FX) FX.cam(S.cam); } else { pinHeads(); placeMore(); syncZoom(); }
+      box = null;
+    }
+    /* escribe la cámara y dibuja lo que la sigue, ahora o en el próximo fotograma del gesto */
+    function follow(write, draw) {
+      if (!box) box = look();
+      write();
+      if (eyeT && drawn) { eyeDue = true; return; }
+      drawn = !!eyeT; draw(); if (!eyeT) box = null;
+    }
+    function setCam(c) {
+      S.cam = c;
+      follow(() => world.setAttribute('transform', `translate(${c.x},${c.y}) scale(${c.k})`), () => { drawMiniView(); drawSticky(); drawMore(); if (FX) FX.cam(c); });
+    }
     /* Cuando la cabecera real sale de la vista (zoom o desplazamiento), su nombre queda
        fijado al borde del lienzo, en el tramo de pantalla que ocupa su carril. */
     function drawSticky() {
-      if (!S.bands.length || S.view !== 'graph') { sticky.className = 'gx-sticky'; return; }
-      const v = viewSize(), c = S.cam, dn = S.bands[0].down;
+      if (!S.bands.length || S.view !== 'graph') { if (sticky.className !== 'gx-sticky') sticky.className = 'gx-sticky'; return; }
+      const v = eyeSize(), c = S.cam, dn = S.bands[0].down;
       const headOut = dn ? (S.bands[0].x + BAND_SIDE) * c.k + c.x < 6 : (S.bands[0].y + BAND_HEAD) * c.k + c.y < 6;
       sticky.className = 'gx-sticky' + (headOut ? ' on' : '') + (dn ? ' v' : '');
       if (!headOut) return;
@@ -2462,7 +2488,7 @@
         S.whole = true;
         const v = viewSize(), pad = v.w < 640 ? 12 : 24, k = clamp((v.w - pad * 2) / Math.max(b.w, 1), .5, 1.2);
         /* sin un alto pedido, el lienzo crece con el tablero y se recorre con el scroll de la página */
-        if (!opts.height) { host.classList.add('gx-autoh'); stage.style.setProperty('--gx-h', Math.ceil(clamp(b.h * k + pad * 2, 200, 6000)) + 'px'); if (!S.present && !S.expanded2) return { k, x: (v.w - b.w * k) / 2 - b.x * k, y: pad - b.y * k }; }
+        if (!opts.height) { box = null; host.classList.add('gx-autoh'); stage.style.setProperty('--gx-h', Math.ceil(clamp(b.h * k + pad * 2, 200, 6000)) + 'px'); if (!S.present && !S.expanded2) return { k, x: (v.w - b.w * k) / 2 - b.x * k, y: pad - b.y * k }; }
         const all = camFor(b, pad, null, 1.2);
         return all.k >= Math.min(k, .78) ? all : { k, x: (v.w - b.w * k) / 2 - b.x * k, y: pad - b.y * k };
       }
@@ -2563,23 +2589,27 @@
     function placeMore() {
       const seq = S.view !== 'graph', c = seq ? S.seqCam : S.cam, n = { up: 0, down: 0, left: 0, right: 0 };
       const quiet = !sized() || !c || S.present || (S.tour >= 0 && !seq) || insight;
-      const v = viewSize(), top = seq && S.seq && S.seq.shift ? (S.seq.pinH + S.seq.shift) * c.k + c.y : 0;
+      const v = eyeSize(), top = seq && S.seq && S.seq.shift ? (S.seq.pinH + S.seq.shift) * c.k + c.y : 0;
+      /* cuenta como «fuera» la que asoma tan poco que no se lee: menos de dos tercios */
+      const weigh = r => { const o = beyond(r, c, v, top), d = SIDES.reduce((p, q) => (o[q] - o.of[q] > o[p] - o.of[p] ? q : p)); if (o[d] > o.of[d]) n[d]++; };
       if (!quiet) {
-        const list = seq ? ((S.seq && S.seq.msgEls) || []).map(g => ({ x: Math.min(g._pts.x1, g._pts.x2), w: Math.abs(g._pts.x1 - g._pts.x2), y: g._pts.y - 8, h: 16 })) : [...S.rects].filter(([id]) => !isGroup(id)).map(([, r]) => r);
-        list.forEach(r => {
-          /* cuenta como «fuera» la que asoma tan poco que no se lee: menos de dos tercios */
-          const o = beyond(r, c, v, top), d = SIDES.reduce((p, q) => (o[q] - o.of[q] > o[p] - o.of[p] ? q : p));
-          if (o[d] > o.of[d]) n[d]++;
-        });
+        if (seq) ((S.seq && S.seq.msgEls) || []).forEach(g => weigh({ x: Math.min(g._pts.x1, g._pts.x2), w: Math.abs(g._pts.x1 - g._pts.x2), y: g._pts.y - 8, h: 16 }));
+        else S.rects.forEach((r, id) => { if (!isGroup(id)) weigh(r); });
       }
       /* con todo a la vista el minimapa no dice nada y quita sitio: aparece cuando hay algo fuera */
       const all = !SIDES.some(d => n[d]) && sized() && !seq && !S.miniForced && S.bbox && !!adaptive;
       if (S.allSeen !== all) { S.allSeen = all; stage.classList.toggle('gx-allseen', all); markMini(); }
       const any = SIDES.some(d => n[d]), spots = any ? safeArea().spots : [];
-      SIDES.forEach(d => {
-        const b = moreB[d]; b.hidden = !n[d]; if (!n[d]) return;
-        const text = T.more[d].replace('{n}', n[d]), side = d === 'left' || d === 'right';
+      /* primero los textos, luego las medidas y al final los sitios: medir entre escrituras recoloca el diagrama en cada borde */
+      const on = SIDES.filter(d => {
+        const b = moreB[d]; if (b.hidden !== !n[d]) b.hidden = !n[d]; if (!n[d]) return false;
+        const text = T.more[d].replace('{n}', n[d]);
         if (b.textContent !== text) { b.textContent = text; b.setAttribute('aria-label', T.moreAria[d].replace('{n}', n[d])); b.title = b.getAttribute('aria-label'); }
+        return true;
+      });
+      const sizes = seq ? [] : on.map(d => ({ w: moreB[d].offsetWidth, h: moreB[d].offsetHeight }));
+      on.forEach((d, i) => {
+        const b = moreB[d], side = d === 'left' || d === 'right', z = sizes[i];
         /* en el tramo libre más largo de su borde: ni debajo del minimapa ni de la leyenda */
         const size = side ? v.h : v.w, cuts = spots.filter(s => (d === 'up' ? s.y < 44 : d === 'down' ? s.y + s.h > v.h - 44 : d === 'left' ? s.x < 100 : s.x + s.w > v.w - 100)).map(s => (side ? [s.y, s.y + s.h] : [s.x, s.x + s.w])).sort((p, q) => p[0] - q[0]);
         let from = 0, best = [0, 0];
@@ -2587,7 +2617,7 @@
         const mid = Math.round((best[0] + best[1]) / 2), key = side ? 'top' : 'left';
         if (seq) { b.style[key] = mid + 'px'; return; }
         /* y dentro de ese tramo, donde no pise ninguna pieza; si ya está en un hueco, ni se mueve */
-        const half = (side ? b.offsetHeight : b.offsetWidth) / 2 + 4, deep = (side ? b.offsetWidth : b.offsetHeight) + 10;
+        const half = (side ? z.h : z.w) / 2 + 4, deep = (side ? z.w : z.h) + 10;
         const under = []; S.rects.forEach((r, id) => {
           if (isGroup(id)) return;
           const x = r.x * c.k + c.x, y = r.y * c.k + c.y, w = r.w * c.k, h = r.h * c.k;
@@ -2596,13 +2626,13 @@
         const free = p => p - half >= best[0] && p + half <= best[1] && !under.some(([p0, p1]) => p + half > p0 && p - half < p1);
         let at = parseFloat(b.style[key]);
         if (!(at >= 0) || !free(at)) { at = mid; for (let i = 0; i <= (best[1] - best[0]) / 2; i += 6) { if (free(mid - i)) { at = mid - i; break; } if (free(mid + i)) { at = mid + i; break; } } }
-        b.style[key] = at + 'px';
+        if (b.style[key] !== at + 'px') b.style[key] = at + 'px';
       });
     }
     function zoomAt(f, cx, cy, which) {
       const c = which === 'seq' ? S.seqCam : S.cam;
       /* hacia fuera, hasta ver el diagrama entero con algo de aire; hacia dentro, hasta tres veces */
-      const b = which === 'seq' ? S.seq && S.seq.bbox : S.bbox, v = viewSize();
+      const b = which === 'seq' ? S.seq && S.seq.bbox : S.bbox, v = eyeSize();
       const lo = b ? clamp(Math.min(v.w / Math.max(b.w, 1), v.h / Math.max(b.h, 1)) * .7, .05, .6) : .08;
       const k = clamp(c.k * f, Math.min(lo, c.k), 3.2);
       const nc = { k, x: cx - (cx - c.x) * (k / c.k), y: cy - (cy - c.y) * (k / c.k) };
@@ -2646,7 +2676,7 @@
       if (pinch && ptrs.size === 2) {
         const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
         const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-        const r = stage.getBoundingClientRect();
+        const r = eye().stage;
         grab();
         const c = which() === 'seq' ? S.seqCam : S.cam;
         (which() === 'seq' ? setSeqCam : setCam)({ k: c.k, x: c.x + mx - pinch.mx, y: c.y + my - pinch.my });
@@ -2659,6 +2689,7 @@
         drag.on = drag.side = false; hideTip(); capture(ev);
       }
       if (drag.moved >= 4) grab();
+      eye();
       const c = which() === 'seq' ? S.seqCam : S.cam;
       (which() === 'seq' ? setSeqCam : setCam)({ k: c.k, x: drag.cx + ev.clientX - drag.x, y: drag.cy + ev.clientY - drag.y });
     });
@@ -2679,13 +2710,13 @@
       if (ev.target.closest && ev.target.closest('.gx-panel,.gx-legend,.gx-mini,.gx-search-list,.gx-seqctl,.gx-sticky,.gx-ex-matrix,.gx-insight,.gx-help')) return;
       if (!(S.engaged || S.present || ev.ctrlKey || ev.metaKey)) { hint.classList.add('on'); clearTimeout(hint._t); hint._t = setTimeout(() => hint.classList.remove('on'), 1400); return; }
       ev.preventDefault(); grab();
-      endCoach();
+      endCoach(); eye();
       /* dos dedos en un panel táctil desplazan el lienzo, como en cualquier editor; pellizcar (o la rueda de un ratón) acerca */
       if (!ev.ctrlKey && !ev.metaKey && (ev.shiftKey || (ev.deltaMode === 0 && ev.wheelDeltaY != null && (ev.wheelDeltaY === -3 * ev.deltaY) && (ev.wheelDeltaX || ev.wheelDeltaY)))) {
         const c = which() === 'seq' ? S.seqCam : S.cam, side = ev.shiftKey && !ev.deltaX;
         (which() === 'seq' ? setSeqCam : setCam)({ k: c.k, x: c.x - (side ? ev.deltaY : ev.deltaX), y: c.y - (side ? 0 : ev.deltaY) }); return;
       }
-      const r = stage.getBoundingClientRect();
+      const r = eye().stage;
       zoomAt(Math.exp(-ev.deltaY * (ev.ctrlKey ? .01 : .0018)), ev.clientX - r.left, ev.clientY - r.top, which());
     }, { passive: false });
     let touchHints = 0;
@@ -3521,7 +3552,7 @@
     function drawMiniView() {
       syncZoom();
       if (!S.bbox || !(S.minimap || S.miniPeek)) return;
-      const v = viewSize(svg), c = S.cam, b = S.bbox;
+      const v = eyeSize('svg'), c = S.cam, b = S.bbox;
       const x = clamp(-c.x / c.k, b.x, b.x + b.w), y = clamp(-c.y / c.k, b.y, b.y + b.h);
       miniView.setAttribute('x', x); miniView.setAttribute('y', y);
       miniView.setAttribute('width', clamp((v.w - c.x) / c.k - x, 0, b.w));
@@ -3561,7 +3592,7 @@
     miniSvg.addEventListener('pointermove', ev => {
       if (miniDrag?.id !== ev.pointerId) return;
       const p = miniPoint(ev); if (!p) return;
-      miniDrag.moved = true; miniCenter(p.x + miniDrag.x, p.y + miniDrag.y);
+      eye(); miniDrag.moved = true; miniCenter(p.x + miniDrag.x, p.y + miniDrag.y);
     });
     const miniEnd = ev => {
       if (miniDrag?.id !== ev.pointerId) return;
@@ -3574,13 +3605,16 @@
     for (const evt of ['pointerup', 'pointercancel', 'lostpointercapture']) miniSvg.addEventListener(evt, miniEnd);
 
     /* --- vista de secuencia --- */
-    function setSeqCam(c) { S.seqCam = c; seqWorld.setAttribute('transform', `translate(${c.x},${c.y}) scale(${c.k})`); pinHeads(); syncZoom(); drawMore(); }
+    function setSeqCam(c) {
+      S.seqCam = c;
+      follow(() => seqWorld.setAttribute('transform', `translate(${c.x},${c.y}) scale(${c.k})`), () => { pinHeads(); syncZoom(); drawMore(); });
+    }
     const seqKey = () => { const v = viewSize(seqSvg); return !adaptive || !sized() ? '' : isNarrow(v) ? 'n' + Math.round(v.w / 24) : String(Math.round(v.w / 60)); };
     /* cabeceras a la vista: ni el desplazamiento del lienzo ni el de la página (en un móvil, donde el lienzo
        es tan alto como la secuencia) las esconde */
     function pinHeads() {
       const q = S.seq; if (!q || !q.pin || !S.seqCam) return;
-      const base = stage.getBoundingClientRect(), page = stage.classList.contains('gx-stacked') && !S.present && !S.expanded2 ? Math.max(0, -base.top) : 0;
+      const page = stage.classList.contains('gx-stacked') && !S.present && !S.expanded2 ? Math.max(0, -(box || look()).stage.top) : 0;
       const c = S.seqCam;
       const dy = Math.min((page - c.y) / c.k - q.skip, q.bbox.h - q.pinH - 60), on = dy > 1;
       q.pin.setAttribute('transform', `translate(0,${on ? dy : 0})`); q.pin.classList.toggle('on', on); q.shift = on ? dy : 0;
@@ -3591,9 +3625,9 @@
     function liftFloats() {
       let up = 0;
       if (longStage()) { const r = stage.getBoundingClientRect(), bar = compact ? tools.offsetHeight : 0; up = Math.round(clamp(r.bottom + bar - (global.innerHeight || r.bottom), 0, Math.max(0, r.height - 140))); }
-      if (up !== lift) stage.style.setProperty('--gx-lift', -(lift = up) + 'px');
+      if (up !== lift) { lift = up; [zoomBox, seqCtl].forEach(el => el.style.setProperty('--gx-lift', -up + 'px')); }
     }
-    const onScroll = () => { if (!longStage()) return; liftFloats(); if (S.view !== 'graph' && stage.classList.contains('gx-stacked')) pinHeads(); };
+    const onScroll = () => { if (!longStage()) return; box = null; liftFloats(); if (S.view !== 'graph' && stage.classList.contains('gx-stacked')) pinHeads(); };
     global.addEventListener && global.addEventListener('scroll', onScroll, { passive: true, capture: true });
     const seqHome = () => fitSeq();
     /* La secuencia se lee de arriba abajo: si no cabe entera, a lo ancho y desde el principio */
@@ -3617,7 +3651,7 @@
       const px = S.tour >= 0 ? 0 : S.view === 'graph' ? S.stackH : S.seqH;
       if (px) stage.style.setProperty('--gx-stack-h', px + 'px');
       if (stage.classList.contains('gx-stacked') !== !!px) stage.classList.toggle('gx-stacked', !!px);
-      liftFloats();
+      box = null; liftFloats();
     }
     /* los mensajes que dibujan algo en la secuencia (no marcos, notas ni activaciones). Uno encontrado
        (`from: null`, `found: true`) llega desde un punto junto a la línea de vida; uno perdido
@@ -4065,7 +4099,7 @@
     }
     bPresent.onclick = () => setPresent(!S.present);
     /* a pantalla completa el diagrama es un diálogo: el foco no sale de él */
-    const hostRole = () => { const full = S.present || S.expanded2; host.setAttribute('role', full ? 'dialog' : 'region'); if (full) host.setAttribute('aria-modal', 'true'); else host.removeAttribute('aria-modal'); };
+    const hostRole = () => { box = null; const full = S.present || S.expanded2; host.setAttribute('role', full ? 'dialog' : 'region'); if (full) host.setAttribute('aria-modal', 'true'); else host.removeAttribute('aria-modal'); };
     function syncExplore() {
       const on = S.expanded2, b = bExplore;
       face(b, on ? 'unfull' : 'full', esc(on ? T.shrink : T.enlarge)); b.setAttribute('aria-label', on ? T.exitFull : T.full); b.setAttribute('aria-pressed', String(on));
@@ -4351,6 +4385,7 @@
       return best;
     }
     function resized() {
+      box = null;
       const q = stage.getBoundingClientRect(), w = q.width, h0 = q.height;
       if (!w || S.dead || (Math.abs(w - lastW) < 1 && Math.abs(h0 - lastH) < 1)) return;
       const dx = lastW ? (w - lastW) / 2 : 0, dy = lastH ? (h0 - lastH) / 2 : 0;
