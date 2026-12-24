@@ -66,7 +66,7 @@ card.dispatchEvent(new w.PointerEvent('pointerenter', { bubbles: false, clientX:
 await wait(200);
 const tip = host.querySelector('.gx-tip');
 ok(tip.classList.contains('on') && /RunOperationJob/.test(tip.textContent), 'tooltip con la pieza al pasar');
-ok(/↗/.test(tip.textContent), 'el tooltip cuenta entradas y salidas');
+ok(/entradas \d|salidas \d/.test(tip.textContent), 'el tooltip cuenta entradas y salidas');
 ok(host.querySelector('.gx-dim') && host.querySelector('.gx-leaf[data-id="c-job"].lit'), 'al pasar se ilumina la vecindad');
 card.dispatchEvent(new w.PointerEvent('pointerleave'));
 card.dispatchEvent(new w.MouseEvent('click', { bubbles: true, detail: 1 }));
@@ -180,8 +180,10 @@ stg.dispatchEvent(new w.PointerEvent('pointerdown', { pointerType: 'touch', poin
 stg.dispatchEvent(new w.PointerEvent('pointermove', { pointerType: 'touch', pointerId: 8, clientX: 200, clientY: 250, bubbles: true }));
 stg.dispatchEvent(new w.PointerEvent('pointerup', { pointerType: 'touch', pointerId: 8, clientX: 200, clientY: 250, bubbles: true }));
 ok(JSON.stringify(S.cam) !== camA, 'y ahí un dedo ya mueve el diagrama');
-host.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(50);
-ok(!host.classList.contains('gx-expanded'), 'Esc cierra Explorar');
+const esc1 = () => host.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+if (panel.classList.contains('on')) { esc1(); await wait(50); ok(!panel.classList.contains('on') && host.classList.contains('gx-expanded'), 'Esc cierra primero la ficha abierta'); }
+esc1(); await wait(50);
+ok(!host.classList.contains('gx-expanded'), 'y después sale de la pantalla completa');
 
 console.log('— 1.3 —');
 host.querySelector('.gx-seg-b[data-depth="1"]').click(); await wait(900);

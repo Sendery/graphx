@@ -39,7 +39,7 @@
 
   const STR = {
     es: {
-      graph: 'Grafo', depth: 'Profundidad', expandAll: 'Expandir todo', collapseAll: 'Plegar todo',
+      graph: 'Grafo', depth: 'Profundidad', level: 'Nivel', expandAll: 'Expandir todo', collapseAll: 'Plegar todo',
       search: 'Buscar pieza…', onlyChanges: 'Solo cambios', legend: 'Leyenda', minimap: 'Minimapa', fit: 'Ajustar', present: 'Presentar',
       miniPin: 'Dejar el minimapa fijo', miniUnpin: 'Plegar el minimapa al borde', egoList: 'Ver la lista', inputs: 'entradas', outputs: 'salidas',
       exitPresent: 'Salir', tour: 'Recorrido guiado', step: 'Paso', of: 'de', prev: 'Anterior', next: 'Siguiente',
@@ -58,15 +58,26 @@
         dependency: 'dependencia', usage: 'uso', include: 'incluye', extend: 'extiende', import: 'importa', provides: 'interfaz ofrecida', requires: 'interfaz requerida', containment: 'contención' },
       kbd: '← → pasos · Esc salir · + − zoom · 0 ajustar · m minimapa', lane: 'Carril', diffOpen: 'Ver diff', frames: 'Marcos',
       bandAdd: 'nuevas', bandMod: 'modificadas', orient: 'Orientación', explore: 'Explorar', exitExplore: 'Cerrar',
-      touchHint: 'Dos dedos para mover el diagrama · o pulsa ⤢ Explorar', changedFiles: 'Ficheros cambiados', allChanges: 'Todos los cambios en GitHub',
+      touchHint: 'Dos dedos para mover y ampliar el diagrama', changedFiles: 'Ficheros cambiados', allChanges: 'Todos los cambios en GitHub',
       links: 'Enlaces', related: 'Relacionado en este diagrama', linkKinds: { jira: 'Jira', pr: 'PR', notion: 'Notion', artifact: 'Artefacto', doc: 'Documento', url: 'Enlace', node: 'Pieza' },
-      filesBtn: 'Ficheros', inNodes: 'en', unchangedFiles: 'Ficheros de contexto (sin cambios)', filesOf: 'ficheros', openDiff: 'Abrir diff',
+      filesBtn: 'Ficheros', inNodes: 'en', unchangedFiles: 'Ficheros de contexto (sin cambios)', filesOf: 'ficheros', fileOf: 'fichero', openDiff: 'Abrir diff',
       treeHint: 'Clic para abrir o plegar · doble clic para el panel', leafHint: 'Clic para ver el detalle · doble clic para el panel',
       showDetail: 'Ver el detalle', hideDetail: 'Ocultar el detalle', filter: 'Filtro', clearFilter: 'Quitar el filtro', matches: 'coincidencias',
-      treeOrient: 'Árbol: sangrado o columnas', treeKbd: '↑ ↓ moverse · → abrir · ← plegar · espacio detalle · intro panel'
+      treeOrient: 'Árbol: sangrado o columnas', treeKbd: '↑ ↓ moverse · → abrir · ← plegar · espacio detalle · intro panel',
+      tools: 'Herramientas del diagrama', view: 'Vista', find: 'Buscar', detail: 'Nivel de detalle', show: 'Mostrar', arrange: 'Disposición', analyze: 'Analizar',
+      full: 'Pantalla completa', exitFull: 'Salir de pantalla completa', enlarge: 'Ampliar', shrink: 'Reducir', exitTour: 'Salir', start: 'Empezar', finish: 'Terminar',
+      zoom: 'Zoom', zoomIn: 'Acercar', zoomOut: 'Alejar', zoom100: 'Ver al 100 %', fitAll: 'Ver el diagrama entero', horizontal: 'Horizontal', vertical: 'Vertical',
+      d_flow: 'Sigue las conexiones desde el origen', d_teams: 'Filtra o colorea por responsable', d_files: 'Lo que cambia, con su diff', d_matrix: 'Quién se conecta con quién, en una tabla', d_insight: 'Alcance, rutas y ciclos desde una pieza',
+      help: 'Atajos y gestos', diagram: 'diagrama', sheet: 'Cambiar el alto del panel', panel: 'Detalle', error: 'No se ha podido dibujar el diagrama', retry: 'Reintentar', empty: 'Este diagrama no tiene piezas',
+      coach: 'Arrastra para mover, {mod} + rueda para acercar y clic en una pieza para ver su detalle', gotIt: 'Entendido', steps: 'pasos', stepOne: 'paso', message: 'Mensaje',
+      found: n => `${n} ${n === 1 ? 'resultado' : 'resultados'}`,
+      keys: [['/', 'Buscar una pieza'], ['Tab', 'Entrar en el diagrama'], ['← ↑ ↓ →', 'Ir a la pieza de al lado, o mover el lienzo'], ['Intro', 'Abrir el detalle de la pieza'], ['E', 'Abrir o plegar la pieza'], ['+ −', 'Acercar y alejar'], ['0', 'Ver el diagrama entero'], ['1', 'Ver al 100 %'], ['L', 'Leyenda'], ['M', 'Minimapa'], ['V', 'Menú Vista'], ['F', 'Pantalla completa'], ['P', 'Presentar el recorrido'], ['← →', 'Paso anterior y siguiente, en el recorrido'], ['Esc', 'Cerrar o salir'], ['?', 'Esta ayuda']],
+      mouse: [['Arrastrar', 'Mover el diagrama'], ['{mod} + rueda', 'Acercar y alejar'], ['Clic', 'Ver el detalle'], ['Doble clic', 'Centrar la pieza']],
+      touch: [['Un dedo', 'De lado, mover el diagrama; arriba y abajo, la página'], ['Dos dedos', 'Mover y ampliar'], ['Toque', 'Ver el detalle'], ['Ampliar', 'El diagrama a pantalla completa']],
+      hKeys: 'Teclado', hMouse: 'Ratón', hTouch: 'Pantalla táctil'
     },
     en: {
-      graph: 'Graph', depth: 'Depth', expandAll: 'Expand all', collapseAll: 'Collapse all',
+      graph: 'Graph', depth: 'Depth', level: 'Level', expandAll: 'Expand all', collapseAll: 'Collapse all',
       search: 'Search…', onlyChanges: 'Changes only', legend: 'Legend', minimap: 'Minimap', fit: 'Fit', present: 'Present',
       miniPin: 'Pin the minimap', miniUnpin: 'Fold the minimap to the edge', egoList: 'Show the list', inputs: 'inputs', outputs: 'outputs',
       exitPresent: 'Exit', tour: 'Guided tour', step: 'Step', of: 'of', prev: 'Previous', next: 'Next',
@@ -85,12 +96,23 @@
         dependency: 'dependency', usage: 'usage', include: 'include', extend: 'extend', import: 'import', provides: 'provided interface', requires: 'required interface', containment: 'containment' },
       kbd: '← → steps · Esc exit · + − zoom · 0 fit · m minimap', lane: 'Lane', diffOpen: 'Open diff', frames: 'Frames',
       bandAdd: 'new', bandMod: 'modified', orient: 'Orientation', explore: 'Explore', exitExplore: 'Close',
-      touchHint: 'Two fingers to move the diagram · or tap ⤢ Explore', changedFiles: 'Changed files', allChanges: 'All changes on GitHub',
+      touchHint: 'Two fingers to move and zoom the diagram', changedFiles: 'Changed files', allChanges: 'All changes on GitHub',
       links: 'Links', related: 'Related in this diagram', linkKinds: { jira: 'Jira', pr: 'PR', notion: 'Notion', artifact: 'Artifact', doc: 'Doc', url: 'Link', node: 'Part' },
-      filesBtn: 'Files', inNodes: 'in', unchangedFiles: 'Context files (unchanged)', filesOf: 'files', openDiff: 'Open diff',
+      filesBtn: 'Files', inNodes: 'in', unchangedFiles: 'Context files (unchanged)', filesOf: 'files', fileOf: 'file', openDiff: 'Open diff',
       treeHint: 'Click to open or fold · double-click for the panel', leafHint: 'Click for details · double-click for the panel',
       showDetail: 'Show details', hideDetail: 'Hide details', filter: 'Filter', clearFilter: 'Clear filter', matches: 'matches',
-      treeOrient: 'Tree: indented or columns', treeKbd: '↑ ↓ move · → open · ← fold · space details · enter panel'
+      treeOrient: 'Tree: indented or columns', treeKbd: '↑ ↓ move · → open · ← fold · space details · enter panel',
+      tools: 'Diagram tools', view: 'View', find: 'Search', detail: 'Level of detail', show: 'Show', arrange: 'Layout', analyze: 'Analyze',
+      full: 'Full screen', exitFull: 'Exit full screen', enlarge: 'Enlarge', shrink: 'Reduce', exitTour: 'Exit', start: 'Start', finish: 'Finish',
+      zoom: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoom100: 'Show at 100%', fitAll: 'Show the whole diagram', horizontal: 'Horizontal', vertical: 'Vertical',
+      d_flow: 'Follows the connections from the source', d_teams: 'Filter or color by owner', d_files: 'What changes, with its diff', d_matrix: 'Who connects to whom, as a table', d_insight: 'Reach, paths and cycles from one part',
+      help: 'Shortcuts and gestures', diagram: 'diagram', sheet: 'Resize the panel', panel: 'Details', error: 'The diagram could not be drawn', retry: 'Try again', empty: 'This diagram has no parts',
+      coach: 'Drag to move, {mod} + wheel to zoom and click a part to see its details', gotIt: 'Got it', steps: 'steps', stepOne: 'step', message: 'Message',
+      found: n => `${n} ${n === 1 ? 'result' : 'results'}`,
+      keys: [['/', 'Search for a part'], ['Tab', 'Enter the diagram'], ['← ↑ ↓ →', 'Go to the next part, or move the canvas'], ['Enter', 'Open the details of the part'], ['E', 'Open or fold the part'], ['+ −', 'Zoom in and out'], ['0', 'Show the whole diagram'], ['1', 'Show at 100%'], ['L', 'Legend'], ['M', 'Minimap'], ['V', 'View menu'], ['F', 'Full screen'], ['P', 'Present the tour'], ['← →', 'Previous and next step, in the tour'], ['Esc', 'Close or exit'], ['?', 'This help']],
+      mouse: [['Drag', 'Move the diagram'], ['{mod} + wheel', 'Zoom in and out'], ['Click', 'See the details'], ['Double-click', 'Center the part']],
+      touch: [['One finger', 'Sideways moves the diagram; up and down, the page'], ['Two fingers', 'Move and zoom'], ['Tap', 'See the details'], ['Enlarge', 'The diagram in full screen']],
+      hKeys: 'Keyboard', hMouse: 'Mouse', hTouch: 'Touch screen'
     }
   };
 
@@ -154,6 +176,24 @@
   };
   /* marca de GitHub (octicon mark-github, MIT): va rellena, no en trazo */
   const GH = 'M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z';
+  /* Iconos de la interfaz: 16×16, trazo de 1.5 (los de `UI_FILL`, rellenos) */
+  const UI = {
+    search: 'M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM10.4 10.4l3.1 3.1', legend: 'M2.5 4h1.5M2.5 8h1.5M2.5 12h1.5M7 4h6.5M7 8h6.5M7 12h6.5',
+    view: 'M2.5 4.5h5M11 4.5h2.5M2.5 11.5H5M8.5 11.5h5M9.2 2.7a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM6.8 9.7a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z',
+    present: 'M2 3h12v7.5H2zM8 10.5v3M5.5 13.5h5M6.9 5v3.5l3-1.75z', full: 'M6 2.5H2.5V6M10 2.5h3.5V6M6 13.5H2.5V10M10 13.5h3.5V10', unfull: 'M2.5 6H6V2.5M13.5 6H10V2.5M2.5 10H6v3.5M13.5 10H10v3.5',
+    plus: 'M8 3.5v9M3.5 8h9', minus: 'M3.5 8h9', fit: 'M5 2.5H2.5V5M11 2.5h2.5V5M5 13.5H2.5V11M11 13.5h2.5V11M5.5 6h5v4h-5z',
+    play: 'M5 3v10l8-5z', pause: 'M4.5 3.5h2.2v9H4.5zM9.3 3.5h2.2v9H9.3z', stop: 'M4 4h8v8H4z', prev: 'M10 3.5L5.5 8l4.5 4.5', next: 'M6 3.5L10.5 8 6 12.5', close: 'M4 4l8 8M12 4l-8 8', down: 'M4 6l4 4 4-4',
+    open: 'M4.5 6L8 2.5 11.5 6M4.5 10L8 13.5l3.5-3.5', fold: 'M4.5 2.5L8 6l3.5-3.5M4.5 13.5L8 10l3.5 3.5', frames: 'M2.5 3h11v10h-11zM2.5 6h11M8 6v7',
+    dir: 'M2.5 5h8M8 2.5L10.5 5 8 7.5M13 6v7M10.5 10.5L13 13l1.5-1.5', map: 'M2 4l4-1.5 4 1.5 4-1.5v9.5l-4 1.5-4-1.5-4 1.5zM6 2.5v9.5M10 4v9.5', keys: 'M1.5 4h13v8h-13zM4 6.5h.01M6.7 6.5h.01M9.3 6.5h.01M12 6.5h.01M5 9.5h6',
+    teams: 'M6 3a2.2 2.2 0 1 0 0 4.4A2.2 2.2 0 0 0 6 3zM2 13c.3-2.4 1.8-3.6 4-3.6s3.7 1.2 4 3.6M10.5 3.3a2 2 0 0 1 0 3.8M11.8 9.7c1.3.5 2 1.6 2.2 3.3',
+    flow: 'M3.5 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5.5 8h7.5M10.5 5.5L13 8l-2.5 2.5', matrix: 'M2.5 2.5h11v11h-11zM2.5 6.2h11M2.5 9.8h11M6.2 2.5v11M9.8 2.5v11',
+    insight: 'M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15',
+    impact: 'M8 7a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM4.8 11.2a4.5 4.5 0 0 1 0-6.4M11.2 4.8a4.5 4.5 0 0 1 0 6.4M2.7 13.3a7.5 7.5 0 0 1 0-10.6M13.3 2.7a7.5 7.5 0 0 1 0 10.6',
+    effects: 'M8 2l1.3 4.7L14 8l-4.7 1.3L8 14l-1.3-4.7L2 8l4.7-1.3z', changes: 'M8 2.5v6M5 5.5h6M5 12.5h6', file: ICON.file,
+    center: 'M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM8 1.5V5M8 11v3.5M1.5 8H5M11 8h3.5', needs: 'M13.5 8H3M6.5 4.5L3 8l3.5 3.5', needed: 'M2.5 8H13M9.5 4.5L13 8l-3.5 3.5', route: 'M4 11a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM12 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM5.5 12.5H10a2.2 2.2 0 0 0 0-4.5H6a2.2 2.2 0 0 1 0-4.5h4.5', seq: 'M2.5 5h10M10 2.5L12.5 5 10 7.5M13.5 11h-10M6 8.5L3.5 11 6 13.5', graph: 'M5.5 2.5h5v3.5h-5zM2 10h5v3.5H2zM9 10h5v3.5H9zM8 6v2M4.5 10V8h7v2', warn: 'M8 2.5l6 11H2zM8 6.5v3.5M8 11.8h.01'
+  };
+  const UI_FILL = { play: 1, pause: 1, stop: 1 };
+  const uiIcon = k => `<svg class="gx-ui${UI_FILL[k] ? ' fill' : ''}" viewBox="0 0 16 16" aria-hidden="true"><path d="${UI[k]}"/></svg>`;
   /* icono de enlace por tipo; artifact y claude comparten la marca de Claude */
   const LINK_ICON = { pr: 'gh', jira: 'jira', notion: 'notion', artifact: 'claude', doc: 'doc', url: 'url', node: 'linknode' };
   const STATUS_CLASS = s => {
@@ -399,34 +439,60 @@
     if (opts.height) host.style.setProperty('--gx-h', typeof opts.height === 'number' ? opts.height + 'px' : opts.height);
 
     /* --- chrome --- */
+    /* A la vista queda lo que se usa siempre (buscar, nivel, leyenda, presentar, pantalla completa) y lo propio de este
+       diagrama (cambios, filtros, ficheros, equipos, flujo) mientras quepa; lo demás vive en el menú «Vista», con su
+       nombre entero. `placeTools` reparte los mismos botones entre la barra, el menú y, en un contenedor estrecho, la
+       barra de debajo del lienzo. */
     const bar = h('div', 'gx-bar', null, host);
     const tabs = h('div', 'gx-tabs', null, bar);
+    tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', T.view);
     const tools = h('div', 'gx-tools', null, bar);
-    const depthSeg = h('div', 'gx-seg gx-graphonly', null, tools);
-    depthSeg.setAttribute('role', 'group'); depthSeg.setAttribute('aria-label', T.depth);
-    const bExpand = btn(tools, '⊕', T.expandAll, 'gx-graphonly'), bCollapse = btn(tools, '⊖', T.collapseAll, 'gx-graphonly');
-    const searchWrap = h('div', 'gx-search gx-graphonly', null, tools);
+    tools.setAttribute('role', 'toolbar'); tools.setAttribute('aria-label', T.tools);
+    /* la cara de un botón: icono, texto y, si es un interruptor del menú, su marca */
+    const SW = '<i class="gx-sw"></i>';
+    const face = (b, icon, text, more) => { b.innerHTML = (icon ? uiIcon(icon) : '') + (text ? `<span>${text}</span>` : '') + (more || ''); return b; };
+    /* ayuda propia (nombre y atajo) en lugar del `title` del navegador */
+    const tipFor = (b, text, key) => { b.removeAttribute('title'); b.dataset.tt = text; if (key) { b.dataset.kb = key; b.setAttribute('aria-keyshortcuts', key); } return b; };
+    const searchWrap = h('div', 'gx-search gx-graphonly', uiIcon('search'), tools);
     const searchIn = h('input', null, null, searchWrap);
-    searchIn.type = 'search'; searchIn.placeholder = T.search; searchIn.setAttribute('aria-label', T.search);
+    searchIn.type = 'search'; searchIn.placeholder = T.search; searchIn.setAttribute('aria-label', T.search); searchIn.setAttribute('aria-keyshortcuts', '/');
+    h('kbd', null, '/', searchWrap);
     const searchList = h('div', 'gx-search-list', null, searchWrap);
-    searchList.id = I + '-results'; searchList.setAttribute('role', 'listbox');
+    searchList.id = I + '-results'; searchList.setAttribute('role', 'listbox'); searchList.setAttribute('aria-label', T.search);
     searchIn.setAttribute('role', 'combobox'); searchIn.setAttribute('aria-autocomplete', 'list');
     searchIn.setAttribute('aria-controls', searchList.id); searchIn.setAttribute('aria-expanded', 'false');
-    const filterPill = h('div', 'gx-filter gx-graphonly', null, tools);
-    const bOnly = btn(tools, T.onlyChanges, T.onlyChanges, 'gx-toggle gx-graphonly');
+    const bFindX = h('button', 'gx-find-x', uiIcon('close'), searchWrap);
+    bFindX.type = 'button'; bFindX.setAttribute('aria-label', T.close);
+    const depthSeg = h('div', 'gx-seg gx-graphonly', null, tools);
+    depthSeg.setAttribute('role', 'group'); depthSeg.setAttribute('aria-label', T.detail);
+    const bOnly = face(btn(tools, '', T.onlyChanges, 'gx-toggle gx-graphonly'), 'changes', esc(T.onlyChanges), SW);
+    bOnly.setAttribute('aria-pressed', 'false');
     /* sin ningún `delta` en el JSON no hay cambios que filtrar */
     if (!HAS_DELTA) bOnly.style.display = 'none';
     const filterSeg = h('div', 'gx-seg gx-filters gx-graphonly', null, tools);
-    const bFrames = btn(tools, T.frames, T.frames, 'gx-toggle gx-graphonly');
-    const bLegend = btn(tools, T.legend, T.legend, 'gx-toggle');
-    const bDir = btn(tools, '↦', T.orient, 'gx-graphonly');
-    const bFiles = btn(tools, T.filesBtn, T.changedFiles, 'gx-graphonly');
-    const bFit = btn(tools, '◎', T.fit);
-    const bExplore = btn(tools, '⤢ ' + T.explore, T.explore, 'gx-explore-b');
-    const bPresent = btn(tools, '▶ ' + T.present, T.present, 'gx-primary');
+    filterSeg.setAttribute('role', 'group'); filterSeg.setAttribute('aria-label', T.filter);
+    const filterPill = h('div', 'gx-filter gx-graphonly', null, tools);
+    const bFiles = btn(tools, '', T.changedFiles, 'gx-graphonly gx-files-b'); bFiles.dataset.desc = T.d_files;
+    /* graphx-fx.js mete aquí sus botones; `placeTools` los coloca */
+    const fxSlot = h('span', 'gx-slot', null, tools), gap = h('span', 'gx-gap', null, tools);
+    const bFind = tipFor(face(btn(tools, '', T.find, 'gx-graphonly gx-find-b'), 'search', esc(T.find)), T.find, '/');
+    const bLegend = tipFor(face(btn(tools, '', T.legend, 'gx-toggle gx-legend-b'), 'legend', esc(T.legend)), T.legend, 'L');
+    const bView = tipFor(face(btn(tools, '', T.view, 'gx-view-b'), 'view', esc(T.view), uiIcon('down').replace('gx-ui', 'gx-ui gx-car')), T.view, 'V');
+    const bPresent = tipFor(face(btn(tools, '', T.present, 'gx-present-b'), 'present', esc(T.present)), T.present, 'P');
+    const bExplore = btn(tools, '', T.full, 'gx-explore-b');
+    const menu = h('div', 'gx-menu', null, tools);
+    menu.id = I + '-menu'; menu.setAttribute('role', 'group'); menu.setAttribute('aria-label', T.view);
+    bView.setAttribute('aria-controls', menu.id); bView.setAttribute('aria-expanded', 'false');
+    const menuSec = (title, cls) => h('div', 'gx-msec' + (cls ? ' ' + cls : ''), title ? `<h4>${esc(title)}</h4>` : '', menu);
+    const SEC = { detail: menuSec(T.detail, 'gx-graphonly'), show: menuSec(T.show, 'gx-graphonly'), arrange: menuSec(T.arrange, 'gx-graphonly'), analyze: menuSec(T.analyze), help: menuSec('') };
+    const bExpand = face(btn(SEC.detail, '', T.expandAll), 'open', esc(T.expandAll)), bCollapse = face(btn(SEC.detail, '', T.collapseAll), 'fold', esc(T.collapseAll));
+    const bFrames = face(btn(SEC.show, '', T.frames, 'gx-toggle'), 'frames', esc(T.frames), SW);
+    const bMini = face(btn(SEC.show, '', T.minimap, 'gx-toggle'), 'map', esc(T.minimap), '<kbd>M</kbd>' + SW);
+    const bDir = btn(SEC.arrange, '', T.orient);
+    const bHelp = face(btn(SEC.help, '', T.help), 'keys', esc(T.help), '<kbd>?</kbd>');
 
     const stage = h('div', 'gx-stage', null, host);
-    const svg = s('svg', { class: 'gx-svg', role: 'img', 'aria-label': spec.title || 'Diagrama' }, stage);
+    const svg = s('svg', { class: 'gx-svg', role: 'group', 'aria-roledescription': T.diagram, 'aria-label': spec.title || 'Diagrama' }, stage);
     const defs = s('defs', null, svg);
     ['added', 'modified', 'removed', 'unchanged', 'lit'].forEach(d => {
       const m = s('marker', { id: `${I}-mk-${d}`, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs);
@@ -445,26 +511,39 @@
     const gNodes = s('g', { class: 'gx-nodes' }, world);
     const gLabels = s('g', { class: 'gx-elabels' }, world);
 
-    const seqSvg = s('svg', { class: 'gx-svg gx-seq', role: 'img' }, stage);
+    const seqSvg = s('svg', { class: 'gx-svg gx-seq', role: 'group', 'aria-roledescription': T.diagram }, stage);
     seqSvg.innerHTML = defs.outerHTML.replace(new RegExp(I + '-', 'g'), I + 's-');
     const seqWorld = s('g', { class: 'gx-world' }, seqSvg);
 
-    const legend = h('div', 'gx-legend', null, stage);
+    /* Lo que flota sobre el lienzo dice de qué lado quita sitio (`data-gx-float`) */
+    const floats = (el, side) => { el.setAttribute('data-gx-float', side); return el; };
+    const legend = floats(h('div', 'gx-legend', null, stage), 'left');
+    legend.setAttribute('role', 'region'); legend.setAttribute('aria-label', T.legend);
     const tip = h('div', 'gx-tip', null, stage);
-    const panel = h('aside', 'gx-panel', null, stage);
-    const mini = h('div', 'gx-mini', null, stage);
+    const panel = floats(h('aside', 'gx-panel', null, stage), 'right');
+    panel.setAttribute('aria-label', T.panel); panel.tabIndex = -1;
+    const mini = floats(h('div', 'gx-mini', null, stage), 'bottom');
     const miniSvg = s('svg', { class: 'gx-mini-svg' }, mini);
     /* plegado, el minimapa es una pestaña en el borde: al pasar se despliega y la chincheta lo deja fijo */
     const miniTab = h('button', 'gx-mini-tab', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4l4-1.5 4 1.5 4-1.5v9.5l-4 1.5-4-1.5-4 1.5zM6 2.5v9.5M10 4v9.5"/></svg>', mini);
     const miniPin = h('button', 'gx-mini-pin', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5l4 4-2 1-2.5 2.5.5 2.5-1 1-3-3-3.5 3.5M7.5 7.5l-3-3 1-1 2.5.5L10.5 1.5"/></svg>', mini);
     miniPin.type = 'button';
     const hint = h('div', 'gx-hint', esc(T.zoomHint), stage);
-    const busy = h('div', 'gx-busy', esc(T.layouting), stage);
+    const busy = h('div', 'gx-busy', `<i></i>${esc(T.layouting)}`, stage);
     const progress = h('div', 'gx-progress', '<i></i>', stage);
-    const seqCtl = h('div', 'gx-seqctl', null, stage);
-    const sticky = h('div', 'gx-sticky', null, stage);
+    const seqCtl = floats(h('div', 'gx-seqctl', null, stage), 'bottom');
+    const sticky = floats(h('div', 'gx-sticky', null, stage), 'top');
+    const zoomBox = floats(h('div', 'gx-zoom', null, stage), 'bottom');
+    zoomBox.setAttribute('role', 'group'); zoomBox.setAttribute('aria-label', T.zoom);
+    const bOut = tipFor(face(btn(zoomBox, '', T.zoomOut), 'minus'), T.zoomOut, '-'), bPct = tipFor(btn(zoomBox, '100 %', T.zoom100, 'gx-pct'), T.zoom100, '1'), bIn = tipFor(face(btn(zoomBox, '', T.zoomIn), 'plus'), T.zoomIn, '+');
+    const bFit = tipFor(face(btn(zoomBox, '', T.fit, 'gx-fit-b'), 'fit'), T.fitAll, '0');
 
-    const tourBox = h('div', 'gx-tour', null, host);
+    const tourBox = h('section', 'gx-tour', null, host);
+    tourBox.setAttribute('aria-label', (spec.tour && spec.tour.title) || T.tour);
+    const tt = h('div', 'gx-tt', null, host); tt.setAttribute('aria-hidden', 'true');
+    /* avisos para quien no ve el lienzo: paso, vista, filtro */
+    const live = h('div', 'gx-live', null, host); live.setAttribute('aria-live', 'polite');
+    const announce = text => { live.textContent = text; };
     const themeEl = h('style', null, null, host);
     for (const n of M.values()) {
       n.status = !n.isLane && n.status && STATUSES[n.status] ? n.status : null;
@@ -601,7 +680,8 @@
       fxBase = value;
       const c = fxConfig();
       if (c.matrix && !fxMatrixButton) {
-        fxMatrixButton = btn(tools, '▦', lang === 'es' ? 'Matriz de relaciones' : 'Relationship matrix', 'gx-ex-matrix-toggle');
+        fxMatrixButton = btn(tools, '', lang === 'es' ? 'Matriz de relaciones' : 'Relationship matrix', 'gx-ex-matrix-toggle');
+        face(fxMatrixButton, 'matrix', esc(fxMatrixButton.title)); fxMatrixButton.dataset.desc = T.d_matrix; placeTools();
         fxMatrixButton.onclick = () => showMatrix();
       }
       if (!c.matrix && fxMatrixButton) { fxMatrixButton.remove(); fxMatrixButton = null; }
@@ -628,17 +708,17 @@
       const e = fxRoute.edges[fxRoute.index];
       const active = [...fxRail.querySelectorAll('button')].indexOf(document.activeElement);
       fxRail.innerHTML = '';
-      const prev = btn(fxRail, '◀', lang === 'es' ? 'Relación anterior' : 'Previous relationship');
+      const prev = face(btn(fxRail, '', lang === 'es' ? 'Relación anterior' : 'Previous relationship'), 'prev');
       prev.disabled = !fxRoute.index; prev.onclick = () => { pauseRoute(); seekRoute(fxRoute.index - 1); };
-      const play = btn(fxRail, fxRoute.playing ? '❚❚' : '▶', lang === 'es' ? 'Reproducir / pausar ruta' : 'Play / pause route');
+      const play = face(btn(fxRail, '', lang === 'es' ? 'Reproducir / pausar ruta' : 'Play / pause route'), fxRoute.playing ? 'pause' : 'play');
       play.disabled = !!(fxMedia && fxMedia.matches);
       if (play.disabled) play.title = lang === 'es' ? 'Movimiento reducido: usa anterior y siguiente' : 'Reduced motion: use previous and next';
       play.onclick = () => { if (fxRoute.playing) pauseRoute(); else { fxRoute.playing = true; if (fxRoute.index === fxRoute.edges.length - 1) seekRoute(0); renderRoute(); scheduleRoute(); } };
-      const next = btn(fxRail, '▶|', lang === 'es' ? 'Relación siguiente' : 'Next relationship');
+      const next = face(btn(fxRail, '', lang === 'es' ? 'Relación siguiente' : 'Next relationship'), 'next');
       next.disabled = fxRoute.index === fxRoute.edges.length - 1; next.onclick = () => { pauseRoute(); seekRoute(fxRoute.index + 1); };
       const label = h('span', 'gx-ex-caption', null, fxRail); label.setAttribute('aria-live', 'polite');
       label.textContent = `${fxRoute.index + 1} / ${fxRoute.edges.length} · ${M.get(e.from).label} → ${M.get(e.to).label}${e.label ? ' · ' + e.label : ''}`;
-      btn(fxRail, '×', lang === 'es' ? 'Cerrar ruta' : 'Close route').onclick = stopRoute;
+      face(btn(fxRail, '', lang === 'es' ? 'Cerrar ruta' : 'Close route'), 'close').onclick = stopRoute;
       if (active >= 0) { const b = fxRail.querySelectorAll('button')[active]; (b && !b.disabled ? b : play).focus(); }
     }
     function seekRoute(index) {
@@ -684,7 +764,7 @@
       fxMatrix.setAttribute('aria-label', lang === 'es' ? 'Matriz de relaciones' : 'Relationship matrix');
       const head = h('div', 'gx-ex-matrix-head', null, fxMatrix);
       const title = h('strong', null, null, head); title.textContent = lang === 'es' ? 'Relaciones · origen ↓ destino →' : 'Relationships · source ↓ target →';
-      const close = btn(head, '×', lang === 'es' ? 'Cerrar matriz' : 'Close matrix'); close.onclick = closeMatrix;
+      const close = face(btn(head, '', lang === 'es' ? 'Cerrar matriz' : 'Close matrix'), 'close'); close.onclick = closeMatrix;
       const search = h('input', 'gx-ex-search', null, fxMatrix); search.type = 'search'; search.placeholder = lang === 'es' ? 'Filtrar nodos…' : 'Filter nodes…'; search.setAttribute('aria-label', search.placeholder);
       const nav = h('div', 'gx-ex-matrix-head', null, fxMatrix), body = h('div', 'gx-ex-matrix-body', null, fxMatrix);
       const edges = routeEdges(), pairs = new Map(), connected = new Set();
@@ -695,9 +775,9 @@
         const q = search.value.toLocaleLowerCase(), filtered = nodes.filter(n => `${n.label} ${n.id}`.toLocaleLowerCase().includes(q));
         const page = filtered.slice(offset, offset + 24), columns = filtered.slice(column, column + 24);
         nav.innerHTML = ''; body.innerHTML = '';
-        const prev = btn(nav, '◀', lang === 'es' ? 'Página anterior' : 'Previous page'); prev.disabled = offset === 0; prev.onclick = () => { offset -= 24; draw(); };
+        const prev = btn(nav, '↑', lang === 'es' ? 'Página anterior' : 'Previous page'); prev.disabled = offset === 0; prev.onclick = () => { offset -= 24; draw(); };
         const count = h('span', null, null, nav); count.textContent = `${lang === 'es' ? 'Filas' : 'Rows'} ${filtered.length ? offset + 1 : 0}–${Math.min(offset + 24, filtered.length)} / ${filtered.length}`;
-        const next = btn(nav, '▶', lang === 'es' ? 'Página siguiente' : 'Next page'); next.disabled = offset + 24 >= filtered.length; next.onclick = () => { offset += 24; draw(); };
+        const next = btn(nav, '↓', lang === 'es' ? 'Página siguiente' : 'Next page'); next.disabled = offset + 24 >= filtered.length; next.onclick = () => { offset += 24; draw(); };
         const left = btn(nav, '←', lang === 'es' ? 'Columnas anteriores' : 'Previous columns'); left.disabled = !column; left.onclick = () => { column -= 24; draw(); };
         const cols = h('span', null, null, nav); cols.textContent = `${lang === 'es' ? 'Columnas' : 'Columns'} ${filtered.length ? column + 1 : 0}–${Math.min(column + 24, filtered.length)} / ${filtered.length}`;
         const right = btn(nav, '→', lang === 'es' ? 'Columnas siguientes' : 'Next columns'); right.disabled = column + 24 >= filtered.length; right.onclick = () => { column += 24; draw(); };
@@ -743,21 +823,27 @@
 
     /* --- pestañas de vista --- */
     const tabBtns = [];
-    const mkTab = (id, label) => { const b = btn(tabs, label, label, 'gx-tab'); b.dataset.view = id; b.onclick = () => showView(id); tabBtns.push(b); };
+    const mkTab = (id, label) => { const b = face(btn(tabs, '', label, 'gx-tab'), id === 'graph' ? 'graph' : 'seq', esc(label)); b.dataset.view = id; b.onclick = () => showView(id); tabBtns.push(b); };
     /* Solo secuencia: `graphTab: false` quita la vista de grafo (las piezas son
        solo participantes) y `initialView` elige el flujo con el que se abre. */
     const graphTab = spec.graphTab !== false || !G.flows.length;
     const homeView = (spec.initialView && G.flows.some(f => 'flow:' + f.id === spec.initialView)) ? spec.initialView
       : (graphTab ? 'graph' : 'flow:' + G.flows[0].id);
     if (graphTab) mkTab('graph', T.graph);
-    G.flows.forEach(f => mkTab('flow:' + f.id, '⇄ ' + (f.title || f.id)));
+    G.flows.forEach(f => mkTab('flow:' + f.id, f.title || f.id));
     if (tabBtns.length < 2) tabs.style.display = 'none';
     if (!graphTab) host.classList.add('gx-seqonly');
-    if (spec.title) { const t = h('div', 'gx-title', esc(spec.title)); bar.insertBefore(t, tabs); }
+    if (spec.title) {
+      const t = h('div', 'gx-title', esc(spec.title)), norm = x => fold(x).replace(/\s+/g, ' ').trim(); bar.insertBefore(t, tabs);
+      /* si la página ya lo lleva de titular, aquí sobra (a pantalla completa vuelve) */
+      if ([...document.querySelectorAll('h1,h2')].some(e => norm(e.textContent) === norm(spec.title))) host.classList.add('gx-titled');
+    }
 
     /* --- profundidad --- */
     G.levels.forEach((lv, i) => {
-      const b = btn(depthSeg, lv.label, `${T.depth}: ${lv.label}`, 'gx-seg-b');
+      /* sin nombres propios, un «1 · 2 · 3» suelto no dice qué es: el primero lleva la palabra */
+      const own = spec.levels && spec.levels.length;
+      const b = btn(depthSeg, own || i ? lv.label : `${T.level} ${lv.label}`, own ? `${T.depth}: ${lv.label}` : `${T.level} ${lv.label}`, 'gx-seg-b');
       b.dataset.depth = lv.depth != null ? lv.depth : i;
       b.onclick = () => { dropFocus(); setDepthSet(+b.dataset.depth); relayout({ fit: true }); };
     });
@@ -777,7 +863,7 @@
     }
     function syncDepthUI() {
       const d = currentDepth();
-      depthSeg.querySelectorAll('.gx-seg-b').forEach(b => b.classList.toggle('on', +b.dataset.depth === d));
+      depthSeg.querySelectorAll('.gx-seg-b').forEach(b => { const on = +b.dataset.depth === d; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     }
     if (![...M.values()].some(n => n.children.length && !n.isLane)) bExpand.style.display = bCollapse.style.display = 'none';
     bExpand.onclick = () => { dropFocus(); setDepthSet(G.maxDepth + 1); relayout({ fit: true }); };
@@ -852,7 +938,8 @@
       if (!config || !config.motion) stopInsightMotion(true);
       if (insight) insight.controls.style.display = config && config.controls === false ? 'none' : '';
       if (config && !insightButton && LAYOUTS && LAYOUTS.relations) {
-        insightButton = btn(tools, '◉', lang === 'es' ? 'Explorar estructura' : 'Explore structure', 'gx-insight-toggle');
+        insightButton = btn(tools, '', lang === 'es' ? 'Explorar estructura' : 'Explore structure', 'gx-insight-toggle');
+        face(insightButton, 'insight', esc(insightButton.title)); insightButton.dataset.desc = T.d_insight; placeTools();
         insightButton.onclick = () => explore({ source: insightModel().nodes.some(n => n.id === S.selected) ? S.selected : undefined });
       }
       if (!config && insightButton) { insightButton.remove(); insightButton = null; }
@@ -898,10 +985,10 @@
         const reverse = btn(bar, options.direction === 'incoming' ? '←' : '→', es ? 'Invertir dirección de consulta' : 'Reverse query direction');
         reverse.onclick = () => explore(Object.assign({}, options, { direction: options.direction === 'incoming' ? 'outgoing' : 'incoming', hops: undefined }));
       }
-      btn(bar, '+', es ? 'Acercar' : 'Zoom in').onclick = () => zoomInsights(1.4);
-      btn(bar, '−', es ? 'Alejar' : 'Zoom out').onclick = () => zoomInsights(1 / 1.4);
-      btn(bar, '◎', T.fit).onclick = fitInsights;
-      btn(bar, '×', es ? 'Volver al diagrama original' : 'Back to original diagram').onclick = closeInsights;
+      face(btn(bar, '', es ? 'Acercar' : 'Zoom in'), 'plus').onclick = () => zoomInsights(1.4);
+      face(btn(bar, '', es ? 'Alejar' : 'Zoom out'), 'minus').onclick = () => zoomInsights(1 / 1.4);
+      face(btn(bar, '', T.fit), 'fit').onclick = fitInsights;
+      face(btn(bar, '', es ? 'Volver al diagrama original' : 'Back to original diagram'), 'close').onclick = closeInsights;
     }
     const insightBox = b => `${b.x} ${b.y} ${Math.max(1, b.w)} ${Math.max(1, b.h)}`;
     function fitInsights() {
@@ -932,7 +1019,7 @@
       if (!insight) {
         const root = h('section', 'gx-insight', null, stage), controls = h('div', 'gx-insight-controls', null, root);
         const summary = h('div', 'gx-insight-summary', null, root); summary.setAttribute('role', 'status');
-        const canvas = s('svg', { class: 'gx-insight-svg', role: 'img', tabindex: 0 }, root);
+        const canvas = s('svg', { class: 'gx-insight-svg', role: 'group', 'aria-roledescription': T.diagram, tabindex: 0 }, root);
         const world = s('g', { class: 'gx-insight-world' }, canvas), decor = s('g', { 'aria-hidden': 'true' }, world), lines = s('g', null, world), cards = s('g', null, world), labels = s('g', null, world);
         const empty = h('p', 'gx-insight-empty', null, root);
         insight = { root, controls, summary, svg: canvas, world, decor, lines, cards, labels, empty, elements: new Map(), positions: new Map(), camera: layout.bbox, layout, result, options: o };
@@ -1525,7 +1612,7 @@
       /* `rounded`: las esquinas muy redondas de un estado compuesto */
       parts.box = s('rect', { class: 'gx-gbox', rx: n.isLane ? 16 : uml ? 4 : n.frame === 'rounded' ? 28 : 13 }, g);
       if (n.frame === 'network') parts.ports = s('path', { class: 'gx-net-ports' }, g);
-      parts.head = s('g', { class: 'gx-ghead', tabindex: 0, role: 'button', 'aria-label': n.label }, g);
+      parts.head = s('g', { class: 'gx-ghead', tabindex: -1, role: 'button', 'aria-label': n.label }, g);
       parts.hit = s('rect', { class: 'gx-ghit', height: 40, rx: 12 }, parts.head);
       if (n.isLane) {
         parts.title = s('text', { class: 'gx-lt', x: 18, y: 26 }, parts.head);
@@ -1725,7 +1812,7 @@
       p.bg = s('rect', { class: 'gx-bandbg' }, g);
       p.acc = s('rect', { class: 'gx-bandacc' }, g);
       p.div = s('line', { class: 'gx-banddiv' }, g);
-      p.head = s('g', { class: 'gx-bandhead', tabindex: 0, role: 'button', 'aria-label': n.label }, g);
+      p.head = s('g', { class: 'gx-bandhead', tabindex: -1, role: 'button', 'aria-label': n.label }, g);
       p.hbg = s('rect', { class: 'gx-bandhbg' }, p.head);
       p.hline = s('line', { class: 'gx-bandhline' }, p.head);
       p.idx = s('text', { class: 'gx-bandidx', x: 20, y: 29 }, p.head);
@@ -1740,6 +1827,7 @@
       g.appendChild(p.acc);
       p.head.addEventListener('click', ev => { ev.stopPropagation(); if (ev.detail > 1) return; select(n.id); });
       p.head.addEventListener('dblclick', ev => { ev.stopPropagation(); focusNode(n.id); });
+      p.head.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(n.id); if (panel.classList.contains('on')) panel.focus({ preventScroll: true }); } });
       p.head.addEventListener('pointerenter', ev => showTip(nodeTip(n), ev));
       p.head.addEventListener('pointermove', moveTip);
       p.head.addEventListener('pointerleave', hideTip);
@@ -1829,7 +1917,7 @@
         for (const n of M.values()) n._dense = dense && !n.children.length;
       }
       let L;
-      try { L = await layout(vis, vedges, hidden); } catch (err) { busy.classList.remove('on'); clearTimeout(busyTimer); if (global.console) console.error(err); return; }
+      try { L = await layout(vis, vedges, hidden); } catch (err) { busy.classList.remove('on'); clearTimeout(busyTimer); if (global.console) console.error(err); showState('error', err); return; }
       clearTimeout(busyTimer); busy.classList.remove('on');
       if (my !== S.layoutId) return;
       const prevVisible = S.visible;
@@ -2016,7 +2104,7 @@
         S.edgeEls.push(e);
       }
       applyHighlight();
-      drawMini();
+      drawMini(); syncRove(); showState(M.size ? null : 'empty');
       const agg = S.vedges.find(e => e.list.length > 1);
       legend.querySelector('.gx-lg-bundle')?.remove();
       if (agg) h('div', 'gx-lg-bundle', `<span class="gx-lg-agg">+${agg.list.length - 1}</span> ${esc(T.edgeKinds.agg)}`, legend);
@@ -2123,21 +2211,30 @@
     /* En táctil y dentro de la página, un dedo desplaza la PÁGINA (touch-action: pan-y) y
        dos dedos mueven y amplían el diagrama. En Explorar o Presentar, un dedo ya es del lienzo. */
     const ownsOneFinger = () => S.present || S.expanded2;
+    const FLOATING = '.gx-panel,.gx-legend,.gx-mini,.gx-seqctl,.gx-sticky,.gx-zoom,.gx-search,.gx-filter,.gx-coach,.gx-help,.gx-state,.gx-ex-matrix,.gx-insight';
+    const grab = ev => { try { stage.setPointerCapture(ev.pointerId); } catch (_) { } stage.classList.add('gx-grab'); };
+    let dragEnd = -1e9;
+    stage.addEventListener('click', ev => { if (now() - dragEnd < 60) { ev.stopPropagation(); ev.preventDefault(); } dragEnd = -1e9; }, true);
     stage.addEventListener('pointerdown', ev => {
       S.touched = true;
       if (ev.pointerType !== 'touch') { S.engaged = true; host.classList.add('gx-engaged'); }
-      if (ev.target.closest('.gx-panel,.gx-legend,.gx-mini,.gx-seqctl,.gx-sticky')) return;
+      if (ev.target.closest(FLOATING)) return;
+      endCoach();
+      /* un dedo que se soltó sobre una pieza ya rehecha no llega a avisar: el primero de una serie empieza de cero */
+      if (ev.isPrimary) { ptrs.clear(); pinch = null; }
       ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       if (ptrs.size === 2) {
         const [a, b] = [...ptrs.values()];
         pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; drag = null; return;
       }
-      if (ev.target.closest('.gx-node,.gx-ghead,.gx-bandhead,.gx-edge,.gx-elabel,.gx-seq-msg,.gx-seq-p,.gx-fpill,.gx-more')) return;
-      if (ev.pointerType === 'touch' && !ownsOneFinger()) { touchHint(); return; }
+      /* sobre una pieza también se arrastra el lienzo: hasta que el puntero no se mueve, sigue siendo un clic suyo */
+      const on = !!ev.target.closest('.gx-node,.gx-ghead,.gx-bandhead,.gx-edge,.gx-elabel,.gx-seq-msg,.gx-seq-p,.gx-fpill,.gx-more');
+      if (on && ev.button > 0) return;
+      /* En línea, el dedo que va arriba y abajo desplaza la página (el navegador se queda el gesto); el que va de lado mueve el diagrama */
+      if (ev.pointerType === 'touch' && !ownsOneFinger()) touchHint();
       const c = which() === 'seq' ? S.seqCam : S.cam;
-      drag = { x: ev.clientX, y: ev.clientY, cx: c.x, cy: c.y, moved: 0 };
-      try { stage.setPointerCapture(ev.pointerId); } catch (_) { }
-      stage.classList.add('gx-grab');
+      drag = { x: ev.clientX, y: ev.clientY, cx: c.x, cy: c.y, moved: 0, on, side: ev.pointerType === 'touch' && !ownsOneFinger() };
+      if (!on && !drag.side) grab(ev);
     });
     stage.addEventListener('pointermove', ev => {
       if (ptrs.has(ev.pointerId)) ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
@@ -2151,12 +2248,18 @@
       }
       if (!drag) return;
       drag.moved = Math.max(drag.moved, Math.abs(ev.clientX - drag.x) + Math.abs(ev.clientY - drag.y));
+      if (drag.on || drag.side) {
+        if (drag.moved < 6 || (drag.side && Math.abs(ev.clientY - drag.y) > Math.abs(ev.clientX - drag.x))) return;
+        drag.on = drag.side = false; hideTip(); grab(ev);
+      }
       const c = which() === 'seq' ? S.seqCam : S.cam;
       (which() === 'seq' ? setSeqCam : setCam)({ k: c.k, x: drag.cx + ev.clientX - drag.x, y: drag.cy + ev.clientY - drag.y });
     });
+    /* dos dedos son del diagrama: sin esto, `pan-y` deja que el navegador se los lleve para desplazar la página */
+    ['touchstart', 'touchmove'].forEach(k => stage.addEventListener(k, ev => { if (ev.touches && ev.touches.length > 1 && ev.cancelable && !ev.target.closest('.gx-panel,.gx-legend')) ev.preventDefault(); }, { passive: false }));
     const endPtr = ev => {
       ptrs.delete(ev.pointerId); if (ptrs.size < 2) pinch = null;
-      if (drag) { if (drag.moved < 4 && !ev.target.closest('.gx-node,.gx-ghead,.gx-edge,.gx-elabel,.gx-seq-msg,.gx-seq-p,.gx-panel,.gx-more')) clearSelection(); drag = null; stage.classList.remove('gx-grab'); }
+      if (drag) { if (drag.moved >= 6 && ev.type === 'pointerup') dragEnd = now(); if (ev.type === 'pointerup' && !drag.on && drag.moved < 4 && !ev.target.closest('.gx-node,.gx-ghead,.gx-edge,.gx-elabel,.gx-seq-msg,.gx-seq-p,.gx-panel,.gx-more')) clearSelection(); drag = null; stage.classList.remove('gx-grab'); }
     };
     stage.addEventListener('pointerup', endPtr); stage.addEventListener('pointercancel', endPtr);
     /* si la pieza bajo el puntero se sustituye al relayoutear, el navegador no emite su
@@ -2166,23 +2269,37 @@
       if (hoverSet && !(ev.target.closest && ev.target.closest('.gx-node,.gx-ghead,.gx-bandhead,.gx-edge,.gx-elabel,.gx-fpill'))) { hideTip(); hoverLit(null); }
     });
     stage.addEventListener('wheel', ev => {
-      if (ev.target.closest && ev.target.closest('.gx-panel,.gx-legend,.gx-mini,.gx-search-list,.gx-seqctl,.gx-sticky,.gx-ex-matrix,.gx-insight')) return;
+      if (ev.target.closest && ev.target.closest('.gx-panel,.gx-legend,.gx-mini,.gx-search-list,.gx-seqctl,.gx-sticky,.gx-ex-matrix,.gx-insight,.gx-help')) return;
       if (!(S.engaged || S.present || ev.ctrlKey || ev.metaKey)) { hint.classList.add('on'); clearTimeout(hint._t); hint._t = setTimeout(() => hint.classList.remove('on'), 1400); return; }
       ev.preventDefault();
+      endCoach();
+      /* dos dedos en un panel táctil desplazan el lienzo, como en cualquier editor; pellizcar (o la rueda de un ratón) acerca */
+      if (!ev.ctrlKey && !ev.metaKey && (ev.shiftKey || (ev.deltaMode === 0 && ev.wheelDeltaY != null && (ev.wheelDeltaY === -3 * ev.deltaY) && (ev.wheelDeltaX || ev.wheelDeltaY)))) {
+        const c = which() === 'seq' ? S.seqCam : S.cam, side = ev.shiftKey && !ev.deltaX;
+        camEpoch++; (which() === 'seq' ? setSeqCam : setCam)({ k: c.k, x: c.x - (side ? ev.deltaY : ev.deltaX), y: c.y - (side ? 0 : ev.deltaY) }); return;
+      }
       const r = stage.getBoundingClientRect();
       zoomAt(Math.exp(-ev.deltaY * (ev.ctrlKey ? .01 : .0018)), ev.clientX - r.left, ev.clientY - r.top, which());
     }, { passive: false });
+    let touchHints = 0;
     function touchHint() {
+      if (++touchHints > 3) return;
       hint.textContent = T.touchHint; hint.classList.add('on');
       clearTimeout(hint._t); hint._t = setTimeout(() => { hint.classList.remove('on'); hint.textContent = T.zoomHint; }, 1800);
     }
-    const onDocDown = ev => { if (!host.contains(ev.target)) { S.engaged = false; host.classList.remove('gx-engaged'); } };
+    const onDocDown = ev => {
+      if (!host.contains(ev.target)) { S.engaged = false; host.classList.remove('gx-engaged'); }
+      if (!menu.contains(ev.target) && !bView.contains(ev.target)) setMenu(false);
+      if (finding && !searchWrap.contains(ev.target) && !bFind.contains(ev.target)) setFind(false);
+    };
     document.addEventListener('pointerdown', onDocDown);
 
     /* --- hover, tooltip, selección --- */
     let tipTimer = null;
     function showTip(html, ev) {
       clearTimeout(tipTimer);
+      /* con el dedo no hay «pasar por encima»: el toque ya abre el detalle */
+      if (ev && ev.pointerType === 'touch') return;
       tipTimer = setTimeout(() => { tip.innerHTML = html; tip.classList.add('on'); moveTip(ev); }, 110);
     }
     function moveTip(ev) {
@@ -2197,7 +2314,7 @@
     const deltaPill = d => d && d !== 'unchanged' ? `<span class="gx-pill d-${d}">${esc(T.delta[d])}</span>` : HAS_DELTA ? `<span class="gx-pill">${esc(T.delta.unchanged)}</span>` : '';
     const kindLabel = k => (spec.legend && spec.legend.kinds && spec.legend.kinds[k]) || k;
     const nodePill = n => n.status ? `<span class="gx-pill gx-pst" style="--gx-pc:${statusCvar(n.status) || 'var(--gx-neu)'}">${esc(STATUSES[n.status].label || n.status)}</span>` : deltaPill(n.delta);
-    const statTxt = st => st && (st.additions || st.deletions) ? `<span class="gx-add">+${st.additions}</span> <span class="gx-del">−${st.deletions}</span>${st.files ? ` · ${st.files} ${T.filesOf}` : ''}` : '';
+    const statTxt = st => st && (st.additions || st.deletions) ? `<span class="gx-add">+${st.additions}</span> <span class="gx-del">−${st.deletions}</span>${st.files ? ` · ${st.files} ${st.files === 1 ? T.fileOf : T.filesOf}` : ''}` : '';
     function nodeTip(n) {
       const deg = degreeOf(n.id);
       const sum = n.summary ? esc(n.summary.length > 220 ? n.summary.slice(0, 217) + '…' : n.summary) : '';
@@ -2205,7 +2322,7 @@
         <div class="gx-tip-m">${nodePill(n)}<span>${esc(kindLabel(n.kind))}</span>${n.laneId && !n.isLane ? `<span>${esc(M.get(n.laneId).label)}</span>` : ''}</div>
         ${sum ? `<p>${sum}</p>` : ''}
         ${(n.links || []).length ? `<div class="gx-tip-f">${(n.links || []).map(l => resolveLink(l, spec)).filter(Boolean).slice(0, 4).map(l => `<span>${iconHTML(IC[LINK_ICON[l.kind]] ? LINK_ICON[l.kind] : IC[l.kind] && !LINK_ICON[l.kind] ? l.kind : 'url')} ${esc(l.kind === 'node' ? (M.get(l.target) || {}).label || l.label : l.label)}</span>`).join('')}</div>` : ''}
-        <div class="gx-tip-f">${statTxt(n.stat)}${deg ? `<span>${deg.out}↗ ${deg.in}↘</span>` : ''}${n.children.length ? `<span>${esc(nItems(n.descendants))}</span>` : ''}</div>
+        <div class="gx-tip-f">${statTxt(n.stat)}${deg ? [[deg.in, T.inputs], [deg.out, T.outputs]].map(([k, w]) => k ? `<span>${esc(w)} ${k}</span>` : '').join('') : ''}${n.children.length ? `<span>${esc(nItems(n.descendants))}</span>` : ''}</div>
         ${n.path && !n.isLane ? `<code class="gx-tip-p">${esc(n.path)}</code>` : ''}${FX ? FX.tip(n) : ''}
         <div class="gx-tip-k">${FLAT ? esc(n.children.length ? T.treeHint : T.leafHint) : `${esc(T.clickHint)} · ${esc(T.dblHint)}${n.children.length && !S.expanded.has(n.id) ? ' · ' + esc(T.expHint) : ''}${n.stat && n.stat.files ? ' · ± ' + esc(T.openDiff).toLowerCase() : ''}`}</div>`;
     }
@@ -2237,7 +2354,7 @@
       target.addEventListener('click', ev => { ev.stopPropagation(); if (ev.detail > 1) return; if (FLAT) treeClick(id); else select(id); });
       target.addEventListener('dblclick', ev => { ev.stopPropagation(); if (FLAT) select(id); else focusNode(id); });
       target.addEventListener('keydown', ev => {
-        if (ev.key === 'Enter' || (ev.key === ' ' && !FLAT)) { ev.preventDefault(); select(id); }
+        if (ev.key === 'Enter' || (ev.key === ' ' && !FLAT)) { ev.preventDefault(); select(id); if (!FLAT && panel.classList.contains('on')) panel.focus({ preventScroll: true }); }
         else if (ev.key === ' ' && FLAT) { ev.preventDefault(); ev.stopPropagation(); mark(id); toggleDetail(id); }
       });
     }
@@ -2359,7 +2476,13 @@
       emit('select', { id });
     }
     function selectEdge(v) { S.selected = v.id; S.selEdge = v; S.trace = null; hideTip(); renderPanel(); applyHighlight(); emit('edge', { id: v.id, from: v.from, to: v.to, edges: v.list.map(e => e.id) }); }
-    function clearSelection() { if (!S.selected && !S.trace) return; S.selected = null; S.selEdge = null; S.trace = null; panel.classList.remove('on'); applyHighlight(); emit('select', { id: null }); }
+    function clearSelection() {
+      if (!S.selected && !S.trace) return;
+      /* al cerrar el panel desde dentro, el foco vuelve a su pieza */
+      const back = panel.contains(document.activeElement) && M.has(S.selected) ? keyTarget(repOf(S.selected)) : null;
+      if (back) back.focus({ preventScroll: true });
+      S.selected = null; S.selEdge = null; S.trace = null; panel.classList.remove('on'); applyHighlight(); emit('select', { id: null });
+    }
     const prFilesURL = spec.links && spec.links.repo && spec.links.pr ? `https://github.com/${spec.links.repo}/pull/${spec.links.pr}/files` : null;
     const churn = f => (f.additions || 0) + (f.deletions || 0);
     function filesUnder(id) {
@@ -2453,7 +2576,7 @@
     /* los pasos que nombran la pieza: solo el número, con el título en el tooltip */
     function stepsHTML(list) {
       if (!list || !list.length) return '';
-      return `<div class="gx-steps-r" aria-label="${esc(T.stepsHere)}"><span class="gx-steps-k" title="${esc(T.stepsHere)}">▶ ${esc(T.inTour)}</span>${list.map(i => `<button type="button" class="gx-stepn" data-step="${i}" data-tip="${esc(G.steps[i].title || '')}" aria-label="${esc(T.step)} ${i + 1}: ${esc(G.steps[i].title || '')}">${i + 1}</button>`).join('')}</div>`;
+      return `<div class="gx-steps-r" aria-label="${esc(T.stepsHere)}"><span class="gx-steps-k" title="${esc(T.stepsHere)}">${esc(T.inTour)}</span>${list.map(i => `<button type="button" class="gx-stepn" data-step="${i}" data-tip="${esc(G.steps[i].title || '')}" aria-label="${esc(T.step)} ${i + 1}: ${esc(G.steps[i].title || '')}">${i + 1}</button>`).join('')}</div>`;
     }
     function renderPanel() {
       const id = S.selected;
@@ -2484,17 +2607,20 @@
             <div class="gx-tip-m">${n.isLane ? `<span>${esc(T.lane)}</span>` : nodePill(n) + `<span>${esc(kindLabel(n.kind))}</span>`}${statTxt(n.stat) ? `<span>${statTxt(n.stat)}</span>` : ''}</div>
             ${n.stNative || n.subtitle ? `<code class="gx-psub">${esc(n.stNative ? [n.st, n.subtitle].filter(Boolean).join(' · ') : n.subtitle)}</code>` : ''}</header>
           <div class="gx-pact">
-            ${n.children.length ? `<button type="button" class="gx-btn" data-act="toggle" title="${esc(S.expanded.has(id) ? T.collapse : T.expand)}">${S.expanded.has(id) ? '⊖' : '⊕'}</button>` : ''}
-            <button type="button" class="gx-btn" data-act="center" title="${esc(T.center)}">◎ ${esc(T.center)}</button>
-            <button type="button" class="gx-btn${tr && S.trace.dir === 'up' ? ' on' : ''}" data-act="up" title="${esc(T.upstream)}">⟵ ${esc(T.upShort)}</button>
-            <button type="button" class="gx-btn${tr && S.trace.dir === 'down' ? ' on' : ''}" data-act="down" title="${esc(T.downstream)}">${esc(T.downShort)} ⟶</button>
-            ${tr ? `<button type="button" class="gx-btn" data-act="untrace" title="${esc(T.clearTrace)}">✕</button>` : ''}${FX ? FX.panelActs(n) : ''}
+            ${n.children.length ? `<button type="button" class="gx-btn" data-act="toggle" title="${esc(S.expanded.has(id) ? T.collapse : T.expand)}">${uiIcon(S.expanded.has(id) ? 'fold' : 'open')}<span>${esc(S.expanded.has(id) ? T.collapse : T.expand)}</span></button>` : ''}
+            <button type="button" class="gx-btn" data-act="center" title="${esc(T.center)}">${uiIcon('center')}<span>${esc(T.center)}</span></button>
+            <button type="button" class="gx-btn${tr && S.trace.dir === 'up' ? ' on' : ''}" data-act="up" title="${esc(T.upstream)}" aria-pressed="${!!(tr && S.trace.dir === 'up')}">${uiIcon('needs')}<span>${esc(T.upShort)}</span></button>
+            <button type="button" class="gx-btn${tr && S.trace.dir === 'down' ? ' on' : ''}" data-act="down" title="${esc(T.downstream)}" aria-pressed="${!!(tr && S.trace.dir === 'down')}">${uiIcon('needed')}<span>${esc(T.downShort)}</span></button>
+            ${tr ? `<button type="button" class="gx-btn" data-act="untrace" title="${esc(T.clearTrace)}" aria-label="${esc(T.clearTrace)}">${uiIcon('close')}</button>` : ''}${FX ? FX.panelActs(n) : ''}
           </div>
           ${n.summary ? `<p class="gx-psum">${esc(n.summary)}</p>` : ''}${FX ? FX.panelTop(n) : ''}${n.details_html || ''}${metrics}${notes}
           ${linksHTML(n.links)}${filesHTML(n.children.length ? filesUnder(id) : (n.files || []), { owners: n.children.length > 0, prLink: false })}${stepsHTML(G.nodeSteps.get(id))}${connList(id)}${kids}`;
       }
-      panel.innerHTML = `<button type="button" class="gx-x" aria-label="${esc(T.close)}">×</button><div class="gx-pbody">${html}</div>`;
+      const at = document.activeElement, act = panel.contains(at) ? at.dataset.act || '' : null;
+      panel.innerHTML = `<button type="button" class="gx-grip" aria-label="${esc(T.sheet)}"></button><button type="button" class="gx-x" aria-label="${esc(T.close)}">${uiIcon('close')}</button><div class="gx-pbody">${html}</div>`;
       panel.classList.add('on');
+      if (compact) showLegend(false);
+      if (act != null) (panel.querySelector(`[data-act="${act}"]`) || panel).focus({ preventScroll: true });
       panel.querySelector('.gx-x').onclick = clearSelection;
       panel.querySelectorAll('[data-go]').forEach(b => b.onclick = () => reveal(b.dataset.go));
       if (S.scrollFiles) { S.scrollFiles = false; const hf = panel.querySelector(`#${I}-files`); if (hf) setTimeout(() => { if (panel.scrollTo) panel.scrollTo({ top: hf.offsetTop - 12, behavior: reduce ? 'auto' : 'smooth' }); else panel.scrollTop = hf.offsetTop - 12; }, 30); }
@@ -2629,10 +2755,11 @@
       filterPill.classList.toggle('on', !!F); filterPill.classList.toggle('warn', !!(F && F.empty));
       /* en una búsqueda, lo que coincide lleva anillo; en los cambios de un diff ya lo dice su color */
       host.classList.toggle('gx-filter-q', !!(F && F.key !== 'changes'));
-      filterPill.innerHTML = F ? `<span>${esc(F.empty ? T.noMatch : T.filter)}${F.label ? ' · ' + esc(F.label) : ''}</span><b title="${esc(T.matches)}">${F.ids.size}</b><button type="button" class="gx-x2" aria-label="${esc(T.clearFilter)}" title="${esc(T.clearFilter)}">×</button>` : '';
+      filterPill.innerHTML = F ? `<span>${esc(F.empty ? T.noMatch : T.filter)}${F.label ? ' · ' + esc(F.label) : ''}</span><b title="${esc(T.matches)}">${F.ids.size}</b><button type="button" class="gx-x2" aria-label="${esc(T.clearFilter)}" title="${esc(T.clearFilter)}">${uiIcon('close')}</button>` : '';
       if (F) filterPill.querySelector('button').onclick = () => clearFilter();
-      bOnly.classList.toggle('on', FLAT ? !!(F && F.key === 'changes') : S.onlyChanges);
-      filterSeg.querySelectorAll('button').forEach(b => b.classList.toggle('on', !!(F && F.key === b.dataset.key)));
+      setOnly(FLAT ? !!(F && F.key === 'changes') : S.onlyChanges);
+      filterSeg.querySelectorAll('button').forEach(b => { const on = !!(F && F.key === b.dataset.key); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+      if (barW >= 0) { placeTools(); announce(F ? `${T.filter}: ${F.label || ''} · ${T.found(F.ids.size)}` : ''); }
     }
 
     async function reveal(id, noSelect) {
@@ -2737,28 +2864,35 @@
         ev.preventDefault(); if (!hits.length) return;
         activateHit((hitI + (ev.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length);
       } else if (ev.key === 'Enter' && hits[hitI]) { ev.preventDefault(); pickHit(hits[hitI].id); }
-      else if (ev.key === 'Escape') { clearTimeout(S.qT); searchIn.value = ''; hideHits(); if (S.focus && S.focus.key === 'search') clearFilter(); }
+      else if (ev.key === 'Escape') {
+        /* el primero borra lo escrito; el segundo, ya vacío, devuelve el foco al diagrama */
+        const empty = !searchIn.value; clearTimeout(S.qT); searchIn.value = ''; hideHits(); if (S.focus && S.focus.key === 'search') clearFilter();
+        if (finding) { setFind(false); bFind.focus(); } else if (empty) host.focus({ preventScroll: true });
+      }
       ev.stopPropagation();
     });
     searchIn.addEventListener('blur', hideHits);
-    function pickHit(id) { clearTimeout(S.qT); hideHits(); searchIn.value = ''; searchIn.blur(); reveal(id); }
+    function pickHit(id) { clearTimeout(S.qT); hideHits(); searchIn.value = ''; searchIn.blur(); setFind(false); reveal(id); }
 
     /* --- filtros, leyenda, ajustar --- */
-    const syncDir = () => { bDir.innerHTML = S.dir === 'down' ? '↧' : '↦'; bDir.title = `${T.orient}: ${S.dir === 'down' ? '↓' : '→'}`; };
+    const setOnly = on => { bOnly.classList.toggle('on', on); bOnly.setAttribute('aria-pressed', String(on)); };
+    const syncDir = () => { const v = S.dir === 'down' ? T.vertical : T.horizontal; face(bDir, 'dir', esc(T.orient), `<b>${esc(v)}</b>`); bDir.setAttribute('aria-label', `${T.orient}: ${v}`); bDir.removeAttribute('title'); };
     syncDir();
     bDir.onclick = () => { S.dir = S.dir === 'down' ? 'right' : 'down'; syncDir(); S.frameBox = null; relayout({ fit: true }); };
     bFiles.onclick = () => { if (S.selected === '__files__') return clearSelection(); S.selected = '__files__'; S.selEdge = null; S.trace = null; renderPanel(); applyHighlight(); };
     const nChanged = filesUnder(null).filter(x => churn(x.f)).length;
-    bFiles.innerHTML = `${esc(T.filesBtn)} <b>${nChanged}</b>`;
+    face(bFiles, 'file', `${esc(T.filesBtn)} <b>${nChanged}</b>`);
     if (!filesUnder(null).length) bFiles.style.display = 'none';
+    const syncFrames = () => { bFrames.classList.toggle('on', S.frames); bFrames.setAttribute('aria-pressed', String(S.frames)); };
+    syncFrames();
     bFrames.onclick = () => {
-      S.frames = !S.frames; bFrames.classList.toggle('on', S.frames); host.classList.toggle('gx-framed', framed());
+      S.frames = !S.frames; syncFrames(); host.classList.toggle('gx-framed', framed());
       S.frameBox = null; relayout({ fit: true });
     };
     const changedIds = () => [...M.values()].filter(n => !n.isLane && !n.children.length && n.delta !== 'unchanged').map(n => n.id);
     bOnly.onclick = () => {
       if (FLAT) { if (S.focus && S.focus.key === 'changes') clearFilter(); else filter(changedIds(), { label: T.onlyChanges, key: 'changes' }); return; }
-      S.onlyChanges = !S.onlyChanges; bOnly.classList.toggle('on', S.onlyChanges); applyHighlight();
+      S.onlyChanges = !S.onlyChanges; setOnly(S.onlyChanges); applyHighlight();
     };
     if (FLAT && !HAS_CHANGES) bOnly.style.display = 'none';
     /* filtros con nombre del JSON (`filters`): ids, rutas, deltas, tipos o una búsqueda */
@@ -2796,6 +2930,9 @@
       const h = end(head), t = end(tail, true);
       return `<li><svg viewBox="0 0 36 10"><path class="gx-lg-e${EST[e.style] || ''}${EST[line] && e.style !== line && e.style !== 'flow' ? EST[line] : ''}" d="M${t ? 11 : 2} 5H${h ? 25 : 34}"${cv ? ` style="stroke:${cv}"` : ''}/>${t}${h}</svg>${esc(e.label || (k ? T.rel[k] : ''))}</li>`;
     };
+    const legendX = h('button', 'gx-x', uiIcon('close'), h('div', 'gx-lg-h', `<b>${esc(T.legend)}</b>`, legend));
+    legendX.type = 'button'; legendX.setAttribute('aria-label', T.close);
+    legendX.onclick = () => { showLegend(false); bLegend.focus(); };
     const legendBody = h('div', 'gx-lg-body', null, legend);
     const en = lang === 'en';
     const sections = {
@@ -2885,6 +3022,7 @@
     const showLegend = on => {
       legend.classList.toggle('on', on); bLegend.classList.toggle('on', on);
       bLegend.setAttribute('aria-expanded', String(on));
+      if (on) { setMenu(false); if (compact && !S.trace) clearSelection(); }
     };
     bLegend.onclick = () => showLegend(!legend.classList.contains('on'));
     legendBody.addEventListener('click', ev => {
@@ -2895,7 +3033,7 @@
       showLegend(false);
       filter(ids, { label, prune: false });
     });
-    showLegend(false);
+    legend.classList.remove('on'); bLegend.setAttribute('aria-expanded', 'false');
     bFit.onclick = () => S.view === 'graph' ? animateCam(fitCam(S.bbox)) : animateCam(camFor(S.seq.bbox, 30, seqSvg), 'seq');
 
     /* --- minimapa --- */
@@ -2920,10 +3058,15 @@
       miniTab.tabIndex = S.minimap ? -1 : 0;
       miniTab.setAttribute('aria-expanded', String(S.minimap));
       miniSvg.setAttribute('tabindex', S.minimap ? '0' : '-1');
+      bMini.classList.toggle('on', S.minimap); bMini.setAttribute('aria-pressed', String(S.minimap));
       if (S.minimap) drawMini();
     }
-    miniTab.onclick = () => { setMinimap(true); miniSvg.focus?.({ preventScroll: true }); };
-    miniPin.onclick = () => { setMinimap(!S.minimap); if (!S.minimap) miniTab.focus({ preventScroll: true }); };
+    /* sin una preferencia (del JSON o de quien mira), el minimapa solo sale cuando hay diagrama fuera de la vista */
+    let miniAuto = miniOpt == null;
+    const pickMini = on => { miniAuto = false; host.classList.remove('gx-mini-idle'); setMinimap(on); };
+    bMini.onclick = () => pickMini(!S.minimap);
+    miniTab.onclick = () => { pickMini(true); miniSvg.focus?.({ preventScroll: true }); };
+    miniPin.onclick = () => { pickMini(!S.minimap); if (!S.minimap) miniTab.focus({ preventScroll: true }); };
     mini.addEventListener('pointerenter', ev => {
       if (S.minimap || ev.pointerType === 'touch') return;
       S.miniPeek = true; mini.classList.add('peek'); drawMini();
@@ -2947,6 +3090,11 @@
       drawMiniView();
     }
     function drawMiniView() {
+      syncZoom();
+      if (miniAuto && S.bbox && S.view === 'graph') {
+        const v = viewSize(svg), c = S.cam, b = S.bbox;
+        host.classList.toggle('gx-mini-idle', b.x * c.k + c.x > -24 && b.y * c.k + c.y > -24 && (b.x + b.w) * c.k + c.x < v.w + 24 && (b.y + b.h) * c.k + c.y < v.h + 24);
+      }
       if (!S.bbox || !(S.minimap || S.miniPeek)) return;
       const v = viewSize(svg), c = S.cam, b = S.bbox;
       const x = clamp(-c.x / c.k, b.x, b.x + b.w), y = clamp(-c.y / c.k, b.y, b.y + b.h);
@@ -3001,7 +3149,7 @@
     for (const evt of ['pointerup', 'pointercancel', 'lostpointercapture']) miniSvg.addEventListener(evt, miniEnd);
 
     /* --- vista de secuencia --- */
-    function setSeqCam(c) { S.seqCam = c; seqWorld.setAttribute('transform', `translate(${c.x},${c.y}) scale(${c.k})`); }
+    function setSeqCam(c) { S.seqCam = c; seqWorld.setAttribute('transform', `translate(${c.x},${c.y}) scale(${c.k})`); syncZoom(); }
     /* los mensajes que dibujan algo en la secuencia (no marcos, notas ni activaciones). Uno encontrado
        (`from: null`, `found: true`) llega desde un punto junto a la línea de vida; uno perdido
        (`to: null`, `lost: true`) acaba en él. Siempre con un extremo de verdad. */
@@ -3204,7 +3352,7 @@
         const who = id => id == null ? '●' : esc(M.get(id).label);
         g.addEventListener('pointerenter', ev => showTip(`<div class="gx-tip-h"><b>${i + 1}. ${esc(m.label)}</b></div><div class="gx-tip-m"><span>${who(m.from)} → ${who(m.to)}</span><span>${esc(m.kind)}</span></div>${m.note ? `<p>${esc(m.note)}</p>` : ''}${m.summary ? `<p>${esc(m.summary)}</p>` : ''}${m.data ? `<p><i>${esc(T.data)}:</i> ${esc(m.data)}</p>` : ''}`, ev));
         g.addEventListener('pointermove', moveTip); g.addEventListener('pointerleave', hideTip);
-        g.addEventListener('click', ev => { ev.stopPropagation(); litSeq([m.id]); emit('message', { id: m.id, flow: f.id }); });
+        g.addEventListener('click', ev => { ev.stopPropagation(); pauseSeq(); S.seqAt = i; litSeq([m.id]); syncSeq(); emit('message', { id: m.id, flow: f.id }); });
         msgEls.push(g);
       });
       if (boxPad) {
@@ -3225,8 +3373,35 @@
       /* una nota a la izquierda del primer participante (o a la derecha del último) amplía el encuadre */
       const bx = Math.min(0, minX - 20), bw = Math.max(W, maxX + 20) - bx;
       S.seq = { f, msgEls, frames: [...gfr.children, ...gtab.children], bbox: { x: bx, y: 0, w: bw, h: H }, X };
-      seqCtl.innerHTML = `<button type="button" class="gx-btn gx-primary" data-sq="play">▶ ${esc(T.play)}</button>${f.summary ? `<span>${esc(f.summary)}</span>` : ''}`;
+      S.seqAt = -1;
+      seqCtl.innerHTML = `<span class="gx-seqb"><button type="button" class="gx-btn" data-sq="prev" aria-label="${esc(T.prev)}">${uiIcon('prev')}</button><button type="button" class="gx-btn gx-primary" data-sq="play"></button><button type="button" class="gx-btn" data-sq="next" aria-label="${esc(T.next)}">${uiIcon('next')}</button><b></b></span><span class="gx-seqt" aria-live="polite"></span>`;
       seqCtl.querySelector('[data-sq=play]').onclick = playSeq;
+      seqCtl.querySelector('[data-sq=prev]').onclick = () => { pauseSeq(); seqGo(S.seqAt - 1); };
+      seqCtl.querySelector('[data-sq=next]').onclick = () => { pauseSeq(); seqGo(S.seqAt + 1); };
+      seqCtl.classList.toggle('none', !msgEls.length);
+      if (msgEls.length) msgEls.forEach((g, k) => g.setAttribute('tabindex', k ? -1 : 0));
+      syncSeq();
+    }
+    /* el mando de la secuencia: por qué mensaje va y qué dice; sin empezar, el resumen del flujo */
+    function syncSeq() {
+      const q = k => seqCtl.querySelector(`[data-sq=${k}]`), n = S.seq.msgEls.length, i = S.seqAt, g = S.seq.msgEls[i], m = g && g._m;
+      if (!q('play')) return;
+      face(q('play'), S.seqPlay ? 'pause' : 'play', esc(S.seqPlay ? T.pause : T.play));
+      q('prev').disabled = i <= 0; q('next').disabled = i >= n - 1;
+      seqCtl.querySelector('.gx-seqb b').textContent = i >= 0 ? `${i + 1} / ${n}` : `${n} ${n === 1 ? T.stepOne : T.steps}`;
+      const who = id => id == null ? '●' : (M.get(id) || {}).label || id;
+      seqCtl.querySelector('.gx-seqt').innerHTML = m ? `<b>${esc(who(m.from))} → ${esc(who(m.to))}</b> ${esc([m.label, m.note, m.summary].filter(Boolean).join(' · '))}` : esc(S.seq.f.summary || '');
+    }
+    /* un mensaje: se ilumina y, si no está a la vista, el lienzo va hasta él */
+    function seqGo(i, focus) {
+      const msgs = S.seq ? S.seq.msgEls : []; if (!msgs.length) return;
+      S.seqAt = clamp(i, 0, msgs.length - 1);
+      const g = msgs[S.seqAt]; litSeq([g._m.id]); pulse(g); syncSeq();
+      msgs.forEach(x => x.setAttribute('tabindex', x === g ? 0 : -1));
+      if (focus) g.focus({ preventScroll: true });
+      const v = viewSize(seqSvg), c = S.seqCam, a = Math.min(g._pts.x1, g._pts.x2) * c.k + c.x, b = Math.max(g._pts.x1, g._pts.x2) * c.k + c.x, y = g._pts.y * c.k + c.y;
+      const dx = b - a > v.w - 48 || a < 24 ? 24 - a : b > v.w - 24 ? v.w - 24 - b : 0, dy = y < 60 || y > v.h - 100 ? v.h * .42 - y : 0;
+      if (dx || dy) animateCam({ k: c.k, x: c.x + dx, y: c.y + dy }, 'seq');
     }
     /* puntas de un mensaje: llena (->>), abierta (-)), aspa (-x), ninguna (->) y doble sentido (<<->>) */
     function markSeq(g, lit) {
@@ -3255,17 +3430,18 @@
       seqWorld.querySelectorAll('.gx-seq-p').forEach(p => p.classList.toggle('lit', lit.has(p.dataset.id)));
     }
     function playSeq() {
-      if (S.seqPlay) { stopSeq(); return; }
-      let i = 0; const msgs = S.seq.msgEls;
-      const b = seqCtl.querySelector('[data-sq=play]'); b.innerHTML = '❚❚ ' + esc(T.pause);
+      if (S.seqPlay) { pauseSeq(); return; }
+      if (!S.seq.msgEls.length) return;
+      if (S.seqAt >= S.seq.msgEls.length - 1) S.seqAt = -1;
       const tick = () => {
-        if (i >= msgs.length) { stopSeq(); return; }
-        const g = msgs[i]; litSeq([g._m.id]); pulse(g); i++;
-        S.seqPlay = setTimeout(tick, reduce ? 700 : 1100);
+        if (S.seqAt >= S.seq.msgEls.length - 1) { stopSeq(); return; }
+        S.seqPlay = setTimeout(tick, reduce ? 1200 : 1500);
+        seqGo(S.seqAt + 1);
       };
-      S.seqPlay = setTimeout(tick, 0);
+      S.seqPlay = setTimeout(tick, 0); syncSeq();
     }
-    function stopSeq() { clearTimeout(S.seqPlay); S.seqPlay = null; const b = seqCtl.querySelector('[data-sq=play]'); if (b) b.innerHTML = '▶ ' + esc(T.play); litSeq(null); }
+    function pauseSeq() { if (!S.seqPlay) return; clearTimeout(S.seqPlay); S.seqPlay = null; syncSeq(); }
+    function stopSeq() { clearTimeout(S.seqPlay); S.seqPlay = null; if (!S.seq) return; S.seqAt = -1; litSeq(null); syncSeq(); }
     function pulse(g) {
       if (reduce) return;
       const { x1, x2, y } = g._pts; const self = g._m.kind === 'self' || x1 === x2;
@@ -3285,33 +3461,51 @@
       if (v !== 'graph') {
         const f = G.flows.find(x => 'flow:' + x.id === v); if (!f) return showView('graph');
         renderFlow(f); setSeqCam(camFor(S.seq.bbox, 30, seqSvg));
-        panel.classList.remove('on');
+        panel.classList.remove('on'); showLegend(false);
       }
+      setMenu(false); setFind(false);
       syncTabs(); refreshEffects();
     }
-    function syncTabs() { tabBtns.forEach(b => b.classList.toggle('on', b.dataset.view === S.view)); }
+    function syncTabs() {
+      tabBtns.forEach(b => { const on = b.dataset.view === S.view; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); if (on && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = b.offsetLeft - tabs.clientWidth / 2 + b.offsetWidth / 2; });
+      syncZoom();
+    }
 
     /* --- recorrido y presentación --- */
+    let tourH = 0;
     function renderTour() {
       if (!G.steps.length) { tourBox.style.display = 'none'; bPresent.style.display = 'none'; return; }
-      const i = S.tour, st = G.steps[i];
-      const dots = G.steps.map((x, k) => `<button type="button" class="gx-dotb${k === i ? ' on' : ''}${k < i ? ' done' : ''}" data-step="${k}" aria-label="${esc(T.step)} ${k + 1}: ${esc(x.title || '')}"></button>`).join('');
-      tourBox.innerHTML = `<div class="gx-tour-h"><span class="gx-tour-k">${esc((spec.tour && spec.tour.title) || T.tour)}</span>
-          <span class="gx-tour-n">${i >= 0 ? `${T.step} ${i + 1} ${T.of} ${G.steps.length}` : `${G.steps.length} ${T.step.toLowerCase()}s`}</span>
-          <span class="gx-tour-c"><button type="button" class="gx-btn" data-t="prev" aria-label="${esc(T.prev)}">◀</button><button type="button" class="gx-btn gx-primary" data-t="next" aria-label="${esc(T.next)}">${i < 0 ? '▶ ' + esc(T.tour) : '▶'}</button>${i >= 0 ? `<button type="button" class="gx-btn gx-stop" data-t="stop" title="${esc(T.stop)}">■ ${esc(T.stop)}</button>` : ''}${S.present ? `<button type="button" class="gx-btn" data-t="exit">${esc(T.exitPresent)} ✕</button>` : ''}</span></div>
-        ${st ? `<h3>${esc(st.title || '')}</h3><div class="gx-tour-b">${st.body_html || esc(st.body || '')}</div>` : `<div class="gx-tour-b">${esc((spec.tour && spec.tour.summary) || '')}</div>`}
-        <div class="gx-dots">${dots}</div>${S.present ? `<div class="gx-kbd">${esc(T.kbd)}</div>` : ''}`;
-      tourBox.querySelector('[data-t=prev]').onclick = () => goStep(Math.max(0, S.tour - 1));
-      tourBox.querySelector('[data-t=next]').onclick = () => goStep(S.tour + 1);
-      const ex = tourBox.querySelector('[data-t=exit]'); if (ex) ex.onclick = () => setPresent(false);
-      const sp = tourBox.querySelector('[data-t=stop]'); if (sp) sp.onclick = () => resetView();
+      const i = S.tour, st = G.steps[i], n = G.steps.length, last = i === n - 1;
+      /* al rehacer la tarjeta, el foco se queda en el mismo botón */
+      const at = tourBox.contains(document.activeElement) ? document.activeElement.dataset : null;
+      const name = esc((spec.tour && spec.tour.title) || T.tour), b = (k, cls, html, label) => `<button type="button" class="gx-btn${cls}" data-t="${k}"${label ? ` aria-label="${esc(label)}"` : ''}>${html}</button>`;
+      const active = !!st;
+      tourBox.classList.toggle('on', active); host.classList.toggle('gx-touring', active);
+      tourBox.innerHTML = active
+        ? `<div class="gx-tour-h"><span class="gx-tour-n">${T.step} ${i + 1} ${T.of} ${n}</span><span class="gx-tour-k">${name}</span></div>
+          <div class="gx-tour-m"><h3>${esc(st.title || '')}</h3><div class="gx-tour-b">${st.body_html || esc(st.body || '')}</div></div>
+          <div class="gx-dots">${G.steps.map((x, k) => `<button type="button" class="gx-dotb${k === i ? ' on' : ''}${k < i ? ' done' : ''}" data-step="${k}"${k === i ? ' aria-current="step"' : ''} aria-label="${esc(T.step)} ${k + 1}: ${esc(x.title || '')}"></button>`).join('')}</div>
+          <div class="gx-tour-c">${S.present ? b('exit', '', uiIcon('close') + `<span>${esc(T.exitPresent)}</span>`) : b('stop', ' gx-stop', uiIcon('close') + `<span>${esc(T.exitTour)}</span>`)}${b('prev', '', uiIcon('prev') + `<span>${esc(T.prev)}</span>`)}${b('next', ' gx-primary', `<span>${esc(last ? T.finish : T.next)}</span>` + (last ? '' : uiIcon('next')))}</div>`
+        : `<span class="gx-tour-i">${uiIcon('route')}</span><div class="gx-tour-m"><b class="gx-tour-k">${name}</b><span class="gx-tour-n">${n} ${n === 1 ? T.stepOne : T.steps}</span><div class="gx-tour-b">${esc((spec.tour && spec.tour.summary) || '')}</div></div>
+          <div class="gx-tour-c">${b('next', ' gx-primary', uiIcon('play') + `<span>${esc(T.start)}</span>`, `${T.start}: ${T.tour}`)}</div>`;
+      const on = (k, fn) => { const e = tourBox.querySelector(`[data-t=${k}]`); if (e) e.onclick = fn; return e; };
+      const pv = on('prev', () => goStep(S.tour - 1)); if (pv) pv.disabled = i <= 0;
+      on('next', () => (last ? (S.present ? setPresent(false) : resetView()) : goStep(S.tour + 1)));
+      on('exit', () => setPresent(false)); on('stop', () => resetView());
       tourBox.querySelectorAll('[data-step]').forEach(b => b.onclick = () => goStep(+b.dataset.step));
+      if (at) { const e = tourBox.querySelector(at.step != null ? '.gx-dotb.on' : `[data-t="${at.t}"]:not([disabled])`) || tourBox.querySelector('[data-t=next]'); if (e) e.focus({ preventScroll: true }); }
+      /* dentro de la página, el lienzo cede el alto de la tarjeta del paso: texto y diagrama se ven a la vez, sin taparse.
+         Se queda con el mayor de los pasos vistos, para que el lienzo no salte de uno a otro */
+      tourH = active ? Math.max(tourH, tourBox.offsetHeight) : 0;
+      host.style.setProperty('--gx-tour-h', tourH + 'px');
+      if (active) announce(`${T.step} ${i + 1} ${T.of} ${n}: ${st.title || ''}`);
       progress.firstChild.style.width = i >= 0 ? ((i + 1) / G.steps.length * 100) + '%' : '0';
     }
     async function goStep(i) {
       if (!G.steps.length) return;
       if (i >= G.steps.length) { if (S.present) setPresent(false); return; }
-      closeInsights(); stopRoute(); closeMatrix();
+      closeInsights(); stopRoute(); closeMatrix(); showLegend(false); setMenu(false); endCoach();
+      if (S.tour < 0 && !S.present && stage.scrollIntoView) stage.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
       S.tour = clamp(i, 0, G.steps.length - 1);
       const tok = ++S.tourTok;
       const st = G.steps[S.tour];
@@ -3361,39 +3555,279 @@
       return relayout({ fit: true });
     }
     function setPresent(on) {
-      S.present = on; host.classList.toggle('gx-present', on);
+      S.present = on; host.classList.toggle('gx-present', on); showLegend(false); setMenu(false); tourH = 0; hostRole();
       if (on) { try { host.requestFullscreen && host.requestFullscreen().catch(() => { }); } catch (_) { } host.focus(); if (S.tour < 0) goStep(0); }
       else { try { document.fullscreenElement === host && document.exitFullscreen(); } catch (_) { } endTour(); }
       renderTour();
       setTimeout(() => { if (S.view === 'graph') animateCam(camFor(bboxOf((G.steps[S.tour] || {}).focus && G.steps[S.tour].focus.nodes) || S.bbox, 50)); }, 60);
     }
     bPresent.onclick = () => setPresent(!S.present);
+    /* a pantalla completa el diagrama es un diálogo: el foco no sale de él */
+    const hostRole = () => { const full = S.present || S.expanded2; host.setAttribute('role', full ? 'dialog' : 'region'); if (full) host.setAttribute('aria-modal', 'true'); else host.removeAttribute('aria-modal'); };
+    function syncExplore() {
+      const on = S.expanded2, b = bExplore;
+      face(b, on ? 'unfull' : 'full', esc(on ? T.shrink : T.enlarge)); b.setAttribute('aria-label', on ? T.exitFull : T.full); b.setAttribute('aria-pressed', String(on));
+      tipFor(b, on ? T.exitFull : T.full, 'F');
+    }
     function setExplore(on) {
-      S.expanded2 = on; host.classList.toggle('gx-expanded', on);
-      bExplore.innerHTML = on ? '✕ ' + esc(T.exitExplore) : '⤢ ' + esc(T.explore);
+      S.expanded2 = on; host.classList.toggle('gx-expanded', on); syncExplore(); hostRole(); setMenu(false);
       document.documentElement.classList.toggle('gx-noscroll', on);
+      placeTools();
       setTimeout(() => { if (S.view === 'graph') animateCam(camFor(S.bbox)); else animateCam(camFor(S.seq.bbox, 30, seqSvg), 'seq'); }, 60);
     }
+    syncExplore();
     bExplore.onclick = () => setExplore(!S.expanded2);
     const onFs = () => { if (!document.fullscreenElement && S.present && host.classList.contains('gx-fs')) setPresent(false); host.classList.toggle('gx-fs', document.fullscreenElement === host); };
     document.addEventListener('fullscreenchange', onFs);
 
+    /* ---------- barra, menú y ayudas ---------- */
+    let barW = -1, compact = false, finding = false;
+    /* Reparte los controles según el ancho del contenedor (no de la ventana: un diagrama incrustado en una columna
+       estrecha se comporta como en un móvil). Ancho: una línea, y lo que no cabe se va al menú, de lo menos a lo más
+       usado. Estrecho: las pestañas arriba y los botones, con su nombre, debajo del lienzo, al alcance del pulgar. */
+    function placeTools() {
+      if (S.dead) return;
+      const q = c => tools.querySelector(c), shown = el => !!el && el.style.display !== 'none';
+      const ae = document.activeElement, w = host.clientWidth; barW = w;
+      compact = w > 0 && w < 720;
+      host.classList.toggle('gx-compact', compact);
+      panel.setAttribute('data-gx-float', compact ? 'bottom' : 'right'); legend.setAttribute('data-gx-float', compact ? 'bottom' : 'left');
+      if (!compact && finding) setFind(false);
+      const put = (parent, list, ref) => list.filter(Boolean).reverse().forEach(el => { if (el.parentNode !== parent || el.nextSibling !== ref) parent.insertBefore(el, ref); ref = el; });
+      const own = q('.gx-fx-own'), play = q('.gx-fx-play'), motion = q('.gx-orbit-toggle');
+      const flex = [own, play, bFiles, filterSeg, bOnly, depthSeg].filter(shown);
+      const share = k => {
+        const away = new Set(flex.slice(0, k)), inBar = el => el && !away.has(el);
+        if (!compact) put(tools, [searchWrap, inBar(depthSeg) && depthSeg, inBar(bOnly) && bOnly, inBar(filterSeg) && filterSeg, filterPill, inBar(bFiles) && bFiles, inBar(own) && own, inBar(play) && play, fxSlot], gap);
+        put(SEC.detail, [away.has(depthSeg) && depthSeg, bExpand, bCollapse], null);
+        put(SEC.show, [away.has(filterSeg) && filterSeg, away.has(bOnly) && bOnly, bFrames, bMini, motion], null);
+        put(SEC.analyze, [away.has(play) && play, away.has(own) && own, away.has(bFiles) && bFiles, fxMatrixButton, insightButton], null);
+        Object.values(SEC).forEach(el => { el.hidden = ![...el.children].some(c => c.tagName !== 'H4' && shown(c)); });
+      };
+      put(tools, compact ? [bFind, bLegend, bPresent, bExplore, bView] : [bFind, bLegend, bView, bPresent, bExplore], menu);
+      if (compact) {
+        if (tools.parentNode !== host || tools.previousSibling !== stage) host.insertBefore(tools, stage.nextSibling);
+        put(stage, [searchWrap, filterPill], null); share(flex.length);
+      } else {
+        if (tools.parentNode !== bar) bar.appendChild(tools);
+        const over = () => bExplore.getBoundingClientRect().right > bar.getBoundingClientRect().right + 1;
+        let k = 0; host.classList.remove('gx-bar2', 'gx-bar3'); share(0);
+        if (w && over() && shown(tabs)) host.classList.add('gx-bar2');
+        while (w && over() && k < flex.length) share(++k);
+        if (w && over()) host.classList.add('gx-bar3');
+      }
+      if (ae && ae !== document.activeElement && tools.contains(ae) && ae.focus) ae.focus({ preventScroll: true });
+      if (menu.classList.contains('on')) placeMenu();
+    }
+    function placeMenu() {
+      if (compact) { menu.style.right = ''; menu.style.maxHeight = Math.max(200, stage.clientHeight - 12) + 'px'; return; }
+      const a = tools.getBoundingClientRect(), b = bView.getBoundingClientRect(), s0 = stage.getBoundingClientRect();
+      menu.style.right = Math.max(0, a.right - b.right) + 'px';
+      menu.style.maxHeight = Math.max(260, s0.bottom - b.bottom - 14) + 'px';
+    }
+    function setMenu(on, focus) {
+      if (on === menu.classList.contains('on')) return;
+      menu.classList.toggle('on', on); bView.classList.toggle('on', on); bView.setAttribute('aria-expanded', String(on));
+      if (!on) return;
+      hideTT(); showLegend(false); if (compact) clearSelection(); placeMenu();
+      if (focus) { const f = focusables(menu)[0]; if (f) f.focus(); }
+    }
+    bView.onclick = ev => setMenu(!menu.classList.contains('on'), ev.detail === 0);
+    /* los interruptores y niveles dejan el menú abierto (se ve el efecto al lado); una acción lo cierra */
+    menu.addEventListener('click', ev => { const b = ev.target.closest('button'); if (b && (compact || !(b.closest('.gx-seg') || b.querySelector('.gx-sw')))) setMenu(false); }, true);
+    menu.addEventListener('keydown', ev => {
+      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[ev.key];
+      if (ev.key === 'Escape') { ev.stopPropagation(); setMenu(false); bView.focus(); }
+      else if (step) { ev.preventDefault(); ev.stopPropagation(); const f = focusables(menu), i = f.indexOf(document.activeElement); f[(i + step + f.length) % f.length].focus(); }
+    });
+    tools.addEventListener('focusout', ev => { if (ev.relatedTarget && !tools.contains(ev.relatedTarget)) setMenu(false); });
+    /* estrecho: el buscador se abre sobre el lienzo */
+    function setFind(on) {
+      if (on === finding) return;
+      finding = on; searchWrap.classList.toggle('on', on); bFind.classList.toggle('on', on); bFind.setAttribute('aria-expanded', String(on));
+      if (on) { setMenu(false); showLegend(false); searchIn.focus(); }
+    }
+    const find = () => { if (compact) setFind(true); else searchIn.focus(); };
+    bFind.onclick = () => setFind(!finding);
+    bFindX.onclick = () => { searchIn.value = ''; hideHits(); if (S.focus && S.focus.key === 'search') clearFilter(); setFind(false); bFind.focus(); };
+    /* un globo del módulo de efectos (equipos) sale de su botón o, si está recogido en el menú, de «Vista» */
+    function placePop(pop, from) {
+      const a = host.getBoundingClientRect(), b = (from.getClientRects().length ? from : bView).getBoundingClientRect(), w = pop.offsetWidth, hh = pop.offsetHeight;
+      pop.style.left = clamp(b.left - a.left, 8, Math.max(8, a.width - w - 8)) + 'px';
+      pop.style.top = (compact ? b.top - a.top - hh - 8 : b.bottom - a.top + 6) + 'px';
+    }
+
+    /* nombre y atajo del botón, al pasar o al llegar con el teclado */
+    let ttB = null, ttTimer = null;
+    function hideTT() { clearTimeout(ttTimer); ttB = null; tt.classList.remove('on'); }
+    function showTT(b, wait) {
+      if (b === ttB) return; hideTT(); ttB = b;
+      ttTimer = setTimeout(() => {
+        if (S.dead || !b.isConnected) return;
+        tt.innerHTML = `<span>${esc(b.dataset.tt)}</span>${b.dataset.kb ? `<kbd>${esc(b.dataset.kb === '-' ? '−' : b.dataset.kb)}</kbd>` : ''}`; tt.classList.add('on');
+        const a = host.getBoundingClientRect(), r = b.getBoundingClientRect(), up = stage.contains(b) || compact;
+        tt.style.transform = `translate(${clamp(r.left + r.width / 2 - a.left - tt.offsetWidth / 2, 4, Math.max(4, a.width - tt.offsetWidth - 4))}px,${up ? r.top - a.top - tt.offsetHeight - 7 : r.bottom - a.top + 7}px)`;
+      }, wait);
+    }
+    const ttOf = ev => { const b = ev.target.closest && ev.target.closest('[data-tt]'); return b && !menu.contains(b) ? b : null; };
+    host.addEventListener('pointerover', ev => { if (ev.pointerType === 'touch') return; const b = ttOf(ev); if (b) showTT(b, 350); else if (ttB) hideTT(); });
+    host.addEventListener('pointerleave', hideTT); host.addEventListener('pointerdown', hideTT);
+    host.addEventListener('focusin', ev => { const b = ttOf(ev); let kb = false; try { kb = !!b && b.matches(':focus-visible'); } catch (_) { } if (kb) showTT(b, 0); });
+    host.addEventListener('focusout', hideTT);
+
+    /* --- zoom --- */
+    let pct = '', goal = null;
+    function syncZoom() { const t = Math.round((S.view === 'graph' ? S.cam : S.seqCam).k * 100) + (lang === 'es' ? ' %' : '%'); if (t !== pct) bPct.textContent = pct = t; }
+    /* desde el centro de la vista; varios clics seguidos suman aunque el anterior no haya acabado */
+    function zoomTo(f, k) {
+      const w = which(), v = viewSize(activeSvg()), c = goal && goal.epoch === camEpoch && goal.w === w ? goal.c : w === 'seq' ? S.seqCam : S.cam;
+      const z = clamp(k || c.k * f, .08, 3.2), cx = v.w / 2, cy = v.h / 2, c2 = { k: z, x: cx - (cx - c.x) * (z / c.k), y: cy - (cy - c.y) * (z / c.k) };
+      animateCam(c2, w); goal = { c: c2, epoch: camEpoch, w };
+    }
+    bIn.onclick = () => zoomTo(1.25); bOut.onclick = () => zoomTo(1 / 1.25); bPct.onclick = () => zoomTo(0, 1);
+
+    /* --- moverse por las piezas con el teclado --- */
+    /* Una sola parada de tabulador en el lienzo; desde ella, las flechas van a la pieza más cercana en esa dirección. */
+    function keyTargets() {
+      const out = [];
+      for (const [id, el] of S.els) {
+        const r = S.rects.get(id), g = el._kind === 'group'; if (!r || (g && framed() && M.get(id).isLane)) continue;
+        out.push({ id, el: g ? el._parts.head : el, x: r.x + r.w / 2, y: g ? r.y + 16 : r.y + r.h / 2 });
+      }
+      if (framed()) S.bands.forEach(b => { const e = S.bandEls.get(b.id); if (e && e._p) out.push({ id: b.id, el: e._p.head, x: b.down ? b.x + 16 : b.x + b.w / 2, y: b.down ? b.y + b.h / 2 : b.y + 16 }); });
+      return out;
+    }
+    const keyTarget = id => (keyTargets().find(o => o.id === id) || {}).el || null;
+    function syncRove() {
+      const L = keyTargets(); if (!L.length) return;
+      if (!L.some(o => o.id === S.rove)) S.rove = (L.slice().sort((a, b) => (S.dir === 'down' ? a.y - b.y || a.x - b.x : a.x - b.x || a.y - b.y))[0]).id;
+      L.forEach(o => o.el.setAttribute('tabindex', o.id === S.rove ? '0' : '-1'));
+    }
+    svg.addEventListener('focusin', ev => { const o = keyTargets().find(x => x.el === ev.target); if (o && o.id !== S.rove) { S.rove = o.id; syncRove(); } });
+    function stepNode(el, dx, dy) {
+      const L = keyTargets(), a = L.find(o => o.el === el); if (!a) return;
+      let best = null, min = Infinity;
+      for (const o of L) {
+        const along = (o.x - a.x) * dx + (o.y - a.y) * dy, off = Math.abs((o.x - a.x) * dy) + Math.abs((o.y - a.y) * dx);
+        if (o === a || along < 4 || off > along * 3) continue;
+        const d = along + off * 1.8; if (d < min) { min = d; best = o; }
+      }
+      if (!best) return;
+      best.el.focus({ preventScroll: true });
+      if (S.rects.has(best.id)) inView(best.id);
+    }
+
+    /* --- primera visita, ayuda y estados --- */
+    const MOD = /Mac|iP(hone|ad|od)/.test((global.navigator && (navigator.platform || navigator.userAgent)) || '') ? '⌘' : 'Ctrl';
+    const mod = x => x.replace('{mod}', MOD);
+    let coachEl = null, coached = opts.hints === false || spec.hints === false;
+    const SEEN = 'graphx:coach';
+    function endCoach(ok) { coached = true; if (!coachEl) return; coachEl.remove(); coachEl = null; if (ok) try { localStorage.setItem(SEEN, '1'); } catch (_) { } }
+    /* la primera vez que el ratón entra en un diagrama se cuenta cómo se maneja; se va al usarlo o al cerrarla */
+    stage.addEventListener('pointerenter', ev => {
+      if (coached || ev.pointerType === 'touch' || S.present || S.selected || stage.clientWidth < 620 || stage.querySelector('.gx-legend.on,.gx-help')) return;
+      coached = true;
+      try { if (localStorage.getItem(SEEN)) return; localStorage.setItem(SEEN, '1'); } catch (_) { return; }
+      coachEl = h('div', 'gx-coach', `<span>${esc(mod(T.coach))}</span>`, stage); coachEl.setAttribute('role', 'status');
+      btn(coachEl, T.gotIt, T.gotIt).onclick = () => endCoach(true);
+    });
+    ['pointerdown', 'keydown'].forEach(k => host.addEventListener(k, ev => { if (coachEl && !coachEl.contains(ev.target)) endCoach(); }));
+    let help = null, helpBack = null;
+    const focusables = root => [...root.querySelectorAll('a[href],button,input,select,summary,[tabindex]')].filter(e => !e.disabled && e.getAttribute('tabindex') !== '-1' && e.getClientRects().length);
+    function trapTab(ev, root) {
+      const f = focusables(root); if (!f.length) return;
+      const a = document.activeElement, i = f.indexOf(a);
+      if (ev.shiftKey ? i <= 0 : i === f.length - 1) { ev.preventDefault(); f[ev.shiftKey ? f.length - 1 : 0].focus(); }
+    }
+    function setHelp(on) {
+      if (on === !!help) return;
+      if (!on) { help.remove(); help = null; if (helpBack && helpBack.isConnected && helpBack.getClientRects().length) helpBack.focus({ preventScroll: true }); else host.focus({ preventScroll: true }); return; }
+      setMenu(false); showLegend(false); hideTT(); helpBack = document.activeElement;
+      const rows = (title, list) => `<section><h4>${esc(title)}</h4><dl>${list.map(([k, v]) => `<div><dt>${mod(k).split(' ').map(x => /^(.|Tab|Esc|Intro|Enter|Ctrl)$/.test(x) && x !== '+' || k === '+ −' ? `<kbd>${esc(x)}</kbd>` : esc(x)).join(' ')}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>`;
+      help = h('div', 'gx-help', `<div class="gx-help-c" role="dialog" aria-modal="true" aria-label="${esc(T.help)}" tabindex="-1"><header><b>${esc(T.help)}</b><button type="button" class="gx-x" aria-label="${esc(T.close)}">${uiIcon('close')}</button></header><div class="gx-help-b">${rows(T.hKeys, T.keys)}<div>${rows(T.hMouse, T.mouse)}${rows(T.hTouch, T.touch)}</div></div></div>`, stage);
+      help.querySelector('button').onclick = () => setHelp(false);
+      help.addEventListener('click', ev => { if (ev.target === help) setHelp(false); });
+      help.addEventListener('keydown', ev => { if (ev.key === 'Escape' || ev.key === '?') { ev.preventDefault(); ev.stopPropagation(); setHelp(false); } else if (ev.key === 'Tab') trapTab(ev, help); });
+      help.querySelector('button').focus();
+    }
+    bHelp.onclick = () => setHelp(true);
+    let stateEl = null;
+    /* lo que se ve cuando no hay diagrama: un fallo al dibujarlo (con reintento) o un documento sin piezas */
+    function showState(kind, err) {
+      if (stateEl) { stateEl.remove(); stateEl = null; }
+      host.classList.toggle('gx-blank', kind === 'empty');
+      if (!kind) return;
+      stateEl = h('div', 'gx-state', `${uiIcon(kind === 'error' ? 'warn' : 'graph')}<b>${esc(T[kind])}</b>${err ? `<code>${esc(err.message || err)}</code>` : ''}`, stage);
+      stateEl.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+      if (kind === 'error') btn(stateEl, T.retry, T.retry).onclick = () => { showState(null); relayout({ fit: true }); };
+    }
+
+    /* --- estrecho: el panel es una hoja que se arrastra por su asa --- */
+    let sheet = null;
+    const SHEET = [.56, .96], sheetTo = f => panel.style.setProperty('--gx-sheet', f * 100 + '%');
+    panel.addEventListener('pointerdown', ev => {
+      if (!compact || !ev.target.closest('.gx-grip')) return;
+      sheet = { id: ev.pointerId, y: ev.clientY, h: panel.offsetHeight, moved: 0, H: stage.clientHeight || 1 };
+      try { panel.setPointerCapture(ev.pointerId); } catch (_) { }
+      panel.classList.add('gx-drag');
+    });
+    panel.addEventListener('pointermove', ev => {
+      if (!sheet || sheet.id !== ev.pointerId) return;
+      const dy = ev.clientY - sheet.y; sheet.moved = Math.max(sheet.moved, Math.abs(dy)); sheet.f = clamp((sheet.h - dy) / sheet.H, .1, SHEET[1]);
+      sheetTo(sheet.f);
+    });
+    const sheetEnd = ev => {
+      if (!sheet || sheet.id !== ev.pointerId) return;
+      const { f, h: h0, H, moved } = sheet, from = h0 / H; sheet = null; panel.classList.remove('gx-drag');
+      if (moved < 6) { sheetTo(from > .76 ? SHEET[0] : SHEET[1]); return; }
+      /* basta un tirón corto en la dirección que se quiera */
+      if (f < from - .12) { if (from > .76 && f > .34) sheetTo(SHEET[0]); else { clearSelection(); setTimeout(() => sheetTo(SHEET[0]), 300); } }
+      else sheetTo(f > from + .08 ? SHEET[1] : from > .76 ? SHEET[1] : SHEET[0]);
+    };
+    ['pointerup', 'pointercancel'].forEach(k => panel.addEventListener(k, sheetEnd));
+    panel.addEventListener('keydown', ev => { if (ev.target.closest('.gx-grip') && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); sheetTo(panel.offsetHeight / (stage.clientHeight || 1) > .76 ? SHEET[0] : SHEET[1]); } });
+
+    /* --- teclado --- */
     host.addEventListener('keydown', ev => {
-      if (ev.target.closest && ev.target.closest('.gx-ex-matrix,.gx-ex-route,.gx-insight')) return;
-      if (ev.target.tagName === 'INPUT') return;
-      const k = ev.key;
-      /* árbol: las flechas mueven el cursor por las tarjetas, abren y pliegan (fuera del recorrido) */
+      const el = ev.target, at = c => !!(el.closest && el.closest(c)), k = ev.key;
+      if (k === 'Tab' && !help && (S.present || S.expanded2)) trapTab(ev, host);
+      if (at('.gx-ex-matrix,.gx-ex-route,.gx-insight,.gx-help')) return;
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      const pop = host.querySelector('.gx-own-pop.on'), arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
+      if (k === 'Escape' && menu.classList.contains('on')) { setMenu(false); bView.focus(); return; }
+      if (k === 'Escape' && pop) { pop.classList.remove('on'); const own = host.querySelector('.gx-fx-own'); (own && own.getClientRects().length ? own : bView).focus(); return; }
       if (k === 'Escape' && legend.classList.contains('on')) { showLegend(false); bLegend.focus(); return; }
-      if (FLAT && S.view === 'graph' && S.tour < 0 && !S.present && /^Arrow(Up|Down|Left|Right)$/.test(k)) { ev.preventDefault(); treeKey(k); return; }
+      if (k === 'Escape' && S.expanded2 && !S.present && S.tour < 0 && panel.classList.contains('on')) { clearSelection(); return; }
+      /* árbol: las flechas mueven el cursor por las tarjetas, abren y pliegan (fuera del recorrido) */
+      if (FLAT && S.view === 'graph' && S.tour < 0 && !S.present && arrow && !at('.gx-panel,.gx-tools,.gx-tabs')) { ev.preventDefault(); treeKey(k); return; }
       if (FLAT && k === 'Escape' && S.focus && !S.selected && !S.present && !S.expanded2 && S.tour < 0) { clearFilter(); return; }
-      if ((k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && S.present)) && (S.tour >= 0 || S.present)) { ev.preventDefault(); goStep(S.tour + 1); }
+      if ((k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && S.present && el.tagName !== 'BUTTON')) && (S.tour >= 0 || S.present)) { ev.preventDefault(); goStep(S.tour + 1); }
       else if ((k === 'ArrowLeft' || k === 'PageUp') && S.tour >= 0) { ev.preventDefault(); goStep(Math.max(0, S.tour - 1)); }
       else if (k === 'Escape') { if (S.present) setPresent(false); else if (S.expanded2) setExplore(false); else if (S.tour >= 0) resetView(); else clearSelection(); }
-      else if (k === '+' || k === '=') { const v = viewSize(activeSvg()); zoomAt(1.2, v.w / 2, v.h / 2, which()); }
-      else if (k === '-') { const v = viewSize(activeSvg()); zoomAt(1 / 1.2, v.w / 2, v.h / 2, which()); }
+      else if (arrow && (el === host || at('.gx-svg'))) {
+        ev.preventDefault();
+        const node = el.closest('.gx-node,.gx-ghead,.gx-bandhead'), msg = el.closest('.gx-seq-msg');
+        if (S.view === 'graph' && node) stepNode(node, arrow[0], arrow[1]);
+        else if (msg && arrow[1]) { pauseSeq(); if (S.seqAt < 0) S.seqAt = S.seq.msgEls.indexOf(msg); seqGo(S.seqAt + arrow[1], true); }
+        else { const seq = which() === 'seq', c = seq ? S.seqCam : S.cam; camEpoch++; (seq ? setSeqCam : setCam)({ k: c.k, x: c.x - arrow[0] * 60, y: c.y - arrow[1] * 60 }); }
+      }
+      else if (k === '+' || k === '=') zoomTo(1.25);
+      else if (k === '-') zoomTo(1 / 1.25);
       else if (k === '0') bFit.onclick();
-      else if (k === '/') { ev.preventDefault(); searchIn.focus(); }
-      else if ((k === 'm' || k === 'M') && !ev.metaKey && !ev.ctrlKey && !ev.altKey && S.view === 'graph') setMinimap(!S.minimap);
+      else if (k === '1') zoomTo(0, 1);
+      else if (k === '/') { ev.preventDefault(); if (S.view === 'graph') find(); }
+      else if (k === '?') setHelp(true);
+      else {
+        const key = k.toLowerCase(), node = el.closest && el.closest('.gx-node,.gx-ghead,.gx-bandhead'), id = node && (keyTargets().find(o => o.el === node) || {}).id;
+        if (key === 'm' && S.view === 'graph') pickMini(!S.minimap);
+        else if (key === 'l') showLegend(!legend.classList.contains('on'));
+        else if (key === 'v') setMenu(!menu.classList.contains('on'), true);
+        else if (key === 'f' && !S.present) setExplore(!S.expanded2);
+        else if (key === 'p' && G.steps.length) setPresent(!S.present);
+        else if (key === 'e' && id && M.get(id).children.length) toggle(id);
+        else return;
+        ev.preventDefault();
+      }
     });
 
     let roT = null;
@@ -3413,6 +3847,8 @@
       }, 80);
     }) : null;
     if (ro) ro.observe(stage);
+    const barRO = global.ResizeObserver ? new ResizeObserver(() => { if (host.clientWidth !== barW) { const was = compact; placeTools(); if (compact !== was) { setMenu(false); if (miniAuto) setMinimap(!compact); } } }) : null;
+    if (barRO) barRO.observe(host);
 
     /* --- efectos (graphx-fx.js) --- */
     /* Rehace una pieza en su sitio, con su tamaño y su estado (datos nuevos que no mueven el layout):
@@ -3425,6 +3861,7 @@
       const el = makeLeaf(n, r);
       old.parentNode.replaceChild(el, old);
       bindNode(el, id); placeLeaf(el, r, n); el._r = r;
+      el.setAttribute('tabindex', old.getAttribute('tabindex'));
       ['lit', 'sel', 'faded', 'hit', 'off'].forEach(c => el.classList.toggle(c, old.classList.contains(c)));
       S.els.set(id, el);
       if (focused && el.focus) try { el.focus({ preventScroll: true }); } catch (_) { }
@@ -3434,7 +3871,7 @@
     const FXM = global.GraphX && global.GraphX.fx;
     if (FXM && FXM.create) {
       FX = FXM.create({
-        host, stage, svg, defs, world, gEdges, gNodes, gGroups, gLabels, legend, tools, bFit, I, spec, opts, T, lang, reduce, dur,
+        host, stage, svg, defs, world, gEdges, gNodes, gGroups, gLabels, legend, tools, bFit: fxSlot, face, uiIcon, placePop, placeTools, I, spec, opts, T, lang, reduce, dur,
         S, M, G, s, h, esc, btn, textW, fitText, colorVar, paint, isGroup, hasShape, repOf, descendantsOf, ancestors: id => ancestors(M, id),
         viewSize, camFor, animateCam, relayout, select, applyHighlight, rerender, drawMini, framed, renderPanel, toSVG, reveal, iconHTML,
         clearSelection: () => clearSelection(), panel, mini,
@@ -3442,11 +3879,16 @@
         renderLegend, refreshTheme: () => { themeEl.textContent = themeCSS(); }
       });
     }
-    renderLegend(); renderTour(); syncTabs(); setMinimap(S.minimap);
+    renderLegend(); renderTour(); syncTabs();
+    placeTools();
+    /* en un contenedor estrecho el minimapa se abre plegado: roba más de lo que ayuda */
+    setMinimap(S.minimap && !(compact && miniAuto));
+    hostRole();
+    if (!host.hasAttribute('aria-label')) { host.setAttribute('aria-label', spec.title || T.diagram); S.ownLabel = true; }
     /* `focus` del JSON: el diagrama se abre ya filtrado (los cambios de un diff, una búsqueda) */
     const applyInitialFocus = () => { if (spec.focus && typeof spec.focus === 'object') setFocus(resolveFilter(spec.focus), { label: spec.focus.label, key: spec.focus.key || 'initial', prune: spec.focus.prune }); };
     applyInitialFocus();
-    setEffects(fxBase); setInsights(insightOptions);
+    setEffects(fxBase); setInsights(insightOptions); placeTools();
     const ready = relayout({ fit: true });
     if (homeView !== 'graph') showView(homeView);
 
@@ -3455,7 +3897,9 @@
       ready, diffReady, model: G, state: S, setExplore, resetView, focusNode,
       setDirection: d => { S.dir = d === 'down' ? 'down' : 'right'; syncDir(); S.frameBox = null; return relayout({ fit: true }); },
       expandTo: d => { dropFocus(); setDepthSet(d); return relayout({ fit: true }); },
-      toggle, reveal, select, goStep, showView, setPresent, trace, setMinimap,
+      toggle, reveal, select, goStep, showView, setPresent, trace, setMinimap: pickMini,
+      /* interfaz: abrir la ayuda de atajos y volver a repartir la barra (tras cambiar a mano sus botones) */
+      showHelp: on => setHelp(on !== false), refreshTools: placeTools,
       /* árbol y filtros: `filter(ids | n => bool, { label, prune })`, `clearFilter()`, `toggleDetail(id, on?)` */
       filter, clearFilter, toggleDetail,
       /* efectos y datos en vivo (graphx-fx.js): sin el módulo no hacen nada */
@@ -3477,11 +3921,13 @@
         closeInsights(); insightCache.clear(); clearEffects(); clearTimeout(fxTimer); fxObserver && fxObserver.disconnect();
         document.removeEventListener('visibilitychange', effectVisibility);
         if (fxMedia && fxMedia.removeEventListener) fxMedia.removeEventListener('change', effectVisibility);
-        document.removeEventListener('pointerdown', onDocDown); document.removeEventListener('fullscreenchange', onFs); ro && ro.disconnect();
+        document.removeEventListener('pointerdown', onDocDown); document.removeEventListener('fullscreenchange', onFs); ro && ro.disconnect(); barRO && barRO.disconnect(); clearTimeout(ttTimer); clearTimeout(S.seqPlay);
+        if (S.expanded2) document.documentElement.classList.remove('gx-noscroll');
         host.innerHTML = '';
         [...host.classList].filter(c => c === 'gx' || c.startsWith('gx-') && c !== 'gx-host').forEach(c => host.classList.remove(c));
         if (ownId) host.removeAttribute('id');
-        host.removeAttribute('tabindex'); host.style.removeProperty('--gx-h');
+        host.removeAttribute('tabindex'); host.removeAttribute('role'); host.removeAttribute('aria-modal'); if (S.ownLabel) host.removeAttribute('aria-label');
+        host.style.removeProperty('--gx-h'); host.style.removeProperty('--gx-tour-h');
         if (host._gx) delete host._gx;
       }
     };
@@ -3509,6 +3955,7 @@
      o el código de Mermaid en un <script type="text/plain" class="gx-mermaid"> (necesita graphx-mermaid.js),
      o el de PlantUML en uno con la clase `gx-plantuml` (necesita graphx-plantuml.js). */
   function mountAll(root) {
+    const fail = (el, text) => { el.innerHTML = `<div class="gx gx-fail" role="alert">${uiIcon('warn')}<span>${esc(text)}</span></div>`; };
     const out = [];
     (root || document).querySelectorAll('[data-gx]').forEach(el => {
       if (el._gx) return;
@@ -3516,14 +3963,14 @@
       if (!src && !mmd && !puml) return;
       let spec;
       if (puml) {
-        if (!global.GraphX.fromPlantUML) { el.textContent = 'GraphX: falta graphx-plantuml.js para convertir PlantUML'; return; }
+        if (!global.GraphX.fromPlantUML) { fail(el, 'GraphX: falta graphx-plantuml.js para convertir PlantUML'); return; }
         try { const r = global.GraphX.fromPlantUML(puml.textContent, { lang: el.dataset.lang }); spec = r.spec; if (r.warnings.length) console.warn('GraphX · PlantUML:\n  ' + r.warnings.join('\n  ')); }
-        catch (e) { el.textContent = 'GraphX: PlantUML no válido — ' + e.message; return; }
+        catch (e) { fail(el, 'GraphX: PlantUML no válido — ' + e.message); return; }
       } else if (mmd) {
-        if (!global.GraphX.fromMermaid) { el.textContent = 'GraphX: falta graphx-mermaid.js para convertir Mermaid'; return; }
+        if (!global.GraphX.fromMermaid) { fail(el, 'GraphX: falta graphx-mermaid.js para convertir Mermaid'); return; }
         try { const r = global.GraphX.fromMermaid(mmd.textContent, { lang: el.dataset.lang }); spec = r.spec; if (r.warnings.length) console.warn('GraphX · Mermaid:\n  ' + r.warnings.join('\n  ')); }
-        catch (e) { el.textContent = 'GraphX: Mermaid no válido — ' + e.message; return; }
-      } else { try { spec = JSON.parse(src.textContent); } catch (e) { el.textContent = 'GraphX: JSON inválido — ' + e.message; return; } }
+        catch (e) { fail(el, 'GraphX: Mermaid no válido — ' + e.message); return; }
+      } else { try { spec = JSON.parse(src.textContent); } catch (e) { fail(el, 'GraphX: JSON inválido — ' + e.message); return; } }
       /* `data-fx`: "off" (o "false") apaga los efectos; un nombre de preset ("vivid") o un JSON los configura */
       const fxa = el.dataset.fx; let fx;
       if (fxa != null) { if (/^(off|false|none)$/i.test(fxa)) fx = false; else if (/^\s*\{/.test(fxa)) { try { fx = JSON.parse(fxa); } catch (_) { } } else fx = fxa; }

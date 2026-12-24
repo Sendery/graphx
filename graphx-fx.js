@@ -155,7 +155,7 @@
 .gx-playing .gx-node, .gx-playing .gx-edge, .gx-playing .gx-elabel { transition: opacity .35s; }
 .gx-playing .gx-node:not(.gx-on), .gx-playing .gx-edge:not(.gx-on), .gx-playing .gx-elabel:not(.gx-on) { opacity: .16; }
 .gx-playing .gx-group:not(.gx-on) > .gx-gbox { opacity: .5; }
-.gx-fx-play.on { color: #fff; background: var(--gx-accent); border-color: var(--gx-accent); }
+.gx-fx-play.on { color: var(--gx-on-accent); background: var(--gx-accent); border-color: var(--gx-accent); }
 /* mapa de calor */
 .gx-node.has-h > .gx-card { fill: color-mix(in srgb, var(--gx-h) 15%, var(--gx-card)); stroke: color-mix(in srgb, var(--gx-h) 70%, var(--gx-card-line)); transition: fill .6s, stroke .6s; }
 .gx-node.has-h > .gx-accent { fill: var(--gx-h); opacity: 1; transition: fill .6s; }
@@ -358,11 +358,11 @@
 .gx-own-pop { position: absolute; z-index: 45; display: none; width: 280px; max-height: 380px; overflow: auto; padding: 8px; background: var(--gx-card); border: 1px solid var(--gx-line);
   border-radius: 12px; box-shadow: var(--gx-shadow); font-size: 13px; }
 .gx-own-pop.on { display: block; }
-.gx-own-h { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--gx-faint); padding: 4px 6px 6px; }
+.gx-own-h { font-size: 12px; font-weight: 650; color: var(--gx-muted); padding: 4px 6px 6px; }
 .gx-own-r { display: grid; grid-template-columns: 24px 1fr auto; gap: 9px; align-items: center; width: 100%; padding: 6px; border: 0; border-radius: 8px; background: none; color: var(--gx-ink); font: inherit; text-align: left; cursor: pointer; }
 .gx-own-r:hover { background: var(--gx-bg); }
 .gx-own-r[aria-pressed="true"] { background: color-mix(in srgb, var(--gx-oc, var(--gx-accent)) 12%, transparent); }
-.gx-own-r i, .gx-bk-own i, .gx-bk-chip i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--gx-oc, var(--gx-neu)); color: #fff; font: 700 9px system-ui, sans-serif; font-style: normal; }
+.gx-own-r i, .gx-bk-own i, .gx-bk-chip i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--gx-oc, #656d76); color: #fff; font: 700 9px system-ui, sans-serif; font-style: normal; }
 .gx-own-r[aria-pressed="true"] i { box-shadow: 0 0 0 2px var(--gx-card), 0 0 0 4px var(--gx-oc, var(--gx-accent)); }
 .gx-own-r b { font: 600 11px var(--gx-mono); color: var(--gx-muted); }
 .gx-own-f { display: flex; gap: 6px; padding: 8px 4px 2px; border-top: 1px solid var(--gx-line); margin-top: 6px; }
@@ -420,12 +420,12 @@
 .gx-tml { border: 1px solid var(--gx-line); border-radius: 13px; background: var(--gx-bg); padding: 10px 12px 8px; display: flex; flex-direction: column; gap: 6px; }
 .gx-tml-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .gx-tml-play { min-width: 38px; }
-.gx-tml-sp .gx-btn { padding: 6px 9px; font-variant-numeric: tabular-nums; }
+.gx-tml-sp .gx-btn { padding: 0 9px; font-variant-numeric: tabular-nums; }
 .gx-tml-now { display: inline-flex; align-items: baseline; gap: 8px; }
 .gx-tml-now b { font: 700 17px var(--gx-mono); color: var(--gx-ink); font-variant-numeric: tabular-nums; }
 .gx-tml-now small { font: 11px var(--gx-mono); color: var(--gx-faint); }
 .gx-tml-lab { font-size: 12px; color: var(--gx-muted); margin-left: auto; }
-.gx-tml-plot { position: relative; cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
+.gx-tml-plot { position: relative; cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .gx-tml-plot:focus-visible { outline: 2px solid var(--gx-accent); outline-offset: 3px; border-radius: 6px; }
 .gx-tml-channel { font-variant-numeric: tabular-nums; }
 .gx-tml-channel circle { transition: cx .25s, cy .25s; }
@@ -868,7 +868,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     function heatKey() {
       let k = stage.querySelector('.gx-heatkey');
       if (!heat || !HC.key) { if (k) k.remove(); return; }
-      if (!k) k = h('div', 'gx-heatkey', null, stage);
+      if (!k) { k = h('div', 'gx-heatkey', null, stage); k.setAttribute('data-gx-float', 'bottom'); }
       const st = (Array.isArray(HC.scheme) ? HC.scheme : SCHEMES[HC.scheme] || SCHEMES.traffic);
       const grad = `linear-gradient(90deg, ${(HC.invert ? st.slice().reverse() : st).join(', ')})`;
       k.innerHTML = `<b>${esc(HC.label || HC.metric || L.heat)}</b><div class="gx-heatbar" style="background:${grad}"></div><span><i>${esc(heatTxt(heat.lo))}</i><i>${esc(heatTxt((heat.lo + heat.hi) / 2))}</i><i>${esc(heatTxt(heat.hi))}</i></span>`;
@@ -1178,11 +1178,12 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     /* ---------- «▶ Flujo»: una onda que sale de los orígenes y recorre el grafo ---------- */
     let playing = null, playBtn = null;
     if (PLAY && !reduce && G.edges.length && A.spec.graphTab !== false) {
-      playBtn = A.btn(A.tools, '▶ ' + L.play, L.playT, 'gx-graphonly gx-fx-play');
+      playBtn = A.face(A.btn(A.tools, '', L.playT, 'gx-graphonly gx-fx-play'), 'flow', esc(L.play));
+      playBtn.dataset.desc = A.T.d_flow;
       A.tools.insertBefore(playBtn, A.bFit);
       playBtn.onclick = () => (playing ? stop() : play());
     }
-    function syncPlayBtn() { if (playBtn) { playBtn.classList.toggle('on', !!playing); playBtn.innerHTML = playing ? '■ ' + esc(L.stop) : '▶ ' + esc(L.play); } }
+    function syncPlayBtn() { if (playBtn) { playBtn.classList.toggle('on', !!playing); A.face(playBtn, playing ? 'stop' : 'flow', esc(playing ? L.stop : L.play)); playBtn.setAttribute('aria-pressed', String(!!playing)); } }
     function play(o) {
       stop();
       if (reduce || !S.vedges.length) return Promise.resolve();
@@ -1351,22 +1352,21 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     const leafIds = () => [...M.values()].filter(n => !n.isLane && !n.children.length).map(n => n.id);
     let ownSel = new Set(), ownColor = false, ownBtn = null, ownPop = null;
     if (OWN) {
-      ownBtn = A.btn(A.tools, L.owners, L.ownersT, 'gx-graphonly gx-fx-own');
+      ownBtn = A.face(A.btn(A.tools, '', L.ownersT, 'gx-graphonly gx-fx-own'), 'teams', esc(L.owners));
+      ownBtn.dataset.desc = A.T.d_teams; ownBtn.setAttribute('aria-haspopup', 'dialog');
       A.tools.insertBefore(ownBtn, A.bFit);
       ownPop = h('div', 'gx-own-pop', null, host);
       ownPop.setAttribute('role', 'dialog'); ownPop.setAttribute('aria-label', L.ownersT);
-      ownBtn.onclick = ev => { ev.stopPropagation(); const on = !ownPop.classList.contains('on'); ownPop.classList.toggle('on', on); if (on) { renderOwnPop(); placePop(); } };
+      ownBtn.onclick = ev => { ev.stopPropagation(); const on = !ownPop.classList.contains('on'); ownPop.classList.toggle('on', on); if (on) { renderOwnPop(); placePop(); if (!ev.detail) ownPop.querySelector('button').focus(); } };
       ownPop.addEventListener('pointerdown', ev => ev.stopPropagation());
       document.addEventListener('pointerdown', closePop);
     }
     function closePop(ev) { if (ownPop && ownPop.classList.contains('on') && !(ev && ownBtn.contains(ev.target))) ownPop.classList.remove('on'); }
-    function placePop() {
-      const hb = host.getBoundingClientRect(), bb = ownBtn.getBoundingClientRect();
-      ownPop.style.top = (bb.bottom - hb.top + 6) + 'px';
-      ownPop.style.left = Math.max(8, Math.min(bb.left - hb.left, hb.width - 290)) + 'px';
-    }
+    const placePop = () => A.placePop(ownPop, ownBtn);
     function renderOwnPop() {
       const cnt = new Map(); let none = 0;
+      /* se rehace entero en cada pulsación: el foco del teclado sigue en el mismo botón */
+      const at = ownPop.contains(document.activeElement) ? [...ownPop.querySelectorAll('button')].indexOf(document.activeElement) : -1;
       leafIds().forEach(id => { const o = ownerOf(id); if (o) cnt.set(o.id, (cnt.get(o.id) || 0) + 1); else none++; });
       const row = (k, label, n, c, short) => `<button type="button" class="gx-own-r" data-o="${esc(k)}" aria-pressed="${ownSel.has(k)}"><i style="${c ? '--gx-oc:' + c : ''}">${esc(short || '')}</i><span>${esc(label)}</span><b>${n}</b></button>`;
       ownPop.innerHTML = `<div class="gx-own-h">${esc(L.owners)}</div>` + [...OWN.values()].map(o => row(o.id, o.label, cnt.get(o.id) || 0, o.cvar, o.short)).join('')
@@ -1375,6 +1375,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       ownPop.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const k = b.dataset.o; if (ownSel.has(k)) ownSel.delete(k); else ownSel.add(k); renderOwnPop(); applyOwners(); });
       ownPop.querySelector('[data-c]').onclick = () => { ownColor = !ownColor; renderOwnPop(); applyOwners(); };
       ownPop.querySelector('[data-x]').onclick = () => { ownSel = new Set(); ownColor = false; renderOwnPop(); applyOwners(); };
+      if (at >= 0) ownPop.querySelectorAll('button')[at].focus({ preventScroll: true });
     }
     function applyOwners() {
       if (!OWN) return;
@@ -1392,7 +1393,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
         x.g.classList.toggle('gx-own-on', on && a && b); x.g.classList.toggle('gx-own-half', on && a !== b);
         if (x.lab) x.lab.classList.toggle('gx-own-on', on && a && b);
       }
-      ownBtn.innerHTML = on ? `${esc(L.owners)} <b>${ownSel.size}</b>` : esc(L.owners);
+      A.face(ownBtn, 'teams', on ? `${esc(L.owners)} <b>${ownSel.size}</b>` : esc(L.owners));
       ownBtn.classList.toggle('on', on || ownColor);
     }
 
@@ -1563,7 +1564,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     }
 
     /* ---------- panel: equipo, impacto y bloques ricos ---------- */
-    function panelActs(n) { return BL && n && !n.isLane ? `<button type="button" class="gx-btn gx-blast-b${blast && blast.id === n.id ? ' on' : ''}" data-act="blast" title="${esc(L.blastT)}">✺ ${esc(L.blast)}</button>` : ''; }
+    function panelActs(n) { return BL && n && !n.isLane ? `<button type="button" class="gx-btn gx-blast-b${blast && blast.id === n.id ? ' on' : ''}" data-act="blast" title="${esc(L.blastT)}" aria-pressed="${!!(blast && blast.id === n.id)}">${A.uiIcon ? A.uiIcon('impact') : ''}<span>${esc(L.blast)}</span></button>` : ''; }
     function panelTop(n) {
       if (!n) return '';
       let out = '';
@@ -1711,7 +1712,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       if (!TL) return;
       tlEl = h('div', 'gx-tml');
       stage.parentNode.insertBefore(tlEl, stage.nextSibling);
-      tlEl.innerHTML = `<div class="gx-tml-bar"><button type="button" class="gx-btn gx-primary gx-tml-play" aria-label="${esc(L.tlPlay)}">▶</button>`
+      tlEl.innerHTML = `<div class="gx-tml-bar"><button type="button" class="gx-btn gx-primary gx-tml-play" aria-label="${esc(L.tlPlay)}">${A.uiIcon('play')}</button>`
         + `<div class="gx-seg gx-tml-sp" role="group">${[1, 2, 4].map(k => `<button type="button" class="gx-btn gx-seg-b${k === 1 ? ' on' : ''}" data-k="${k}">${k}×</button>`).join('')}</div>`
         + `<span class="gx-tml-now"><b></b><small></small></span>${TL.label ? `<span class="gx-tml-lab">${esc(TL.label)}</span>` : ''}</div><div class="gx-tml-plot"><svg class="gx-tml-svg"></svg><div class="gx-tml-head"><i></i></div></div>`;
       tlEl.querySelector('.gx-tml-play').onclick = () => (TL.timer ? tlPause() : tlPlay());
@@ -1815,13 +1816,13 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     function tlPlay() {
       if (!TL || TL.timer) return;
       if (TL.i >= TL.n - 1) tlSeek(0, { dur: 0 });
-      const b = tlEl.querySelector('.gx-tml-play'); b.textContent = '❚❚'; b.setAttribute('aria-label', L.tlPause);
+      const b = tlEl.querySelector('.gx-tml-play'); b.innerHTML = A.uiIcon('pause'); b.setAttribute('aria-label', L.tlPause);
       TL.timer = setInterval(() => { if (TL.i >= TL.n - 1) { if (TL.loop) tlSeek(0, { dur: 300 }); else tlPause(); return; } tlSeek(TL.i + 1); }, TL.step / TL.speed);
     }
     function tlPause() {
       if (!TL || !TL.timer) return;
       clearInterval(TL.timer); TL.timer = null;
-      const b = tlEl.querySelector('.gx-tml-play'); b.textContent = '▶'; b.setAttribute('aria-label', L.tlPlay);
+      const b = tlEl.querySelector('.gx-tml-play'); b.innerHTML = A.uiIcon('play'); b.setAttribute('aria-label', L.tlPlay);
     }
     const timeline = TL ? {
       seek: i => tlSeek(typeof i === 'string' ? TL.labels.indexOf(i) : i, { force: true }), play: tlPlay, pause: tlPause,
@@ -1849,13 +1850,13 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       if (reduce || motionButton) return;
       motion = true;
       const label = custom ? (lang === 'en' ? 'Effects' : 'Efectos') : (lang === 'en' ? 'Orbits' : 'Órbitas');
-      const b = A.btn(A.tools, '◌ ' + label, label, 'gx-graphonly gx-orbit-toggle');
+      const b = A.face(A.btn(A.tools, '', label, 'gx-graphonly gx-orbit-toggle'), 'effects', label, '<i class="gx-sw"></i>');
       motionButton = b;
       A.tools.insertBefore(b, A.bFit);
       const sync = () => { b.setAttribute('aria-pressed', String(motion)); b.classList.toggle('on', motion); syncMotion(); };
       b.onclick = () => { motion = !motion; sync(); };
       watchVisibility();
-      sync();
+      sync(); A.placeTools();
     }
     function watchVisibility() {
       document.addEventListener('visibilitychange', syncMotion);
