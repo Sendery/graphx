@@ -431,6 +431,10 @@ else {
   else if (mode !== 'dev' && mode !== 'lite' && fresh('graphx.bundle.min.js')) engine = `<script>${fs.readFileSync(D('graphx.bundle.min.js'), 'utf8')}</script>`;
   else engine = `<style>${fs.readFileSync(path.join(HERE, 'graphx.css'), 'utf8')}</style>\n<script>${fs.readFileSync(path.join(HERE, 'vendor', 'elk.bundled.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-shapes.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-layouts.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-mermaid.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-plantuml.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-tree.js'), 'utf8')}</script>\n<script>${fs.readFileSync(path.join(HERE, 'graphx-fx.js'), 'utf8')}</script>\n<script>GraphX.mountAll(document);</script>`;
   const orbital = (spec.fx?.skin || spec.fx?.preset || spec.fx) === 'orbital';
+  /* el pie cuenta solo lo que hay, en el idioma del documento */
+  const en = spec.lang === 'en', leaves = (spec.nodes || []).filter(n => !(spec.lanes || []).some(l => l.id === n.id));
+  const counts = [[leaves.length, en ? 'part' : 'pieza', en ? 'parts' : 'piezas'], [(spec.edges || []).length, en ? 'connection' : 'conexión', en ? 'connections' : 'conexiones'], [(spec.flows || []).length, en ? 'flow' : 'flujo', en ? 'flows' : 'flujos'], [((spec.tour && spec.tour.steps) || []).length, en ? 'tour step' : 'paso de recorrido', en ? 'tour steps' : 'pasos de recorrido']]
+    .filter(([n]) => n).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`).join(' · ');
   out = `<!doctype html>
 <html lang="${spec.lang || 'es'}">
 <head>
@@ -443,11 +447,15 @@ else {
 :root[data-theme="dark"] { --bg: #0d1117; --ink: #e6edf3; --muted: #9198a1; --hairline: #30363d; --surface-2: #161b22; --accent-ink: #4493f8; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
 body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
-main { max-width: 1320px; margin: 0 auto; padding: 28px 16px 48px; display: flex; flex-direction: column; gap: 18px; }
-header h1 { margin: 0; font-size: 24px; line-height: 1.25; letter-spacing: -.01em; text-wrap: balance; }
-header p { margin: 8px 0 0; color: var(--muted); max-width: 75ch; }
-.gx-host { --gx-h: min(72vh, 760px); }
-footer { color: var(--muted); font-size: 12.5px; }
+main { box-sizing: border-box; max-width: 1560px; min-height: 100vh; margin: 0 auto; padding: 24px clamp(12px, 2.5vw, 32px) 20px; display: flex; flex-direction: column; gap: 16px; }
+main > header h1 { margin: 0; font-size: clamp(20px, 1.2rem + .5vw, 26px); font-weight: 680; line-height: 1.2; letter-spacing: -.018em; text-wrap: balance; }
+main > header p { margin: 6px 0 0; color: var(--muted); max-width: 80ch; text-wrap: pretty; }
+.gx-host { --gx-h: clamp(420px, calc(100vh - 340px), 900px); }
+/* el lienzo se queda con el alto que sobra en la ventana: diagrama y recorrido se ven sin desplazar */
+main > .gx-host:not(.gx-expanded):not(.gx-present) { flex: 1 0 auto; } main > .gx-host > .gx-stage { flex: 1 0 auto; }
+main > footer { margin-top: auto; padding-top: 4px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) { body { font-size: 14px; } main { padding: 16px 10px 16px; gap: 12px; } }
+@media print { main { max-width: none; min-height: 0; } }
 ${orbital ? `
 html, body { color-scheme: dark; background: #080e1a; color: #f3f6ff; }
 main { max-width: 1200px; gap: 14px; padding: 26px 26px 20px; }
@@ -456,14 +464,8 @@ main > header svg { position: absolute; left: 0; top: 5px; width: 49px; }
 main > header h1 { font-size: clamp(24px, 3vw, 32px); font-weight: 650; letter-spacing: -.04em; }
 main > header p { font-size: 13px; margin: 3px 0 0; color: #97a8c4; }
 main > .gx.gx-host.gx-skin-orbital:not(.gx-expanded):not(.gx-present) { background: transparent; padding: 0; }
-main .gx-bar { gap: 0; }
-main .gx-title { display: none; }
-main .gx-tools { margin-left: 0; width: 100%; flex-wrap: wrap; }
-main .gx-tools > .gx-btn { flex: none; }
-main .gx-search { margin-right: auto; order: -1; }
-main .gx-search input { width: 210px; }
-main footer { display: none; }
-@media (max-width: 800px) { main { padding: 18px 12px; } main .gx-search input { width: 150px; } main .gx-tools > .gx-btn { padding: 0 9px; font-size: 13px; } main > header { padding-left: 50px; } main > header svg { width: 39px; } }
+main > footer { display: none; }
+@media (max-width: 720px) { main { padding: 16px 10px; } main > header { padding-left: 50px; } main > header svg { width: 39px; } }
 ` : ''}
 </style>
 </head>
@@ -471,7 +473,7 @@ main footer { display: none; }
 <main>
 <header>${orbital ? '<svg viewBox="0 0 52 52" fill="none" stroke="#77e9db" stroke-width="2" aria-hidden="true"><circle cx="26" cy="26" r="16" stroke="#a997ff"/><ellipse cx="26" cy="26" rx="26" ry="8" transform="rotate(-32 26 26)"/><circle cx="42" cy="10" r="3" fill="#77e9db"/><path d="M25 14Q26 23 34 24Q26 25 25 34Q24 25 16 24Q24 23 25 14" fill="white" stroke="none"/></svg>' : ''}<h1>${escHtml(spec.title || '')}</h1>${spec.summary ? `<p>${escHtml(spec.summary)}</p>` : ''}</header>
 ${block}
-<footer>GraphX · ${(spec.nodes || []).length} piezas · ${(spec.edges || []).length} conexiones · ${(spec.flows || []).length} flujos · ${((spec.tour && spec.tour.steps) || []).length} pasos</footer>
+${counts ? `<footer>${counts}</footer>` : ''}
 </main>
 ${engine}
 </body>
