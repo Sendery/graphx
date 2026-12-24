@@ -639,7 +639,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     if (b.max != null) hi = +b.max; if (!(hi > lo)) hi = lo + 1;
     const X = i => L + (W - L - Rr) * (n === 1 ? .5 : i / (n - 1)), Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
     const labels = Array.isArray(b.labels) ? b.labels : [];
-    const fmtv = v => fmtN(v, lang) + (b.unit ? ' ' + b.unit : '');
+    const fmtv = v => fmtN(v, lang, b.unit);
     let g = '';
     [0, .5, 1].forEach(f => { const v = lo + (hi - lo) * f, y = Y(v); g += `<path class="gr" d="M${L},${y.toFixed(1)}H${W - Rr}"/><text class="ax" x="${L - 5}" y="${(y + 3.5).toFixed(1)}" text-anchor="end">${escH(fmtN(v, lang))}</text>`; });
     [0, Math.floor((n - 1) / 2), n - 1].filter((v, i, a) => a.indexOf(v) === i && labels[v] != null).forEach(i => { g += `<text class="ax" x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${escH(labels[i])}</text>`; });
@@ -665,7 +665,8 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     const leg = series.length > 1 || series[0].label ? `<div class="gx-bk-leg">${series.map(x => `<span><i style="background:${x.c}"></i>${escH(x.label)}</span>`).join('')}</div>` : '';
     return `<svg class="gx-bk-chart k-${kind}" viewBox="0 0 ${W} ${H}">${g}${body}</svg>${leg}`;
   }
-  const fmtN = (v, lang) => { const a = Math.abs(v); let s = a >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : a >= 1e4 ? (v / 1e3).toFixed(0) + 'k' : a >= 1e3 ? (v / 1e3).toFixed(1) + 'k' : Number.isInteger(v) ? String(v) : v.toFixed(a >= 10 ? 1 : 2); s = s.replace(/\.0(?=[kM]|$)/, ''); return lang === 'en' ? s : s.replace('.', ','); };
+  /* un solo formateador para piezas y bloques; `renderBlocks` también funciona sin graphx-shapes, con cifras más simples */
+  const fmtN = (v, lang, unit) => { const S = (typeof window !== 'undefined' ? window : globalThis).GraphX.shapes; if (S) return S.fmt(v, { lang, unit }); const a = Math.abs(v), t = String(+(a >= 1e6 ? v / 1e6 : a >= 1e3 ? v / 1e3 : v).toFixed(1)) + (a >= 1e6 ? 'M' : a >= 1e3 ? 'k' : ''); return (lang === 'en' ? t : t.replace('.', ',')) + (unit ? ' ' + unit : ''); };
   function renderBlocks(blocks, ctx) {
     ctx = ctx || {};
     const lang = ctx.lang || 'es', SHP = (typeof window !== 'undefined' ? window : globalThis).GraphX.shapes, icons = ctx.icons || ((typeof window !== 'undefined' ? window : globalThis).GraphX.icons) || {};
@@ -693,15 +694,14 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
         }
         case 'stat': case 'stats':
           return `${ttl}<div class="gx-bk-stats">${(b.items || [b]).map(x => {
-            const ch = typeof x.change === 'number' ? x.change : null, good = ch == null ? '' : (ch > 0) === (x.good !== 'down') ? ' good' : ' bad';
-            const pc = ch == null ? '' : (Math.abs(ch) < 10 ? Math.abs(ch).toFixed(1) : Math.abs(ch).toFixed(0)).replace(/\.0$/, '').replace('.', lang === 'en' ? '.' : ',');
-            return `<div class="gx-bk-stat"><span class="l">${escH(x.label)}</span><b>${escH(typeof x.value === 'number' ? fmtN(x.value, lang) : x.value)}${x.unit ? `<small>${escH(x.unit)}</small>` : ''}</b>${ch != null ? `<span class="c${good}">${ch > 0 ? '▲' : ch < 0 ? '▼' : ''} ${pc}%</span>` : ''}${x.spark ? sparkSVG(x.spark, { w: 110, h: 22 }) : ''}</div>`;
+            const ch = typeof x.change === 'number' ? x.change : null, d = ch == null ? null : SHP ? SHP.fmtDelta(ch, lang) : { dir: Math.sign(ch), text: `${ch > 0 ? '▲' : '▼'} ${Math.abs(ch).toFixed(0)}%` }, word = SHP && SHP.wordUnit(x.unit);
+            return `<div class="gx-bk-stat"><span class="l">${escH(x.label)}</span><b>${escH(typeof x.value === 'number' ? fmtN(x.value, lang, word ? '' : x.unit) : x.value == null ? '—' : x.value)}${x.unit && (word || typeof x.value !== 'number') ? `<small>${escH(x.unit)}</small>` : ''}</b>${d ? `<span class="c${SHP ? SHP.deltaTone(d, x.good) : ''}">${d.text}</span>` : ''}${x.spark ? sparkSVG(x.spark, { w: 110, h: 22 }) : ''}</div>`;
           }).join('')}</div>`;
-        case 'spark': return `${ttl}<div class="gx-bk-sparkw">${sparkSVG(b.values, { w: 260, h: 44, color: b.color })}<b>${escH(fmtN(blockNums(b.values).slice(-1)[0] || 0, lang))}${b.unit ? ' ' + escH(b.unit) : ''}</b></div>`;
+        case 'spark': return `${ttl}<div class="gx-bk-sparkw">${sparkSVG(b.values, { w: 260, h: 44, color: b.color })}<b>${escH(fmtN(blockNums(b.values).slice(-1)[0], lang, b.unit))}</b></div>`;
         case 'chart': return `${ttl}<div class="gx-bk-chartw">${chartSVG(b, lang)}</div>`;
         case 'bars': {
           const it = (b.items || []).filter(x => x && isFinite(+x.value)), mx = b.max != null ? +b.max : Math.max(1, ...it.map(x => +x.value));
-          return `${ttl}<div class="gx-bk-bars">${it.map((x, i) => `<div class="r"><span class="l">${escH(x.label)}</span><span class="t"><i style="--f:${Math.max(0, Math.min(1, +x.value / mx)).toFixed(3)};${safeC(x.color) ? 'background:' + safeC(x.color) : ''};animation-delay:${i * 60}ms"></i></span><span class="v">${escH(fmtN(+x.value, lang))}${b.unit ? ' ' + escH(b.unit) : ''}</span></div>`).join('')}</div>`;
+          return `${ttl}<div class="gx-bk-bars">${it.map((x, i) => `<div class="r"><span class="l">${escH(x.label)}</span><span class="t"><i style="--f:${Math.max(0, Math.min(1, +x.value / mx)).toFixed(3)};${safeC(x.color) ? 'background:' + safeC(x.color) : ''};animation-delay:${i * 60}ms"></i></span><span class="v">${escH(fmtN(+x.value, lang, b.unit))}</span></div>`).join('')}</div>`;
         }
         case 'progress': return `${ttl}<div class="gx-bk-bars">${(b.items || [b]).map((x, i) => { const f = Math.max(0, Math.min(1, +x.value > 1 ? +x.value / 100 : +x.value || 0)); return `<div class="r"><span class="l">${escH(x.label || '')}</span><span class="t p${f >= 1 ? ' done' : ''} t-${tone(x.tone)}"><i style="--f:${f.toFixed(3)};animation-delay:${i * 60}ms"></i></span><span class="v">${Math.round(f * 100)}%</span></div>`; }).join('')}</div>`;
         case 'gauge': case 'donut': case 'kpi': case 'dial': case 'bullet': case 'diverging': {
@@ -713,7 +713,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
           return `${ttl}<ol class="gx-bk-tl">${(b.items || []).map(x => `<li class="t-${tone(x.tone || 'neutral')}"><time>${escH(x.time || '')}</time><span>${md(x.label || x.text || '')}</span></li>`).join('')}</ol>`;
         case 'heatstrip': {
           const rows = Array.isArray(b.rows) ? b.rows : [{ label: b.label, values: b.values }], all = rows.flatMap(r => blockNums(r.values)), lo = Math.min(...all), hi = Math.max(...all);
-          return `${ttl}<div class="gx-bk-heat">${rows.map(r => `<div class="r">${r.label ? `<span class="l">${escH(r.label)}</span>` : ''}<span class="cells">${blockNums(r.values).map((v, i) => `<i style="background:${scale(b.scheme || 'cool', (v - lo) / ((hi - lo) || 1))}" title="${escH((Array.isArray(b.labels) && b.labels[i] != null ? b.labels[i] + ' · ' : '') + fmtN(v, lang) + (b.unit ? ' ' + b.unit : ''))}"></i>`).join('')}</span></div>`).join('')}${Array.isArray(b.labels) ? `<div class="r ax">${rows.some(r => r.label) ? '<span class="l"></span>' : ''}<span class="cells"><em>${escH(b.labels[0])}</em><em>${escH(b.labels[b.labels.length - 1])}</em></span></div>` : ''}</div>`;
+          return `${ttl}<div class="gx-bk-heat">${rows.map(r => `<div class="r">${r.label ? `<span class="l">${escH(r.label)}</span>` : ''}<span class="cells">${blockNums(r.values).map((v, i) => `<i style="background:${scale(b.scheme || 'cool', (v - lo) / ((hi - lo) || 1))}" title="${escH((Array.isArray(b.labels) && b.labels[i] != null ? b.labels[i] + ' · ' : '') + fmtN(v, lang, b.unit))}"></i>`).join('')}</span></div>`).join('')}${Array.isArray(b.labels) ? `<div class="r ax">${rows.some(r => r.label) ? '<span class="l"></span>' : ''}<span class="cells"><em>${escH(b.labels[0])}</em><em>${escH(b.labels[b.labels.length - 1])}</em></span></div>` : ''}</div>`;
         }
         case 'badges': return `${ttl}<div class="gx-bk-badges">${(b.items || []).map(x => typeof x === 'string' ? `<span>${escH(x)}</span>` : `<span class="t-${tone(x.tone || 'neutral')}">${escH(x.label)}</span>`).join('')}</div>`;
         case 'steps': return `${ttl}<ol class="gx-bk-steps">${(b.items || []).map(x => `<li class="s-${escH(x.state || 'todo')}"><i></i><span>${md(x.label || x.text || '')}</span></li>`).join('')}</ol>`;

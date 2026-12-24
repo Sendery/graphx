@@ -336,7 +336,7 @@ console.log('— ejemplos —');
   ok(pm.gx.timeline.length === 27 && pm.gx.timeline.index === 0 && pm.q('.gx-tml-ev').length === 6, 'postmortem: 27 instantes, empieza al principio y marca seis eventos');
   pm.gx.timeline.seek('10:50'); await wait(900);
   const authT = pm.host.querySelector('.gx-node[data-id="auth"] .gx-hb text').textContent;
-  ok(!!pm.host.querySelector('.gx-node[data-id="auth"] .gx-alert.a-crit') && /k ms$/.test(authT), `postmortem: a las 10:50 el servicio de identidad está en crítico (${authT})`);
+  ok(!!pm.host.querySelector('.gx-node[data-id="auth"] .gx-alert.a-crit') && /^1,8\d? s$/.test(authT), `postmortem: a las 10:50 el servicio de identidad está en crítico (${authT})`);
   pm.gx.destroy();
   const pl = await mount(JSON.parse(R('examples/fx/pipeline-datos.json')));
   ok(pl.gx.timeline.length === 25 && pl.q('.gx-tml-row').length >= 5, 'pipeline: el CSV en formato largo da 25 instantes y una tira por paso');
