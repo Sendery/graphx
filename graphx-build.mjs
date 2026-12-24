@@ -64,6 +64,8 @@ vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-mermaid.js'), 'utf8'), s
 vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-plantuml.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-tree.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-fx.js'), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(HERE, 'graphx-icons.js'), 'utf8'), sandbox);
+const ICONS = sandbox.GraphX.iconLib;
 
 const errors = [], warns = [];
 let spec;
@@ -109,6 +111,8 @@ const checkIconSize = (n, where) => {
   if (n.iconSize != null && (!Number.isFinite(n.iconSize) || n.iconSize < 12 || n.iconSize > 120)) errors.push(where + ': iconSize debe estar entre 12 y 120 px');
 };
 checkIconSize(spec, 'spec');
+const checkIconStyle = (n, where) => { const S = sandbox.GraphX.shapes.iconStyles; if (n.iconStyle != null && !S.includes(n.iconStyle)) errors.push(`${where}: iconStyle desconocido «${n.iconStyle}» (válidos: ${S.join(', ')})`); };
+checkIconStyle(spec, 'spec');
 const SHAPE_NAMES = new Set(sandbox.GraphX.shapes.names);
 const UML = sandbox.GraphX.uml;
 if (spec.layout?.gap != null && !(Number.isFinite(spec.layout.gap) && spec.layout.gap >= 0 && spec.layout.gap <= 120)) errors.push('layout.gap debe estar entre 0 y 120 px');
@@ -168,7 +172,8 @@ for (const n of spec.nodes || []) {
   checkIconSize(n, n.id);
   if (n.finish != null && !sandbox.GraphX.shapes.finishes.includes(n.finish)) errors.push(n.id + ': finish desconocido «' + n.finish + '»');
   if (n.iconEffect != null && !sandbox.GraphX.shapes.iconEffects.includes(n.iconEffect)) errors.push(n.id + ': iconEffect desconocido «' + n.iconEffect + '»');
-  if (n.icon != null && !iconNames.has(n.icon)) errors.push(n.id + ': icon desconocido «' + n.icon + '»');
+  if (n.icon != null && !iconNames.has(n.icon) && !ICONS.has(n.icon)) errors.push(n.id + ': icon desconocido «' + n.icon + '»' + (ICONS.suggest(n.icon).length ? '; parecidos: ' + ICONS.suggest(n.icon).join(', ') : ''));
+  checkIconStyle(n, n.id);
   if (n.kind && !KINDS.has(n.kind)) warns.push(`nodo ${n.id}: kind «${n.kind}» desconocido (se pinta como other)`);
   if (n.status && !STATUSES[n.status]) errors.push(`nodo ${n.id}: status «${n.status}» no está en statuses`);
   if (n.delta && !DELTAS.has(n.delta)) errors.push(`nodo ${n.id}: delta «${n.delta}» inválido`);
@@ -405,6 +410,7 @@ if (opt('--json-out')) { fs.writeFileSync(opt('--json-out'), JSON.stringify(spec
 errors.forEach(e => console.log('  ✗ ' + e));
 if (errors.length || (flag('--strict') && warns.length)) { console.error(`✗ ${errors.length} errores${flag('--strict') ? `, ${warns.length} avisos (--strict)` : ''}`); process.exit(1); }
 
+spec = ICONS.embed(spec); // en la página solo van los trazos de los iconos que usa
 if (flag('--check')) { console.log(`✓ válido · ${warns.length} avisos`); process.exit(0); }
 /* --- emisión --- */
 const json = JSON.stringify(spec).replace(/</g, '\\u003c');

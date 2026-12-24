@@ -268,7 +268,7 @@
     (spec.lanes || []).forEach((l, i) => M.set(l.id, Object.assign({}, l, { kind: 'lane', isLane: true, parent: null, order: i, children: [] })));
     (spec.nodes || []).forEach((n, i) => {
       if (M.has(n.id)) { warn.push('id duplicado: ' + n.id); return; }
-      const o = Object.assign({ kind: 'other', delta: 'unchanged', iconSize: spec.iconSize }, n, { order: 1000 + i, children: [] });
+      const o = Object.assign({ kind: 'other', delta: 'unchanged', iconSize: spec.iconSize, iconStyle: spec.iconStyle }, n, { order: 1000 + i, children: [] });
       /* el estereotipo lo dibuja la forma si sabe (clases, formas de flujo y de UML); si no, encabeza el subtítulo */
       const st = guil(o), SH = global.GraphX && global.GraphX.shapes;
       if (st) { o.st = st; if (o.shape && SH && SH.stereoNative && SH.stereoNative(o.shape)) o.stNative = true; else o.subtitle = o.subtitle ? st + ' · ' + o.subtitle : st; }
@@ -371,6 +371,18 @@
       const d = typeof v === 'string' ? v : v && v.path;
       if (typeof d === 'string' && d.length < 6000 && /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+$/.test(d)) { IC[k] = d; if (v && v.fill) ICFILL.add(k); }
     });
+    /* los iconos de biblioteca que trae el JSON y, si aun así falta alguno, un aviso que diga qué hacer */
+    if (global.GraphX.shapes) {
+      const SH = global.GraphX.shapes, LIB = global.GraphX.iconLib; SH.addIcons(spec.iconData);
+      const lost = [...M.values()].filter(n => typeof n.icon === 'string' && !IC[n.icon] && !SH.hasIcon(n.icon));
+      if (lost.length && global.console) console.warn('[GraphX] ' + lost.map(n => { const near = LIB ? LIB.suggest(n.icon) : []; return `icono desconocido «${n.icon}» en ${n.id}${near.length ? ' (¿' + near.join(', ') + '?)' : ''}`; }).join('\n') + (LIB ? '' : '\nSi es de la biblioteca de iconos, carga graphx-icons.js o monta GraphX.iconLib.embed(spec).'));
+    }
+    /* un icono propio (`icons`) manda sobre el de la biblioteca y también admite iconStyle */
+    const drawable = n => {
+      const k = n.icon || n.kind;
+      if (!spec.icons || !Object.prototype.hasOwnProperty.call(spec.icons, k)) return n;
+      return Object.assign({}, n, { iconOwn: true, iconDef: n.iconStyle && !ICFILL.has(k) && IC[k] ? { o: IC[k], i: '', s: '', box: 16 } : null });
+    };
     /* estados propios (`statuses`): cada pieza con `status` toma su etiqueta y, si no trae color, el suyo */
     const STATUSES = spec.statuses && typeof spec.statuses === 'object' ? spec.statuses : {};
     const HAS_DELTA = (spec.nodes || []).some(n => n.delta) || (spec.edges || []).some(e => e.delta);
@@ -1079,7 +1091,7 @@
     /* La forma que toca ahora: una carpeta abierta en el árbol cambia a su `openShape`. Lo que cambia el
        dibujo (forma, detalle abierto, coincidencias del filtro) va en la firma: si cambia, se rehace. */
     const effShape = n => (FLAT && SHP && n.openShape && n.children.length && S.expanded.has(n.id) && SHP.has(n.openShape) ? n.openShape : n.shape);
-    const shapeNode = n => { const sh = effShape(n); return sh === n.shape ? n : Object.assign({}, n, { shape: sh }); };
+    const shapeNode = n => { const sh = effShape(n); n = drawable(n); return sh === n.shape ? n : Object.assign({}, n, { shape: sh }); };
     const sigOf = n => `${S.dir}|${effShape(n)}|${FLAT && n.children.length && S.expanded.has(n.id) ? 'o' : ''}|${n._open ? 1 : 0}|${n._hits || 0}|${n._dense ? 1 : 0}|${n.labelSide || ''}`;
     function shapeLayout(n) {
       shapeCtx.dir = S.dir;
@@ -1344,7 +1356,8 @@
       return g;
     }
     function nodeIcon(g, n, cx, cy, size) {
-      if (SHP && (n.icon || n.iconEffect) && !Object.prototype.hasOwnProperty.call(spec.icons || {}, n.icon)) toSVG(SHP.iconAt(n, cx, cy, size), g);
+      n = drawable(n);
+      if (SHP && (n.icon || n.iconEffect || n.iconStyle) && (n.iconDef || !Object.prototype.hasOwnProperty.call(spec.icons || {}, n.icon))) toSVG(SHP.iconAt(n, cx, cy, size), g);
       else glyph(g, n.icon || n.kind, cx - size / 2, cy - size / 2, size);
     }
     /* árbol de graphx-shapes → nodos SVG */

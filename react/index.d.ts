@@ -71,9 +71,12 @@ export interface GraphXShapeNode {
   alert?: 'crit' | 'warn' | 'info' | 'ok';
   /** Equipo dueño (una clave de `owners`) y bloques ricos para el panel (graphx-fx). */
   owner?: string;
+  /** Un nombre propio o uno de la biblioteca de iconos (`import 'graphx/icons'` o `GraphX.iconLib.embed(spec)`). */
   icon?: string;
   iconSize?: number;
   iconColor?: string | { light: string; dark: string } | null;
+  /** Tratamiento del dibujo. Sin él, los nombres propios se ven como siempre y los de la biblioteca, en relieve. */
+  iconStyle?: 'relief' | 'line' | 'duotone' | 'solid' | 'badge';
   iconEffect?: 'none' | 'orbit' | 'spark' | 'pulse' | 'sonar' | 'comet' | 'prism' | 'signal';
   finish?: 'flat' | '3d' | 'sunken' | 'handwritten' | 'wireframe' | 'glass' | 'circuit';
   module?: string;
