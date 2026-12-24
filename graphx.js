@@ -2150,7 +2150,6 @@
       clearTimeout(busyTimer); busy.classList.remove('on');
       if (my !== S.layoutId) return;
       if (L.dir) { S.flow = L.dir; S.form = L.form || ''; host.classList.toggle('gx-framed', framed()); }
-      const prevVisible = S.visible;
       syncDir();
       const bands = computeBands(L);
       if (bands.length) {

@@ -18,7 +18,7 @@
   else root.GraphX = Object.assign(root.GraphX || {}, { panels: api });
 })(typeof window !== 'undefined' ? window : globalThis, function (SHP, LAY) {
   'use strict';
-  const { E, P, T, tw, fit, clamp, r1, rectD, sparkPts, sparkD, fitNum, safeColor, noData, LEVEL } = SHP.kit;
+  const { E, P, T, tw, fit, clamp, r1, rectD, sparkPts, sparkD, safeColor, noData, LEVEL } = SHP.kit;
   const { fmt, fmtDelta, deltaTone, levelOf, wordUnit } = SHP;
 
   /* ---------- textos, fechas y escalas ---------- */

@@ -1022,7 +1022,6 @@
   const ports = 'M-29 12h7m5 0h7m5 0h7m5 0h7m5 0h7';
   const nodes3 = 'M-41 13h22v20h-22ZM-11 13h22v20h-22ZM19 13h22v20h-22Z';
   const hub = 'M0 -14V14M-30 14V0H30V14';
-  const tick = 'M-15 0L-5 10L16 -11';
   const hex = 'M0 -42L36 -21V21L0 42L-36 21V-21Z';
   Object.assign(FACETS, {
     actor: [['M-29 -10H29V-3H4V11L24 35 18 40 0 18 -18 40 -24 35 -4 11V-3H-29Z','base'], ['M4 -3H29V-10H12ZM4 11L24 35 18 40 0 18V11Z','mid'], [circleD(0,-25,13),'base'], ['M-12 -26Q-11 -39 3 -38L-5 -18Z','light']],
