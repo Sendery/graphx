@@ -26,7 +26,7 @@ const L = (es, en) => (EN ? en : es);
 const R = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 /* un ejemplo en el idioma de la página: su copia de examples/en/ si existe */
 const local = f => { const t = f.replace(/^examples\//, 'examples/en/'); return EN && fs.existsSync(path.join(ROOT, t)) ? t : f; };
-const SRC = ['graphx.js', 'graphx.css', 'graphx-mermaid.js', 'graphx-plantuml.js', 'graphx-shapes.js', 'graphx-layouts.js', 'graphx-tree.js', 'graphx-fx.js'];
+const SRC = ['graphx.js', 'graphx.css', 'graphx-mermaid.js', 'graphx-plantuml.js', 'graphx-shapes.js', 'graphx-layouts.js', 'graphx-tree.js', 'graphx-fx.js', 'graphx-themes.js'];
 const hash = SRC.reduce((h, f) => h.update(fs.readFileSync(path.join(ROOT, f))), crypto.createHash('sha256')).digest('hex');
 if (R('dist/SOURCE_HASH').trim() !== hash) { console.error('✗ dist/ no corresponde a las fuentes: ejecuta node tools/build-dist.mjs'); process.exit(1); }
 const json = f => JSON.parse(R(local(f)));

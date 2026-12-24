@@ -349,6 +349,7 @@ function bannerFrom(v: unknown): GraphxBanner | null | undefined {
   if (str(v.title)) b.title = str(v.title)
   return b
 }
+const lookOf = (v: unknown): GraphxBoard['look'] | undefined => (v === false || v === 'off' || v === 'none' ? false : (typeof v === 'string' && v) || isObj(v) ? v as string | Record<string, unknown> : undefined)
 const fxOf = (v: unknown): GraphxBoard['fx'] | undefined => (v === false || v === 'off' ? false : typeof v === 'string' ? v : isObj(v) ? v : undefined)
 
 const SIGN_SCHEMA = {
@@ -374,6 +375,8 @@ const STEP_SCHEMA = {
 }
 const FX_SCHEMA = { description: 'Efectos: false, un preset ("calm", "vivid", "neon", "blueprint", "glass", "orbital", "present") o un objeto { particles, heat: {label, unit, domain, scheme}, spark, progress, alerts, waves, play, spotlight, entrance, glow, gradient, autoColor, owners, blast, timeline, sketch }.' }
 
+const LOOK_SCHEMA = { description: 'Aspecto completo, en claro y oscuro: "editorial", "milimetrado", "atardecer", "menta", "pizarra", "terminal", "pop", "metro", "nordico", "contraste", "daltonismo", "impresion" (o su nombre en inglés: "sunset", "mint", "chalkboard", "high-contrast", "colorblind"…), un objeto { name, brand: ["#0b6e4f", "#ff7a59"], tint, radius, head, edges } o false para quitarlo. Con marca, el contraste AA se calcula solo.' }
+
 const TOOLS = [
   {
     name: 'show',
@@ -390,7 +393,7 @@ const TOOLS = [
         tree_text: { type: 'string' }, file: { type: 'string', description: 'Ruta a un .json, .mmd, .puml (.plantuml, .pu, .iuml) o .md (su primer bloque ```mermaid o ```plantuml) con el diagrama.' },
         tree_options: { type: 'object', description: 'Para paths/tree_text: {root, compact, focus: "changes"|null, direction}.' },
         lang: { type: 'string', enum: ['es', 'en'] }, direction: { type: 'string', enum: ['right', 'down'] },
-        fx: FX_SCHEMA, keep_signs: { type: 'boolean' }, keep_guide: { type: 'boolean' },
+        theme: LOOK_SCHEMA, fx: FX_SCHEMA, keep_signs: { type: 'boolean' }, keep_guide: { type: 'boolean' },
         where: { type: 'string', enum: ['auto', 'panel', 'browser', 'both'], description: 'Dónde abrirlo; auto: el panel (y el navegador si la persona lo pidió en la opción del mod).' },
       },
     },
@@ -592,6 +595,8 @@ export const register: Register = (on, options) => {
       if (e.lang === 'es' || e.lang === 'en') b.lang = e.lang
       if (e.direction === 'right' || e.direction === 'down') b.direction = e.direction
       const fx = fxOf(e.fx); if (fx !== undefined) b.fx = fx
+      if (e.theme === 'light' || e.theme === 'dark') b.theme = e.theme
+      else { const look = lookOf(e.theme); if (look !== undefined) b.look = look }
       if (prev && e.keep_signs === true) { b.signs = prev.signs; b.banner = prev.banner }
       if (prev && e.keep_guide === true) b.guide = { ...prev.guide, seq: prev.guide.seq + 1 }
       if (prev) b.view = { seq: prev.view.seq + 1 }
@@ -852,6 +857,13 @@ export const register: Register = (on, options) => {
       const preset = rest[0] ?? 'vivid'
       await publish($, b => (b ? { ...b, fx: preset === 'off' || preset === 'false' ? false : preset } : b))
       return { text: tr(`GraphX: efectos «${preset}».`, `GraphX: effects “${preset}”.`) }
+    }
+    if (arg === 'look') {
+      if (!(await read($, boardA))) return { text: tr('GraphX: no hay ningún diagrama.', 'GraphX: there is no diagram.') }
+      const name = rest[0] ?? ''
+      if (!name) return { text: tr('Uso: /graphx-mod look <tema> · editorial, milimetrado, atardecer, menta, pizarra, terminal, pop, metro, nordico, contraste, daltonismo, impresion, neon, blueprint, glass, orbital, off', 'Usage: /graphx-mod look <theme> · editorial, graph-paper, sunset, mint, chalkboard, terminal, pop, subway, nordic, high-contrast, colorblind, print, neon, blueprint, glass, orbital, off') }
+      await publish($, b => (b ? { ...b, look: name === 'off' || name === 'none' ? false : name } : b))
+      return { text: tr(`GraphX: tema «${name}».`, `GraphX: theme “${name}”.`) }
     }
     if (arg === 'demo') {
       const name = (rest[0] ?? '').toLowerCase()
@@ -1243,6 +1255,7 @@ const help = () => tr(`GraphX · el mod (graphx-mod): el lienzo, el navegador y 
   /graphx-mod image        imagen nativa en kitty, Ghostty y hosts compatibles con libghostty
   /graphx-mod raster       foto en medios bloques · /graphx-mod cells vuelve al lienzo
   /graphx-mod caps         lo que se ha detectado del terminal; /graphx-mod caps color=256 glyphs=ascii motion=off theme=light lang=en … lo fuerza (reset)
+  /graphx-mod look <tema>  aspecto completo: atardecer, menta, pizarra, terminal, pop, contraste, daltonismo…, off
   /graphx-mod fx <preset>  efectos: calm, vivid, neon, blueprint, glass, orbital, present, off
   /graphx-mod demo [tipo]  una demo de cada tipo de diagrama
   /graphx-mod last         el último diagrama, aunque sea de otra sesión
@@ -1258,6 +1271,7 @@ Para pedir diagramas en lenguaje natural está la skill: /graphx (y /graphx help
   /graphx-mod image        native image in kitty, Ghostty and compatible libghostty hosts
   /graphx-mod raster       half-block photo · /graphx-mod cells returns to the canvas
   /graphx-mod caps         what was detected about the terminal; /graphx-mod caps color=256 glyphs=ascii motion=off theme=light lang=es … forces it (reset)
+  /graphx-mod look <theme> full look: sunset, mint, chalkboard, terminal, pop, high-contrast, colorblind…, off
   /graphx-mod fx <preset>  effects: calm, vivid, neon, blueprint, glass, orbital, present, off
   /graphx-mod demo [type]  a demo of each diagram type
   /graphx-mod last         the last diagram, even from another session

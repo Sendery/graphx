@@ -88,6 +88,9 @@
       else if (typeof b.fx === 'string') spec.fx = Object.assign({}, typeof spec.fx === 'object' && spec.fx ? spec.fx : {}, { preset: b.fx });
       else if (typeof b.fx === 'object') spec.fx = Object.assign({}, typeof spec.fx === 'object' && spec.fx ? spec.fx : {}, b.fx);
     }
+    /* `look`: el tema del diagrama (un nombre o un objeto como el `theme` del JSON); false lo quita */
+    if (b.look === false) delete spec.theme;
+    else if (b.look) spec.theme = b.look;
     const ids = new Set((spec.nodes || []).map(n => n.id)), eids = new Set((spec.edges || []).map(e => e.id));
     const steps = (b.guide && b.guide.steps) || [];
     if (steps.length) {
@@ -107,9 +110,9 @@
     }
     return { spec, warnings, type };
   }
-  /* lo que obliga a montar de nuevo: el grafo, el recorrido y los efectos; la cartelería, la vista y los datos
+  /* lo que obliga a montar de nuevo: el grafo, el recorrido, el tema y los efectos; la cartelería, la vista y los datos
      en vivo no (los datos se aplican con setData sobre lo montado) */
-  const structKey = b => JSON.stringify([b.source, b.patches, b.title, b.lang, b.fx, b.guide && b.guide.title, b.guide && b.guide.steps]);
+  const structKey = b => JSON.stringify([b.source, b.patches, b.title, b.lang, b.fx, b.look, b.guide && b.guide.title, b.guide && b.guide.steps]);
 
   const plain = s => String(s || '').replace(/\*\*|`|\*/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
   root.GXBoard = { md, plain, esc, applyPatch, applyData, buildSpec, structKey, langOf };

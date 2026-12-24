@@ -68,6 +68,13 @@ export interface GraphXShapeNode {
   spark?: number[];
   heat?: number;
   progress?: number;
+  queue?: GraphXQueue;
+  updatedAt?: string | number;
+  /** «15m», «2h» o segundos. */
+  age?: string | number;
+  duration?: number;
+  latency?: number;
+  before?: Record<string, unknown>;
   alert?: 'crit' | 'warn' | 'info' | 'ok';
   /** Equipo dueño (una clave de `owners`) y bloques ricos para el panel (graphx-fx). */
   owner?: string;
@@ -144,6 +151,8 @@ export interface GraphXMountOptions {
   lang?: 'es' | 'en';
   height?: number | string | null;
   fx?: GraphXFx;
+  /** Manda sobre el `theme` del JSON. */
+  theme?: GraphXTheme;
   minimap?: boolean;
   title?: string;
   /** Recibe los eventos del diagrama sin escuchar el DOM. */
@@ -165,7 +174,8 @@ export interface GraphXFxOptions {
   lod?: boolean | { k?: number };
   play?: boolean | { hop?: number; loop?: boolean; from?: string | string[] };
   spotlight?: boolean; entrance?: boolean | 'cascade'; glow?: boolean; gradient?: boolean;
-  autoColor?: boolean | 'auto' | 'lanes' | 'groups' | 'kinds';
+  /** 'theme' (por defecto): solo con un tema con nombre y si el diagrama no trae colores. */
+  autoColor?: boolean | 'theme' | 'auto' | 'lanes' | 'groups' | 'kinds' | 'owners' | 'teams' | 'depth' | 'nodes';
   skin?: 'neon' | 'blueprint' | 'glass' | 'orbital' | null;
   sketch?: boolean;
   owners?: boolean;
@@ -173,7 +183,40 @@ export interface GraphXFxOptions {
   blocks?: boolean;
   timeline?: boolean;
   attach?: boolean;
+  /** Avance, latencia, reintentos, errores y colas en aristas y piezas. */
+  signals?: boolean;
+  /** Antigüedad del dato (`updatedAt` o `age`): a partir de `max` se marca como atrasado. */
+  freshness?: boolean | { max?: string | number; now?: string | number };
+  /** Marca lo que cambia con cada `setData`, `hold` ms. */
+  changes?: boolean | { hold?: number };
+  /** La cadena que más suma. */
+  critical?: boolean | GraphXCriticalOptions;
+  /** `before` en piezas y aristas; `control: false` quita el conmutador. */
+  compare?: boolean | { control?: boolean };
+  /** Un trazo por `protocol`; con un objeto, { grpc: "8 3" }. */
+  protocol?: boolean | Record<string, string>;
 }
+export interface GraphXCriticalOptions { by?: 'duration' | 'latency'; unit?: string }
+export interface GraphXCriticalPath { by: string; nodes: string[]; edges: string[]; total: number; text: string }
+
+export type GraphXThemeName = 'editorial' | 'milimetrado' | 'atardecer' | 'menta' | 'pizarra' | 'terminal' | 'pop' | 'metro' | 'nordico' | 'contraste' | 'daltonismo' | 'impresion'
+  | 'graph-paper' | 'sunset' | 'mint' | 'chalkboard' | 'subway' | 'nordic' | 'high-contrast' | 'colorblind' | 'print' | 'neon' | 'blueprint' | 'glass' | 'orbital' | 'graphx';
+export interface GraphXThemeOptions {
+  /** El tema de partida. */
+  name?: GraphXThemeName | (string & {});
+  /** De uno a cuatro colores de marca: el resto y el contraste AA se calculan. */
+  brand?: string | string[];
+  label?: string;
+  mode?: 'light' | 'dark' | 'auto';
+  /** 'keep': los colores del diagrama, sin ajustar. */
+  colors?: 'keep';
+  font?: string; radius?: number; stroke?: number; edgeWidth?: number; tint?: number;
+  canvas?: string; head?: 'band' | 'solid' | 'rule' | 'none'; edges?: 'plain' | 'source' | 'gradient'; labels?: 'pill' | 'box' | 'plain';
+  /** Tokens sueltos por modo, encima del tema. */
+  light?: Record<string, string>; dark?: Record<string, string>;
+  [token: string]: unknown;
+}
+export type GraphXTheme = GraphXThemeName | (string & {}) | GraphXThemeOptions | null;
 /** La línea de tiempo de una instancia (si el JSON trae `timeline`). */
 export interface GraphXTimeline {
   seek(index: number | string): void;
@@ -187,8 +230,9 @@ export type GraphXFx = false | GraphXFxPreset | GraphXFxOptions;
 /** Cambios de datos en vivo para `setData`. */
 export interface GraphXDataPatch {
   nodes?: Record<string, Partial<GraphXShapeNode> & { summary?: string; color?: string; status?: string }>;
-  edges?: Record<string, { rate?: number; weight?: number; animated?: boolean; speed?: 'fast' | 'slow' | number; emphasis?: 'hero' | 'normal' | 'muted'; label?: string; summary?: string }>;
+  edges?: Record<string, { rate?: number; weight?: number; animated?: boolean; speed?: 'fast' | 'slow' | number; emphasis?: 'hero' | 'normal' | 'muted'; label?: string; summary?: string; progress?: number; latency?: number; retry?: number | boolean; error?: string | number | boolean; queue?: GraphXQueue; duration?: number; before?: Record<string, unknown> }>;
 }
+export type GraphXQueue = number | { value: number; max?: number };
 
 /** Lo que resume una carpeta plegada: cuentas, reparto por extensión y ficheros cambiados. */
 export interface GraphXFolderStats {
@@ -321,7 +365,17 @@ export interface GraphXInstance {
   toggleDetail(id: string, open?: boolean): Promise<void> | void;
   setMinimap(on: boolean): void;
   /** Datos en vivo (graphx-fx): cada pieza se rehace en su sitio y se anima hasta el valor nuevo. */
-  setData(patch: GraphXDataPatch, opts?: { duration?: number }): Promise<void>;
+  setData(patch: GraphXDataPatch, opts?: { duration?: number; highlight?: boolean; hold?: number }): Promise<void>;
+  /** Cambia el tema en vivo; null vuelve al aspecto de siempre. Emite `gx:theme`. */
+  setTheme(theme: GraphXTheme): Promise<void>;
+  readonly theme: string | null;
+  /** Un selector de temas dentro de `el`; null si falta graphx-themes.js. */
+  mountThemePicker(el: Element, opts?: { lang?: 'es' | 'en'; names?: string[] }): { el: Element; destroy(): void } | null;
+  criticalPath(opts?: GraphXCriticalOptions): GraphXCriticalPath | null;
+  /** Pinta el camino crítico (o lo quita con false). */
+  critical(opts?: boolean | GraphXCriticalOptions): GraphXCriticalPath | null;
+  /** Pasa a los valores de `before` o vuelve a los de ahora. */
+  compare(to: 'before' | 'after'): Promise<void>;
   /** «▶ Flujo»: una onda que sale de los orígenes (o de `from`) y recorre el grafo. */
   playFlow(opts?: { from?: string | string[]; hop?: number; loop?: boolean }): Promise<void>;
   stopFlow(): void;
@@ -379,6 +433,8 @@ export interface GraphXProps {
   height?: number | string;
   /** Efectos (necesita graphx-fx.js cargado): manda sobre el `fx` del JSON. */
   fx?: GraphXFx;
+  /** Un tema con nombre, colores de marca o tokens (necesita graphx-themes.js): cambiarlo no vuelve a montar el diagrama. */
+  theme?: GraphXTheme;
   className?: string;
   style?: CSSProperties;
   onReady?: (instance: GraphXInstance) => void;

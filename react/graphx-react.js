@@ -109,9 +109,9 @@
      entrada. Los errores de conversión de Mermaid o de PlantUML llegan por `onError`. */
   function GraphX(p) {
     const ref = useRef(null), instance = useRef(null);
-    const { spec, mermaid, plantuml, lang, height, fx, effects, insights } = p;
+    const { spec, mermaid, plantuml, lang, height, fx, theme, effects, insights } = p;
     const effectsRef = useLatest(effects), insightsRef = useLatest(insights);
-    const insightsKey = JSON.stringify(insights);
+    const insightsKey = JSON.stringify(insights), themeKey = JSON.stringify(theme), themeRef = useLatest(theme);
     const effectsKey = JSON.stringify(effects);
     const cb = useLatest({ onReady: p.onReady, onError: p.onError, onWarnings: p.onWarnings, on: p.on });
     /* un spec escrito en línea es un objeto nuevo en cada render: se compara por contenido para no
@@ -139,20 +139,21 @@
         }
         if (!s) return undefined;
         /* `on` se lee al llegar cada evento: cambiarlo no vuelve a montar el motor */
-        inst = GX.mount(host, s, { lang, height, fx, effects: effectsRef.current, insights: insightsRef.current, on: (name, detail) => { const f = cb.current.on; if (f) f(name, detail); } });
+        inst = GX.mount(host, s, { lang, height, fx, theme: themeRef.current, effects: effectsRef.current, insights: insightsRef.current, on: (name, detail) => { const f = cb.current.on; if (f) f(name, detail); } });
         instance.current = inst;
         if (onReady) onReady(inst);
       } catch (e) { if (onError) onError(e); else if (typeof console !== 'undefined') console.error(e); }
       return () => { if (inst) inst.destroy(); instance.current = null; };
     }, [specKey, mermaid, plantuml, lang, height, fxKey]);
     /* cambiar estas props actualiza la instancia sin volver a montarla; el montaje ya las aplica, y un motor anterior no las tiene */
-    const applied = useRef({ effects: effectsKey, insights: insightsKey });
+    const applied = useRef({ effects: effectsKey, insights: insightsKey, theme: themeKey });
     useEffect(() => {
       const gx = instance.current, was = applied.current;
       if (gx && was.effects !== effectsKey && gx.setEffects) gx.setEffects(effects === undefined ? spec && spec.effects : effects);
       if (gx && was.insights !== insightsKey && gx.setInsights) gx.setInsights(insights === undefined ? spec && spec.insights : insights);
-      applied.current = { effects: effectsKey, insights: insightsKey };
-    }, [effectsKey, insightsKey]);
+      if (gx && was.theme !== themeKey && gx.setTheme) gx.setTheme(theme === undefined ? spec && spec.theme : theme);
+      applied.current = { effects: effectsKey, insights: insightsKey, theme: themeKey };
+    }, [effectsKey, insightsKey, themeKey]);
     return h('div', { ref, className: 'gx-host' + (p.className ? ' ' + p.className : ''), style: p.style });
   }
 

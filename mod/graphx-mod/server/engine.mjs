@@ -177,6 +177,17 @@ export function createEngine(root, { log = () => { } } = {}) {
 
   /* ---------- la escena ---------- */
   const colorOf = c => (c && typeof c === 'object' ? [c.light || c.dark, c.dark || c.light] : typeof c === 'string' ? c : undefined);
+  /* con un tema puesto, los colores del diagrama son los ajustados por el motor (contraste, colores automáticos):
+     `var(--gx-uN)` → [claro, oscuro] desde los tokens de cada modo */
+  const themed = () => !!(inst && inst.theme && host.classList.contains('gx-themed'));
+  function varDual(v) {
+    const m = /^var\(--gx-([\w-]+)\)$/.exec(String(v || '')); if (!m) return undefined;
+    const t = themeScene(), a = t.light[m[1]], b = t.dark[m[1]];
+    return a && b ? [a, b] : undefined;
+  }
+  const paintOf = (raw, cvar) => (themed() && varDual(cvar)) || colorOf(raw);
+  /* lo que dicen las pastillas de datos (cola, latencia, reintentos, antigüedad…), en una línea de texto */
+  const signalsOf = el => [...el.querySelectorAll(':scope > .gx-sig-p')].map(p => [...p.querySelectorAll('text')].map(t => t.textContent).join(' ')).filter(Boolean).join(' · ');
   const heatCfg = () => (inst && inst.fx && inst.fx.heat && typeof inst.fx.heat === 'object' ? inst.fx.heat : inst && inst.fx && inst.fx.heat ? {} : null);
 
   function heatDomain() {
@@ -260,7 +271,8 @@ export function createEngine(root, { log = () => { } } = {}) {
       const o = {
         i: id, l: clip(n.label, 80), x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h), d: n.depth,
       };
-      if (n.subtitle) o.s = clip(n.subtitle, 60);
+      const sg = signalsOf(el);
+      if (n.subtitle || sg) o.s = clip([sg, n.subtitle].filter(Boolean).join(' · '), 60);
       if (group) o.g = 1;
       if (n.isLane) o.ln = 1;
       if (group || (kids > 0 && S.expanded.has(id))) o.o = 1;
@@ -270,8 +282,8 @@ export function createEngine(root, { log = () => { } } = {}) {
       if (n.kind) o.kd = n.kind; if (n.icon) o.ic = n.icon; if (n.iconColor) o.icc = colorOf(n.iconColor);
       if (n.shape) o.sh = n.shape;
       if (n.delta && n.delta !== 'unchanged') o.dl = n.delta;
-      const c = colorOf(n.color); if (c) o.c = c;
-      const f = colorOf(n.fill); if (f) o.f = f;
+      const c = paintOf(n.color, n.cvar); if (c) o.c = c;
+      const f = paintOf(n.fill, n.fvar); if (f) o.f = f;
       const tc = colorOf(n.textColor); if (tc) o.tc = tc;
       if (n.status) {
         const st = spec.statuses && spec.statuses[n.status];
@@ -290,7 +302,7 @@ export function createEngine(root, { log = () => { } } = {}) {
       if (el.classList.contains('sel') || S.selected === id) o.se = 1;
       if ((dimAll && !el.classList.contains('lit')) || el.classList.contains('off')) o.dm = 1;
       if (el.classList.contains('hit')) o.hi = 1;
-      if (n.isLane) { const ls = (spec.lanes || []).find(l => l.id === id); if (ls && ls.color) o.c = colorOf(ls.color); }
+      if (n.isLane) { const ls = (spec.lanes || []).find(l => l.id === id); const lc = paintOf(ls && ls.color, n.cvar); if (lc) o.c = lc; }
       nodes.push(o);
     }
     /* el calor de un contenedor plegado: lo que lleva dentro (máximo, media o suma) */
@@ -338,7 +350,7 @@ export function createEngine(root, { log = () => { } } = {}) {
       const sp = first.speed; if (sp) o.sp = sp;
       if (typeof first.weight === 'number') o.wt = first.weight;
       if (first.curve) o.cv = 1;
-      const c = colorOf(first.color); if (c) o.c = c;
+      const c = paintOf(first.color, v.cvar); if (c) o.c = c;
       const head = line && line.getAttribute('marker-end'), tail = line && line.getAttribute('marker-start');
       o.hd = head ? (me.head || first.head || 'arrow') : 'none';
       if (tail) o.tl = me.tail || first.tail || 'arrow';
@@ -352,6 +364,7 @@ export function createEngine(root, { log = () => { } } = {}) {
         const tag = [sg, dl].filter(Boolean).join(' ');
         if (tag) o.l = clip(o.l ? `${tag} ${o.l}` : tag, 48);
       }
+      const es = signalsOf(el); if (es) o.l = clip(o.l ? `${o.l} · ${es}` : es, 48);
       if (first.summary) o.sm = clip(plainMd(first.summary), 160);
       if (el.classList.contains('lit')) o.lt = 1;
       if (dimAll && !el.classList.contains('lit')) o.dm = 1;
@@ -536,7 +549,9 @@ export function createEngine(root, { log = () => { } } = {}) {
   function themeScene() {
     const out = {};
     for (const t of ['light', 'dark']) {
-      const k = t + ':' + (inst.fx && inst.fx.skin || '');
+      /* los tokens cambian con la piel, con el tema y con los colores de la instancia (`--gx-u0`…) */
+      const k = t + ':' + (inst.fx && inst.fx.skin || '') + ':' + [...host.querySelectorAll(':scope > style')].map(x => x.textContent).join('');
+      if (tokenCache.size > 12) tokenCache.clear();
       if (!tokenCache.has(k)) tokenCache.set(k, tokensFor(w, host, t));
       out[t] = tokenCache.get(k);
     }
@@ -689,16 +704,16 @@ export function createEngine(root, { log = () => { } } = {}) {
     const flat = !!(spec && spec.layout && spec.layout.mode === 'tree');
     const lg = inst.legendData?.();
     const legend = lg ? {
-      groups: lg.groups.map(g => ({ label: g.label, rows: g.rows.map(r => ({ ...r, color: colorOf(r.color) })) })),
+      groups: lg.groups.map(g => ({ label: g.label, rows: g.rows.map(({ cvar, ...r }) => ({ ...r, color: paintOf(r.color, cvar) })) })),
       edges: lg.edges.map(e => ({ ...e, color: colorOf(e.color) }))
     } : spec.legend || null;
     const base = {
       v: 1, rev, mountRev, title: board.title || (spec && spec.title) || '', sm: spec && spec.summary ? clip(plainMd(spec.summary), 240) : undefined,
       diagram: type, dir: S.dir, step, signs, banner: board.banner || null, warnings: warnings.length,
       depth: S.depthSet != null ? S.depthSet : undefined, maxDepth: inst.model.maxDepth, levels: (inst.model.levels || []).map(l => (typeof l === 'string' ? l : l && l.label)).slice(0, 8),
-      fx: fx ? Object.fromEntries(Object.entries(fx).map(([k, v]) => [k, v && typeof v === 'object' ? (Array.isArray(v) ? v : Object.assign({}, v)) : v])) : null,
+      fx: fx ? Object.fromEntries(Object.entries(fx).map(([k, v]) => [k, k === 'autoColor' && v === 'theme' ? false : v && typeof v === 'object' ? (Array.isArray(v) ? v : Object.assign({}, v)) : v])) : null,
       heat: heatLut(), owners: spec.owners || null, statuses: spec.statuses ? Object.fromEntries(Object.entries(spec.statuses).map(([k, v]) => [k, { l: v.label || k, c: colorOf(v.color), pu: v.pulse ? 1 : undefined }])) : null,
-      legend, theme: themeScene(), skin: fx && fx.skin || null,
+      legend, theme: themeScene(), skin: fx && fx.skin || (themed() ? inst.theme : null),
       flows: (spec.flows || []).map(f => ({ i: f.id, t: clip(f.title || f.id, 40) })), graphTab: spec.graphTab !== false,
       tour: g.steps && g.steps.length ? { t: g.title || tr('Recorrido', 'Tour'), steps: g.steps.map((s, i) => ({ t: clip(s.title || tr(`Paso ${i + 1}`, `Step ${i + 1}`), 60), n: s.nodes || [], e: s.edges || [] })) } : (spec.tour && spec.tour.steps ? { t: spec.tour.title || tr('Recorrido', 'Tour'), steps: spec.tour.steps.map(s => ({ t: clip(s.title, 60), b: clip(plainMd(s.body_html || ''), 400), n: (s.focus && s.focus.nodes) || [], e: (s.focus && s.focus.edges) || [] })), own: 1 } : null),
       timeline: timelineScene(), model: modelScene(), view, rsvg
@@ -786,6 +801,8 @@ export function createEngine(root, { log = () => { } } = {}) {
       if (!src) return null;
       return standaloneSVG(w, host, src, { theme, seq, bbox: seq ? null : inst.state.bbox, ...opts });
     },
+    /* el fondo del lienzo en ese modo: el del tema, si hay uno */
+    canvasOf: theme => (inst && themeScene()[theme === 'dark' ? 'dark' : 'light'].canvas) || (theme === 'dark' ? '#0d1117' : '#ffffff'),
     async png(theme = 'light', opts = {}) {
       if (!rsvg || !inst) return null;
       const s = this.svg(theme, { flat: true, maxChars: Infinity });

@@ -216,26 +216,29 @@
   const lerpRect = (a, b, t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), w: lerp(a.w, b.w, t), h: lerp(a.h, b.h, t) });
   const raf = global.requestAnimationFrame ? global.requestAnimationFrame.bind(global) : (f => setTimeout(() => f(Date.now()), 16));
   const now = () => (global.performance && performance.now) ? performance.now() : Date.now();
+  const measureText = textW, trimText = fitText;
   let uid = 0;
 
   let ctx2d = null;
-  function textW(text, size, weight, mono) {
+  const FAM_MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace', FAM_SANS = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+  /* `fam`: la familia del tema de la instancia, si la cambia */
+  function textW(text, size, weight, mono, fam) {
     if (ctx2d === null) {
       try { ctx2d = document.createElement('canvas').getContext('2d') || false; } catch (_) { ctx2d = false; }
     }
     if (ctx2d) {
-      ctx2d.font = `${weight || 400} ${size}px ${mono ? 'ui-monospace, SFMono-Regular, Menlo, monospace' : 'system-ui, -apple-system, "Segoe UI", sans-serif'}`;
+      ctx2d.font = `${weight || 400} ${size}px ${fam || (mono ? FAM_MONO : FAM_SANS)}`;
       return ctx2d.measureText(String(text)).width;
     }
-    if (mono) return String(text).length * size * .62;
+    if (mono || (fam && /^ui-monospace/.test(fam))) return String(text).length * size * .62;
     let w = 0; for (const ch of String(text)) w += /[A-ZÁÉÍÓÚÑ#@MW]/.test(ch) ? .7 : /[\s.,:;'|il]/.test(ch) ? .3 : /[0-9]/.test(ch) ? .56 : .54;
     return w * size * (weight >= 600 ? 1.05 : 1);
   }
-  function fitText(text, max, size, weight, mono) {
+  function fitText(text, max, size, weight, mono, fam) {
     text = String(text || '');
-    if (textW(text, size, weight, mono) <= max) return text;
+    if (textW(text, size, weight, mono, fam) <= max) return text;
     let lo = 0, hi = text.length;
-    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (textW(text.slice(0, m) + '…', size, weight, mono) <= max) lo = m; else hi = m - 1; }
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (textW(text.slice(0, m) + '…', size, weight, mono, fam) <= max) lo = m; else hi = m - 1; }
     return text.slice(0, lo) + '…';
   }
   /* una curva suave del primer al último punto, saliendo y llegando en el sentido de la ruta (mindmap) */
@@ -364,6 +367,11 @@
     if (ownId) host.id = I;
     /* paleta: tokens del tema + un color por carril/pieza/arista/mensaje que lo declare */
     const palette = new Map();
+    /* tema (graphx-themes.js, opcional): tokens, fondo, tipografía y cabeceras. Sin el módulo, los tokens de siempre */
+    const THM = global.GraphX && global.GraphX.themes;
+    let TX = null, themeNow = opts.theme !== undefined && opts.theme !== null ? opts.theme : spec.theme;
+    const textW = (t, size, w, mono) => measureText(t, size, w, mono, TX && TX.font(mono));
+    const fitText = (t, max, size, w, mono) => trimText(t, max, size, w, mono, TX && TX.font(mono));
     /* iconos propios del JSON (`icons`): trazos de 16×16; solo comandos de path, nada de marcado */
     const IC = Object.assign(Object.create(null), ICON);
     const ICFILL = new Set();
@@ -389,14 +397,17 @@
     /* algo cambiado de verdad (un árbol de ficheros marca todo con delta, aunque sea "unchanged") */
     const HAS_CHANGES = (spec.nodes || []).some(n => n.delta && n.delta !== 'unchanged');
     const ROOTS = ' gx-roots';
-    const colorVar = v => {
+    /* `slot`: un color automático, que en un tema es el n.º `slot` de su paleta; `raw`: un relleno del autor, que el tema no toca */
+    const colorVar = (v, o) => {
       const c = colorPair(v); if (!c) return null;
-      const key = c.light + '|' + c.dark;
-      if (!palette.has(key)) palette.set(key, { i: palette.size, c });
+      const slot = o && o.slot != null ? o.slot : null, raw = !!(o && o.raw), key = c.light + '|' + c.dark + (slot != null ? '|s' + slot : raw ? '|r' : '');
+      if (!palette.has(key)) palette.set(key, { i: palette.size, c, slot, raw });
       return `var(--gx-u${palette.get(key).i})`;
     };
     const themeCSS = () => {
-      const th = spec.theme || {}, sel = '#' + host.id;
+      const sel = '#' + host.id;
+      if (TX) return TX.css(sel, palette, THEME_KEYS, safeColor);
+      const th = (typeof themeNow === 'object' && themeNow) || {};
       const decl = (set, mode) => {
         const out = [];
         THEME_KEYS.forEach(k => { const c = safeColor(set && set[k]); if (c) out.push(`--gx-${k}:${c}`); });
@@ -481,11 +492,12 @@
     for (const n of M.values()) {
       n.status = !n.isLane && n.status && STATUSES[n.status] ? n.status : null;
       n.cvar = colorVar(n.color || (n.status ? STATUSES[n.status].color : null));
-      n.ivar = colorVar(n.iconColor); n.fvar = colorVar(n.fill); n.tvar = colorVar(n.textColor);
+      n.ivar = colorVar(n.iconColor); n.fvar = colorVar(n.fill, { raw: 1 }); n.tvar = colorVar(n.textColor, { raw: 1 });
     }
     const statusCvar = k => colorVar(STATUSES[k] && STATUSES[k].color);
     G.edges.forEach(e => { e.cvar = colorVar(e.color); });
     G.flows.forEach(f => f.messages.forEach(m => { m.cvar = colorVar(m.color); }));
+    if (THM && THM.create) { TX = THM.create({ host, defs, s, M }); TX.set(themeNow); }
     themeEl.textContent = themeCSS();
     /* un marcador de flecha por color declarado: el marcador no hereda el color de la línea */
     const colorMarker = (cvar, prefix) => {
@@ -494,10 +506,11 @@
       if (!root.querySelector('#' + id)) {
         const m = s('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, root);
         const pth = s('path', { d: 'M0,1 L10,5 L0,9 z' }, m); pth.style.fill = cvar;
+        if (TX) TX.marker(m);
       }
       return `url(#${id})`;
     };
-    const paint = (el, cvar) => { if (cvar) { el.classList.add('has-c'); el.style.setProperty('--gx-c', cvar); } };
+    const paint = (el, cvar) => { if (cvar) { el.classList.add('has-c'); el.style.setProperty('--gx-c', cvar); if (TX && TX.on) el.style.setProperty('--gx-co', cvar.replace(')', '-on)')); } };
     /* relleno y color de texto propios (fill / textColor, p. ej. de un classDef de Mermaid) */
     const paintIcon = (el, n) => {
       if (n.ivar) { el.classList.add('has-ic'); el.style.setProperty('--gx-ic', n.ivar); }
@@ -1418,6 +1431,7 @@
       }
       g._parts = parts; g._kind = 'leaf'; g._shape = true; g._sz = { w: W, h: H }; g._side = n.labelSide;
       g._sig = sigOf(n); g._sh = sh; g._head = cl.lay ? SHP.headOf(n, cl.lay) : H;
+      if (TX) TX.leaf(g, n, null);
       if (FX) FX.leaf(g, n, null, { w: W, h: H, xh });
       return g;
     }
@@ -1490,6 +1504,7 @@
         parts.exp.addEventListener('click', ev => { ev.stopPropagation(); toggle(n.id); });
       }
       g._parts = parts; g._kind = 'leaf';
+      if (TX) TX.leaf(g, n, parts.box);
       if (FX) FX.leaf(g, n, parts, cl);
       return g;
     }
@@ -1502,6 +1517,7 @@
       const p = g._parts;
       g.setAttribute('transform', `translate(${r.x},${r.y})`);
       p.box.setAttribute('width', r.w); p.box.setAttribute('height', r.h);
+      if (TX) TX.place(g, r);
       if (p.stack1) {
         p.stack1.setAttribute('x', 4); p.stack1.setAttribute('y', 4); p.stack1.setAttribute('width', r.w); p.stack1.setAttribute('height', r.h);
         p.stack2.setAttribute('x', 8); p.stack2.setAttribute('y', 8); p.stack2.setAttribute('width', r.w); p.stack2.setAttribute('height', r.h);
@@ -1537,6 +1553,7 @@
       if (uml) parts.deco = s('path', { class: 'gx-gdeco' }, g);
       /* `rounded`: las esquinas muy redondas de un estado compuesto */
       parts.box = s('rect', { class: 'gx-gbox', rx: n.isLane ? 16 : uml ? 4 : n.frame === 'rounded' ? 28 : 13 }, g);
+      if (TX) TX.group(g, n, parts.box);
       if (n.frame === 'network') parts.ports = s('path', { class: 'gx-net-ports' }, g);
       parts.head = s('g', { class: 'gx-ghead', tabindex: 0, role: 'button', 'aria-label': n.label }, g);
       parts.hit = s('rect', { class: 'gx-ghit', height: 40, rx: 12 }, parts.head);
@@ -1561,6 +1578,7 @@
       g.setAttribute('transform', `translate(${r.x},${r.y})`);
       p.box.setAttribute('width', r.w); p.box.setAttribute('height', r.h);
       p.hit.setAttribute('width', r.w);
+      if (TX) TX.place(g, r);
       if (p.ports) p.ports.setAttribute('d', `M0 40H${r.w}M0 14V6L6 0H19M${r.w-19} ${r.h}h13l6 -6v-8M-3 ${r.h/2-3}h6v6h-6ZM${r.w-3} ${r.h/2-3}h6v6h-6Z`);
       if (p.deco) {
         const tab = Math.round(clamp(r.w * .3, 64, 150));
@@ -1647,7 +1665,7 @@
       s('path', { class: 'gx-ehit', d }, g);
       /* halo en vez de filtro: un filtro sobre una línea recta tiene caja de altura 0 y no se pinta */
       if (v.hero) s('path', { class: 'gx-ehalo', d }, g);
-      v.cvar = (v.list.find(e => e.cvar) || {}).cvar || null;
+      v.cvar = (FX && FX.config.signals && v.list.some(e => e.error) ? 'var(--gx-del)' : null) || (v.list.find(e => e.cvar) || {}).cvar || (TX && TX.edgeColor(v)) || null;
       paint(g, v.cvar);
       const line = s('path', { class: 'gx-eline', d }, g);
       /* grosor por valor (sankey): la arista se lee como un caudal */
@@ -2842,10 +2860,11 @@
         const leaf = !n.children.length;
         if (n.status && STATUSES[n.status]) add('status', n.status, STATUSES[n.status].label || n.status, statusCvar(n.status), n);
         if (LG.delta !== false && HAS_DELTA && T.delta[n.delta]) add('delta', n.delta, T.delta[n.delta], null, n);
-        if (n.kind && n.kind !== 'other') add('kinds', n.kind, kindLabel(n.kind), null, n, n.kind);
+        if (n.kind && n.kind !== 'other') add('kinds', n.kind, kindLabel(n.kind), n._auto === 'kinds' ? n.cvar : null, n, n.kind);
         if (LG.kinds && LG.kinds.other && n.kind === 'other') add('kinds', 'other', LG.kinds.other, null, n, 'other');
         const cv = n.cvar || (spec.layout?.inheritLaneColor && M.get(n.laneId)?.cvar);
-        if (cv && (n.color || !n.status)) add('colors', cv, colorLabels.get(cv), cv, n);
+        /* un color automático por carril, grupo o tipo ya se explica en su propia sección */
+        if (cv && (n.color || !n.status) && !/^(lanes|groups|owners|kinds)$/.test(n._auto)) add('colors', cv, colorLabels.get(cv) || n._autoLabel, cv, n);
         if (n.ivar && n.ivar !== cv && n.ivar !== n.fvar) add('colors', n.ivar, colorLabels.get(n.ivar), n.ivar, n);
         if (n.fvar && n.fvar !== cv) add('colors', n.fvar, colorLabels.get(n.fvar), n.fvar, n);
         if (!leaf) continue;
@@ -2873,12 +2892,12 @@
         const rows = [];
         for (const [key, r] of map) {
           if (group === 'colors' && !r.label) r.label = r.samples.join(' · ') + (r.ids.length > 2 ? ' …' : '');
-          const mark = r.glyph ? iconHTML(r.glyph) : group === 'delta' ? '<i class="gx-lg-sw d-' + esc(key) + '"></i>'
+          const mark = r.glyph ? (r.cv ? iconHTML(r.glyph).replace('<svg', `<svg style="color:${r.cv}"`) : iconHTML(r.glyph)) : group === 'delta' ? '<i class="gx-lg-sw d-' + esc(key) + '"></i>'
             : r.cv ? '<i class="gx-lg-sw on" style="--gx-pc:' + r.cv + '"></i>' : '<i class="gx-lg-sw"></i>';
           const index = legendRows.push(r) - 1;
           rows.push(`<li><button type="button" data-row="${index}" ${r.ids.length ? '' : 'disabled'}>${mark}<span>${esc(r.label)}</span><b>${r.ids.length}</b></button></li>`);
         }
-        legendGroups.push({ label: sections[group], rows: [...map.values()].map(r => ({ label: r.label, color: paletteColors.get(r.cv), count: r.ids.length })) });
+        legendGroups.push({ label: sections[group], rows: [...map.values()].map(r => ({ label: r.label, color: paletteColors.get(r.cv), cvar: r.cv, count: r.ids.length })) });
         html.push(`<h4>${sections[group]}</h4><ul class="gx-lg-${group}">${rows.join('')}</ul>`);
       }
       const unique = new Map();
@@ -3448,12 +3467,27 @@
     if (FXM && FXM.create) {
       FX = FXM.create({
         host, stage, svg, defs, world, gEdges, gNodes, gGroups, gLabels, legend, tools, bFit, I, spec, opts, T, lang, reduce, dur,
-        S, M, G, s, h, esc, btn, textW, fitText, colorVar, paint, isGroup, hasShape, repOf, descendantsOf, ancestors: id => ancestors(M, id),
+        S, M, G, s, h, esc, btn, textW, fitText, edgeGeom, colorVar, paint, isGroup, hasShape, repOf, descendantsOf, ancestors: id => ancestors(M, id),
         viewSize, camFor, animateCam, relayout, select, applyHighlight, rerender, drawMini, framed, renderPanel, toSVG, reveal, iconHTML,
         clearSelection: () => clearSelection(), panel, mini,
         invalidateSearch: () => { searchIndex = null; if (document.activeElement === searchIn) showHits(); },
-        renderLegend, refreshTheme: () => { themeEl.textContent = themeCSS(); }
+        renderLegend, refreshTheme: () => { themeEl.textContent = themeCSS(); }, theme: () => TX
       });
+    }
+    /* Cambia el tema en vivo: un nombre, un objeto como el `theme` del JSON, o null para el aspecto de siempre.
+       Si cambia la tipografía, las tarjetas se vuelven a medir; la cámara, la selección y lo abierto se quedan. */
+    async function setTheme(t) {
+      if (S.dead || !TX) return;
+      const f0 = TX.font();
+      TX.set(t); if (FX && FX.retheme) FX.retheme();
+      themeEl.textContent = themeCSS();
+      for (const n of M.values()) { n._stale = true; if (TX.font() !== f0 || hasShape(n)) n._card = null; }
+      for (const el of S.bandEls.values()) el._k = null;
+      const seq = S.view !== 'graph' && S.seq ? S.seq.f : null;
+      if (seq) { stopSeq(); renderFlow(seq); if (!S.touched) setSeqCam(camFor(S.seq.bbox, 30, seqSvg)); }
+      renderLegend();
+      emit('theme', { name: TX.name });
+      await relayout({ fit: !S.touched });
     }
     renderLegend(); renderTour(); syncTabs(); setMinimap(S.minimap);
     /* `focus` del JSON: el diagrama se abre ya filtrado (los cambios de un diff, una búsqueda) */
@@ -3465,6 +3499,9 @@
 
     return {
       legendData: () => ({ groups: legendGroups, edges: legendEdges }),
+      /* tema: `setTheme("menta")`, `theme` (el nombre del que está puesto) y un selector que se monta donde se quiera */
+      host, lang, setTheme, get theme() { return TX ? TX.name : null; },
+      mountThemePicker(el, o) { return THM && el ? THM.picker(this, el, o) : null; },
       ready, diffReady, model: G, state: S, setExplore, resetView, focusNode,
       setDirection: d => { S.dir = d === 'down' ? 'down' : 'right'; syncDir(); S.frameBox = null; return relayout({ fit: true }); },
       expandTo: d => { dropFocus(); setDepthSet(d); return relayout({ fit: true }); },
@@ -3479,6 +3516,8 @@
       timeline: FX ? FX.timeline : null,
       blast: id => (FX ? FX.blast(id) : null), clearBlast: () => { if (FX) FX.clearBlast(); },
       filterOwners: ids => { if (FX) FX.filterOwners(ids); }, colorOwners: on => { if (FX) FX.colorOwners(on); },
+      /* camino crítico (`critical(false)` lo quita, `criticalPath()` solo lo calcula) y antes/después */
+      critical: o => (FX ? FX.critical(o) : null), criticalPath: o => (FX ? FX.criticalPath(o) : null), compare: to => (FX ? FX.compare(to) : Promise.resolve()),
       explore, closeInsights, setInsights, fitInsights, zoomInsights, getInsight: () => insight && insight.result,
       setEffects, showMatrix, closeMatrix, playRoute, pauseRoute, seekRoute, stopRoute,
       /* deja el host como estaba: sin contenido, sin las clases de estado (una vista solo de secuencia
@@ -3540,7 +3579,7 @@
       /* `data-fx`: "off" (o "false") apaga los efectos; un nombre de preset ("vivid") o un JSON los configura */
       const fxa = el.dataset.fx; let fx;
       if (fxa != null) { if (/^(off|false|none)$/i.test(fxa)) fx = false; else if (/^\s*\{/.test(fxa)) { try { fx = JSON.parse(fxa); } catch (_) { } } else fx = fxa; }
-      el._gx = mount(el, spec, { height: el.dataset.height ? +el.dataset.height : null, lang: el.dataset.lang, minimap: el.dataset.minimap, fx });
+      el._gx = mount(el, spec, { height: el.dataset.height ? +el.dataset.height : null, lang: el.dataset.lang, minimap: el.dataset.minimap, fx, theme: el.dataset.gxTheme || undefined });
       out.push(el._gx);
     });
     return out;

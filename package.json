@@ -14,6 +14,7 @@
     "verify:icons": "node tools/verify-icons.mjs",
     "verify:tree": "node tools/verify-tree.mjs",
     "verify:fx": "node tools/verify-fx.mjs",
+    "verify:themes": "node tools/verify-themes.mjs",
     "verify:effects": "node tools/verify-effects.mjs",
     "verify:insights": "node tools/verify-insights.mjs",
     "verify:layout": "node tools/verify-layout.mjs",
@@ -21,6 +22,7 @@
     "verify:plantuml": "node tools/verify-plantuml.mjs",
     "tree": "node tools/tree-spec.mjs",
     "gallery": "node examples/gallery/build.mjs",
+    "studio": "node examples/temas/build.mjs",
     "mod": "node mod/build.mjs",
     "mod:test": "claude plugin validate mod/graphx-mod && claude plugin test mod/graphx-mod",
     "mod:preview": "node mod/tools/term-preview.mjs",
@@ -53,6 +55,7 @@
     "./tree": "./graphx-tree.js",
     "./fx": "./graphx-fx.js",
     "./icons": "./graphx-icons.js",
+    "./themes": "./graphx-themes.js",
     "./agent-flow": {
       "types": "./dist/agent-flow/index.d.mts",
       "import": "./dist/agent-flow/index.mjs"

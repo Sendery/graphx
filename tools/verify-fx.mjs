@@ -350,5 +350,45 @@ console.log('— ejemplos —');
   k8.gx.destroy();
 }
 
+/* 10 · señales: cada marca sale de un dato y se lee también en texto */
+console.log('— señales —');
+{
+  const spec = JSON.parse(R('examples/fx/senales.json'));
+  const { w, host, gx, q } = await mount(spec);
+  const E = id => [...q('.gx-edge')].find(g => g._v.list.some(e => e.id === id)), N = id => host.querySelector(`.gx-node[data-id="${id}"]`);
+  const sig = g => g.querySelector(':scope > .gx-sig-p');
+  ok(E('e1').querySelector('.gx-epr.done') && /✓/.test(sig(E('e1')).textContent) && /entregado/.test(sig(E('e1')).querySelector('title').textContent), 'progress 1: la línea se llena y dice «entregado»');
+  ok((d => Math.abs(d[0] / d[1] * 1.2 - .6) < .01)(E('e4').querySelector('.gx-epr').style.strokeDasharray.split(' ').map(parseFloat)) && /60%/.test(sig(E('e4')).textContent), 'progress 0.6: la línea se llena hasta el 60 %');
+  const dur = id => parseFloat(E(id).querySelector('animateMotion').getAttribute('dur'));
+  ok(Math.abs(dur('e5') / dur('e2') - 900 / 240) < .05 && /900 ms/.test(sig(E('e5')).textContent), `la latencia es el tiempo de cruce: 900 ms tarda ${(dur('e5') / dur('e2')).toFixed(2)} veces más que 240 ms`);
+  const kp = id => E(id).querySelector('animateMotion').getAttribute('keyPoints').split(';').map(Number);
+  ok(kp('e3').at(-1) === 1 && kp('e3').includes(0) && /↻ 3/.test(sig(E('e3')).textContent), 'un reintento: el paquete vuelve y a la segunda llega');
+  ok(kp('e6').at(-1) === 0 && Math.max(...kp('e6')) < 1 && /✕ 421/.test(sig(E('e6')).textContent) && /Falla: 421/.test(sig(E('e6')).querySelector('title').textContent), 'un error: el paquete no llega nunca y la pastilla dice por qué');
+  ok(N('cola').querySelectorAll('.gx-sig-p rect.c.on.t-crit').length === 5 && /930\/1k/.test(N('cola').textContent) && /en cola/.test(N('cola').getAttribute('aria-label')), 'la cola enseña cuánto le queda y se anuncia en el nombre accesible');
+  ok(N('stock').classList.contains('gx-stale') && !N('api').classList.contains('gx-stale') && /3 h/.test(N('stock').querySelector('.gx-age').textContent), 'freshness: el dato de hace 3 h pasa de la hora declarada');
+  ok(/▲ 68%/.test(N('pagos').querySelector('.gx-df').textContent) && /▼ 36%/.test(N('stock').querySelector('.gx-df').textContent) && /310/.test(N('pagos').querySelector('.gx-df title').textContent), 'before: la diferencia con su sentido y el valor de antes');
+  const cp = gx.criticalPath();
+  ok(cp.total === 20 + 35 + 45 + 240 + 180 + 10 + 900 + 350 && cp.nodes.join() === 'web,api,pagos,cola,almacen' && q('.gx-critr').length === 5 && q('.gx-edge.gx-crit').length === 4, `camino crítico: ${cp.nodes.length} piezas, ${cp.text}`);
+  ok(!!host.querySelector('.gx-legend .gx-lg-crit') && host.querySelectorAll('.gx-legend .gx-lg-proto li').length === 4 && E('e2').style.getPropertyValue('--gx-pd') === '15 4', 'la leyenda explica el camino crítico y el trazo de cada protocolo');
+  gx.critical(false); ok(!q('.gx-critr,.gx-critl,.gx-critp').length && !host.querySelector('.gx-lg-crit'), 'critical(false) lo quita');
+  await gx.compare('before'); await wait(60);
+  ok(gx.model.M.get('pagos').heat === 310 && !q('.gx-df').length && /400 ms/.test(sig(E('e5')).textContent) && host.querySelector('[data-cmp=before]').getAttribute('aria-pressed') === 'true', 'compare("before") enseña los valores de antes');
+  await gx.compare('after'); await wait(60);
+  ok(gx.model.M.get('pagos').heat === 520 && q('.gx-df').length === 2, 'compare("after") vuelve a los de ahora');
+  await gx.setData({ nodes: { cola: { queue: { value: 465, max: 1000 } } }, edges: { e4: { progress: 1 } } }, { highlight: true, hold: 400, duration: 0 });
+  ok(q('.gx-chgr').length === 1 && /▼ 50%/.test(N('cola').querySelector('.gx-df').textContent) && !!E('e4').querySelector('.gx-epr.done'), 'setData con highlight marca solo lo que cambió, con su diferencia');
+  await wait(500); ok(!q('.gx-chgr').length && !N('cola').querySelector('.gx-df') && !!N('pagos').querySelector('.gx-df'), 'la marca se retira sola y el antes/después se queda');
+  await gx.setData({ edges: { e6: { error: false } } }); await wait(900);
+  ok(!sig(E('e6')) && !E('e6').classList.contains('gx-err') && gx.model.M.get('pagos').heat === 520, 'al resolverse el error, la arista vuelve a la suya');
+  gx.destroy();
+  const off = await mount(Object.assign({}, spec, { fx: { signals: false, freshness: false, compare: false, protocol: false } }));
+  ok(!off.q('.gx-sig-p,.gx-epr,.gx-cmp,.gx-lg-proto,.gx-stale').length, 'cada señal se apaga por su cuenta');
+  off.gx.destroy();
+  /* un ciclo no cuelga el cálculo y no cuenta dos veces */
+  const cyc = await mount({ title: 'c', nodes: ['a', 'b', 'c'].map(id => ({ id, label: id, duration: 2 })), edges: [['a', 'b'], ['b', 'c'], ['c', 'a']].map(([from, to]) => ({ from, to })) });
+  ok(cyc.gx.criticalPath().total === 6, 'un ciclo no cuelga el camino crítico');
+  cyc.gx.destroy();
+}
+
 console.log('\n' + (fail.length ? `FALLOS (${fail.length}):\n - ` + fail.join('\n - ') : '✅ Sin fallos'));
 process.exit(fail.length ? 1 : 0);

@@ -1,0 +1,25 @@
+{
+  "lang": "en",
+  "title": "Order in progress",
+  "subtitle": "Every mark comes from a value: progress, latency, queue, retries, age and the change since the last version",
+  "theme": "nordic",
+  "legend": true,
+  "fx": {"freshness": {"max": "1h"}, "critical": {"by": "latency"}, "heat": false},
+  "nodes": [
+    {"id": "web", "label": "Web shop", "kind": "ui", "subtitle": "Next.js", "latency": 20, "summary": "Takes the basket and creates the order."},
+    {"id": "api", "label": "Orders API", "kind": "service", "subtitle": "Node.js", "latency": 45, "age": "20s", "queue": {"value": 42, "max": 200}, "summary": "Validates the order and hands out the work."},
+    {"id": "pagos", "label": "Payments", "kind": "service", "subtitle": "Authorise and capture", "latency": 180, "heat": 520, "before": {"heat": 310}, "age": "2m", "summary": "Authorises and captures the payment. Its latency went from 310 to 520 ms."},
+    {"id": "stock", "label": "Inventory", "kind": "service", "subtitle": "Unit reservation", "latency": 60, "heat": 90, "before": {"heat": 140}, "age": "3h", "summary": "Reserves the units. Its last reading is three hours old."},
+    {"id": "cola", "label": "Shipping queue", "kind": "queue", "subtitle": "AMQP", "queue": {"value": 930, "max": 1000}, "latency": 10, "summary": "Holds the pending shipments: it is at 93% of its capacity."},
+    {"id": "almacen", "label": "Warehouse", "kind": "job", "subtitle": "Packs the parcel", "latency": 350, "queue": {"value": 150, "max": 200}, "summary": "Packs the parcel and hands it to the carrier."},
+    {"id": "correo", "label": "Email", "kind": "external", "subtitle": "SMTP provider", "latency": 90, "summary": "Sends the receipt. It now answers 421 and rejects it."}
+  ],
+  "edges": [
+    {"id": "e1", "from": "web", "to": "api", "kind": "http", "protocol": "https", "label": "creates order", "latency": 35, "progress": 1},
+    {"id": "e2", "from": "api", "to": "pagos", "kind": "rpc", "protocol": "grpc", "label": "charges", "latency": 240},
+    {"id": "e3", "from": "api", "to": "stock", "kind": "rpc", "protocol": "grpc", "label": "reserves", "retry": 3, "latency": 120},
+    {"id": "e4", "from": "pagos", "to": "cola", "kind": "queue", "protocol": "amqp", "label": "payment confirmed", "progress": 0.6},
+    {"id": "e5", "from": "cola", "to": "almacen", "kind": "queue", "protocol": "amqp", "label": "shipping order", "latency": 900, "before": {"latency": 400}},
+    {"id": "e6", "from": "api", "to": "correo", "kind": "async", "protocol": "smtp", "label": "receipt", "error": "421"}
+  ]
+}

@@ -216,7 +216,7 @@ const server = http.createServer(async (req, res) => {
         let c = cols, r2 = Math.round(cols / aspect / 2);
         if (r2 > rows) { r2 = rows; c = Math.max(8, Math.min(cols, Math.round(rows * 2 * aspect))); }
         r2 = Math.max(2, r2);
-        const bg = (parseColor(theme === 'dark' ? '#0d1117' : '#ffffff') || [13, 17, 23]).slice(0, 3);
+        const bg = (parseColor(engine.canvasOf(theme)) || [13, 17, 23]).slice(0, 3);
         return { cells: halfBlocks(img, c, r2, bg), cols: c, rows: r2 };
       })().catch(err => { process.stderr.write('raster: ' + err.message + '\n'); return null; }));
       const v = await cache.get(k);
@@ -259,6 +259,7 @@ const server = http.createServer(async (req, res) => {
         const extra = { nodes: Object.assign({}, board.data && board.data.nodes, board.data && board.data.edges), root: {} };
         for (const pt of board.patches || []) for (const up of pt.update || []) extra.nodes[up.id] = Object.assign({}, extra.nodes[up.id], up, { id: undefined });
         if (board.fx !== undefined && board.fx !== null) extra.root.fx = board.fx;
+        if (board.look) extra.root.theme = board.look;
         const structural = (board.patches || []).some(pt => pt.add || pt.remove || pt.set);
         if (!structural) return send(res, 200, { text: overlay(board.source.text, extra), type: 'mermaid (original + %% @gx)', lossy: [] });
       }

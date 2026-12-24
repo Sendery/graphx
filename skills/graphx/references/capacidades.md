@@ -91,6 +91,9 @@ Estos son los valores de `shape`. Las barras de Gantt y Sankey y las piezas de �
 | Equipos | raíz `owners: {id: {label, short, color, contact, url}}`; `owner` en pieza o carril (se hereda) | `guide.owners` filtra; colorear es la tecla `e` |
 | Bucles causales | `polarity: "+" \| "-"` y `delay: true \| "6 semanas"` en la arista; `loops: [{edges, label, goal}]` en la raíz | el motor encuentra los bucles R/B y avisa si pueden oscilar; `fx.loops: false` lo apaga |
 | Radio de impacto | — (sale del grafo y del `kind` de las aristas); `fx.blast.mode: auto\|callers\|downstream\|both` | `guide.blast` |
+| Temas | raíz `theme: "editorial" \| "milimetrado" \| "atardecer" \| "menta" \| "pizarra" \| "terminal" \| "pop" \| "metro" \| "nordico" \| "contraste" \| "daltonismo" \| "impresion"`; de marca, `theme: {brand: ["#…", "#…"], base}`; claro y oscuro, contraste calculado. Con un tema no hace falta poner colores | `show.theme`, `/graphx-mod look` |
+| Señales | arista: `progress`, `latency` (ms), `retry`, `error`, `queue`, `protocol`; pieza: `queue: {value, max}`, `age: "15m"` o `updatedAt`; `fx.freshness: {max: "1h"}` | en el terminal, en el subtítulo o la etiqueta |
+| Camino crítico, antes y después | `duration` o `latency` + `fx.critical: true`; `before: {campo: valor}` | `fx` |
 | Presets | `fx: calm \| vivid \| neon \| blueprint \| glass \| orbital \| present \| false` | `show.fx`, `/graphx-mod fx` |
 | Efectos sueltos | `fx: {particles, heat, spark, progress, alerts, waves, hoverFlow, grid, lod, play, spotlight, entrance: "cascade", glow, gradient, autoColor, skin, sketch}` | `fx` |
 

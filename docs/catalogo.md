@@ -192,6 +192,11 @@ El conversor de Mermaid elige la vista sola.
 
 ## 9. Color y temas
 
+- **Temas** completos (`theme: "nombre"`), en claro y oscuro: `editorial`, `milimetrado`, `atardecer`, `menta`, `pizarra`, `terminal`, `pop`, `metro`, `nordico`, `contraste`, `daltonismo` e `impresion`. Uno propio sale de dos a cuatro colores de marca (`theme: { brand: […] }`) y se cambian en vivo con `g.setTheme()` ([efectos, §5](efectos.md#5-temas)).
+- **Fondos del lienzo**: puntos, liso, milimetrado, degradado, tiza, líneas de terminal y trama.
+- **Cabeceras de grupo** (banda, sólida, filete), **conexiones** (del color de su origen o en degradado) y **etiquetas** (pastilla, caja o texto suelto), según el tema o por separado.
+- **Color automático** por carril, grupo, tipo, equipo, nivel o pieza (`fx.autoColor`).
+- **Señales** sobre piezas y conexiones: avance, latencia, reintentos, error, cola, antigüedad, protocolo, camino crítico y diferencia con lo anterior ([efectos, §1](efectos.md#señales)).
 - **Tokens** de claro y oscuro (`theme`), heredados de la página si los define (`--ink`, `--bg`…).
 - **Color por pieza**, carril, arista o mensaje (`color`, `fill`, `textColor`), como un color CSS o `{ light, dark }`.
 - **Estados propios** (`statuses`) con su etiqueta, su color y, con `pulse: true`, un halo.
@@ -199,6 +204,8 @@ El conversor de Mermaid elige la vista sola.
 - **Escalas de calor**: `traffic` (verde → rojo, la de salud), `heat`, `cool`, `viridis`, `magma` o una lista propia.
 - **Pieles** (`fx.skin`): `neon` y `blueprint` (oscuras, con su propio fondo) y `glass` (clara y oscura).
 - **Tema de Mermaid**: `forest`, `neutral`, `dark` y las `themeVariables` de `base` se traducen a tokens.
+
+![Los doce temas en claro](img/temas-claro.webp)
 
 | neon | blueprint | glass |
 |---|---|---|

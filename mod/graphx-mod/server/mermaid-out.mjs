@@ -46,13 +46,13 @@ const stereoOf = o => [].concat(o && o.stereotype != null ? o.stereotype : []).m
 /* el estereotipo de una arista (el suyo o el de su relación) delante de su etiqueta */
 const edgeLabel = e => { const k = relOf(e), st = stereoOf(e) || (k && UML_REL[k].stereotype) || ''; return [st ? `«${st}»` : '', e.label || ''].filter(Boolean).join(' '); };
 /* las claves de una pieza que viajan en `@{ … }` (escalares) y las que van en `%% @gx id {json}` */
-const NODE_SCALAR = ['heat', 'unit', 'progress', 'alert', 'owner', 'value', 'change', 'good', 'min', 'max', 'target', 'decimals', 'status', 'kind', 'delta', 'subtitle'];
+const NODE_SCALAR = ['heat', 'unit', 'progress', 'alert', 'owner', 'value', 'change', 'good', 'min', 'max', 'target', 'decimals', 'status', 'kind', 'delta', 'subtitle', 'age', 'updatedAt', 'duration', 'latency'];
 const NODE_LIST = ['spark', 'thresholds', 'tags'];
-const NODE_JSON = ['icon', 'iconSize', 'iconColor', 'iconEffect', 'iconStyle', 'finish', 'module', 'blocks', 'metrics', 'links', 'notes', 'files', 'parts', 'maxWidth', 'maxRows', 'rows', 'span', 'score', 'badge', 'avatar', 'color', 'fill', 'textColor', 'summary', 'frame', 'details_html', 'abstract'];
-const EDGE_SCALAR = ['rate', 'speed', 'weight', 'emphasis', 'kind', 'delta'];
-const EDGE_JSON = ['summary', 'data', 'trigger', 'color', 'head', 'tail', 'headLabel', 'tailLabel', 'links', 'line', 'width'];
+const NODE_JSON = ['icon', 'iconSize', 'iconColor', 'iconEffect', 'iconStyle', 'finish', 'module', 'blocks', 'metrics', 'links', 'notes', 'files', 'parts', 'maxWidth', 'maxRows', 'rows', 'span', 'score', 'badge', 'avatar', 'color', 'fill', 'textColor', 'summary', 'frame', 'details_html', 'abstract', 'queue', 'before'];
+const EDGE_SCALAR = ['rate', 'speed', 'weight', 'emphasis', 'kind', 'delta', 'progress', 'latency', 'retry', 'error', 'protocol', 'duration'];
+const EDGE_JSON = ['summary', 'data', 'trigger', 'color', 'head', 'tail', 'headLabel', 'tailLabel', 'links', 'line', 'width', 'queue', 'before'];
 const ROOT_JSON = ['iconSize', 'iconStyle', 'fx', 'owners', 'timeline', 'statuses', 'tour', 'filters', 'legend', 'summary', 'initialDepth', 'focus', 'levels', 'theme', 'links', 'icons', 'collapsed'];
-const RICH = new Set(['icon', 'iconSize', 'iconColor', 'iconEffect', 'iconStyle', 'finish', 'module', 'heat', 'spark', 'unit', 'progress', 'alert', 'owner', 'value', 'change', 'good', 'min', 'max', 'target', 'thresholds', 'decimals', 'parts', 'summary', 'subtitle', 'metrics', 'blocks', 'links', 'notes', 'status', 'color', 'tags', 'kind', 'files', 'delta', 'rate', 'speed', 'weight', 'emphasis', 'data', 'trigger', 'animated']);
+const RICH = new Set(['icon', 'iconSize', 'iconColor', 'iconEffect', 'iconStyle', 'finish', 'module', 'heat', 'spark', 'unit', 'progress', 'alert', 'owner', 'value', 'change', 'good', 'min', 'max', 'target', 'thresholds', 'decimals', 'parts', 'summary', 'subtitle', 'metrics', 'blocks', 'links', 'notes', 'status', 'color', 'tags', 'kind', 'files', 'delta', 'rate', 'speed', 'weight', 'emphasis', 'data', 'trigger', 'animated', 'queue', 'updatedAt', 'age', 'duration', 'latency', 'before', 'retry', 'error', 'protocol']);
 
 /* ---------- recoger ---------- */
 export function annotations(text, lang) {
