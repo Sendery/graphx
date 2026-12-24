@@ -1297,10 +1297,10 @@
     const pad = o.pad == null ? 20 : o.pad, items = o.items || [], start = o.start || [], W = o.w - 2 * pad, H = o.h - 2 * pad;
     /* si en un eje falta muy poco, se encoge ese poco y solo hay que desplazar en el otro */
     let k = o.k;
-    [W / b.w, H / b.h].forEach(f => { if (f < k && f >= k * .86) k = f; });
+    [W / b.w, H / b.h].forEach(f => { if (f < k && f >= o.k * .86) k = f; });
     const spots = (o.spots || []).map(s => ({ x: s.x - 6, y: s.y - 6, w: s.w + 12, h: s.h + 12 }));
     const axis = (len, room, size, b0, lo, hi) => {
-      if (len * k <= room + 1) return [size / 2 - (b0 + len / 2) * k];
+      if (len * k <= room + 1) { const mid = size / 2 - (b0 + len / 2) * k, slack = (room - len * k) / 2; return slack > 6 ? [mid, mid - slack / 2, mid + slack / 2, mid - slack, mid + slack] : [mid]; }
       /* de empezar por el borde a dejar el principio en el centro, sin pasar del otro borde */
       const first = pad - b0 * k, last = size - pad - (b0 + len) * k, mid = size / 2 - (lo + hi) / 2 * k, out = new Set([first, clamp(mid, last, first)]);
       const far = Math.max(last, Math.min(first, mid) - room * .5);
@@ -1313,7 +1313,7 @@
     const isStart = new Set(S0);
     let best = null;
     for (const x of xs) for (const y of ys) {
-      const cam = { k, x, y }; let score = -(2 + items.length * .12) * ((xs[0] - x) / o.w + (ys[0] - y) / o.h);
+      const cam = { k, x, y }; let score = -(2 + items.length * .12) * (Math.abs(xs[0] - x) / o.w + Math.abs(ys[0] - y) / o.h);
       const top = o.sticky != null && o.sticky * k + y < 6 ? [{ x: 0, y: 0, w: o.w, h: 34 }] : [];
       for (const r of items) {
         const x0 = r.x * k + x, y0 = r.y * k + y, x1 = x0 + r.w * k, y1 = y0 + r.h * k;

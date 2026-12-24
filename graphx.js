@@ -1257,7 +1257,6 @@
       for (const [o, bias] of plans) {
         if (z >= .98 || my !== S.layoutId || now() - t0 > budget) break;
         let L; try { L = await run(o); } catch (_) { continue; }
-        if (global.GXDBG) console.log(JSON.stringify(o), 'z', zoom(L).toFixed(2), 'a', area(L).toFixed(2), Math.round(now() - t0) + 'ms', 'base', z.toFixed(2), score.toFixed(2));
         const zl = zoom(L), sc = (Math.min(zl, 1.05) + area(L)) * bias;
         if (sc > score * 1.03) { best = L; z = zl; score = sc; }
       }
@@ -1848,11 +1847,11 @@
           return { id: l.id, i, x: bx0, y: a, w: bx1 - bx0, h: b - a, down: true };
         });
       }
-      const by0 = y0 - BAND_HEAD - 16, by1 = y1 + 26;
+      const by0 = y0 - BAND_HEAD - 16, by1 = y1 + 26, edge = L.form === 'lanes' ? 10 : 26;
       return lanes.map((l, i) => {
         const prev = lanes[i - 1], next = lanes[i + 1];
-        const a = prev ? (prev.r.x + prev.r.w + l.r.x) / 2 : l.r.x - 26;
-        const b = next ? (l.r.x + l.r.w + next.r.x) / 2 : l.r.x + l.r.w + 26;
+        const a = prev ? (prev.r.x + prev.r.w + l.r.x) / 2 : l.r.x - edge;
+        const b = next ? (l.r.x + l.r.w + next.r.x) / 2 : l.r.x + l.r.w + edge;
         return { id: l.id, i, x: a, y: by0, w: b - a, h: by1 - by0, down: false };
       });
     }
@@ -1981,7 +1980,7 @@
       if (bands.length) {
         const x0 = Math.min(...bands.map(b => b.x)), x1 = Math.max(...bands.map(b => b.x + b.w));
         const y0 = Math.min(...bands.map(b => b.y)), y1 = Math.max(...bands.map(b => b.y + b.h));
-        L.bbox = { x: x0 - 12, y: y0 - 12, w: x1 - x0 + 24, h: y1 - y0 + 24 };
+        const m = L.form === 'lanes' ? 2 : 12; L.bbox = { x: x0 - m, y: y0 - m, w: x1 - x0 + 2 * m, h: y1 - y0 + 2 * m };
       }
       const prevBands = new Map(S.bands.map(b => [b.id, b]));
       S.bands = bands;
@@ -1995,9 +1994,10 @@
       /* En un móvil, un diagrama en una columna crece con ella y se recorre con la página, sin una segunda zona
          de desplazamiento dentro. Con una altura pedida al montar, o muy largo, no crece más y avisa de que sigue. */
       if (stackBelow || adaptive) {
-        const col = !!(S.form === 'column' || L.grow) && !opts.height, was = stage.classList.contains('gx-stacked');
-        if (stackBelow ? stacked : col) stage.style.setProperty('--gx-stack-h', (stackBelow ? Math.min(1200, Math.ceil(L.bbox.h) + 52) : clamp(Math.ceil(L.bbox.h * Math.min(1.25, (viewSize().w - 20) / L.bbox.w)) + 20, 240, STACK_MAX)) + 'px');
-        if (was !== (stackBelow ? stacked : col)) stage.classList.toggle('gx-stacked', !was);
+        const col = !!(S.form === 'column' || L.grow) && !opts.height, own = stackBelow && spec.layout.stackBelow, room = Math.min(1.25, (viewSize().w - 20) / L.bbox.w);
+        S.stackH = stackBelow ? (stacked && (own || !opts.height) ? Math.min(STACK_MAX, Math.ceil(L.bbox.h * (own ? Math.max(1, room) : room)) + 52) : 0) : col ? clamp(Math.ceil(L.bbox.h * room) + 20, 240, STACK_MAX) : 0;
+        const key = S.stackH && stage.querySelector('.gx-heatkey'); if (key) S.stackH += key.offsetHeight + 16;
+        syncStage();
       }
       /* cámara: la pieza que se abre o se cierra se queda donde estaba en pantalla */
       let camTo = null;
@@ -2227,7 +2227,7 @@
     function safeArea(el, but) {
       const v = viewSize(el), base = stage.getBoundingClientRect(), spots = [];
       if (base.width) host.querySelectorAll(FLOATS).forEach(f => {
-        if (f === but || f.dataset.gxFloat === 'ignore') return;
+        if (f === but || (but && but.includes && but.includes(f)) || f.dataset.gxFloat === 'ignore') return;
         const q = f.getBoundingClientRect(); if (!q.width || !q.height) return;
         const own = f.offsetParent === stage;
         const b = own ? { x: f.offsetLeft, y: f.offsetTop, w: f.offsetWidth, h: f.offsetHeight } : { x: q.left - base.left, y: q.top - base.top, w: q.width, h: q.height };
@@ -2246,7 +2246,7 @@
     }
     /* Escala a la que el texto (11–13 px en el mundo) se lee sin esfuerzo. Por debajo de `READ_OK` de ella,
        en vez de encoger el diagrama entero se abre por el principio y se avisa de que hay más. */
-    const READ_OK = .92, STACK_MAX = 1800;
+    const READ_OK = .92, STACK_MAX = 3200;
     const isNarrow = v => (v || viewSize()).w < 560;
     const readK = v => (isNarrow(v) ? 1.1 : 1);
     const sized = () => stage.getBoundingClientRect().width > 0;
@@ -2280,15 +2280,40 @@
       if (!LAYOUTS || !LAYOUTS.frame) return camFor(b);
       const items = frameItems(), k = readK(v);
       const o = { w: a.w, h: a.h, pad, spots: a.spots, items, max: narrow ? 1.25 : FLAT ? 1.1 : 1.5 };
-      /* en una columna que se ve entera al bajar por la página no hay minimapa: no cuenta */
-      if (stage.classList.contains('gx-stacked') && !S.expanded2 && !S.present) o.spots = safeArea(null, mini).spots;
-      const all = LAYOUTS.frame(b, o);
+      /* el minimapa y la clave de calor ceden el sitio (`yieldFloats`): solo cuentan si no tienen adónde ir.
+         Y si se ve entero no hay minimapa (`placeMore`). */
+      const key = stage.querySelector('.gx-heatkey'), soft = [S.miniForced ? null : mini, key].filter(Boolean);
+      o.spots = safeArea(null, soft).spots;
+      const keep = (cam, again) => {
+        if (!key || slide(key, cam, items, o.spots)) return cam;
+        o.spots = safeArea(null, soft.filter(e => e !== key)).spots; return again();
+      };
+      const all = keep(LAYOUTS.frame(b, o), () => LAYOUTS.frame(b, o));
       S.whole = whole || !sized() || (spec.layout && spec.layout.fit === 'all') || all.k >= k * READ_OK;
-      stage.classList.toggle('gx-allseen', S.whole && stage.classList.contains('gx-stacked'));
       if (S.whole) return all;
-      o.spots = a.spots;
-      const band = S.bands[0];
-      return LAYOUTS.reading(b, Object.assign(o, { k, pad: narrow ? 8 : 18, start: startItems(items), sticky: band && !band.down ? band.y + BAND_HEAD : null }));
+      o.spots = safeArea(null, soft).spots;
+      const band = S.bands[0], read = () => LAYOUTS.reading(b, Object.assign(o, { k, pad: narrow ? 8 : 18, start: startItems(items), sticky: band && !band.down ? band.y + BAND_HEAD : null }));
+      const cam = keep(read(), read);
+      /* un minimapa que taparía piezas al abrir se recoge en su pestaña: «N más» ya dice que hay más */
+      if (!S.miniForced && (S.minimap || S.tucked)) {
+        const m = { x: mini.offsetParent && !S.tucked ? mini.offsetLeft : 12, w: S.tucked ? S.tucked.w : mini.offsetWidth, h: S.tucked ? S.tucked.h : mini.offsetHeight };
+        m.y = v.h - m.h - 12;
+        const over = m.w > 0 && items.some(r => !r.head && r.x * cam.k + cam.x < m.x + m.w && (r.x + r.w) * cam.k + cam.x > m.x && r.y * cam.k + cam.y < m.y + m.h && (r.y + r.h) * cam.k + cam.y > m.y);
+        if (over !== !!S.tucked) { S.tucked = over ? { w: m.w, h: m.h } : null; setMinimap(!over); }
+      }
+      return cam;
+    }
+    /* corre la clave por el borde de abajo hasta un hueco donde no tape nada; si no lo hay, la deja en su esquina */
+    function slide(el, cam, items, spots) {
+      const v = viewSize(), w = el.offsetWidth, hh = el.offsetHeight, y = v.h - hh - 12;
+      el.style.left = el.style.right = '';
+      if (!w || !sized()) return true;
+      const busy = items.filter(r => !r.head).map(r => ({ x: r.x * cam.k + cam.x, y: r.y * cam.k + cam.y, w: r.w * cam.k, h: r.h * cam.k })).concat(spots).filter(r => r.y < y + hh + 6 && r.y + r.h > y - 6);
+      for (let x = v.w - w - 12; x >= 12; x -= 12) if (!busy.some(r => r.x < x + w + 6 && r.x + r.w > x - 6)) {
+        if (x < v.w - w - 13) { el.style.left = Math.round(x) + 'px'; el.style.right = 'auto'; }
+        return true;
+      }
+      return false;
     }
     function bboxOf(nodes, edges) {
       const R = [];
@@ -2342,11 +2367,15 @@
       if (!quiet) {
         const list = seq ? ((S.seq && S.seq.msgEls) || []).map(g => ({ x: Math.min(g._pts.x1, g._pts.x2), w: Math.abs(g._pts.x1 - g._pts.x2), y: g._pts.y - 8, h: 16 })) : [...S.rects].filter(([id]) => !isGroup(id)).map(([, r]) => r);
         list.forEach(r => {
-          const x = (r.x + r.w / 2) * c.k + c.x, y = (r.y + r.h / 2) * c.k + c.y;
-          const o = { up: -y, down: y - v.h, left: -x, right: x - v.w }, d = SIDES.reduce((p, q) => (o[q] > o[p] ? q : p));
+          /* cuenta como «fuera» la que asoma tan poco que no se lee: menos de dos tercios */
+          const x0 = r.x * c.k + c.x, y0 = r.y * c.k + c.y, w = Math.max(r.w * c.k, 1), h = r.h * c.k, m = .34;
+          const o = { up: -y0 - h * m, down: y0 + h - v.h - h * m, left: -x0 - w * m, right: x0 + w - v.w - w * m }, d = SIDES.reduce((p, q) => (o[q] > o[p] ? q : p));
           if (o[d] > 0) n[d]++;
         });
       }
+      /* con todo a la vista el minimapa no dice nada y quita sitio: aparece cuando hay algo fuera */
+      const all = !SIDES.some(d => n[d]) && sized() && !seq && !S.miniForced && S.bbox && S.rects.size > 0 && !!adaptive;
+      if (S.allSeen !== all) { S.allSeen = all; stage.classList.toggle('gx-allseen', all); }
       const any = SIDES.some(d => n[d]), spots = any ? safeArea().spots : [];
       SIDES.forEach(d => {
         const b = moreB[d]; b.hidden = !n[d]; if (!n[d]) return;
@@ -3169,6 +3198,8 @@
     const miniWorld = s('g', null, miniSvg), miniView = s('rect', { class: 'gx-mini-v' }, miniSvg);
     const miniOpt = opts.minimap != null ? opts.minimap : spec.minimap;
     S.minimap = !(miniOpt === false || miniOpt === 'false');
+    /* pedido a propósito (`minimap: true`, la chincheta): se queda aunque se vea todo */
+    S.miniForced = miniOpt === true || miniOpt === 'true';
     miniTab.type = 'button';
     miniTab.title = T.minimap;
     miniTab.setAttribute('aria-label', T.miniPin);
@@ -3189,8 +3220,8 @@
       miniSvg.setAttribute('tabindex', S.minimap ? '0' : '-1');
       if (S.minimap) drawMini();
     }
-    miniTab.onclick = () => { setMinimap(true); miniSvg.focus?.({ preventScroll: true }); };
-    miniPin.onclick = () => { setMinimap(!S.minimap); if (!S.minimap) miniTab.focus({ preventScroll: true }); };
+    miniTab.onclick = () => { S.miniForced = true; S.tucked = null; setMinimap(true); miniSvg.focus?.({ preventScroll: true }); };
+    miniPin.onclick = () => { S.miniForced = !S.minimap; setMinimap(!S.minimap); if (!S.minimap) miniTab.focus({ preventScroll: true }); };
     mini.addEventListener('pointerenter', ev => {
       if (S.minimap || ev.pointerType === 'touch') return;
       S.miniPeek = true; mini.classList.add('peek'); drawMini();
@@ -3268,13 +3299,40 @@
     for (const evt of ['pointerup', 'pointercancel', 'lostpointercapture']) miniSvg.addEventListener(evt, miniEnd);
 
     /* --- vista de secuencia --- */
-    function setSeqCam(c) { S.seqCam = c; seqWorld.setAttribute('transform', `translate(${c.x},${c.y}) scale(${c.k})`); drawMore(); }
+    function setSeqCam(c) { S.seqCam = c; seqWorld.setAttribute('transform', `translate(${c.x},${c.y}) scale(${c.k})`); pinHeads(); drawMore(); }
+    const seqKey = () => { const v = viewSize(seqSvg); return !adaptive || !sized() ? '' : isNarrow(v) ? 'n' + Math.round(v.w / 24) : String(Math.round(v.w / 60)); };
+    /* cabeceras a la vista: ni el desplazamiento del lienzo ni el de la página (en un móvil, donde el lienzo
+       es tan alto como la secuencia) las esconde */
+    function pinHeads() {
+      const q = S.seq; if (!q || !q.pin || !S.seqCam) return;
+      const base = stage.getBoundingClientRect(), page = stage.classList.contains('gx-stacked') && !S.present && !S.expanded2 ? Math.max(0, -base.top) : 0;
+      const ctl = seqCtl.offsetHeight ? seqCtl.offsetTop + seqCtl.offsetHeight - 4 : 0, c = S.seqCam;
+      const dy = Math.min((Math.max(page, page ? 0 : ctl) - c.y) / c.k, q.bbox.h - q.pinH - 60), on = dy > 1;
+      q.pin.setAttribute('transform', `translate(0,${on ? dy : 0})`); q.pin.classList.toggle('on', on);
+    }
+    const onScroll = () => { if (S.view !== 'graph' && stage.classList.contains('gx-stacked')) pinHeads(); };
+    global.addEventListener && global.addEventListener('scroll', onScroll, { passive: true, capture: true });
     const seqHome = () => fitSeq();
+    /* La secuencia se lee de arriba abajo: si no cabe entera, a lo ancho y desde el principio */
     function fitSeq(whole) {
-      const b = S.seq.bbox, all = camFor(b, 24, seqSvg), v = viewSize(seqSvg), k = readK(v);
-      S.seqWhole = whole || !sized() || all.k >= k * READ_OK;
-      if (S.seqWhole) return all;
-      return LAYOUTS.reading(b, { w: v.w, h: v.h, k: Math.min(k, Math.max(v.w / b.w, .8 * k)), pad: 10, spots: safeArea(seqSvg).spots, items: S.seq.items || [] });
+      const b = S.seq.bbox;
+      if (!adaptive || !sized()) return camFor(b, 30, seqSvg);
+      const v = viewSize(seqSvg), k = readK(v), pad = isNarrow(v) ? 6 : 16, top = seqCtl.offsetHeight ? seqCtl.offsetTop + seqCtl.offsetHeight + 4 : pad;
+      const kw = (v.w - 2 * pad) / b.w, kh = (v.h - top - pad) / b.h, all = Math.min(kw, kh, isNarrow(v) ? 1.25 : 1.4);
+      S.seqWhole = whole || all >= k * READ_OK;
+      const z = S.seqWhole ? all : kw >= k * (isNarrow(v) ? .78 : .84) ? Math.min(kw, k * 1.1) : k, w = b.w * z;
+      return { k: z, x: w <= v.w ? (v.w - w) / 2 - b.x * z : pad - b.x * z, y: S.seqWhole ? top + Math.max(0, (v.h - top - pad - b.h * z) / 2) - b.y * z : top - b.y * z };
+    }
+    /* en un móvil el lienzo crece con la secuencia, como con el diagrama en una columna */
+    function growSeq() {
+      const v = viewSize(seqSvg), b = S.seq && S.seq.bbox;
+      S.seqH = b && adaptive && sized() && isNarrow(v) && !opts.height ? clamp(Math.ceil(b.h * Math.min(1.25, Math.max(readK(v) * .78, (v.w - 12) / b.w))) + 60, 240, STACK_MAX * 1.6) : 0;
+      syncStage();
+    }
+    function syncStage() {
+      const px = S.view === 'graph' ? S.stackH : S.seqH;
+      if (px) stage.style.setProperty('--gx-stack-h', px + 'px');
+      if (stage.classList.contains('gx-stacked') !== !!px) stage.classList.toggle('gx-stacked', !!px);
     }
     /* los mensajes que dibujan algo en la secuencia (no marcos, notas ni activaciones). Uno encontrado
        (`from: null`, `found: true`) llega desde un punto junto a la línea de vida; uno perdido
@@ -3291,8 +3349,19 @@
       /* ancho de columna: lo que pida el nombre más largo y lo que pida cada mensaje entre sus dos columnas */
       const msgNeed = f.messages.filter(m => m.from != null && m.to != null && m.from !== m.to && colIx.has(m.from) && colIx.has(m.to))
         .map(m => { const k = Math.abs(colIx.get(m.to) - colIx.get(m.from)) || 1; return (Math.max(...String(m.label).split('\n').map(l => textW(l, 12, 550))) + 40) / k - 26; });
-      const colW = Math.min(Math.max(170, ...P.map(p => Math.min(textW(lab(p), 13, 600) + 76, 340)), ...msgNeed), 420);
-      const X = new Map(); P.forEach((p, i) => X.set(p.node, 40 + colW / 2 + i * (colW + 26)));
+      let colW = Math.min(Math.max(170, ...P.map(p => Math.min(textW(lab(p), 13, 600) + 76, 340)), ...msgNeed), 420), CG = 26, X0 = 40;
+      /* Las columnas se ajustan al ancho del lienzo antes que obligar a desplazar en horizontal: los mensajes
+         largos pasan a varias líneas. Estrechas, la cabecera es solo el nombre. */
+      const V = adaptive && sized() ? viewSize(seqSvg) : null, small = V && isNarrow(V);
+      const lastId = P[P.length - 1].node, tailW = V ? (f.messages.some(m => (m.kind === 'self' || m.from === m.to) && m.from === lastId) ? (small ? 74 : 170) : f.messages.some(m => looseMsg(m) && (m.from || m.to) === lastId) ? 60 : 8) : 180;
+      if (V) {
+        if (small) { CG = P.length > 4 ? 4 : 8; X0 = 18; }
+        const fit = k => (V.w / k - 2 * (small ? 6 : 16) - X0 - tailW) / P.length - CG, tight = small ? fit(1) : 0;
+        /* en un móvil, si apretando algo las columnas caben todas, mejor que tener que desplazar de lado */
+        colW = Math.floor(tight >= 54 && tight < 92 ? tight : clamp(fit(readK(V)), Math.min(small ? 92 : 128, colW), colW));
+      }
+      const compact = colW < 164, minSpan = V ? Math.max(colW + CG - 24, small ? 104 : 120) : 150;
+      const X = new Map(); P.forEach((p, i) => X.set(p.node, X0 + colW / 2 + i * (colW + CG)));
       /* el punto de un mensaje encontrado o perdido, a 70 px de la línea de vida (por defecto, el
          encontrado llega por la izquierda y el perdido sale por la derecha; `side` lo cambia) */
       const OUT = 70;
@@ -3302,18 +3371,23 @@
       /* con forma, la cabecera se mide con la etiqueta del participante (puede no ser la de la pieza) */
       const heads = P.map(p => {
         const n0 = M.get(p.node);
-        if (!hasShape(n0)) return { n: n0, h: 56 };
-        if (!p.label || p.label === n0.label) { const cl = shapeLayout(n0); return { n: n0, h: cl.h, cl }; }
+        const plain = () => {
+          if (!compact) return { n: n0, h: 56 };
+          const t = lab(p), fs = clamp(13 * (colW - 8) / Math.max(...String(t).split(/\s+/).map(w => textW(w, 13, 600)), 1), 10, 13), name = splitText(t, colW - 6, fs, 600, false, 3);
+          return { n: n0, h: 22 + name.length * 16, name, fs };
+        };
+        if (!hasShape(n0)) return plain();
+        if (!p.label || p.label === n0.label) { const cl = shapeLayout(n0), slim = Math.max(...String(n0.label).split(/\s+/).map(w => textW(w, 13, 600))) <= colW + CG; return compact && cl.w > colW + CG && !(slim && n0.shape === 'actor') ? plain() : { n: n0, h: cl.h, cl }; }
         const n = Object.assign({}, n0, { label: p.label }), lay = SHP.measure(n, shapeCtx);
-        return { n, h: lay.h, cl: { w: lay.w, h: lay.h, lay } };
+        return compact && lay.w > colW + CG ? plain() : { n, h: lay.h, cl: { w: lay.w, h: lay.h, lay } };
       });
-      const headH = Math.max(56, ...heads.map(x => x.h));
+      const headH = Math.max(compact ? 38 : 56, ...heads.map(x => x.h));
       /* cajas de `box`: participantes seguidos del mismo carril, con su título encima */
       const laneOf = p => { const l = M.get(p.node).laneId; return l != null && M.get(l).isLane ? l : null; };
       const boxPad = P.some(laneOf) ? 28 : 0;
       const rowH = 54, top = headH + 40 + boxPad;
       let y = top; const rows = [];
-      const spanOf = m => m.kind === 'self' || m.from === m.to ? 220 : Math.max(Math.abs((xTo(m) || 0) - (xFrom(m) || 0)) - 28, 150);
+      const spanOf = m => m.kind === 'self' || m.from === m.to ? (small ? tailW + 40 : 220) : Math.max(Math.abs((xTo(m) || 0) - (xFrom(m) || 0)) - 28, minSpan);
       const noteLines = m => { const ov = overOf(m).filter(id => X.has(id)); return wrapLines(m.label, m.side === 'over' && ov.length > 1 ? Math.max(Math.abs(X.get(ov[ov.length - 1]) - X.get(ov[0])) + 60, 180) : 190, 12); };
       f.messages.forEach(m => {
         if (m.kind === 'phase') { rows.push({ m, y: y + 6 }); y += 40; return; }
@@ -3325,10 +3399,11 @@
         if (m.kind === 'note') { const L = noteLines(m); rows.push({ m, y: y + 6, lines: L }); y += L.length * 15 + 42; return; }
         /* una etiqueta larga se parte en líneas en vez de salirse de su tramo */
         let lines = isMsg(m) ? wrapLines(m.label + (m.repeat ? `  ×${m.repeat}` : ''), spanOf(m), 12) : [m.label];
-        if (lines.length > 3) lines = lines.slice(0, 2).concat(fitText(lines.slice(2).join(' ') + '…', spanOf(m), 12, 400).replace(/…?$/, '…'));
+        const most = V ? 5 : 3;
+        if (lines.length > most) lines = lines.slice(0, most - 1).concat(fitText(lines.slice(most - 1).join(' ') + '…', spanOf(m), 12, 400).replace(/…?$/, '…'));
         const hh = rowH + (m.note ? 22 : 0) + (m.kind === 'self' ? 14 : 0) + (lines.length - 1) * 15; rows.push({ m, y: y + 18 + (lines.length - 1) * 15, lines }); y += hh;
       });
-      const H = y + 30, W = 40 + P.length * (colW + 26) + 180;
+      const H = y + 30, W = X0 + P.length * (colW + CG) + tailW;
       const xs = ids => ids.filter(id => X.has(id)).map(id => X.get(id));
       /* marcos: de su fila de inicio a su `end`, tan anchos como los participantes que tocan */
       const frames = [], open = [];
@@ -3337,7 +3412,7 @@
         if (m.kind === 'block') open.push({ m, y0: r.y, depth: open.length, elses: [], xs: [], ids: [] });
         else if (m.kind === 'else' && open.length) open[open.length - 1].elses.push(r);
         else if (m.kind === 'end' && open.length) { const fr = open.pop(); fr.y1 = r.y + 8; frames.push(fr); if (open.length) { open[open.length - 1].xs.push(...fr.xs); } }
-        else if (isMsg(m)) open.forEach(fr => { fr.xs.push(xFrom(m), xTo(m)); fr.ids.push(m.id); if (m.kind === 'self' || m.from === m.to) fr.xs.push(X.get(m.from) + 70); });
+        else if (isMsg(m)) open.forEach(fr => { fr.xs.push(xFrom(m), xTo(m)); fr.ids.push(m.id); if (m.kind === 'self' || m.from === m.to) fr.xs.push(X.get(m.from) + (V ? Math.max(70, 62 + Math.max(...(r.lines || ['']).map(l => textW(l, 12, 550))) - colW * .42) : 70)); });
         else if (m.kind === 'note') open.forEach(fr => fr.xs.push(...xs(overOf(m))));
       });
       open.forEach(fr => { fr.y1 = H - 24; frames.push(fr); });
@@ -3359,11 +3434,11 @@
           const tab = String(fr.m.title || fr.m.block).toUpperCase(), tw0 = textW(tab, 10.5, 700) * 1.1 + tab.length * .9 + 24;
           s('path', { class: 'gx-seq-ftab', d: `M${x0},${fr.y0 + 6}a6,6 0 0 1 6,-6H${x0 + tw0}V${fr.y0 + 13}l-7,7H${x0}Z` }, gt);
           const tt = s('text', { class: 'gx-seq-ftt', x: x0 + 9, y: fr.y0 + 14 }, gt); tt.textContent = tab;
-          if (fr.m.label) { const tl = s('text', { class: 'gx-seq-fl', x: x0 + tw0 + 10, y: fr.y0 + 14 }, gt); tl.textContent = '[' + fitText(fr.m.label, x1 - x0 - tw0 - 24, 11.5, 500) + ']'; }
+          if (fr.m.label) { const tl = s('text', { class: 'gx-seq-fl', x: x0 + tw0 + 10, y: fr.y0 + 14 }, gt); tl.textContent = '[' + fitText(fr.m.label, (compact ? Math.max(x1, W - 8) : x1) - x0 - tw0 - 24, 11.5, 500) + ']'; }
           fr.elses.forEach(r => {
             s('path', { class: 'gx-seq-else', d: `M${x0},${r.y}H${x1}` }, g);
             const et = s('text', { class: 'gx-seq-fl', x: x0 + 10, y: r.y + 16 }, gt);
-            et.textContent = (r.m.title ? r.m.title.toUpperCase() + ' ' : '') + (r.m.label ? '[' + fitText(r.m.label, x1 - x0 - 90, 11.5, 500) + ']' : '');
+            et.textContent = (r.m.title ? r.m.title.toUpperCase() + ' ' : '') + (r.m.label ? '[' + fitText(r.m.label, (compact ? Math.max(x1, W - 8) : x1) - x0 - 90, 11.5, 500) + ']' : '');
           });
         }
       });
@@ -3372,7 +3447,7 @@
       /* versalitas con tracking: se mide con margen, y el rotulo se recorta al ancho del diagrama
          (entero en el tooltip) en vez de salirse de su banda */
       rows.filter(r => r.m.kind === 'phase').forEach(r => {
-        const bw = W - 204, lab = String(r.m.label || '').toUpperCase();
+        const bw = V ? W - 18 : W - 204, lab = String(r.m.label || '').toUpperCase();
         const g = s('g', { class: 'gx-seq-ph' }, gph);
         s('rect', { class: 'gx-seq-phase', x: 12, y: r.y - 4, width: bw, height: 28, rx: 7 }, g);
         const t = s('text', { class: 'gx-seq-phase-t', x: 26, y: r.y + 14 }, g);
@@ -3409,12 +3484,18 @@
         s('rect', { x: X.get(bb.id) - 5 + bb.d * 5, y: bb.y0, width: 10, height: Math.max(bb.y1 - bb.y0, 10), rx: 2 }, g);
       });
       seqWorld.appendChild(gtab);
-      heads.forEach(({ n, h, cl }, i) => {
+      /* Las cabeceras van en su grupo: al desplazar hacia abajo se quedan arriba, con su fondo, para saber
+         siempre de quién es cada línea (las que nacen a mitad de la secuencia, no) */
+      const gpin = s('g', { class: 'gx-seq-pin' }, seqWorld), pinBg = s('rect', { class: 'gx-seq-pinbg' }, gpin);
+      heads.forEach(({ n, h, cl, name, fs }, i) => {
         const p = P[i], cx = X.get(p.node);
         const w = cl ? cl.w : colW, x = cx - w / 2, yy = created.has(n.id) ? created.get(n.id) : 10 + boxPad + headH - h;
-        const g = s('g', { class: `gx-seq-p gx-node gx-leaf${cl ? ` gx-shape fam-${SHP.families[n.shape]} sh-${n.shape}` : ''} d-${n.delta}`, transform: `translate(${x},${yy})`, 'data-id': n.id, tabindex: 0, role: 'button' }, seqWorld);
+        const g = s('g', { class: `gx-seq-p gx-node gx-leaf${cl ? ` gx-shape fam-${SHP.families[n.shape]} sh-${n.shape}` : ''} d-${n.delta}`, transform: `translate(${x},${yy})`, 'data-id': n.id, tabindex: 0, role: 'button' }, created.has(n.id) ? seqWorld : gpin);
         paint(g, n.cvar);
-        if (cl) SHP.render(n, cl.w, cl.h, shapeCtx, cl.lay).children.forEach(c => toSVG(c, g));
+        if (name) {
+          s('rect', { class: 'gx-card', rx: 9, width: colW, height: h }, g);
+          name.forEach((l, k) => { s('text', { class: 'gx-t', x: colW / 2, y: 23 + k * 16, 'text-anchor': 'middle', style: fs < 13 ? `font-size:${fs.toFixed(1)}px` : null }, g).textContent = l; });
+        } else if (cl) SHP.render(n, cl.w, cl.h, shapeCtx, cl.lay).children.forEach(c => toSVG(c, g));
         else {
           s('rect', { class: 'gx-card', rx: 10, width: colW, height: 56 }, g);
           s('rect', { class: 'gx-accent', x: 7, y: 12, width: 3, height: 32, rx: 1.5 }, g);
@@ -3487,18 +3568,20 @@
         while (i < P.length) {
           const l = laneOf(P[i]); let j = i; while (j + 1 < P.length && laneOf(P[j + 1]) === l && l) j++;
           if (l) {
-            const x0 = X.get(P[i].node) - colW / 2 - 12, x1 = X.get(P[j].node) + colW / 2 + 12, lane = M.get(l);
+            const bp = V ? Math.min(12, CG / 2 - 1) : 12, x0 = X.get(P[i].node) - colW / 2 - bp, x1 = X.get(P[j].node) + colW / 2 + bp, lane = M.get(l);
             const g = s('g', { class: 'gx-seq-box' }, gb); paint(g, lane.cvar);
             s('rect', { x: x0, y: 2, width: x1 - x0, height: H - 10, rx: 12 }, g);
-            const t = s('text', { class: 'gx-seq-boxt', x: x0 + 14, y: 22 }, g); t.textContent = fitText(String(lane.label || '').toUpperCase(), x1 - x0 - 28, 11, 700);
+            const t = s('text', { class: 'gx-seq-boxt', x: x0 + (compact ? 8 : 14), y: 22 }, g); t.textContent = fitText(String(lane.label || '').toUpperCase(), x1 - x0 - (compact ? 14 : 28), 11, 700);
             minX = Math.min(minX, x0); maxX = Math.max(maxX, x1);
           }
           i = j + 1;
         }
       }
+      seqWorld.appendChild(gpin);
       /* una nota a la izquierda del primer participante (o a la derecha del último) amplía el encuadre */
-      const bx = Math.min(0, minX - 20), bw = Math.max(W, maxX + 20) - bx;
-      S.seq = { f, msgEls, frames: [...gfr.children, ...gtab.children], bbox: { x: bx, y: 0, w: bw, h: H }, X };
+      const edge = small ? 4 : 20, bx = Math.min(0, minX - edge), bw = Math.max(W, maxX + edge) - bx;
+      pinBg.setAttribute('x', bx - 4000); pinBg.setAttribute('width', bw + 8000); pinBg.setAttribute('y', -4000); pinBg.setAttribute('height', 4000 + headH + boxPad + 18);
+      S.seq = { f, msgEls, frames: [...gfr.children, ...gtab.children], bbox: { x: bx, y: 0, w: bw, h: H }, X, pin: V && gpin, pinH: headH + boxPad + 18, key: seqKey() };
       seqCtl.innerHTML = `<button type="button" class="gx-btn gx-primary" data-sq="play">▶ ${esc(T.play)}</button>${f.summary ? `<span>${esc(f.summary)}</span>` : ''}`;
       seqCtl.querySelector('[data-sq=play]').onclick = playSeq;
     }
@@ -3556,9 +3639,10 @@
       stopRoute(); closeMatrix(); stopSeq();
       S.view = v; hideTip();
       host.classList.toggle('gx-flowview', v !== 'graph');
+      if (v === 'graph') { syncStage(); if (S.bbox && S.aim) setCam(S.aim()); }
       if (v !== 'graph') {
         const f = G.flows.find(x => 'flow:' + x.id === v); if (!f) return showView('graph');
-        renderFlow(f); S.seqAim = seqHome; setSeqCam(fitSeq());
+        renderFlow(f); growSeq(); S.seqAim = seqHome; setSeqCam(fitSeq());
         panel.classList.remove('on');
       }
       syncTabs(); refreshEffects();
@@ -3667,7 +3751,7 @@
       else if (k === '-') { const v = viewSize(activeSvg()); grab(); zoomAt(1 / 1.2, v.w / 2, v.h / 2, which()); }
       else if (k === '0') bFit.onclick();
       else if (k === '/') { ev.preventDefault(); searchIn.focus(); }
-      else if ((k === 'm' || k === 'M') && !ev.metaKey && !ev.ctrlKey && !ev.altKey && S.view === 'graph') setMinimap(!S.minimap);
+      else if ((k === 'm' || k === 'M') && !ev.metaKey && !ev.ctrlKey && !ev.altKey && S.view === 'graph') { S.miniForced = !S.minimap || S.allSeen; setMinimap(S.allSeen || !S.minimap); drawMore(); }
     });
 
     /* --- cambios de tamaño: ventana, giro del móvil, pantalla completa, un panel que empuja la página --- */
@@ -3677,7 +3761,8 @@
       if (!w || S.dead || (Math.abs(w - lastW) < 1 && Math.abs(h0 - lastH) < 1)) return;
       const dx = lastW ? (w - lastW) / 2 : 0, dy = lastH ? (h0 - lastH) / 2 : 0;
       lastW = w; lastH = h0;
-      if (S.seq) { if (S.seqAim) setSeqCam(S.seqAim()); else setSeqCam({ k: S.seqCam.k, x: S.seqCam.x + dx, y: S.seqCam.y + dy }); }
+      if (S.seq) { if (S.view !== 'graph' && S.seq.key !== seqKey()) { stopSeq(); renderFlow(S.seq.f); growSeq(); S.seqAim = seqHome; }
+        if (S.seqAim) setSeqCam(S.seqAim()); else setSeqCam({ k: S.seqCam.k, x: S.seqCam.x + dx, y: S.seqCam.y + dy }); }
       if (S.bbox) {
         if (S.formKey !== undefined && S.formKey !== formKey()) { relayout({ fit: true }); return; }
         camEpoch++;
@@ -3751,7 +3836,7 @@
         closeInsights(); insightCache.clear(); clearEffects(); clearTimeout(fxTimer); fxObserver && fxObserver.disconnect();
         document.removeEventListener('visibilitychange', effectVisibility);
         if (fxMedia && fxMedia.removeEventListener) fxMedia.removeEventListener('change', effectVisibility);
-        document.removeEventListener('pointerdown', onDocDown); document.removeEventListener('fullscreenchange', onFs); ro && ro.disconnect();
+        document.removeEventListener('pointerdown', onDocDown); global.removeEventListener && global.removeEventListener('scroll', onScroll, { capture: true }); document.removeEventListener('fullscreenchange', onFs); ro && ro.disconnect();
         host.innerHTML = '';
         [...host.classList].filter(c => c === 'gx' || c.startsWith('gx-') && c !== 'gx-host').forEach(c => host.classList.remove(c));
         if (ownId) host.removeAttribute('id');

@@ -1105,5 +1105,9 @@ html.gx-noscroll, html.gx-noscroll body { overflow: hidden; }
 .gx-moreb:focus-visible { outline: 2px solid var(--gx-accent); outline-offset: 2px; }
 @media (pointer: coarse) { .gx-moreb { min-height: 36px; padding: 7px 14px; } }
 @media print { .gx-more-nav { display: none; } }
-/* el diagrama en una columna se ve entero al bajar por la página: el minimapa no aporta nada y tapa */
-.gx:not(.gx-expanded):not(.gx-present) .gx-stage.gx-allseen .gx-mini { display: none; }
+/* con todo el diagrama a la vista el minimapa sobra: sale solo cuando queda algo fuera */
+.gx-mini { transition: opacity .2s, visibility .2s; }
+.gx-stage.gx-allseen .gx-mini:not(:focus-within) { opacity: 0; visibility: hidden; pointer-events: none; }
+/* cabeceras de la secuencia: al desplazar se quedan arriba, sobre un fondo opaco */
+.gx-seq-pinbg { fill: var(--gx-canvas); opacity: 0; }
+.gx-seq-pin.on .gx-seq-pinbg { opacity: .96; }
