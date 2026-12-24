@@ -358,7 +358,7 @@ console.log('— señales —');
   const E = id => [...q('.gx-edge')].find(g => g._v.list.some(e => e.id === id)), N = id => host.querySelector(`.gx-node[data-id="${id}"]`);
   const sig = g => g.querySelector(':scope > .gx-sig-p');
   ok(E('e1').querySelector('.gx-epr.done') && /✓/.test(sig(E('e1')).textContent) && /entregado/.test(sig(E('e1')).querySelector('title').textContent), 'progress 1: la línea se llena y dice «entregado»');
-  ok(/^0\.600 /.test(E('e4').querySelector('.gx-epr').style.strokeDasharray) && /60%/.test(sig(E('e4')).textContent), 'progress 0.6: la línea se llena hasta el 60 %');
+  ok((d => Math.abs(d[0] / d[1] * 1.2 - .6) < .01)(E('e4').querySelector('.gx-epr').style.strokeDasharray.split(' ').map(parseFloat)) && /60%/.test(sig(E('e4')).textContent), 'progress 0.6: la línea se llena hasta el 60 %');
   const dur = id => parseFloat(E(id).querySelector('animateMotion').getAttribute('dur'));
   ok(Math.abs(dur('e5') / dur('e2') - 900 / 240) < .05 && /900 ms/.test(sig(E('e5')).textContent), `la latencia es el tiempo de cruce: 900 ms tarda ${(dur('e5') / dur('e2')).toFixed(2)} veces más que 240 ms`);
   const kp = id => E(id).querySelector('animateMotion').getAttribute('keyPoints').split(';').map(Number);

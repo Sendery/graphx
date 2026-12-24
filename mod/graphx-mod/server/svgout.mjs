@@ -134,10 +134,10 @@ function cascade(rules, host, theme) {
 export function tokensFor(w, host, theme) {
   const rules = parseRules(docCSS(w));
   const raw = cascade(rules, host, theme);
-  /* las del propio host (colores de la instancia: --gx-u0…) */
+  /* las del propio host; las de su <style> (--gx-u0…, el tema) ya las ha resuelto la cascada y solo se completan */
   const inst = host.getAttribute('style') || '';
   inst.replace(/--(gx-[\w-]+)\s*:\s*([^;]+);?/g, (_, k, v) => { raw[k] = v.trim(); });
-  for (const st of host.querySelectorAll(':scope > style')) st.textContent.replace(/--(gx-[\w-]+)\s*:\s*([^;]+);?/g, (_, k, v) => { if (theme === 'dark' || !/dark/.test(st.textContent.slice(0, st.textContent.indexOf(k)))) raw[k] = v.trim(); });
+  for (const st of host.querySelectorAll(':scope > style')) st.textContent.replace(/--(gx-[\w-]+)\s*:\s*([^;]+);?/g, (_, k, v) => { if (raw[k] == null && (theme === 'dark' || !/dark/.test(st.textContent.slice(0, st.textContent.indexOf(k))))) raw[k] = v.trim(); });
   const res = resolveWith(raw);
   const canvas = flatten(res(raw['gx-canvas'] || (theme === 'dark' ? '#0d1117' : '#ffffff')), theme === 'dark' ? '#0d1117' : '#ffffff') || (theme === 'dark' ? '#0d1117' : '#ffffff');
   const out = {};
@@ -239,11 +239,17 @@ export function standaloneSVG(w, host, src, opts = {}) {
   let css;
   if (flat) {
     /* rsvg no entiende variables: cada --gx-c/-f/-tc de un elemento pasa a una clase y sus reglas se duplican */
-    const VARS = { ic: ['has-ic', 'hic'], c: ['has-c', 'hc'], f: ['has-f', 'hf'], tc: ['has-t', 'ht'], h: ['has-h', 'hh'] };
+    const VARS = { ic: ['has-ic', 'hic'], c: ['has-c', 'hc'], f: ['has-f', 'hf'], tc: ['has-t', 'ht'], h: ['has-h', 'hh'], pd: ['gx-proto', 'hp'] };
+    /* `--gx-co` es la tinta sobre `--gx-c`: van juntas en la misma regla */
+    const inks = new Map();
+    for (const el of clone.querySelectorAll('[style*="--gx-co"]')) { const m = /--gx-c\s*:\s*([^;]+)/.exec(el.getAttribute('style')), n = /--gx-co\s*:\s*([^;]+)/.exec(el.getAttribute('style')); if (m && n) inks.set(res(m[1].trim()), res(n[1].trim())); }
+    /* el avance de una arista y el degradado de origen a destino, resueltos en su propio trazo */
+    for (const el of clone.querySelectorAll('.gx-epr:not(.done)')) { const m = /--gx-ptc\s*:\s*([^;]+)/.exec(el.parentNode.getAttribute('style') || ''); if (m) el.setAttribute('style', `${el.getAttribute('style') || ''};stroke:${res(m[1].trim())}`); }
+    for (const el of clone.querySelectorAll('.gx-eline[style*="--gx-eg"]')) el.setAttribute('style', el.getAttribute('style').replace('--gx-eg', 'stroke'));
     const pairs = new Map();
     for (const el of clone.querySelectorAll('[style*="--gx-"]')) {
       const add = [];
-      const rest = el.getAttribute('style').replace(/--gx-(ic|c|f|tc|h)\s*:\s*([^;]+);?/g, (m, k, v) => {
+      const rest = el.getAttribute('style').replace(/--gx-(ic|c|f|tc|h|pd)\s*:\s*([^;]+);?/g, (m, k, v) => {
         const val = res(v.trim());
         const name = `${VARS[k][1]}-${Math.abs(hash(val)).toString(36)}`;
         pairs.set(name, { k, val });
@@ -255,7 +261,7 @@ export function standaloneSVG(w, host, src, opts = {}) {
     }
     let extra = '';
     for (const [name, { k, val }] of pairs) {
-      const resolveLocal = resolveWith({ ...tok, ['gx-' + k]: val });
+      const resolveLocal = resolveWith({ ...tok, ['gx-' + k]: val, ...(k === 'c' && inks.has(val) ? { 'gx-co': inks.get(val) } : {}) });
       const has = new RegExp(`\\.${VARS[k][0]}\\b`), hasAll = new RegExp(`\\.${VARS[k][0]}\\b`, 'g');
       for (const r of kept) {
         const sel = selectors(r.sel).filter(s => has.test(s)).map(s => s.replace(hasAll, `.${name}`)).join(',');
@@ -274,7 +280,7 @@ export function standaloneSVG(w, host, src, opts = {}) {
     const root = Object.entries(tok).filter(([k]) => k.startsWith('gx-')).map(([k, v]) => `--${k}:${v}`).join(';');
     css = `svg{${root}}` + kept.map(r => `${r.sel}{${r.body}}`).join('') + kfs.join('');
   }
-  css = `text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}` + css;
+  css = `text{font-family:${tok['gx-font'] ? res(tok['gx-font']) : '-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif'}}` + css;
   const bg = tokens.canvas;
   const styleEl = w.document.createElementNS('http://www.w3.org/2000/svg', 'style');
   styleEl.textContent = css.replace(/]]>/g, ']] >');

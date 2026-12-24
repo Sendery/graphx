@@ -2884,7 +2884,7 @@
           const index = legendRows.push(r) - 1;
           rows.push(`<li><button type="button" data-row="${index}" ${r.ids.length ? '' : 'disabled'}>${mark}<span>${esc(r.label)}</span><b>${r.ids.length}</b></button></li>`);
         }
-        legendGroups.push({ label: sections[group], rows: [...map.values()].map(r => ({ label: r.label, color: paletteColors.get(r.cv), count: r.ids.length })) });
+        legendGroups.push({ label: sections[group], rows: [...map.values()].map(r => ({ label: r.label, color: paletteColors.get(r.cv), cvar: r.cv, count: r.ids.length })) });
         html.push(`<h4>${sections[group]}</h4><ul class="gx-lg-${group}">${rows.join('')}</ul>`);
       }
       const unique = new Map();

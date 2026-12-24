@@ -25,6 +25,8 @@ export type GraphxBoard = {
   lang?: 'es' | 'en'
   direction?: 'right' | 'down'
   theme?: 'auto' | 'light' | 'dark'
+  /** el tema del diagrama: un nombre («atardecer», «menta»…), un objeto como el `theme` del JSON o false para quitarlo */
+  look?: string | false | Record<string, unknown>
   fx?: string | false | Record<string, unknown> | null
   data?: GraphxData
   signs: GraphxSign[]

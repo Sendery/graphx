@@ -85,7 +85,7 @@ Hace falta `node` en el PATH (o fijado en `node-path`). `rsvg-convert` (librsvg)
 la foto en medios bloques y la captura que ve Claude con `view`.
 
 **Comandos.** `/graphx-mod help` los enseña todos: `/graphx-mod` (el panel), `open` (el navegador), `present`, `image` ·
-`raster` · `cells`, `caps`, `fx <preset>`, `demo [tipo]`, `last`, `export`, `clear`, `stop`. Las herramientas son
+`raster` · `cells`, `caps`, `look <tema>`, `fx <preset>`, `demo [tipo]`, `last`, `export`, `clear`, `stop`. Las herramientas son
 `mcp__graphx-mod__*`. La skill `graphx` (`skills/graphx/` en la raíz del repo) es aparte: `/graphx help`.
 
 **Idioma.** Botones, mensajes, ayudas, el visor y lo que genera el servidor, en español y en inglés (`hooks/i18n.ts`):
@@ -254,7 +254,7 @@ Claude ──herramientas──▶ hooks (register.tsx, $.state) ──HTTP─�
 | `graphx-mod/hooks/catalog.ts` | el mapa de capacidades y la chuleta |
 | `graphx-mod/hooks/i18n.ts` | el idioma de la interfaz: `tr('español', 'English')` y cómo se elige |
 | `graphx-mod/server/engine.mjs` | el motor en jsdom: la escena, los layouts en celdas (ELK), el detalle, la conversión, los diagramas en línea |
-| `graphx-mod/server/svgout.mjs` | tokens por tema y piel (cascada CSS), SVG autocontenido, PNG, foto en medios bloques |
+| `graphx-mod/server/svgout.mjs` | tokens por tema, piel y modo (cascada CSS), SVG autocontenido, PNG, foto en medios bloques |
 | `graphx-mod/server/mermaid-out.mjs` | anotaciones de Mermaid y GraphX → Mermaid (`flowchart`, `sequenceDiagram` o `classDiagram`) |
 | `graphx-mod/server/live.mjs` | el servidor HTTP local (token por sesión; se va con su proceso padre) |
 | `graphx-mod/viewer/` | el visor del navegador |

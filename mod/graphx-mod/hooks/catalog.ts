@@ -75,6 +75,8 @@ export const EFFECTS: Capability[] = [
   { id: 'gradient', family: 'estilo', what: 'degradado en las aristas', how: 'fx.gradient', support: S('color verdadero: del origen al destino; si no, el del origen') },
   { id: 'autoColor', family: 'estilo', what: 'colores automáticos', how: 'fx.autoColor: auto | lanes | groups | kinds', support: S('la paleta p0–p7 del tema') },
   { id: 'skin', family: 'estilo', what: 'pieles neon · blueprint · glass · orbital', how: 'fx: "neon" | "blueprint" | "glass" | "orbital"', support: S('la paleta y el fondo de la piel (con 256 colores o más)') },
+  { id: 'theme', family: 'estilo', what: 'temas completos: editorial · milimetrado · atardecer · menta · pizarra · terminal · pop · metro · nordico · contraste · daltonismo · impresion', how: 'theme: "atardecer" o { name, brand: ["#0b6e4f"], tint, radius } en show o en la raíz del JSON · /graphx-mod look <tema>', support: S('colores, colores automáticos y fondo del tema (tipografía, radios y sombras, solo en SVG e imagen)') },
+  { id: 'signals', family: 'datos', what: 'avance, latencia, reintentos, error, cola, antigüedad, antes/después y camino crítico', how: 'aristas: progress, latency, retry, error, queue, protocol · piezas: queue, updatedAt | age, before, duration · fx.critical, fx.freshness', support: S('la lectura en texto junto al nombre o en la etiqueta de la arista') },
   { id: 'sketch', family: 'estilo', what: 'trazo a mano', how: 'look: handDrawn (Mermaid) · fx.sketch', support: S('contornos discontinuos') },
 ]
 
@@ -120,13 +122,13 @@ export const REFERENCE = `# GraphX · referencia rápida
 - convert recoge todo eso (y dice qué anotaciones lleva: lo que no sale, no se aplicó); export lo escribe desde cualquier diagrama, pero la ida y vuelta pierde carriles, niveles, tema y el tipo de las aristas.
 
 ## JSON de GraphX
-{ "title", "summary", "lang": "es", "direction": "right" | "down", "initialDepth": 1, "fx": "vivid",
+{ "title", "summary", "lang": "es", "direction": "right" | "down", "initialDepth": 1, "fx": "vivid", "theme": "atardecer",
   "lanes": [{ "id", "label", "subtitle", "color", "owner" }],
   "levels": [{ "depth": 0, "label": "Área" }],
   "nodes": [{ "id", "label", "summary", "kind", "parent", "lane", "subtitle", "shape", "color", "delta", "status", "notes", "metrics", "tags", "links",
-              "heat", "spark", "unit", "progress", "alert", "owner", "module", "icon", "iconSize", "iconColor", "iconEffect", "finish", "maxWidth", "value", "target", "change", "good", "min", "max", "thresholds", "parts", "blocks",
+              "heat", "spark", "unit", "progress", "alert", "owner", "module", "icon", "iconSize", "iconColor", "iconEffect", "finish", "maxWidth", "value", "target", "change", "good", "min", "max", "thresholds", "parts", "blocks", "queue": 40 | { "value", "max" }, "updatedAt" | "age": "15m", "duration", "latency", "before": { "heat": 310 },
               "stereotype", "abstract", "rows", "frame" }],
-  "edges": [{ "id", "from", "to", "label", "kind", "summary", "data", "trigger", "animated", "emphasis", "head", "tail", "headLabel", "tailLabel", "rate", "speed", "weight", "curve", "polarity": "+|-", "delay": "6 semanas", "rel", "line": "solid|dashed|dotted", "width", "stereotype" }],
+  "edges": [{ "id", "from", "to", "label", "kind", "summary", "data", "trigger", "animated", "emphasis", "head", "tail", "headLabel", "tailLabel", "rate", "speed", "weight", "curve", "polarity": "+|-", "delay": "6 semanas", "rel", "line": "solid|dashed|dotted", "width", "stereotype", "progress": 0.6, "latency": 240, "retry": 3, "error": "503", "queue", "protocol": "grpc", "before" }],
   "loops": [{ "edges": ["e1", "e2"], "label", "goal" }],
   "flows": [{ "id", "title", "participants": ["a","b"], "messages": [{ "from", "to", "label", "kind": "sync|async|return|self" }, { "kind": "block", "block": "loop|alt|opt|par", "label" }, { "kind": "else" }, { "kind": "end" }, { "kind": "note", "over": ["a"], "label" }] }],
   "owners": { "pagos": { "label", "short", "color", "contact" } },
@@ -146,6 +148,8 @@ export const REFERENCE = `# GraphX · referencia rápida
 - emphasis: "hero" (1–2) · "muted". animated: la que cuenta la historia. rate: caudal (partículas).
 - shape: rect rounded terminal subroutine datastore cylinder-h circle dcircle hexagon decision io io-l trapezoid trapezoid-t flag chevron envelope emblem document cloud bang triangle triangle-down hourglass delay card text arrow-right arrow-left arrow-up arrow-down note callout quote start end junction choice fork commit commit-merge commit-highlight commit-reverse table class requirement tile actor person c4 c4-db c4-queue bar score ticket flowbar block kpi gauge donut dial bullet diverging file folder folder-open gbar sbar. UML · component package uml-node artifact state object usecase interface boundary control entity signal-send signal-receive flow-final history history-deep collections.
 - fx: false · "calm" · "vivid" · "neon" · "blueprint" · "glass" · "orbital" · "present" · { particles, heat: {label, unit, domain, scheme}, spark, progress, alerts, waves, play, spotlight, entrance: "cascade", glow, gradient, autoColor, owners, blast, timeline, sketch }.
+- theme: editorial milimetrado atardecer menta pizarra terminal pop metro nordico contraste daltonismo impresion (claro y oscuro, contraste AA) o { name, brand: ["#0b6e4f", "#ff7a59"], mode: "dark", tint, radius, stroke, head, edges }. Si el diagrama no trae colores, los pone solo por carril, grupo o tipo.
+- señales: en aristas, progress (0–1; en 1, entregado), latency (ms: tarda eso en cruzar), retry, error, queue y protocol (cada uno con su trazo); en piezas, queue, updatedAt o age con fx.freshness { max }, y before para comparar. fx.critical: true marca la cadena que más suma (duration o latency).
 - blocks (panel): text heading divider quote callout code kv list checklist steps badges table stats spark chart bars progress gauge donut kpi dial bullet diverging timeline heatstrip image.
 
 ## UML

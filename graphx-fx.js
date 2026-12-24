@@ -1167,8 +1167,8 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       let pr = g.querySelector(':scope > .gx-epr');
       if (!k || k.p == null) { if (pr) pr.remove(); }
       else {
-        if (!pr) { pr = s('path', { class: 'gx-epr', d: g._d, pathLength: 1 }); g._line.after(pr); }
-        pr.classList.toggle('done', k.p >= 1); pr.style.strokeDasharray = `${k.p.toFixed(3)} 1.2`; pr.style.display = k.p > 0 ? '' : 'none';
+        if (!pr) { pr = s('path', { class: 'gx-epr', d: g._d }); g._line.after(pr); }
+        pr.classList.toggle('done', k.p >= 1); const len = pathLen(g._line, g._pts, g._d); pr.style.strokeDasharray = k.p >= 1 ? `${len.toFixed(1)} 0` : `${(k.p * len).toFixed(1)} ${(len * 1.2).toFixed(1)}`; pr.style.display = k.p > 0 ? '' : 'none';
       }
       if (!k) return;
       const ps = [];
