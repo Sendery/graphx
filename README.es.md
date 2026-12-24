@@ -405,11 +405,11 @@ const g = GraphX.mount(el, spec, { fx: 'neon', lang: 'es' });   // o GraphX.moun
 
 | Fichero | Qué es | Peso (gzip) |
 |---|---|---|
-| `dist/graphx.bundle.min.js` | todo en un `<script>`, ELK incluido, funciona sin red | 1,91 MiB (624 KiB) |
-| `dist/graphx.lite.min.js` | lo mismo sin ELK, que se carga de jsDelivr la primera vez | 711 KiB (252 KiB) |
-| `dist/graphx.core.min.js` | solo el motor, las formas y los layouts propios; ELK, de jsDelivr la primera vez | 326 KiB (111 KiB) |
+| `dist/graphx.bundle.min.js` | todo en un `<script>`, ELK incluido, funciona sin red | 1,99 MiB (656 KiB) |
+| `dist/graphx.lite.min.js` | lo mismo sin ELK, que se carga de jsDelivr la primera vez | 798 KiB (284 KiB) |
+| `dist/graphx.core.min.js` | solo el motor, las formas y los layouts propios; ELK, de jsDelivr la primera vez | 412 KiB (141 KiB) |
 | `dist/graphx-elk.min.js` | ELK suelto; se evalúa la primera vez que un diagrama lo necesita | 1,21 MiB (372 KiB) |
-| `dist/graphx-fx.min.js` | el módulo de efectos suelto (los bundles ya lo llevan) | 123 KiB (42 KiB) |
+| `dist/graphx-fx.min.js` | el módulo de efectos suelto (los bundles ya lo llevan) | 124 KiB (42 KiB) |
 | `dist/graphx-themes.min.js` | los temas sueltos (los bundles ya los llevan) | 35 KiB (14 KiB) |
 | `dist/graphx-icons.min.js` | la biblioteca de iconos completa (opcional: el ensamblador incrusta solo los que se usan) | 403 KiB (147 KiB) |
 | `dist/esm/` · `types/` | un módulo ES por capacidad, con tipos | |

@@ -381,7 +381,7 @@ una serie nueva), recoloca.
 
 ## Coste y accesibilidad
 
-- `graphx-fx.min.js` pesa 123 KB (42 KB con gzip) y `graphx-themes.min.js`, 35 KB (14 KB). Traen sus estilos. Sin ellos, el motor es el de siempre.
+- `graphx-fx.min.js` pesa 124 KB (42 KB con gzip) y `graphx-themes.min.js`, 35 KB (14 KB). Traen sus estilos. Sin ellos, el motor es el de siempre.
 - Las partículas y los paquetes de las señales usan SMIL (`animateMotion`), se paran fuera de pantalla y comparten un presupuesto.
 - Los temas no usan filtros SVG: la sombra es una segunda forma y el fondo, un degradado CSS del lienzo.
 - Con `prefers-reduced-motion` no hay partículas, paquetes, ondas, cascada ni latidos; los datos se siguen viendo, con su pastilla.

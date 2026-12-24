@@ -403,11 +403,11 @@ const g = GraphX.mount(el, spec, { fx: 'neon', lang: 'en' });   // or GraphX.mou
 
 | File | What it is | Size (gzip) |
 |---|---|---|
-| `dist/graphx.bundle.min.js` | everything in one `<script>`, ELK included, works offline | 1.91 MiB (624 KiB) |
-| `dist/graphx.lite.min.js` | the same without ELK, loaded from jsDelivr on first use | 711 KiB (252 KiB) |
-| `dist/graphx.core.min.js` | engine, shapes and built-in layouts only; ELK from jsDelivr on first use | 326 KiB (111 KiB) |
+| `dist/graphx.bundle.min.js` | everything in one `<script>`, ELK included, works offline | 1.99 MiB (656 KiB) |
+| `dist/graphx.lite.min.js` | the same without ELK, loaded from jsDelivr on first use | 798 KiB (284 KiB) |
+| `dist/graphx.core.min.js` | engine, shapes and built-in layouts only; ELK from jsDelivr on first use | 412 KiB (141 KiB) |
 | `dist/graphx-elk.min.js` | ELK alone, evaluated the first time a diagram needs it | 1.21 MiB (372 KiB) |
-| `dist/graphx-fx.min.js` | the effects module alone (the bundles already include it) | 123 KiB (42 KiB) |
+| `dist/graphx-fx.min.js` | the effects module alone (the bundles already include it) | 124 KiB (42 KiB) |
 | `dist/graphx-themes.min.js` | the themes alone (the bundles already include them) | 35 KiB (14 KiB) |
 | `dist/graphx-icons.min.js` | the full icon library (optional: the builder embeds only the icons you use) | 403 KiB (147 KiB) |
 | `dist/esm/` · `types/` | one ES module per capability, with types | |
