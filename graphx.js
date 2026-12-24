@@ -1020,44 +1020,83 @@
        la caja, así cuatro piezas enlazadas caben en pantalla sin bajar el zoom. */
     const CARD_MIN = 140, CARD_MAX = 212;
     const cardIcon = n => SHP ? SHP.iconSize(n, 28, 44) : 28;
-    function wrap2(text, w1, w2) {
-      const toks = String(text).split(/(?<=[\s#:_./-])/);
-      let l1 = '', i = 0;
-      while (i < toks.length && textW(l1 + toks[i], 13, 600) <= w1) l1 += toks[i++];
-      if (!l1) { let k = 1; while (k < text.length && textW(text.slice(0, k + 1), 13, 600) <= w1) k++; return [text.slice(0, k), fitText(text.slice(k), w2, 13, 600)]; }
-      const rest = toks.slice(i).join('');
-      return rest ? [l1.trimEnd(), fitText(rest.trimStart(), w2, 13, 600)] : [l1.trimEnd()];
-    }
-    /* El ancho que pide el texto de una tarjeta (sin forma), sin contar con las demás */
-    function cardFit(n) {
-      const PADX = 38 + cardIcon(n);
-      const chipW = n.delta && n.delta !== 'unchanged' ? textW(T.deltaShort[n.delta], 9.5, 700) + 16 : 0;
-      const full = textW(n.label, 13, 600), sub = n.subtitle ? textW(n.subtitle, 11, 400, true) : 0;
-      /* un micro-gráfico (sparkline de graphx-fx) pide su franja debajo del subtítulo */
-      const xh = FX ? FX.cardExtra(n) : 0;
-      if (full + chipW + 6 <= CARD_MAX - PADX) {
-        const w = clamp(Math.max(full + chipW + 6, Math.min(sub, CARD_MAX - PADX)) + PADX, CARD_MIN, CARD_MAX);
-        return { w, h: 64 + xh, base: 64, lines: [n.label] };
+    /* Reparte un texto en líneas de como mucho `max` px sin perder nada: corta en espacios y separadores
+       (rutas, `Clase#método`) y parte una palabra solo si no cabe entera. `max1` es el ancho de la primera
+       línea (al lado va la etiqueta del cambio). Pasado `cap`, la última línea se recorta con … */
+    function splitText(text, max, size, weight, mono, cap, max1) {
+      const toks = String(text == null ? '' : text).split(/(?<=[\s#:_./-])/), out = [];
+      const room = () => (out.length || max1 == null ? max : max1), W = t => textW(t.trimEnd(), size, weight, mono);
+      let cur = '', broken = 0;
+      const push = () => { if (cur.trim()) out.push(cur.trim()); cur = ''; };
+      for (let t of toks) {
+        if (W(cur + t) <= room()) { cur += t; continue; }
+        push(); t = t.trimStart();
+        while (W(t) > room()) {
+          let lo = 1, hi = t.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (W(t.slice(0, m)) <= room()) lo = m; else hi = m - 1; }
+          cur = t.slice(0, lo); t = t.slice(lo); push(); broken++;
+        }
+        cur = t;
       }
-      const lines = wrap2(n.label, CARD_MAX - PADX - chipW, CARD_MAX - PADX);
-      return { w: CARD_MAX, h: (lines.length > 1 ? 80 : 64) + xh, base: lines.length > 1 ? 80 : 64, lines };
+      push();
+      if (!out.length) out.push('');
+      if (out.length > cap) { const rest = out.splice(cap - 1).join(' '); out.push(fitText(rest, room(), size, weight, mono).replace(/…?$/, '…')); }
+      out.broken = broken;
+      return out;
     }
-    /* Todas las tarjetas miden lo que la más ancha del diagrama: una columna se lee alineada y no al
-       largo de cada nombre. Se calcula una vez con todas las piezas (no solo las visibles), para que
-       abrir o plegar no cambie el ancho de las que ya están. `layout.cards: "fit"`: cada una a su texto. */
+    const TITLE_LINES = 4, SUB_LINES = 3;
+    /* La línea de debajo del título: el subtítulo o, si no hay, lo que la sitúa (cuántas piezas lleva, de qué forma parte) */
+    function subOf(n) {
+      if (n.subtitle) return n.subtitle;
+      const par = n.parent != null ? M.get(n.parent) : null;
+      return n.children.length ? nItems(n.children.length) : (par && !par.isLane ? par.label : kindName(n.kind));
+    }
+    /* El texto de una tarjeta (sin forma) de ancho `w`: título y subtítulo completos, en las líneas que hagan falta */
+    function cardText(n, w) {
+      const room = w - 38 - cardIcon(n), chip = n.delta && n.delta !== 'unchanged' ? textW(T.deltaShort[n.delta], 9.5, 700) + 16 : 0;
+      const lines = splitText(n.label, room, 13, 600, false, TITLE_LINES, room - chip);
+      const sub = n.subtitle ? splitText(n.subtitle, room, 11, 400, true, SUB_LINES) : [fitText(subOf(n), room, 11, 400, true)];
+      return { lines, sub, base: 64 + (lines.length - 1) * 16 + (sub.length - 1) * 14 };
+    }
+    /* Lo que ocupa cada tarjeta a su texto: el nombre en una línea si cabe en el ancho máximo; si no, repartido */
+    function cardFit(n) {
+      const PADX = 38 + cardIcon(n), chipW = n.delta && n.delta !== 'unchanged' ? textW(T.deltaShort[n.delta], 9.5, 700) + 16 : 0;
+      const full = textW(n.label, 13, 600) + chipW + 6, sub = n.subtitle ? textW(n.subtitle, 11, 400, true) + 2 : 0;
+      return clamp(Math.max(Math.min(full, CARD_MAX - PADX), Math.min(sub, CARD_MAX - PADX)) + PADX, CARD_MIN, CARD_MAX);
+    }
+    /* Todas las tarjetas miden lo mismo: una columna se lee alineada y no al largo de cada nombre. El ancho
+       es el menor con el que los textos caben bien repartidos (los títulos en dos líneas, alguno en tres):
+       una tarjeta más alta y estrecha deja que entren más piezas a un tamaño que se lea. Se calcula una vez
+       con todas las piezas (no solo las visibles), para que abrir o plegar no cambie el ancho de las que ya
+       están. `layout.cards: "fit"`: cada una a su texto. */
     let cardW = null;
     const evenCards = !(spec.layout && spec.layout.cards === 'fit');
+    const evenWidth = () => {
+      const cards = [...M.values()].filter(m => !m.isLane && !hasShape(m)), need = cards.map(cardFit), top = Math.max(CARD_MIN, ...need);
+      for (const w of [148, 162, 176, 190]) {
+        if (w >= top) break;
+        let tall = 0;
+        const ok = cards.every((m, i) => {
+          if (need[i] <= w) return true;
+          const t = cardText(m, w);
+          if (t.lines.broken || t.sub.broken || t.lines.length > 3 || t.sub.length > 2 || /…$/.test(t.sub[t.sub.length - 1]) && m.subtitle && !/…$/.test(m.subtitle)) return false;
+          if (t.lines.length + t.sub.length > 3) tall++;
+          return true;
+        });
+        if (ok && tall <= cards.length * .25) return w;
+      }
+      return top;
+    };
     function cardLayout(n) {
       if (hasShape(n)) return shapeLayout(n);
       if (n._card) return n._card;
-      const c = cardFit(n); c.iconSize = cardIcon(n);
+      let w = cardFit(n);
       if (evenCards) {
-        if (cardW == null) { cardW = CARD_MIN; for (const m of M.values()) if (!m.isLane && !hasShape(m)) cardW = Math.max(cardW, m === n ? c.w : cardFit(m).w); }
-        /* un nombre que cambia en vivo (graphx-fx) y ya no cabe ensancha a todas en el siguiente layout */
-        if (c.w > cardW) { cardW = c.w; for (const m of M.values()) if (m !== n && !hasShape(m)) m._card = null; }
-        c.w = cardW;
+        if (cardW == null) cardW = evenWidth();
+        /* un nombre que cambia en vivo (graphx-fx) se reparte en más líneas en el siguiente layout */
+        w = cardW;
       }
-      return (n._card = c);
+      const t = cardText(n, w), xh = FX ? FX.cardExtra(n) : 0;
+      return (n._card = { w, h: t.base + xh, base: t.base, lines: t.lines, sub: t.sub, iconSize: cardIcon(n) });
     }
     /* `head`: el alto de la cabecera de la tarjeta, sin el detalle abierto (ahí se anclan las líneas del árbol) */
     function leafSize(n) { const c = cardLayout(n); return { w: c.w, h: c.h, head: c.lay ? SHP.headOf(n, c.lay) : c.h }; }
@@ -1426,9 +1465,7 @@
       const sizeIcon = cardIcon(n), x = 27 + sizeIcon;
       nodeIcon(g, n, 17 + sizeIcon / 2, 31, sizeIcon);
       const cl = cardLayout(n);
-      parts.title = s('text', { class: 'gx-t', x, y: 26 }, g);
-      parts.title2 = s('text', { class: 'gx-t', x, y: 42 }, g);
-      parts.sub = s('text', { class: 'gx-st', x, y: cl.lines.length > 1 ? 58 : 42 }, g);
+      parts.text = s('g', { class: 'gx-ctext' }, g); parts.textX = x;
       if (n.delta && n.delta !== 'unchanged') { parts.chip = s('g', { class: 'gx-chip' }, g); parts.chipR = s('rect', { rx: 4, height: 15, y: 9 }, parts.chip); parts.chipT = s('text', { y: 20 }, parts.chip); parts.chipT.textContent = T.deltaShort[n.delta]; }
       if (n.stat && (n.stat.additions || n.stat.deletions)) {
         parts.dbar = s('g', { class: 'gx-dbar' }, g);
@@ -1477,7 +1514,7 @@
         parts.exp.addEventListener('click', ev => { ev.stopPropagation(); toggle(n.id); });
       }
       g._parts = parts; g._kind = 'leaf';
-      if (FX) FX.leaf(g, n, parts, cl);
+      if (FX) FX.leaf(g, n, parts, size && size.w > cl.w ? Object.assign({}, cl, { w: size.w }) : cl);
       return g;
     }
     function placeLeaf(g, r, n) {
@@ -1497,12 +1534,11 @@
       const chipW = p.chip ? textW(T.deltaShort[n.delta], 9.5, 700) + 10 : 0;
       if (g._w !== Math.round(r.w)) {
         g._w = Math.round(r.w);
-        const cl = cardLayout(n);
-        p.title.textContent = cl.lines.length > 1 ? cl.lines[0] : fitText(n.label, r.w - 38 - cardIcon(n) - (chipW ? chipW + 6 : 0), 13, 600);
-        p.title2.textContent = cl.lines[1] || '';
-        const par = n.parent != null ? M.get(n.parent) : null;
-        const fallback = n.children.length ? nItems(n.children.length) : (par && !par.isLane ? par.label : kindName(n.kind));
-        p.sub.textContent = fitText(n.subtitle || fallback, r.w - 38 - cardIcon(n), 11, 400, true);
+        /* una celda más ancha que la tarjeta (rejilla) reparte el texto en su ancho de verdad */
+        const cl = cardLayout(n), t = Math.abs(cl.w - r.w) < 1 || r.w < cl.w ? cl : cardText(n, r.w);
+        p.text.innerHTML = '';
+        t.lines.forEach((l, i) => { s('text', { class: 'gx-t', x: p.textX, y: 26 + i * 16 }, p.text).textContent = l; });
+        t.sub.forEach((l, i) => { s('text', { class: 'gx-st', x: p.textX, y: 26 + t.lines.length * 16 + i * 14 }, p.text).textContent = l; });
       }
       if (p.chip) { p.chipR.setAttribute('x', r.w - chipW - 9); p.chipR.setAttribute('width', chipW); p.chipT.setAttribute('x', r.w - chipW / 2 - 9); }
       if (p.dbar) p.dbar.setAttribute('transform', `translate(55,${r.h - 12})`);
