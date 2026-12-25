@@ -77,6 +77,8 @@ const cover = (what, names, prefix) => { const miss = names.filter(n => !has.has
   /* estas tres listas no las publica el motor: se leen de la referencia */
   cover('tipos de conexión (docs/referencia.md)', ((/`(call [a-z ]+)`/.exec(ref) || [])[1] || '').split(' ').filter(Boolean), 'conexion/');
   cover('marcos de contenedor (docs/referencia.md)', [...new Set([...row(/(?<=\| \| `frame` \|).*/).split('·').map(s => (/^[^`]*`(\w+)`/.exec(s) || [])[1]).filter(Boolean), 'network'])], 'marco/');
+  const pk = GraphX.packs.names.filter(n => n !== 'software'), of = (k, mid) => pk.flatMap(n => Object.keys(GraphX.packs.resolve(n)[k]).map(x => `${n}-${mid}${x}`));
+  cover('tipos de pieza de los packs', of('nodeKinds', ''), 'pack/'); cover('tipos de conexión de los packs', of('edgeKinds', 'conexion-'), 'pack/');
   cover('mensajes de secuencia', ['sync', 'async', 'return', 'self', 'encontrado', 'perdido'], 'secuencia/mensaje-'); cover('marcos de secuencia', Object.keys(C.SEQ_BLOCKS), 'secuencia/marco-');
   let stops = 0; for (const what of ['formas', 'paneles']) try { covered(what, ['una-nueva', 'rect'], ['rect']); } catch (e) { stops += /una-nueva/.test(e.message); } ok(stops === 2, 'una forma o un panel nuevo sin pieza detiene el generador');
 }

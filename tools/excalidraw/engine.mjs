@@ -1,6 +1,7 @@
 /* Monta specs de GraphX en jsdom con las fuentes del repositorio, sin dist/ ni navegador.
    La biblioteca de Excalidraw sale de lo que dibuja el motor: si una forma cambia, cambia su pieza. */
 import { JSDOM } from 'jsdom';
+import fs from 'fs';
 import { MODULES, read, ELK, CSS } from '../sources.mjs';
 import { parsePath, flatten } from './convert.mjs';
 import { textWidth } from './text.mjs';
@@ -35,7 +36,9 @@ export function createEngine() {
   const style = w.document.createElement('style'); style.textContent = read(CSS); w.document.head.appendChild(style);
   w.eval(read(ELK.file));
   for (const m of MODULES.filter(m => m.id !== 'visuals')) w.eval(read(m.file));
-  const GraphX = w.GraphX;
+  const GraphX = w.GraphX, packs = new URL('../../packs/', import.meta.url);
+  /* los packs de dominio de la casa, por su nombre */
+  for (const f of fs.readdirSync(packs).filter(f => f.endsWith('.json')).sort()) GraphX.packs.define(w.JSON.parse(fs.readFileSync(new URL(f, packs), 'utf8')));
   /* layout para sacar muestras: cada pieza a su tamaño natural; las que comparten `par` quedan enfrentadas */
   const L = GraphX.layouts, has = L.has; L.muestrario = sampler; L.has = m => m === 'muestrario' || has(m);
   return {

@@ -22,9 +22,10 @@ propio editor oscurece las piezas. `examples/arquitectura.excalidraw` ya es oscu
 | `graphx-plantillas.excalidrawlib` | 15 | 0,6 MB (47 KB) | diagramas enteros: ER, C4, estados, Git, Gantt, cronología, viaje, kanban, Sankey, treemap, bucles, blueprint, Wardley e interesados |
 | `graphx-iconos.excalidrawlib` | 200 | 1,3 MB (104 KB) | 144 iconos elegidos de las 18 áreas y los 56 emblemas |
 | `graphx-temas.excalidrawlib` | 24 | 1 MB (65 KB) | los 12 temas, en claro y oscuro, con cada color escrito |
+| `graphx-packs.excalidrawlib` | 78 | 0,3 MB (19 KB) | los tipos de los packs de dominio de proceso, negocio, sistemas, argumento y árbol de metas: una tarjeta por pieza y una flecha por conexión, con su trazo y su signo |
 | `graphx-agent-flow.excalidrawlib` | 34 | 0,2 MB (17 KB) | tarjetas, fichas, resúmenes, coordinador, rama, relaciones y marcas de estado de Agent Flow |
 
-Todo junto son 548 piezas. El panel de Excalidraw 0.18 las enseña en miniatura y sin su nombre, de modo que una lista tan larga
+Todo junto son 626 piezas. El panel de Excalidraw 0.18 las enseña en miniatura y sin su nombre, de modo que una lista tan larga
 cuesta de recorrer. Por eso el fichero principal lleva lo que hace falta para componer cualquier diagrama y el resto va aparte: lo que
 repite una pieza cambiando solo el icono o el color, los diagramas ya montados y lo que usa un solo producto.
 
@@ -64,6 +65,7 @@ regeneraciones, está en el campo `id` de la pieza; `customData.graphx` dice de 
 | `layout.mode: "dashboard"` | Plantilla · Tablero y Rejilla de 12 columnas | `plantilla/tablero` · `plantilla/rejilla` |
 | `GraphX.iconLib` · emblemas | área · nombre (clave) · Emblema · … | `icono/<nombre>` · `emblema/<nombre>` |
 | `GraphX.themes` | Tema · …, claro u oscuro | `tema/<tema>-claro` · `tema/<tema>-oscuro` |
+| `pack`: tipos de pieza y de conexión | Proceso, Negocio, Sistemas, Argumento y Árbol de metas · … | `pack/<pack>-<kind>` · `pack/<pack>-conexion-<kind>` |
 | Agent Flow | Agente (300×152), Ficha (228×96), Resumen de rama (620×344), Coordinador, Marca de estado… | `agente/…` |
 
 ## Ejemplos
@@ -77,6 +79,7 @@ Las escenas de `examples/` usan solo piezas de la biblioteca y reproducen un eje
 | `secuencia.excalidraw` | `examples/mermaid/sequence.mmd` |
 | `tablero.excalidraw` | `examples/panels/servicio.json` |
 | `senales.excalidraw` | `examples/fx/senales.json` |
+| `sistemas.excalidraw` | `examples/systems/poblacion.json` |
 | `agent-flow.excalidraw` | `examples/agent-flow.json` |
 
 ## Diferencias conocidas
@@ -101,6 +104,9 @@ esquina redondeada llega como mucho a la cuarta parte del lado, así que las pas
 **Interacción.** Los efectos con movimiento se dibujan en su estado de reposo, como con `prefers-reduced-motion`. Plegar, buscar,
 el panel lateral, los tooltips, el recorrido y el minimapa no tienen pieza; un grupo plegado y uno abierto, sí.
 
+**Packs.** El pack `software` no tiene fichero propio: sus tipos son las tarjetas y conexiones de siempre. Las trampas, los puntos de
+apalancamiento y «Ver como» son análisis del panel y la leyenda, y no tienen pieza.
+
 **Agent Flow.** Los nombres largos se cortan por el final. La flecha de un encargo que ha vuelto apunta al agente que lo pidió.
 Faltan la hora de la última actividad y el número de comandos de una rama, que dependen de la sesión.
 
@@ -115,7 +121,7 @@ El generador (`tools/build-excalidraw.mjs`) monta el motor sin navegador, le pid
 Los nombres y los datos de muestra están en `tools/excalidraw/catalog.mjs`. Agent Flow, que no es SVG, se compone en
 `tools/excalidraw/agent-flow.mjs` con su geometría, sus iconos y su hoja de estilos.
 
-Si GraphX añade una forma, un panel, un tipo de tarjeta, una relación, una punta, un acabado, un tema o un área de iconos, el
+Si GraphX añade una forma, un panel, un tipo de tarjeta, un pack, una relación, una punta, un acabado, un tema o un área de iconos, el
 generador y `verify:excalidraw` fallan hasta que se le ponga nombre en el catálogo. Los tipos de conexión y los marcos de
 contenedor se comparan con `docs/referencia.md`, porque el motor no publica esas listas. `verify:excalidraw` también comprueba el
 esquema, los identificadores, los grupos, los vínculos en los dos sentidos y que los ficheros estén al día.

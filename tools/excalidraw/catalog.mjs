@@ -116,6 +116,8 @@ export const KINDS = {
   method: 'Método', class: 'Clase', component: 'Componente', interface: 'Interfaz de código', state: 'Estado', usecase: 'Caso de uso', artifact: 'Artefacto', node: 'Nodo', enum: 'Enumeración', actor: 'Actor', file: 'Fichero', folder: 'Carpeta', other: 'Genérica',
   user: 'Persona usuaria', mobile: 'Móvil', cloud: 'Nube', lock: 'Acceso', key: 'Clave', shield: 'Protección', card: 'Pago', cart: 'Compra', search: 'Búsqueda', mail: 'Correo', bell: 'Aviso', cpu: 'Cómputo', bug: 'Incidencia', branch: 'Rama', chart: 'Informe', gauge: 'Métrica'
 };
+/* pack de dominio → cómo empieza el nombre de sus piezas */
+export const PACKS = { process: 'Proceso', business: 'Negocio', systems: 'Sistemas', concept: 'Argumento', tree: 'Árbol de metas' };
 export const KIND_ICONS_ONLY = ['lane', 'link', 'jira', 'pr', 'notion', 'doc', 'url', 'linknode', 'claude'];
 
 /* tarjetas con estados y señales: id → [nombre, datos] */
@@ -209,4 +211,4 @@ export const STATS = { bien: ['correcta', { label: 'Disponibilidad', value: 99.9
 export const TEMPLATES = { er: ['Entidad-relación', 'mermaid/er.mmd'], c4: ['C4', 'mermaid/c4.mmd'], estados: ['Máquina de estados', 'mermaid/state.mmd'], git: ['Ramas de Git', 'mermaid/git.mmd'], 'git-vertical': ['Ramas de Git, en vertical', 'mermaid/git.mmd', { width: 460 }], gantt: ['Gantt', 'mermaid/gantt.mmd'], cronologia: ['Cronología', 'mermaid/timeline.mmd'], viaje: ['Viaje de cliente', 'mermaid/journey.mmd'], kanban: ['Tablero kanban', 'mermaid/kanban.mmd'], sankey: ['Sankey', 'mermaid/sankey.mmd'], treemap: ['Treemap', 'mermaid/treemap.mmd'], bucles: ['Bucles de realimentación', 'systems/tienda.json'], blueprint: ['Service blueprint', 'axes/blueprint.json'], wardley: ['Mapa de Wardley', 'axes/wardley.json'], interesados: ['Matriz de interesados', 'axes/interesados.json'] };
 export const THEMES = { editorial: 'Editorial', milimetrado: 'Milimetrado', atardecer: 'Atardecer', menta: 'Menta', pizarra: 'Pizarra', terminal: 'Terminal', pop: 'Pop', metro: 'Metro', nordico: 'Nórdico', contraste: 'Contraste', daltonismo: 'Daltonismo', impresion: 'Impresión' };
 /* escenas de excalidraw/examples: ejemplo del que salen; `flow` abre su primera secuencia */
-export const EXAMPLES = { arquitectura: { from: 'fx/arquitectura.json' }, clases: { from: 'uml/clases.json' }, secuencia: { from: 'mermaid/sequence.mmd', flow: true }, tablero: { from: 'panels/servicio.json' }, senales: { from: 'fx/senales.json' }, 'agent-flow': { from: 'agent-flow.json' } };
+export const EXAMPLES = { arquitectura: { from: 'fx/arquitectura.json' }, clases: { from: 'uml/clases.json' }, secuencia: { from: 'mermaid/sequence.mmd', flow: true }, tablero: { from: 'panels/servicio.json' }, senales: { from: 'fx/senales.json' }, sistemas: { from: 'systems/poblacion.json' }, 'agent-flow': { from: 'agent-flow.json' } };

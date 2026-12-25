@@ -8,6 +8,9 @@ const slug = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').rep
 export const shapePiece = n => (n.shape ? (n._panel ? 'panel/' : 'forma/') + n.shape : 'tarjeta/' + (n.kind || 'other'));
 
 export function sceneOf(mounted, GraphX, { prefix = 'x', edgeName } = {}) {
+  /* con un pack de la casa, un tipo suyo tiene su propia pieza; el de software usa las de siempre */
+  const pk = typeof mounted.spec.pack === 'string' && mounted.spec.pack !== 'software' ? GraphX.packs.resolve(mounted.spec.pack) : null;
+  const inPack = (defs, k, mid) => (pk && Object.prototype.hasOwnProperty.call(pk[defs], k) ? `pack/${pk.name}-${mid}${k}` : null);
   const { host, inst } = mounted, css = cascade(host.ownerDocument), S = inst.state, M = inst.model.byId || inst.model.M || new Map(inst.model.nodes.map(n => [n.id, n]));
   const canvas = css.color(host, '--gx-canvas') || parseColor(css.variable(host, '--gx-canvas')) || [255, 255, 255, 1];
   const panels = new Set(GraphX.panels.names), world = host.querySelector('.gx-world'), els = [], anchors = new Map(), out = { css, canvas, bg: hex(canvas), els, anchors, pieces: new Map(), edges: new Map() };
@@ -24,7 +27,7 @@ export function sceneOf(mounted, GraphX, { prefix = 'x', edgeName } = {}) {
   /* las piezas se convierten antes que las aristas (hacen falta para vincularlas) y se añaden después: van por encima */
   const nodes = [];
   for (const g of world.querySelectorAll('.gx-nodes > .gx-node')) {
-    const id = g.getAttribute('data-id'), n = M.get(id), piece = n.shape ? (panels.has(n.shape) ? 'panel/' : 'forma/') + n.shape : 'tarjeta/' + (n.kind || 'other');
+    const id = g.getAttribute('data-id'), n = M.get(id), piece = n.shape ? (panels.has(n.shape) ? 'panel/' : 'forma/') + n.shape : inPack('nodeKinds', n.kind, '') || 'tarjeta/' + (n.kind || 'other');
     const prims = convert(g, css, { self: true }), r = assemble(prims, { id: `${prefix}.${slug(id)}`, piece, bg: canvas, anchorKind: ANCHOR[n.shape] || 'rectangle' });
     if (!r.anchor && r.els.length) { const b = rectOf(S, id) || hullOf(prims); const a = element('rectangle', `${prefix}.${slug(id)}.ancla`, b, { groups: [`${prefix}.${slug(id)}`] }); a.customData = { graphx: piece }; r.els.unshift(a); r.anchor = a; }
     nodes.push([id, piece, r]); if (r.anchor) anchors.set(id, r.anchor);
@@ -42,7 +45,7 @@ export function sceneOf(mounted, GraphX, { prefix = 'x', edgeName } = {}) {
     const mk = k => { const m = /-(?:m-([a-z-]+?)|mk)-(?:added|modified|removed|unchanged|lit|c\w*|u\d+)\)?/.exec(line.getAttribute(k) || ''); return line.getAttribute(k) ? HEADS[(m && m[1]) || 'arrow'][0] : null; };
     let label = null;
     if (lab) { const t = convert(lab, css, { self: true }).filter(p => p.kind === 'text'), r = primBox(convert(lab, css, { self: true })[0]); if (t.length) label = { lines: t.flatMap(x => x.lines), size: t[0].size, color: hex(over(t[0].color, canvas)), at: [r.x + r.w / 2, r.y + r.h / 2] }; }
-    const kind = (v.list && v.list[0] && v.list[0].rel ? 'relacion/' + v.list[0].rel : 'conexion/' + (v.kind || 'call'));
+    const kind = (v.list && v.list[0] && v.list[0].rel ? 'relacion/' + v.list[0].rel : inPack('edgeKinds', v.kind, 'conexion-') || 'conexion/' + (v.kind || 'call'));
     /* una cinta de Sankey es un trazo tan ancho que Excalidraw le redondearía los extremos: sale como área */
     if (st.sw > 14) { const h = st.sw / 2, up = pts.map(([x, y]) => [x, y - h]), down = pts.map(([x, y]) => [x, y + h]).reverse(), l = lineElement(uniq(id), [...up, ...down, up[0]], { fill: st.stroke, opacity: st.opacity }, true); l.customData = { graphx: 'conexion/caudal' }; return [l]; }
     const eid = uniq(id), ends = { from: anchors.get(v.from), to: anchors.get(v.to) }, res = [], crit = g.querySelector(':scope > .gx-critl'), done = g.querySelector(':scope > .gx-epr.done'), part = g.querySelector(':scope > .gx-epr:not(.done)');

@@ -23,6 +23,7 @@ function item(id, name, els, file) {
   });
   return { id, name, els, file };
 }
+const slugOf = s => s.replace(/\//g, '-');
 const only = (scene, id) => scene.pieces.get(id).els;
 
 export async function pieces(engine) {
@@ -58,9 +59,9 @@ export async function pieces(engine) {
 
   /* ---------- conexiones ---------- */
   covered('relaciones de UML', GraphX.uml.rels, Object.keys(C.RELS)); covered('puntas', Object.keys(GraphX.shapes.markers), Object.keys(C.MARKERS));
-  const links = async (list, prefix, title, file) => {
-    const sc = await draw({ layout: { mode: 'muestrario' }, fx: {}, nodes: list.flatMap(([k, , d]) => [{ id: k + '-a', par: k, hueco: d.label && d.label.length > 14 ? 230 : 180 }, { id: k + '-b', par: k }].map(n => ({ label: 'x', shape: 'rect', ...n }))), edges: list.map(([k, , d]) => ({ id: k, from: k + '-a', to: k + '-b', ...d })) }, { edgeName: e => `${prefix}-${e.id}` });
-    for (const [k, name] of list) add(`${prefix}/${k}`, `${title} · ${name}`, sc.edges.get(k), file);
+  const links = async (list, prefix, title, file, extra = {}) => {
+    const sc = await draw({ layout: { mode: 'muestrario' }, fx: {}, nodes: list.flatMap(([k, , d]) => [{ id: k + '-a', par: k, hueco: d.label && d.label.length > 14 ? 230 : 180 }, { id: k + '-b', par: k }].map(n => ({ label: 'x', shape: 'rect', ...n }))), edges: list.map(([k, , d]) => ({ id: k, from: k + '-a', to: k + '-b', ...d })), ...extra }, { edgeName: e => `${slugOf(prefix)}-${e.id}` });
+    for (const [k, name] of list) add(prefix.includes('/') ? `${prefix}-${k}` : `${prefix}/${k}`, `${title} · ${name}`, sc.edges.get(k), file);
   };
   await links(Object.entries(C.EDGES).map(([k, [name, label]]) => [k, `${name} (${k})`, { kind: k, label }]), 'conexion', 'Conexión', 'principal');
   await links(Object.entries(C.EDGE_STYLES).map(([k, [name, d]]) => [k, name, d]), 'conexion', 'Conexión', 'principal');
@@ -71,6 +72,16 @@ export async function pieces(engine) {
   await links(Object.entries(C.EDGE_SIGNALS).map(([k, [name, d]]) => [k, name, d]), 'conexion', 'Conexión', 'principal');
   await links(Object.entries(C.RELS).map(([k, name]) => [k, `${name} (${k})`, { rel: k }]), 'relacion', 'UML', 'principal');
   for (const [k, name] of Object.entries(C.MARKERS)) add('punta/' + k, `Punta · ${name} (${k})`, marker(GraphX.shapes.markers[k], 'gx.punta-' + k, 'punta/' + k), 'principal');
+
+  /* ---------- packs de dominio ---------- */
+  /* el de software es el vocabulario de siempre: sus tipos ya están en las tarjetas y las conexiones */
+  covered('packs', GraphX.packs.names, Object.keys(C.PACKS), ['software']);
+  for (const [p, title] of Object.entries(C.PACKS)) {
+    const def = GraphX.packs.resolve(p), es = d => { const t = d.label.es || d.label; return t[0].toUpperCase() + t.slice(1); };
+    s = await nodes(Object.entries(def.nodeKinds).map(([k, d]) => [`pack-${p}-${k}`, { label: es(d), subtitle: k, kind: k }]), { pack: p });
+    for (const [k, d] of Object.entries(def.nodeKinds)) add(`pack/${p}-${k}`, `${title} · ${es(d)} (${k})`, only(s, `pack-${p}-${k}`), 'packs');
+    await links(Object.entries(def.edgeKinds).map(([k, d]) => [k, `Conexión: ${d.label.es || d.label} (${k})`, { kind: k, label: d.label.es || d.label }]), `pack/${p}-conexion`, title, 'packs', { pack: p });
+  }
 
   /* ---------- contenedores ---------- */
   const inside = id => [{ id: id + '-1', label: 'Pieza', kind: 'service', parent: id }, { id: id + '-2', label: 'Pieza', kind: 'service', parent: id }];

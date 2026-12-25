@@ -13,7 +13,7 @@ import { sceneOf, sequenceOf } from './excalidraw/scene.mjs';
 export const ROOT = fileURLToPath(new URL('../excalidraw/', import.meta.url));
 const SOURCE = 'https://github.com/Sendery/graphx';
 /* área → fichero; el principal es el que se importa siempre */
-export const FILES = { principal: 'graphx', tarjetas: 'graphx-tarjetas', plantillas: 'graphx-plantillas', iconos: 'graphx-iconos', temas: 'graphx-temas', 'agent-flow': 'graphx-agent-flow' };
+export const FILES = { principal: 'graphx', tarjetas: 'graphx-tarjetas', plantillas: 'graphx-plantillas', iconos: 'graphx-iconos', temas: 'graphx-temas', packs: 'graphx-packs', 'agent-flow': 'graphx-agent-flow' };
 
 /* una pieza por línea: el diff dice cuáles cambian */
 const library = items => `{"type":"excalidrawlib","version":2,"source":${JSON.stringify(SOURCE)},"libraryItems":[\n${items.map(i => JSON.stringify({ id: i.id, status: 'published', created: 1, name: i.name, elements: i.els })).join(',\n')}\n]}\n`;
