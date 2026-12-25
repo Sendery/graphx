@@ -89,11 +89,11 @@ Mermaid (§7) o PlantUML (§7.5).
 
 | Fichero | Peso (gzip) | Uso |
 |---|---|---|
-| `dist/graphx.bundle.min.js` | 2 040 (656) | **un solo `<script>`**: ELK, motor, módulos y estilos (se inyectan solos); monta todos los `[data-gx]` al cargar. Funciona sin red. |
-| `dist/graphx.lite.min.js` | 798 (284) | lo mismo **sin ELK**: lo carga de jsDelivr la primera vez (admitido por la CSP de los artifacts de claude.ai). Cambia el origen con `GraphX.elkURL = '…'` antes de cargar. |
-| `dist/graphx.core.min.js` | 412 (141) | motor, formas y layouts propios, sin efectos, conversores ni árboles; ELK como en `lite` |
-| `dist/graphx.min.js` + `dist/graphx.min.css` | 200 (75) + 92 (18) | el motor suelto, si la página ya trae lo demás |
-| `dist/graphx-<módulo>.min.js` | icons 403 (147) · fx 124 (42) · panels 83 (34) · mermaid 77 (29) · shapes 66 (26) · plantuml 58 (21) · layouts 54 (22) · themes 35 (14) · visuals 18 (7) · tree 11 (5) · systems 18 (8) · packs 32 (11) | cada módulo; se engancha a `window.GraphX` |
+| `dist/graphx.bundle.min.js` | 2 073 (668) | **un solo `<script>`**: ELK, motor, módulos y estilos (se inyectan solos); monta todos los `[data-gx]` al cargar. Funciona sin red. |
+| `dist/graphx.lite.min.js` | 831 (295) | lo mismo **sin ELK**: lo carga de jsDelivr la primera vez (admitido por la CSP de los artifacts de claude.ai). Cambia el origen con `GraphX.elkURL = '…'` antes de cargar. |
+| `dist/graphx.core.min.js` | 426 (145) | motor, formas y layouts propios, sin efectos, conversores ni árboles; ELK como en `lite` |
+| `dist/graphx.min.js` + `dist/graphx.min.css` | 210 (79) + 96 (19) | el motor suelto, si la página ya trae lo demás |
+| `dist/graphx-<módulo>.min.js` | icons 403 (147) · fx 125 (43) · panels 83 (34) · mermaid 77 (29) · shapes 66 (26) · plantuml 58 (21) · layouts 54 (22) · themes 35 (14) · packs 32 (11) · visuals 18 (7) · systems 18 (8) · tree 11 (5) | cada módulo; se engancha a `window.GraphX` |
 | `dist/graphx-elk.min.js` | 1 242 (372) | ELK suelto. Define `window.ELK` y no evalúa nada hasta que un diagrama lo pide |
 | `dist/esm/*.mjs` | los mismos | un módulo ES por capacidad: `graphx/core`, `/shapes`, `/layouts`, `/panels`, `/tree`, `/fx`, `/mermaid`, `/plantuml`, `/themes`, `/icons`, `/visuals`, `/packs`, `/systems`, `/elk` |
 | `dist/manifest.json` | | versión, huella de las fuentes, módulos de cada bundle y tamaño, gzip y sha256 de cada fichero |

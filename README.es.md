@@ -406,11 +406,11 @@ const g = GraphX.mount(el, spec, { fx: 'neon', lang: 'es' });   // o GraphX.moun
 
 | Fichero | Qué es | Peso (gzip) |
 |---|---|---|
-| `dist/graphx.bundle.min.js` | todo en un `<script>`, ELK incluido, funciona sin red | 1,99 MiB (656 KiB) |
-| `dist/graphx.lite.min.js` | lo mismo sin ELK, que se carga de jsDelivr la primera vez | 798 KiB (284 KiB) |
-| `dist/graphx.core.min.js` | solo el motor, las formas y los layouts propios; ELK, de jsDelivr la primera vez | 412 KiB (141 KiB) |
+| `dist/graphx.bundle.min.js` | todo en un `<script>`, ELK incluido, funciona sin red | 2,02 MiB (668 KiB) |
+| `dist/graphx.lite.min.js` | lo mismo sin ELK, que se carga de jsDelivr la primera vez | 831 KiB (295 KiB) |
+| `dist/graphx.core.min.js` | solo el motor, las formas y los layouts propios; ELK, de jsDelivr la primera vez | 426 KiB (145 KiB) |
 | `dist/graphx-elk.min.js` | ELK suelto; se evalúa la primera vez que un diagrama lo necesita | 1,21 MiB (372 KiB) |
-| `dist/graphx-fx.min.js` | el módulo de efectos suelto (los bundles ya lo llevan) | 124 KiB (42 KiB) |
+| `dist/graphx-fx.min.js` | el módulo de efectos suelto (los bundles ya lo llevan) | 125 KiB (43 KiB) |
 | `dist/graphx-themes.min.js` | los temas sueltos (los bundles ya los llevan) | 35 KiB (14 KiB) |
 | `dist/graphx-icons.min.js` | la biblioteca de iconos completa (opcional: el ensamblador incrusta solo los que se usan) | 403 KiB (147 KiB) |
 | `dist/esm/` · `types/` | un módulo ES por capacidad, con tipos | |
@@ -492,8 +492,8 @@ compartida con Terax AI.
 ### Excalidraw
 
 Boceta a mano con las mismas piezas. [`excalidraw/graphx.excalidrawlib`](excalidraw/README.md) lleva 220 elementos
-nativos y editables: tarjetas, formas, paneles de datos, conectores y piezas de secuencia. Otras cinco bibliotecas añaden
-iconos, temas, diagramas enteros, cada tipo de tarjeta y Agent Flow, y en `excalidraw/examples/` hay seis escenas para
+nativos y editables: tarjetas, formas, paneles de datos, conectores y piezas de secuencia. Otras seis bibliotecas añaden
+iconos, temas, diagramas enteros, cada tipo de tarjeta, los packs de dominio y Agent Flow, y en `excalidraw/examples/` hay siete escenas para
 empezar. En Excalidraw, abre **Biblioteca → ⋮ → Abrir** y elige el fichero.
 
 <details>
