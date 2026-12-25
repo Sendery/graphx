@@ -1480,6 +1480,8 @@
       const x0 = Math.min(...B.map(b => b.x)), x1 = Math.max(...B.map(b => b.x + b.w)), y0 = Math.min(...B.map(b => b.y)), y1 = Math.max(...B.map(b => b.y + b.h));
       return { x: x0 - 12, y: y0 - 12, w: x1 - x0 + 24, h: y1 - y0 + 24 };
     }
+    /* ¿un extremo de una arista llega a su pieza? */
+    const touches = (p, r) => !p || !r || (p.x > r.x - 24 && p.x < r.x + r.w + 24 && p.y > r.y - 24 && p.y < r.y + r.h + 24);
     /* `known`: las aristas que vuelven atrás, si ya se saben de otra colocación en la misma dirección. No dependen
        de los huecos, así que se ahorra la pasada que las busca. */
     async function elkLayout(vis, vedges, exp, how, known) {
@@ -1550,7 +1552,7 @@
             /* una etiqueta ocupa su propia capa: con hueco a los dos lados, el ajustado deja 26 + 26 */
             'elk.layered.spacing.nodeNodeBetweenLayers': tight ? (list.some(v => v.label) ? '24' : '40') : '54', 'elk.spacing.nodeNode': tight ? '18' : '22',
             'elk.layered.spacing.edgeNodeBetweenLayers': tight ? '14' : '22', 'elk.spacing.edgeNode': tight ? '14' : '18', 'elk.spacing.edgeEdge': tight ? '10' : '12',
-            ...(how.wrap ? { 'elk.layered.wrapping.strategy': 'MULTI_EDGE', 'elk.aspectRatio': String(Math.round(how.wrap * 100) / 100), 'elk.layered.wrapping.additionalEdgeSpacing': '14' } : {}),
+            ...(how.wrap ? { 'elk.layered.wrapping.strategy': 'MULTI_EDGE', 'elk.aspectRatio': String(Math.round(how.wrap * 100) / 100), 'elk.layered.wrapping.additionalEdgeSpacing': '14', ...(how.cuts === false ? { 'elk.layered.wrapping.multiEdge.improveCuts': 'false' } : {}) } : {}),
             'elk.spacing.edgeLabel': '4', 'elk.edgeLabels.inline': 'false', 'elk.padding': '[top=24,left=24,bottom=24,right=24]',
             'elk.partitioning.activate': strictLanes ? 'true' : 'false',
             /* con los carriles sueltos, cada pieza tan a la izquierda de su carril como le dejen sus
@@ -1653,6 +1655,11 @@
         if (rev.has(e.id)) pts.reverse();
         paths.set(e.id, { pts, label: lab ? { x: lab.x, y: lab.y, w: lab.width, h: lab.height } : null });
       });
+      /* Al partir el recorrido en filas, ELK pierde a veces el último tramo de una arista larga y la deja
+         apuntando al vacío. Un dibujo así miente: se descarta y se parte por los cortes sin retocar (`improveCuts`);
+         si aun así queda una suelta, no se parte. */
+      if (how.wrap && vedges.some(v => { const p = paths.get(v.id); return p && p.pts && !(touches(p.pts[0], rects.get(v.from)) && touches(p.pts[p.pts.length - 1], rects.get(v.to))); }))
+        return elkLayout(vis, vedges, exp, Object.assign({}, how, how.cuts === false ? { wrap: 0 } : { cuts: false }), null);
       clipPaths(rects, paths, vedges, vis, exp);
       let bb = { x: 0, y: 0, w: res.width, h: res.height };
       roomForHeads(rects, paths, bb);
@@ -3049,7 +3056,7 @@
           const dashed = es.every(e => lineOf(e) !== 'solid'), d = left ? `M${x + 116},${y + 10} C${x + 140},${y + 10} ${W / 2 - 40},${cy} ${W / 2 - 27},${cy}` : `M${W / 2 + 27},${cy} C${W / 2 + 40},${cy} ${x - 24},${y + 10} ${x},${y + 10}`;
           return `<path class="gx-ego-e${dashed ? ' dashed' : ''}${es.some(e => e.delta !== 'unchanged') ? ' d-' + es[0].delta : ''}" d="${d}"/>`
             + `<g class="gx-ego-c" data-go="${esc(oid)}" role="button" tabindex="0" transform="translate(${x},${y})"><title>${esc(o.label)}${tip ? ' — ' + esc(tip) : ''}</title><rect width="116" height="20" rx="6"/>`
-            + `<path class="gx-ego-i" transform="translate(5,3) scale(.84)" d="${IC[o.kind] || IC.other}"/><text x="24" y="14">${esc(fitText(o.label, 86, 11.5, 500))}</text>${es.length > 1 ? `<text class="gx-ego-n" x="110" y="14">×${es.length}</text>` : ''}</g>`;
+            + `<path class="gx-ego-i" transform="translate(5,3) scale(.84)" d="${IC[o.kind] || IC.other}"/><text x="24" y="14">${esc(fitText(o.label, es.length > 1 ? 80 - 6 * String(es.length).length - 6 : 86, 11.5, 500))}</text>${es.length > 1 ? `<text class="gx-ego-n" x="110" y="14">×${es.length}</text>` : ''}</g>`;
         }).join('');
         return chips + (more ? `<text class="gx-ego-more" x="${left ? x + 58 : x + 58}" y="${y0 + shown.length * RH + 14}">+${more}</text>` : '');
       };

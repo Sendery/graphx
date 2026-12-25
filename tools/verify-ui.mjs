@@ -25,7 +25,7 @@ const SHOTS = opt('--shots', ''); if (SHOTS) fs.mkdirSync(SHOTS, { recursive: tr
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'graphx-ui-'));
 const page = (name, src) => {
   const out = path.join(TMP, name + '.html');
-  execFileSync(process.execPath, [path.join(ROOT, 'graphx-build.mjs'), path.join(ROOT, 'examples', src), '--mode', 'dev', '--lang', 'es', '--out', out], { stdio: 'ignore' });
+  execFileSync(process.execPath, [path.join(ROOT, 'graphx-build.mjs'), path.resolve(ROOT, 'examples', src), '--mode', 'dev', '--lang', 'es', '--out', out], { stdio: 'ignore' });
   return pathToFileURL(out).href;
 };
 const PAGES = { pr: page('pr', 'pr-review-stack-202.json'), datos: page('datos', 'fx/software.json') };
@@ -251,6 +251,27 @@ async function container() {
   ok(await t.inst(() => host.classList.contains('gx-compact') && q('.gx-tools').previousElementSibling === q('.gx-stage')), 'los controles pasan debajo del lienzo'); await audit(t, 'estrecho'); await t.press('.gx-view-b'); await t.p.waitForTimeout(200); await audit(t, 'estrecho, con el menú'); await t.closeMenu();
   await t.p.evaluate(() => { document.querySelector('[data-gx]').style.width = ''; }); await t.p.waitForTimeout(400); ok(await t.inst(() => !host.classList.contains('gx-compact') && q('.gx-bar').contains(q('.gx-tools'))), 'y vuelven a la barra al ensanchar'); await t.ctx.close();
 }
+/* --- un grafo que no cabe se parte en filas: ninguna arista puede quedar apuntando al vacío --- */
+const BAY = {
+  title: 'Bahía', lang: 'es', direction: 'right', layout: { cycles: 'dfs' },
+  nodes: [['peces', 'Peces en la bahía'], ['cria', 'Peces nuevos al año'], ['captura-n', 'Captura de la flota Norte'], ['captura-s', 'Captura de la flota Sur'], ['barcos-n', 'Barcos del Norte'], ['barcos-s', 'Barcos del Sur'], ['cuota', 'Cuota por barco'], ['patrones', 'Patrones'], ['toneladas', 'Toneladas desembarcadas'], ['inagotable', '«El mar siempre da más»']].map(([id, label]) => ({ id, label, kind: 'service' })),
+  edges: [['cria', 'peces', 'rest', ''], ['peces', 'cria', 'uses', ''], ['captura-n', 'peces', 'rest', ''], ['captura-s', 'peces', 'rest', ''], ['captura-n', 'barcos-n', 'uses', ''], ['barcos-n', 'captura-n', 'uses', ''], ['captura-s', 'barcos-s', 'uses', ''], ['barcos-s', 'captura-s', 'uses', ''], ['barcos-n', 'barcos-s', 'uses', 'no quedarse atrás'], ['barcos-s', 'barcos-n', 'uses', 'no quedarse atrás'], ['cuota', 'captura-n', 'uses', ''], ['cuota', 'patrones', 'uses', 'aprieta'], ['patrones', 'captura-n', 'uses', 'desembarcan de noche'], ['peces', 'patrones', 'uses', 'las redes vienen vacías'], ['toneladas', 'captura-s', 'reads', ''], ['inagotable', 'toneladas', 'reads', '']].map(([from, to, kind, label], i) => ({ id: 'e' + i, from, to, kind, ...(label ? { label } : {}) }))
+};
+async function attached() {
+  const src = path.join(TMP, 'bahia.json'); fs.writeFileSync(src, JSON.stringify(BAY)); const url = page('bahia', src);
+  for (const w of [1440, 820]) {
+    scope = `aristas ${w}`; console.log(`· aristas de un grafo en filas a ${w} px`); const t = await open(url, w, 'mouse');
+    const r = await t.inst(() => {
+      const box = id => [...host.querySelectorAll('.gx-node')].find(e => e.dataset.id === id).querySelector('.gx-card').getBoundingClientRect(), loose = []; let n = 0;
+      host.querySelectorAll('.gx-edge').forEach(e => {
+        const v = S.vedges.find(x => x.id === e.dataset.id), l = e.querySelector('.gx-eline'), m = l.getScreenCTM(), at = k => { const p = l.getPointAtLength(k); return new DOMPoint(p.x, p.y).matrixTransform(m); };
+        n++; [[v.from, at(0)], [v.to, at(l.getTotalLength())]].forEach(([id, p]) => { const b = box(id); if (Math.hypot(Math.max(b.left - p.x, 0, p.x - b.right), Math.max(b.top - p.y, 0, p.y - b.bottom)) > 24) loose.push(v.from + ' → ' + v.to); });
+      });
+      return { n, loose };
+    });
+    ok(r.n === BAY.edges.length, `se dibujan las ${BAY.edges.length} aristas (${r.n})`); ok(!r.loose.length, 'todas llegan a su pieza: ' + r.loose.join(', ')); await t.ctx.close();
+  }
+}
 async function dark() {
   for (const w of [1440, 390]) { scope = `oscuro ${w}`; console.log(`· oscuro a ${w} px`); const t = await open(PAGES.datos, w, w < 720 ? 'touch' : 'mouse', { colorScheme: 'dark' }); await audit(t, 'al abrir'); await t.press('.gx-view-b'); await t.p.waitForTimeout(250); await audit(t, 'con el menú'); await t.closeMenu(); await t.press('.gx-legend-b'); await t.p.waitForTimeout(250); await audit(t, 'con la leyenda'); await t.press('.gx-lg-h .gx-x'); await t.press('.gx-tour [data-t="next"]'); await audit(t, 'en el recorrido'); await t.ctx.close(); }
 }
@@ -265,7 +286,7 @@ for (const w of widths) for (const how of hows) {
     await t.ctx.close();
   }
 }
-if (!opt('--width') && !opt('--only')) { await container(); await dark(); }
+if (!opt('--width') && !opt('--only')) { await container(); await attached(); await dark(); }
 await browser.close(); fs.rmSync(TMP, { recursive: true, force: true });
 console.log(fails.length ? `\n${fails.length} fallos de ${pass + fails.length}:\n${fails.map(f => '  ✗ ' + f).join('\n')}` : `\nSin fallos: ${pass} comprobaciones.`);
 process.exit(fails.length ? 1 : 0);
