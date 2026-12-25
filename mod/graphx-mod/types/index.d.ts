@@ -31,7 +31,8 @@ export type GraphxBoard = {
   data?: GraphxData
   signs: GraphxSign[]
   banner: GraphxBanner | null
-  guide: { title?: string; steps: GraphxStep[]; at: number; seq: number }
+  /** `pick`: cuál de los recorridos del diagrama (`tours`) está activo, si Claude no ha puesto el suyo */
+  guide: { title?: string; steps: GraphxStep[]; at: number; seq: number; pick?: number }
   view: GraphxView
 }
 export type GraphxServer = { url: string; port: number; token: string; startedAt: number; engine: boolean; rsvg: boolean }
@@ -87,6 +88,8 @@ export type Scene = {
   theme?: { light: Record<string, string>; dark: Record<string, string> }; skin?: string | null
   flows?: { i: string; t: string }[]; graphTab?: boolean
   tour?: { t: string; steps: { t: string; b?: string; n: string[]; e: string[] }[]; own?: 1 } | null
+  /** los recorridos del diagrama, si trae varios, y cuál se está viendo */
+  tours?: { i?: string; t: string; q?: string; n: number }[]; pick?: number
   timeline?: STimeline | null; model?: { all: [string, string, string][]; par: Record<string, string>; labels: Record<string, string> }
   view?: string; rsvg?: boolean
   nodes?: SNode[]; edges?: SEdge[]; lanes?: SLane[]; deco?: SDeco[]; bbox?: { x: number; y: number; w: number; h: number }; mode?: string

@@ -302,7 +302,7 @@ function minimap(g: Grid, s: Scene, cam: Cam, x0: number, y0: number, w: number,
 /* la ayuda: todas las teclas (en inglés, la tecla cabe en 24 columnas y su explicación en 41, el ancho de la ayuda a 70) */
 const helpRows = (): [string, string][] => [
   ['r', tr('presentación: el recorrido paso a paso, con su explicación (sin recorrido, uno automático)', 'present: step-by-step tour (auto if none)')],
-  [tr('n · b  (→ ← en la presentación)', 'n · b  (→ ← presenting)'), tr('paso siguiente · anterior', 'next · previous step')],
+  [tr('n · b  (→ ← en la presentación)', 'n · b  (→ ← presenting)'), tr('paso siguiente · anterior', 'next · previous step')], ['R', tr('otro recorrido, si el diagrama trae varios', 'another tour, if the diagram has several')],
   [tr('flechas · h j k l · arrastrar', 'arrows · h j k l · drag'), tr('mover', 'move')], ['z · x  (+ −) · 0', tr('acercar · alejar · encuadrar', 'zoom in · zoom out · fit')],
   [tr('s · a  (tab · mayús+tab)', 's · a  (tab · shift+tab)'), tr('pieza siguiente · anterior', 'next · previous node')], [tr('o  (⏎) · doble clic', 'o  (⏎) · double-click'), tr('abrir o plegar el contenedor', 'expand or collapse the container')],
   [tr('d  (espacio)', 'd  (space)'), tr('detalle de la pieza', 'node detail')], ['1–9 · g', tr('niveles · orientación ↦ ↧', 'levels · direction ↦ ↧')], ['v · /', tr('vista (grafo, esquema, flujos) · buscar', 'view (graph, outline, flows) · search')],
@@ -616,7 +616,7 @@ const Canvas: ClientModule<JsonValue, Local> = (raw, surface) => {
     x += frameG.text(x, y, at >= 0 ? `${at + 1}/${n} ` : `${serverTour ? s.tour!.t : tr('Recorrido automático', 'Automatic tour')} · ${n} ${tr('pasos', 'steps')} `, ink, tbg, BOLD)
     x += frameG.text(x, y, `${G.next} `, accent, tbg, BOLD)
     /* las pistas, si caben junto al título del paso (primero la larga, luego la corta; en lo estrecho, ninguna) */
-    const hints = P_ ? [tr('n ▶ · b ◀ · r sale', 'n ▶ · b ◀ · r exits'), 'n b r'] : at >= 0 ? [tr('n ▶ · b ◀ · r presentar', 'n ▶ · b ◀ · r present'), 'n b r'] : [tr('r presentar · n empezar', 'r present · n start'), 'r n']
+    const hints = P_ ? [tr('n ▶ · b ◀ · r sale', 'n ▶ · b ◀ · r exits'), 'n b r'] : at >= 0 ? [tr('n ▶ · b ◀ · r presentar', 'n ▶ · b ◀ · r present'), 'n b r'] : [...(s.tours ? [tr('r presentar · n empezar · R otro', 'r present · n start · R another')] : []), tr('r presentar · n empezar', 'r present · n start'), 'r n']
     const hint = hints.find(t => cols - x - strWidth(t) - 1 >= (cs ? Math.min(12, strWidth(cs.t)) : 0)) ?? ''
     if (cs) x += frameG.text(x, y, fit(cs.t, cols - x - (hint ? strWidth(hint) + 1 : 0)), accent, tbg, BOLD | (P_ ? UNDER : 0))
     if (hint) frameG.text(cols - strWidth(hint), y, hint, faint, tbg, DIM)
@@ -841,6 +841,11 @@ const Canvas: ClientModule<JsonValue, Local> = (raw, surface) => {
       else if (c === 'backspace' || c === 'delete') save({ search: { on: true, q: st.search.q.slice(0, -1) } })
       else if (c.length === 1 && !k0.ctrl && !k0.meta) save({ search: { on: true, q: st.search.q + c } })
       return
+    }
+    /* con varios recorridos en el diagrama, R (mayúscula, antes de pasarla a minúscula) va al siguiente, desde su primer paso */
+    if (s?.tours && !st.help && (k0.key === 'R' || (k0.key === 'r' && k0.shift))) {
+      const pick = ((s.pick ?? 0) + (stepIdx >= 0 ? 1 : 0)) % s.tours.length, t = s.tours[pick]!
+      followOf.set(surface, true); act('step', { at: 0, pick }); msg(t.q ?? t.t); return
     }
     const k = keyOf(k0)
     if (common(k)) return

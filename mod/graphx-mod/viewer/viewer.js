@@ -107,7 +107,7 @@
       type: 'rendered', rev, ok: !err, error: err ? String(err.message || err) : undefined,
       warnings: (warnings || []).slice(0, 60), nodes, nodeCount: M ? [...M.values()].filter(n => !n.isLane).length : 0,
       edgeCount: spec && spec.edges ? spec.edges.length : 0, edges: spec && spec.edges ? spec.edges.slice(0, 400).map(e => ({ id: e.id, from: e.from, to: e.to })) : [],
-      lanes: spec && spec.lanes ? spec.lanes.map(l => l.id) : [], steps: spec && spec.tour ? spec.tour.steps.length : 0, title: spec && spec.title
+      lanes: spec && spec.lanes ? spec.lanes.map(l => l.id) : [], steps: inst ? inst.model.steps.length : 0, title: spec && spec.title
     };
     post('/ui-event', lastReport);
   }
@@ -148,12 +148,17 @@
   }
 
   /* ---------- recorrido y vista ---------- */
+  /* paso y recorrido: cambiar de uno a otro sin moverse del paso 1 también cuenta */
+  const tourNow = () => inst.state.tour + ':' + inst.state.tourIx;
   async function applyGuide() {
     const g = board && board.guide; if (!inst || !g || g.seq == null || g.seq === guideSeq) return;
     guideSeq = g.seq;
-    if (g.at >= 0 && g.at < (g.steps || []).length) { if (inst.state.tour !== g.at) await inst.goStep(g.at); }
+    /* los varios recorridos del propio diagrama: el elegido en el terminal se sigue también aquí */
+    const tours = (g.steps || []).length ? [] : inst.model.tours, pick = tours[g.pick] ? g.pick : 0;
+    if (tours.length > 1 && g.at >= 0) { if (inst.state.tourIx !== pick || inst.state.tour !== g.at) await inst.startTour(pick, g.at); }
+    else if (g.at >= 0 && g.at < (g.steps || []).length) { if (inst.state.tour !== g.at) await inst.goStep(g.at); }
     else if (inst.state.tour >= 0) inst.resetView();
-    reportedTour = inst.state.tour;
+    reportedTour = tourNow();
   }
   async function applyView() {
     const v = board && board.view; if (!inst || !v || v.seq == null || v.seq === viewSeq) return;
@@ -176,8 +181,8 @@
   /* la persona también recorre: los pasos que da en el lienzo vuelven a Claude */
   setInterval(() => {
     if (!inst) return;
-    const t = inst.state.tour;
-    if (t !== reportedTour) { reportedTour = t; post('/ui-event', { type: 'step', step: t, rev }); renderChrome(); renderSigns(); scheduleSnap(); }
+    const t = tourNow();
+    if (t !== reportedTour) { reportedTour = t; post('/ui-event', { type: 'step', step: inst.state.tour, pick: inst.model.tours.length > 1 ? inst.state.tourIx : undefined, rev }); renderChrome(); renderSigns(); scheduleSnap(); }
   }, 350);
 
   /* ---------- barra y banner ---------- */
