@@ -20,6 +20,8 @@ Los que llevan datos sintéticos se regeneran con su script.
 | [Atlas de una tienda](#atlas-de-una-tienda) | varias perspectivas con las piezas compartidas, fichas e interiores | `node examples/fx/build-atlas.mjs <salida.html>` |
 | [Ejes: blueprint y Wardley](#ejes-blueprint-y-wardley) | la posición significa algo: bandas con líneas con nombre, un mapa de evolución y una matriz de interesados | (a mano) |
 | [Bucles de la tienda](#bucles-de-la-tienda) | diagrama de bucles causales: signos, retrasos, bucles R/B con nombre y meta, riesgo de oscilación, recorrido | (a mano) |
+| [Packs de dominio](#packs-de-dominio) | un mapa por vocabulario: proceso, negocio, árbol de oportunidades, argumento y software ampliado; fuentes, confianza y acumulados | (a mano) |
+| [Trampas y dónde intervenir](#trampas-y-dónde-intervenir) | posibles trampas, puntos de apalancamiento, «ver como» un actor, dos modelos clásicos | (a mano) |
 | [Pedido en curso](../examples/fx/senales.json) | todas las señales a la vez, el camino crítico y el antes y después, con el tema `nordico` | (a mano) |
 | [Estudio de temas](../examples/temas/build.mjs) | un diagrama en los doce temas, seis tipos de diagrama, el tema de tu marca y el contraste medido | `node examples/temas/build.mjs <salida.html>` |
 | [Tableros de datos](#tableros-de-datos) | los 13 paneles en tres tableros: un servicio, un negocio (en inglés) y una casa con placas, con equipos conectados | (a mano) |
@@ -178,6 +180,26 @@ llega seis semanas tarde (B1). Cada arista lleva su signo y su retraso; el motor
 que pueden oscilar y los pone en la leyenda y en el panel.
 
 ![Bucles de la tienda](img/ej-bucles.webp)
+
+## Trampas y dónde intervenir
+
+`examples/systems/bahia.json` (en inglés, `examples/en/systems/`) · dos flotas inventadas pescan en la misma bahía. La leyenda
+enumera cuatro posibles trampas (la carrera de barcos, el recurso común, la cuota que se esquiva y una meta que no mide lo que
+dice) con su salida, y los puntos donde intervenir. En el panel de «Patrones», «Ver como» enseña con qué deciden.
+
+`poblacion.json` e `inventario.json` son dos modelos clásicos de Donella Meadows: un bucle de cada clase sobre la misma
+existencia, y un concesionario cuyo inventario oscila por los retrasos.
+
+## Packs de dominio
+
+`examples/packs/` (en inglés, `examples/en/packs/`) · uno por vocabulario ([referencia](referencia.md#21--packs-de-dominio)):
+
+- `biblioteca.json` (`process`) · un libro que solo tiene otra biblioteca, desde que se pide hasta que se recoge. Los días de
+  cada paso se suman por el camino más largo.
+- `panaderia.json` (`business`) · a quién sirve una panadería, con qué cuenta y qué mueve sus suscripciones.
+- `remo.json` (`tree`) · el árbol de oportunidades de un club de remo: cada prueba lleva a un resultado.
+- `silencio.json` (`concept`) · un argumento con lo que lo apoya y lo que lo contradice; cada evidencia lleva su fuente y su confianza.
+- `reservas.json` (`software` ampliado) · la web de reservas del club, con dos tipos propios.
 
 ## Tableros de datos
 

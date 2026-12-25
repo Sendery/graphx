@@ -82,6 +82,7 @@ node graphx-build.mjs examples/onboarding-proceso.json --out /tmp/onboarding.htm
 | 💥 **Impact-aware** | blast radius: what stops working if this node fails, hop by hop |
 | 🧜 **Mermaid-compatible** | all 19 Mermaid diagram types, converted without Mermaid, with optional rich data in `@{…}` and `%% @gx` |
 | 📐 **UML-aware** | class, object, component, deployment, use case, state, activity and sequence diagrams: UML shapes, stereotypes and one `rel` per relationship; PlantUML text converts too |
+| 🧩 **Any domain** | domain packs for processes, systems, businesses, opportunity trees and arguments: named kinds, rules the builder checks, sources and confidence; and, on causal loops, possible system traps and where to intervene ([reference](docs/referencia.md#21--packs-de-dominio)) |
 | ⚛️ **React-ready** | every shape as a pure function, with React components that draw exactly what the engine draws |
 | 🎛 **Configurable** | every effect switches on or off with `fx`; `fx: false` is the plain diagram, byte for byte |
 | 📦 **Portable** | one `<script>`; no browser requirements beyond SVG; works offline with the full bundle |
@@ -419,6 +420,8 @@ const g = GraphX.mount(el, spec, { fx: 'neon', lang: 'en' });   // or GraphX.mou
 | `graphx-fx.js` | effects, live data, signals, critical path, timeline, blast radius, teams and rich panel blocks | |
 | `graphx-themes.js` | twelve themes in light and dark, themes from brand colours with computed contrast, and a picker | |
 | `graphx-panels.js` | data panels (time series, states, traces, logs, SLO…) and the `dashboard` layout; optional, included in the bundles ([reference](docs/referencia.md#86--paneles-de-datos)) | 82 KiB (33 KiB) |
+| `graphx-packs.js` · `packs/` | domain packs: six vocabularies with their rules, and how to extend them; the builder embeds only the kinds a spec uses ([reference](docs/referencia.md#21--packs-de-dominio)) | 32 KiB (11 KiB) |
+| `graphx-systems.js` | system traps, leverage points, longest-path totals and "see as"; optional, included in the bundles ([reference](docs/referencia.md#822--análisis-de-sistemas)) | 18 KiB (8 KiB) |
 | `react/` | React components over the same shapes | |
 | `agent-flow/` · `dist/agent-flow/` | the Agent Flow renderer (React + its own layout) and its builds | |
 | `graphx-build.mjs` | validates and emits a self-contained page | |

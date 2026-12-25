@@ -82,6 +82,7 @@ node graphx-build.mjs examples/onboarding-proceso.json --out /tmp/onboarding.htm
 | 💥 **Con impacto** | radio de impacto: qué deja de funcionar si esta pieza falla, salto a salto |
 | 🧜 **Compatible con Mermaid** | los 19 tipos de diagrama de Mermaid, convertidos sin Mermaid, con datos ricos opcionales en `@{…}` y `%% @gx` |
 | 📐 **Sabe UML** | diagramas de clases, objetos, componentes, despliegue, casos de uso, estados, actividad y secuencia: formas de UML, estereotipos y un `rel` por relación; el texto de PlantUML también se convierte |
+| 🧩 **De cualquier dominio** | packs para procesos, sistemas, negocios, árboles de oportunidades y argumentos: tipos con nombre, reglas que comprueba el ensamblador, fuentes y confianza; y, sobre los bucles causales, posibles trampas y dónde intervenir ([referencia](docs/referencia.md#21--packs-de-dominio)) |
 | ⚛️ **Listo para React** | cada forma es una función pura, con componentes de React que dibujan exactamente lo mismo que el motor |
 | 🎛 **Configurable** | cada efecto se enciende o se apaga con `fx`; `fx: false` es el diagrama de siempre, tal cual |
 | 📦 **Portable** | un solo `<script>`; no pide al navegador más que SVG; funciona sin red con el bundle completo |
@@ -420,6 +421,8 @@ const g = GraphX.mount(el, spec, { fx: 'neon', lang: 'es' });   // o GraphX.moun
 | `graphx-fx.js` | efectos, datos en vivo, señales, camino crítico, línea de tiempo, impacto, equipos y bloques ricos del panel | |
 | `graphx-themes.js` | doce temas en claro y oscuro, temas a partir de colores de marca con el contraste calculado, y un selector | |
 | `graphx-panels.js` | paneles de datos (series, estados, trazas, registros, SLO…) y el layout `dashboard`; opcional, los bundles lo llevan ([referencia](docs/referencia.md#86--paneles-de-datos)) | 82 KiB (33 KiB) |
+| `graphx-packs.js` · `packs/` | packs de dominio: seis vocabularios con sus reglas y cómo ampliarlos; el ensamblador incrusta solo los tipos usados ([referencia](docs/referencia.md#21--packs-de-dominio)) | 32 KiB (11 KiB) |
+| `graphx-systems.js` | trampas, puntos de apalancamiento, acumulados por el camino más largo y «ver como»; opcional, incluido en los bundles ([referencia](docs/referencia.md#822--análisis-de-sistemas)) | 18 KiB (8 KiB) |
 | `react/` | componentes de React sobre las mismas formas | |
 | `agent-flow/` · `dist/agent-flow/` | el visor Agent Flow (React y su propio layout) y sus builds | |
 | `graphx-build.mjs` | valida y genera una página autocontenida | |

@@ -142,6 +142,8 @@ Explica cómo abrir el resultado en el destino elegido.
   `%% @gx`, en qué tipos funciona cada cosa y los errores típicos. Léela antes de escribir Mermaid enriquecido.
 - [references/capacidades.md](references/capacidades.md) — el catálogo: tipos, formas, aristas, bloques del panel,
   datos y efectos, navegación, con sus campos.
+- [references/paquetes.md](references/paquetes.md) — los packs de dominio (proceso, sistemas, negocio, árbol, conceptos) y cómo
+  pasar de un texto a un mapa. Léela cuando el tema no sea software o la fuente sea una entrevista, un memo o un ensayo.
 - [references/patrones.md](references/patrones.md) — recetas de diseño (mapa de servicios, postmortem, pipeline,
   clúster, CI/CD, proceso, revisión de PR…), un catálogo de perspectivas para documentar un sistema y el **atlas**
   (varias perspectivas del mismo sistema en una página). Inspiración para proponer, nunca un molde.
