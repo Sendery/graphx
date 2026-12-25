@@ -94,6 +94,7 @@
     const ids = new Set((spec.nodes || []).map(n => n.id)), eids = new Set((spec.edges || []).map(e => e.id));
     const steps = (b.guide && b.guide.steps) || [];
     if (steps.length) {
+      delete spec.tours; /* mandaría sobre el de Claude */
       spec.tour = {
         title: (b.guide && b.guide.title) || tr('Recorrido', 'Tour'),
         steps: steps.map((s, i) => {

@@ -106,7 +106,8 @@ Otros ejemplos de anotaciones
   `invert: true` si más es mejor.
 - **`owner` con su `owners`** en la raíz (`label`, `short` de 2–3 letras, `contact`).
 - **Un recorrido** (`%% @gx { "tour": { "steps": [ { "title": "…", "body_html": "…", "focus": { "nodes": ["api"] } } ] } }`)
-  convierte el diagrama en una explicación; con el mod, mejor `guide`.
+  convierte el diagrama en una explicación; con el mod, mejor `guide`. Varios, con `"tours": [ … ]`:
+  [cómo escribirlos](recorridos.md).
 - **Tema y trazo** son de Mermaid, en el frontmatter (`---` / `config:` / `theme: neutral` · `forest` · `dark` · `base`,
   `look: handDrawn` enciende el trazo a mano) o en `%%{init: {"theme": "neutral"}}%%`.
 - **Comprueba** con `convert`: dice el tipo, los avisos línea a línea y qué anotaciones ha recogido de cada pieza; lo

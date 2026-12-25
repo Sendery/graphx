@@ -106,11 +106,16 @@ export function createEngine(root, { log = () => { } } = {}) {
     viewSeq = -1; guideSeq = -1; dataKey = JSON.stringify(board.data || null); uiKey = null;
   }
 
+  /* cuál de los recorridos del diagrama toca; con el de Claude no hay otros */
+  const pickOf = g => (g && g.pick > 0 && inst.model.tours[g.pick] ? g.pick : 0);
+
   /* recorrido y vista de Claude (lo que dice el tablero) */
   async function applyBoard(board) {
     const g = board.guide;
-    /* el recorrido es el de Claude o, si no hay, el propio del diagrama (su `tour`) */
-    const n = g ? ((g.steps || []).length || (spec && spec.tour && spec.tour.steps ? spec.tour.steps.length : 0)) : 0;
+    /* el recorrido es el de Claude o, si no hay, el propio del diagrama (su `tour`, o el elegido de sus `tours`) */
+    const pick = pickOf(g);
+    if (inst.state.tourIx !== pick) { await inst.startTour(pick, Math.max(0, g.at)); if (g.at < 0) await inst.resetView(); }
+    const n = g ? ((g.steps || []).length || inst.model.steps.length) : 0;
     if (g && g.seq !== guideSeq) {
       guideSeq = g.seq;
       if (g.at >= 0 && g.at < n) { if (inst.state.tour !== g.at) await inst.goStep(g.at); }
@@ -175,7 +180,7 @@ export function createEngine(root, { log = () => { } } = {}) {
       nodes: nodes.slice(0, 800).map(n => ({ id: n.id, label: n.label, parent: n.parent == null ? undefined : n.parent, kind: n.kind, depth: n.depth, shape: n.shape })),
       nodeCount: nodes.length, edgeCount: spec && spec.edges ? spec.edges.length : 0,
       edges: spec && spec.edges ? spec.edges.slice(0, 400).map(e => ({ id: e.id, from: e.from, to: e.to })) : [],
-      lanes: spec && spec.lanes ? spec.lanes.map(l => l.id) : [], steps: spec && spec.tour ? spec.tour.steps.length : 0, title: spec && spec.title,
+      lanes: spec && spec.lanes ? spec.lanes.map(l => l.id) : [], steps: inst ? inst.model.steps.length : 0, title: spec && spec.title,
       flows: spec && spec.flows ? spec.flows.map(f => f.id) : [], fx: inst && inst.fx ? Object.keys(inst.fx).filter(k => inst.fx[k]) : []
     };
   }
@@ -713,9 +718,10 @@ export function createEngine(root, { log = () => { } } = {}) {
     const tr = (es, en) => (GXBoard.langOf(board) === 'es' ? es : en);
     const fx = inst.fx || null;
     const g = board.guide || { steps: [], at: -1 };
-    const own = !(g.steps || []).length && spec.tour && spec.tour.steps ? spec.tour.steps : null;
+    const tours = (g.steps || []).length ? [] : inst.model.tours, pick = pickOf(g), tour = tours[pick] || null;
+    const own = tour ? tour.steps : null, bodyOf = st => plainMd(st.body_html || st.body || '');
     const step = g.at >= 0 && g.steps[g.at] ? { at: g.at, n: g.steps.length, t: g.steps[g.at].title || tr(`Paso ${g.at + 1}`, `Step ${g.at + 1}`), b: clip(g.steps[g.at].body || '', 600) }
-      : own && g.at >= 0 && own[g.at] ? { at: g.at, n: own.length, t: own[g.at].title, b: clip(plainMd(own[g.at].body_html || ''), 600) }
+      : own && g.at >= 0 && own[g.at] ? { at: g.at, n: own.length, t: own[g.at].title, b: clip(bodyOf(own[g.at]), 600) }
         : { at: -1, n: (g.steps || []).length || (own ? own.length : 0) };
     const visibleOf = id => { const M = inst.model.M; let cur = id; while (cur != null && M.has(cur)) { if (S.rects.has(cur) || S.visible.has(cur)) return cur; cur = M.get(cur).parent; } return null; };
     const signs = (board.signs || []).filter(s => s.step == null || s.step === g.at).map((s, i) => ({ i: s.id, pin: s.pin || String((board.signs || []).indexOf(s) + 1), tn: s.tone || 'info', t: s.title, x: clip(GXBoard.plain(s.text), 200), at: s.at ? visibleOf(s.at) : null, in: s.at ? visibleOf(s.at) !== s.at : false }));
@@ -734,7 +740,8 @@ export function createEngine(root, { log = () => { } } = {}) {
       heat: heatLut(), owners: spec.owners || null, statuses: spec.statuses ? Object.fromEntries(Object.entries(spec.statuses).map(([k, v]) => [k, { l: v.label || k, c: colorOf(v.color), pu: v.pulse ? 1 : undefined }])) : null,
       legend, theme: themeScene(), skin: fx && fx.skin || (themed() ? inst.theme : null),
       flows: (spec.flows || []).map(f => ({ i: f.id, t: clip(f.title || f.id, 40) })), graphTab: spec.graphTab !== false,
-      tour: g.steps && g.steps.length ? { t: g.title || tr('Recorrido', 'Tour'), steps: g.steps.map((s, i) => ({ t: clip(s.title || tr(`Paso ${i + 1}`, `Step ${i + 1}`), 60), n: s.nodes || [], e: s.edges || [] })) } : (spec.tour && spec.tour.steps ? { t: spec.tour.title || tr('Recorrido', 'Tour'), steps: spec.tour.steps.map(s => ({ t: clip(s.title, 60), b: clip(plainMd(s.body_html || ''), 400), n: (s.focus && s.focus.nodes) || [], e: (s.focus && s.focus.edges) || [] })), own: 1 } : null),
+      tour: g.steps && g.steps.length ? { t: g.title || tr('Recorrido', 'Tour'), steps: g.steps.map((s, i) => ({ t: clip(s.title || tr(`Paso ${i + 1}`, `Step ${i + 1}`), 60), n: s.nodes || [], e: s.edges || [] })) } : (own ? { t: tour.title || tr('Recorrido', 'Tour'), steps: own.map(s => ({ t: clip(s.title, 60), b: clip(bodyOf(s), 400), n: (s.focus && s.focus.nodes) || [], e: (s.focus && s.focus.edges) || [] })), own: 1 } : null),
+      tours: tours.length > 1 ? tours.map(t => ({ i: t.id, t: t.title || tr('Recorrido', 'Tour'), q: t.question, n: t.steps.length })) : undefined, pick: tours.length > 1 ? pick : undefined,
       timeline: timelineScene(), model: modelScene(), view, rsvg
     };
     if (flat) return Object.assign(base, { kind: 'tree', rows: treeRows() });

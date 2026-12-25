@@ -1633,7 +1633,7 @@
     'shape', 'maxWidth', 'maxRows', 'rows', 'span', 'score', 'badge', 'avatar', 'fill', 'textColor', 'frame', 'details_html'];
   const EDGE_RICH = ['rate', 'speed', 'weight', 'emphasis', 'summary', 'data', 'trigger', 'animated', 'label', 'delta', 'color', 'head', 'tail', 'headLabel', 'tailLabel', 'links', 'curve',
     'progress', 'latency', 'retry', 'error', 'queue', 'protocol', 'duration', 'before'];
-  const ROOT_RICH = ['iconSize', 'iconStyle', 'icons', 'fx', 'theme', 'owners', 'timeline', 'statuses', 'tour', 'filters', 'legend', 'title', 'summary', 'initialDepth', 'focus', 'flows'];
+  const ROOT_RICH = ['iconSize', 'iconStyle', 'icons', 'fx', 'theme', 'owners', 'timeline', 'statuses', 'tour', 'tours', 'filters', 'legend', 'title', 'summary', 'initialDepth', 'focus', 'flows'];
   const NUMERIC = { iconSize: 1, heat: 1, progress: 1, value: 1, change: 1, min: 1, max: 1, target: 1, decimals: 1, rate: 1, weight: 1, latency: 1, retry: 1, duration: 1 };
   const toNums = v => (Array.isArray(v) ? v : String(v).replace(/[[\]]/g, '').split(/[\s,;]+/)).map(Number).filter(x => isFinite(x));
   function richVal(k, v) {

@@ -30,6 +30,34 @@ export interface GraphXLayoutOptions {
   cards?: 'fit';
   [key: string]: unknown;
 }
+/** Un paso de un recorrido. Los campos que no están aquí (`insight`, `route`, `effects`…) se admiten sin comprobar. */
+export interface GraphXTourStep {
+  id?: string;
+  title?: string;
+  body?: string;
+  body_html?: string;
+  focus?: { nodes?: string[]; edges?: string[]; messages?: string[] };
+  depth?: number;
+  expand?: string[];
+  collapse?: string[];
+  select?: string;
+  view?: string;
+  /** El mismo paso contado sin tecnicismos: lo enseña el botón «Fácil». */
+  simple?: { title?: string; body?: string; body_html?: string };
+  [key: string]: unknown;
+}
+export interface GraphXTour {
+  id?: string;
+  title?: string;
+  question?: string;
+  summary?: string;
+  /** Solo en `tours`: la etiqueta (o el índice) del filtro de `filters` en el que se ve; `false`, el mapa entero;
+   *  sin él, el más pequeño que cubra todo lo que señalan los pasos. */
+  filter?: string | number | boolean;
+  simple?: { question?: string };
+  steps: GraphXTourStep[];
+  [key: string]: unknown;
+}
 /** El JSON de GraphX (docs/referencia.md). Los campos que no están aquí se admiten sin comprobar. */
 export interface GraphXSpec {
   title?: string;
@@ -45,7 +73,9 @@ export interface GraphXSpec {
   flows?: GraphXFlow[];
   layout?: GraphXLayoutOptions;
   axes?: Record<string, unknown>;
-  tour?: { steps: Record<string, unknown>[]; [key: string]: unknown };
+  tour?: GraphXTour;
+  /** Varios recorridos, cada uno con la pregunta que contesta. Con `tour` y `tours`, manda `tours`. */
+  tours?: GraphXTour[];
   fx?: GraphXFx;
   effects?: GraphXEffects | false;
   insights?: boolean | GraphXInsightsConfig;

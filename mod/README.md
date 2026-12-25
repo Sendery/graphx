@@ -152,6 +152,7 @@ por atajo, así que sin ratón también se maneja todo:
 |---|---|
 | `r` | **presentación**: el recorrido paso a paso con su explicación abajo y la cámara centrada en cada paso, con el zoom más legible en el que cabe; si el diagrama no trae recorrido, uno automático (la visión general y una pieza —o un mensaje— por paso, en el orden en que fluye) |
 | `n` `b` (→ ← en la presentación) | paso siguiente · anterior |
+| `R` | otro recorrido, si el diagrama trae varios (`tours`) |
 | flechas · `h j k l` · `z` `x` (+ −) · `0` | mover · acercar, alejar · encuadrar |
 | `s` `a` (tab · mayús+tab) · `o` (⏎) · `d` (espacio) | pieza siguiente, anterior · abrir o plegar · detalle |
 | `1–9` · `g` · `v` · `/` | niveles · orientación · vista (grafo, esquema, flujos) · buscar |
@@ -172,7 +173,7 @@ y tú con `/graphx-mod present`.
 | `patch` | Lo cambia sin rehacerlo: `add`, `update`, `remove`, `set`. |
 | `data` | Datos en vivo sin recolocar (el `setData` del motor): calor, series, progreso, alertas, caudal… |
 | `signs` | Carteles anclados, sueltos o de un paso, y un banner. |
-| `guide` | Recorrido (`steps`, `go`) y vista: `focus`, `select`, `trace`, `depth`, `direction`, `flow`, `blast`, `owners`, `timeline`. |
+| `guide` | Recorrido (`steps`, `go`; `tour` elige uno de los del diagrama) y vista: `focus`, `select`, `trace`, `depth`, `direction`, `flow`, `blast`, `owners`, `timeline`. |
 | `view` | Qué hay pintado, la captura PNG del motor y, con `text: true`, el panel del terminal tal como lo ve la persona. |
 | `convert` | Mermaid → GraphX con el inventario de sus anotaciones; PlantUML → GraphX con sus avisos línea a línea; GraphX → Mermaid con las suyas (un diagrama de clases sale como `classDiagram`). |
 | `export` | El diagrama del lienzo como Mermaid con todo lo añadido (parches, datos) en `%% @gx`. |

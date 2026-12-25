@@ -408,6 +408,10 @@ export interface GraphXInstance {
   focusNode(id: string): void;
   trace(id: string, direction: 'up' | 'down'): void;
   goStep(index: number): void;
+  /** Empieza (o cambia a) un recorrido de `tours`, por su `id` o su índice; sin él, el activo. `goStep` se mueve por ese. */
+  startTour(tour?: string | number, step?: number): Promise<void>;
+  /** La versión fácil de los pasos que la traen, como el botón «Fácil». Se recuerda en el navegador. */
+  setEasy(on: boolean): void;
   showView(view: string): void;
   setPresent(on: boolean): void;
   setExplore(on: boolean): void;

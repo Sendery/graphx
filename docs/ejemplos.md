@@ -22,6 +22,7 @@ Los que llevan datos sintéticos se regeneran con su script.
 | [Bucles de la tienda](#bucles-de-la-tienda) | diagrama de bucles causales: signos, retrasos, bucles R/B con nombre y meta, riesgo de oscilación, recorrido | (a mano) |
 | [Packs de dominio](#packs-de-dominio) | un mapa por vocabulario: proceso, negocio, árbol de oportunidades, argumento y software ampliado; fuentes, confianza y acumulados | (a mano) |
 | [Trampas y dónde intervenir](#trampas-y-dónde-intervenir) | posibles trampas, puntos de apalancamiento, «ver como» un actor, dos modelos clásicos | (a mano) |
+| [Préstamo entre bibliotecas](#préstamo-entre-bibliotecas) | tres recorridos, cada uno con su pregunta y su filtro; uno, con versión fácil | (a mano) |
 | [Pedido en curso](../examples/fx/senales.json) | todas las señales a la vez, el camino crítico y el antes y después, con el tema `nordico` | (a mano) |
 | [Estudio de temas](../examples/temas/build.mjs) | un diagrama en los doce temas, seis tipos de diagrama, el tema de tu marca y el contraste medido | `node examples/temas/build.mjs <salida.html>` |
 | [Tableros de datos](#tableros-de-datos) | los 13 paneles en tres tableros: un servicio, un negocio (en inglés) y una casa con placas, con equipos conectados | (a mano) |
@@ -200,6 +201,14 @@ existencia, y un concesionario cuyo inventario oscila por los retrasos.
 - `remo.json` (`tree`) · el árbol de oportunidades de un club de remo: cada prueba lleva a un resultado.
 - `silencio.json` (`concept`) · un argumento con lo que lo apoya y lo que lo contradice; cada evidencia lleva su fuente y su confianza.
 - `reservas.json` (`software` ampliado) · la web de reservas del club, con dos tipos propios.
+
+## Préstamo entre bibliotecas
+
+`examples/biblioteca.json` (en inglés, `examples/en/biblioteca.json`) · una red ficticia de bibliotecas, contada con tres
+preguntas: qué partes hay, qué pasa al reservar un libro de otra sede y qué hay que tocar para abrir una nueva. Cada
+recorrido se ve en su filtro, y el de la reserva tiene versión **Fácil**, con la misma analogía de principio a fin.
+
+![Un paso de la reserva, en su versión fácil](img/ej-biblioteca.webp)
 
 ## Tableros de datos
 

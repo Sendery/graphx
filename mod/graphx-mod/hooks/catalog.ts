@@ -67,7 +67,7 @@ export const EFFECTS: Capability[] = [
   { id: 'hoverFlow', family: 'lector', what: 'marcha al pasar', how: 'fx.hoverFlow', support: S('con el ratón (pantalla completa): las aristas de la pieza marchan; tooltip con su resumen') },
   { id: 'spotlight', family: 'lector', what: 'foco', how: 'fx.spotlight', support: S('apaga lo que no es la selección o el paso del recorrido') },
   { id: 'trace', family: 'lector', what: 'trazar dependencias', how: 'guide trace', support: S('t: de qué depende · qué depende de esto') },
-  { id: 'tour', family: 'lector', what: 'recorrido guiado y presentación', how: 'guide steps / go', support: S('n p s y la barra del recorrido con el texto del paso') },
+  { id: 'tour', family: 'lector', what: 'recorrido guiado y presentación', how: 'guide steps / go · tours', support: S('n p s, R cambia de recorrido, y la barra del recorrido con el texto del paso') },
   { id: 'search', family: 'lector', what: 'búsqueda', how: '—', support: S('/ y Intro: filtra el diagrama') },
   { id: 'levels', family: 'lector', what: 'niveles y contenedores plegables', how: 'parent, levels, initialDepth', support: S('1–9 profundidad, Intro abre o pliega') },
   { id: 'lod', family: 'lectura', what: 'zoom semántico', how: 'fx.lod', support: S('+ − pasan de tarjetas a fichas, a compacto y a la vista general; lejos, los contenedores grandes') },
@@ -121,7 +121,7 @@ export const REFERENCE = `# GraphX · referencia rápida
 ## Mermaid con datos de GraphX (sigue siendo Mermaid válido)
 - Claves que Mermaid no conoce en \`id@{ … }\` (SOLO en flowchart/graph y block; valores planos): heat, spark: "1 2 3", unit, progress, alert, queue: "930/1000", age, owner, value, change, good, min, max, thresholds, decimals, summary, subtitle, status, color, kind, tags, delta. Si la misma línea lleva shape, el kind lo pone la forma.
 - En una arista con id (\`a e1@--> b\`, y su \`@{}\` después): \`e1@{ rate: 900, speed: fast, emphasis: hero, animate: true, summary, data, trigger, weight, head, tail, progress, latency, retry, error, protocol }\`. El tipo sale de la flecha: --> llamada, -.-> evento/asíncrona (discontinua; el impacto baja), ==> principal. \`kind\` en @{} se ignora.
-- JSON en comentarios, UNA línea cada uno (vale en los 18 tipos): \`%% @gx { "fx": "vivid", "owners": {…}, "timeline": {…}, "statuses": {…}, "tour": {…}, "filters": […], "legend": {…} }\` (raíz; levels, layout, icons, links, collapsed, direction y lanes se ignoran ahí; theme admite un tema con nombre, como \`theme: atardecer\` en el frontmatter) y \`%% @gx id { "blocks": […], "metrics": […], "links": […], "shape": "kpi", "parts": […] }\` (pieza, carril o arista). Fuera de flowchart/block, los datos de una pieza van siempre aquí.
+- JSON en comentarios, UNA línea cada uno (vale en los 18 tipos): \`%% @gx { "fx": "vivid", "owners": {…}, "timeline": {…}, "statuses": {…}, "tour": {…}, "tours": […], "filters": […], "legend": {…} }\` (raíz; levels, layout, icons, links, collapsed, direction y lanes se ignoran ahí; theme admite un tema con nombre, como \`theme: atardecer\` en el frontmatter) y \`%% @gx id { "blocks": […], "metrics": […], "links": […], "shape": "kpi", "parts": […] }\` (pieza, carril o arista). Fuera de flowchart/block, los datos de una pieza van siempre aquí.
 - convert recoge todo eso (y dice qué anotaciones lleva: lo que no sale, no se aplicó); export lo escribe desde cualquier diagrama, pero la ida y vuelta pierde carriles, niveles y el tipo de las aristas.
 
 ## JSON de GraphX
@@ -169,7 +169,7 @@ Las piezas son cajas de caracteres: etiquetas cortas (≤ 24) y un subtitle brev
 - { "at": "<id>", "title", "text", "tone": "info|tip|ok|warn|danger|note", "step": N } · banner: { "title", "text", "tone" }.
 
 ## Recorrido y vista (guide)
-- steps: [{ "title", "body", "nodes", "edges", "expand", "depth", "select", "view": "flow:<id>" }] · go: 1..N | next | prev | stop.
+- steps: [{ "title", "body", "nodes", "edges", "expand", "depth", "select", "view": "flow:<id>" }] · go: 1..N | next | prev | stop. Si el diagrama trae varios en su JSON ("tours": [{ "id", "title", "question", "summary", "filter": "<label de filters>", "steps" }]), tour: <id> | <título> | 1..N empieza uno.
 - focus [ids] (+ prune), select, trace { id, dir: up|down }, depth, direction, reset, flow: <id de flujo> | null, blast: <id>, owners: [ids], timeline: índice o etiqueta.
 
 ## Datos en vivo (data)

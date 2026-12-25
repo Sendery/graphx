@@ -221,8 +221,8 @@ async function pump($: D) {
         await update($, renderA, () => render)
         if (!render.ok) $.ui.toast(`GraphX: ${clip(render.error ?? tr('no se ha podido pintar', 'could not draw it'), 90)}`)
       } else if (ev.type === 'step') {
-        const at = num(ev.step) ?? -1
-        await update($, boardA, b => (b ? { ...b, guide: { ...b.guide, at } } : b))
+        const at = num(ev.step) ?? -1, pick = num(ev.pick)
+        await update($, boardA, b => (b ? { ...b, guide: { ...b.guide, at, ...(pick !== undefined ? { pick } : {}) } } : b))
         await update($, liveA, l => ({ ...l, step: at }))
         await syncStatus($)
       } else if (ev.type === 'ask') {
@@ -422,13 +422,13 @@ const TOOLS = [
   },
   {
     name: 'guide',
-    description: 'Guía la mirada. steps define el recorrido (append añade) y go lo mueve (1..N, "next", "prev", "stop"). Vista: focus [ids] (+prune), select, trace {id, dir: up|down}, depth, direction, reset, '
+    description: 'Guía la mirada. steps define el recorrido (append añade) y go lo mueve (1..N, "next", "prev", "stop"); si el diagrama trae varios (`tours`), tour elige uno (su id, su título o 1..N). Vista: focus [ids] (+prune), select, trace {id, dir: up|down}, depth, direction, reset, '
       + 'flow (abre la secuencia de un flujo; null vuelve al grafo), blast (radio de impacto de una pieza), owners ([ids] de equipos), timeline (índice o etiqueta de la línea de tiempo). '
       + 'present: true abre la presentación (para explicar algo paso a paso: define antes los steps con un body claro de 1–3 frases cada uno).',
     inputSchema: {
       type: 'object',
       properties: {
-        title: { type: 'string' }, steps: { type: 'array', items: STEP_SCHEMA }, append: { type: 'array', items: STEP_SCHEMA }, go: { type: ['number', 'string'] },
+        title: { type: 'string' }, steps: { type: 'array', items: STEP_SCHEMA }, append: { type: 'array', items: STEP_SCHEMA }, go: { type: ['number', 'string'] }, tour: { type: ['number', 'string'] },
         focus: { type: 'array', items: { type: 'string' } }, prune: { type: 'boolean' }, label: { type: 'string' }, select: { type: 'string' },
         trace: { type: 'object', properties: { id: { type: 'string' }, dir: { type: 'string', enum: ['up', 'down'] } }, required: ['id'] },
         depth: { type: 'number' }, direction: { type: 'string', enum: ['right', 'down'] }, reset: { type: 'boolean' },
@@ -683,9 +683,13 @@ export const register: Register = (on, options) => {
       if (Array.isArray(e.steps)) { steps = take(e.steps, 0); signs = signs.filter(s => s.step === undefined) }
       if (Array.isArray(e.append)) steps = [...steps, ...take(e.append, steps.length)]
       signs = [...signs.filter(s => !stepSigns.some(x => x.id === s.id)), ...stepSigns]
-      let at = b.guide.at
+      let at = b.guide.at, pick = b.guide.pick
+      /* uno de los recorridos del diagrama: elegirlo es empezarlo */
+      const own = steps.length ? [] : scene?.tours ?? []
+      const picked = typeof e.tour === 'number' ? Math.round(e.tour) - 1 : str(e.tour) ? own.findIndex(t => t.i === e.tour || t.t === e.tour) : -1
+      if (own[picked]) { pick = picked; at = 0 }
       /* sin recorrido de Claude, el propio del diagrama */
-      const n = steps.length || scene?.tour?.steps.length || 0
+      const n = steps.length || own[pick ?? 0]?.n || scene?.tour?.steps.length || 0
       if (Array.isArray(e.steps)) at = -1
       if (typeof e.go === 'number') at = Math.min(Math.max(1, Math.round(e.go)), Math.max(n, 1)) - 1
       else if (e.go === 'next') at = Math.min(at + 1, n - 1)
@@ -694,7 +698,7 @@ export const register: Register = (on, options) => {
       if (!n) at = -1
       /* presentar es empezar: si el recorrido estaba parado, al paso 1 */
       if (e.present === true && at < 0 && n) at = 0
-      const guide = { title: str(e.title) ?? b.guide.title, steps, at, seq: b.guide.seq + 1 }
+      const guide = { title: str(e.title) ?? b.guide.title, steps, at, seq: b.guide.seq + 1, ...(pick !== undefined && !steps.length ? { pick } : {}) }
       const v: GraphxView = { seq: b.view.seq }
       let viewed = false
       if (strs(e.focus)) { v.focus = strs(e.focus); viewed = true; if (e.prune === true) v.prune = true; if (str(e.label)) v.label = str(e.label) }
@@ -718,7 +722,7 @@ export const register: Register = (on, options) => {
     const r = await settle($, rev)
     const b = await read($, boardA)
     const g = b?.guide
-    const pos = g && g.steps.length ? (g.at >= 0 ? `Recorrido en el paso ${g.at + 1} de ${g.steps.length}: «${g.steps[g.at]?.title ?? ''}».` : `Recorrido de ${g.steps.length} pasos, parado (go: 1 para empezar).`) : 'Sin recorrido.'
+    const pos = g && g.steps.length ? (g.at >= 0 ? `Recorrido en el paso ${g.at + 1} de ${g.steps.length}: «${g.steps[g.at]?.title ?? ''}».` : `Recorrido de ${g.steps.length} pasos, parado (go: 1 para empezar).`) : scene?.tours && g ? `Recorridos del diagrama: ${scene.tours.map((t, i) => `${i === (g.pick ?? 0) && g.at >= 0 ? '▶' : ''}${i + 1}. ${t.q ?? t.t}`).join(' · ')} (tour: 1..${scene.tours.length} para verlos${g.at >= 0 ? `; ahora, el paso ${g.at + 1}` : ''}).` : 'Sin recorrido.'
     return { result: await summary($, rev, r, { extra: [pos] }) }
   })
 
@@ -921,8 +925,9 @@ export const register: Register = (on, options) => {
     } else if (d.type === 'step') {
       const at = num(d.at) ?? -1
       /* el recorrido de Claude o el propio del diagrama */
-      const n = (await read($, boardA))?.guide.steps.length || scene?.tour?.steps.length || 0
-      await publish($, b => (b ? { ...b, guide: { ...b.guide, at: n ? Math.min(at, n - 1) : -1, seq: b.guide.seq + 1 } } : b))
+      const pick = num(d.pick)
+      const n = (await read($, boardA))?.guide.steps.length || (pick !== undefined ? scene?.tours?.[pick]?.n : 0) || scene?.tour?.steps.length || 0
+      await publish($, b => (b ? { ...b, guide: { ...b.guide, ...(pick !== undefined ? { pick } : {}), at: n ? Math.min(at, n - 1) : -1, seq: b.guide.seq + 1 } } : b))
     } else if (d.type === 'reveal' && str(d.id)) {
       await publish($, b => (b ? { ...b, view: { seq: b.view.seq + 1, select: str(d.id) } } : b))
     }
@@ -977,6 +982,7 @@ export const register: Register = (on, options) => {
             {steps.length > 0 && <Button key="prev" label="◀" onPress={() => go(Math.max(0, at - 1))} />}
             {steps.length > 0 && <Button key="next" label={at < 0 ? tr('▶ Recorrido', '▶ Tour') : '▶'} variant="primary" onPress={() => go(at + 1)} />}
             {at >= 0 && <Button key="stop" label="■" onPress={() => go('stop')} />}
+            {(sc.tours ?? []).map((t, i) => <Button key={`tour-${i}`} label={`${at >= 0 && i === (sc.pick ?? 0) ? '● ' : ''}${clip(t.q ?? t.t, 40)}`} onPress={async () => { await publish($, x => (x ? { ...x, guide: { ...x.guide, pick: i, at: 0, seq: x.guide.seq + 1 } } : x)) }} />)}
             <Button key="less" label={tr('Nivel −', 'Level −')} onPress={async () => { if (srv) await fetchScene($, srv, { depth: Math.max(0, (sc.depth ?? 1) - 1) }) }} />
             <Button key="more" label={tr('Nivel +', 'Level +')} onPress={async () => { if (srv) await fetchScene($, srv, { depth: (sc.depth ?? 1) + 1 }) }} />
             <Button key="dir" label={sc.dir === 'down' ? '↦' : '↧'} onPress={async () => { if (srv) await fetchScene($, srv, { dir: sc.dir === 'down' ? 'right' : 'down' }) }} />

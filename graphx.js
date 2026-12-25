@@ -73,7 +73,7 @@
       viaChildren: 'a través de piezas plegadas', clickHint: 'Clic para el detalle', dblHint: 'doble clic para centrar', expHint: '+N para abrir',
       more: { up: '↑ {n} más', down: '↓ {n} más', left: '← {n} más', right: '{n} más →' }, moreAria: { up: 'Ver {n} piezas más arriba', down: 'Ver {n} piezas más abajo', left: 'Ver {n} piezas más a la izquierda', right: 'Ver {n} piezas más a la derecha' },
       zoomHint: 'Pulsa en el diagrama o usa ⌘/Ctrl + rueda para hacer zoom', play: 'Reproducir', pause: 'Pausa',
-      stop: 'Detener', upShort: 'Depende de', downShort: 'Dependientes', inTour: 'En el recorrido',
+      stop: 'Detener', upShort: 'Depende de', downShort: 'Dependientes', inTour: 'En el recorrido', inTourOf: 'En «{t}»', tours: 'Recorridos guiados', pickTour: 'Elige una pregunta', switchTour: 'Cambiar de recorrido', easy: 'Fácil', easyLong: 'Explicado fácil, sin tecnicismos',
       seeInGraph: 'Ver en el grafo', layouting: 'Recolocando…', noMatch: 'Sin resultados', items: 'piezas', item: 'pieza',
       delta: { added: 'nuevo', modified: 'modificado', removed: 'eliminado', unchanged: 'sin cambios' },
       deltaShort: { added: 'NUEVO', modified: 'MOD', removed: 'ELIM', unchanged: '' },
@@ -95,7 +95,7 @@
       help: 'Atajos y gestos', diagram: 'diagrama', sheet: 'Cambiar el alto del panel', panel: 'Detalle', error: 'No se ha podido dibujar el diagrama', retry: 'Reintentar', empty: 'Este diagrama no tiene piezas',
       coach: 'Arrastra para mover, {mod} + rueda para acercar y clic en una pieza para ver su detalle', gotIt: 'Entendido', steps: 'pasos', stepOne: 'paso', message: 'Mensaje',
       found: n => `${n} ${n === 1 ? 'resultado' : 'resultados'}`,
-      keys: [['/', 'Buscar una pieza'], ['Tab', 'Entrar en el diagrama'], ['← ↑ ↓ →', 'Ir a la pieza de al lado, o mover el lienzo'], ['Intro', 'Abrir el detalle de la pieza'], ['E', 'Abrir o plegar la pieza'], ['+ −', 'Acercar y alejar'], ['0', 'Ver el diagrama entero'], ['1', 'Ver al 100 %'], ['L', 'Leyenda'], ['M', 'Minimapa'], ['V', 'Menú Vista'], ['F', 'Pantalla completa'], ['P', 'Presentar el recorrido'], ['← →', 'Paso anterior y siguiente, en el recorrido'], ['Esc', 'Cerrar o salir'], ['?', 'Esta ayuda']],
+      keys: [['/', 'Buscar una pieza'], ['Tab', 'Entrar en el diagrama'], ['← ↑ ↓ →', 'Ir a la pieza de al lado, o mover el lienzo'], ['Intro', 'Abrir el detalle de la pieza'], ['E', 'Abrir o plegar la pieza'], ['+ −', 'Acercar y alejar'], ['0', 'Ver el diagrama entero'], ['1', 'Ver al 100 %'], ['L', 'Leyenda'], ['M', 'Minimapa'], ['V', 'Menú Vista'], ['F', 'Pantalla completa'], ['P', 'Presentar el recorrido'], ['T', 'Elegir o cambiar de recorrido'], ['← →', 'Paso anterior y siguiente, en el recorrido'], ['Esc', 'Cerrar o salir'], ['?', 'Esta ayuda']],
       mouse: [['Arrastrar', 'Mover el diagrama'], ['{mod} + rueda', 'Acercar y alejar'], ['Clic', 'Ver el detalle'], ['Doble clic', 'Centrar la pieza']],
       touch: [['Un dedo', 'De lado, mover el diagrama; arriba y abajo, la página'], ['Dos dedos', 'Mover y ampliar'], ['Toque', 'Ver el detalle'], ['Ampliar', 'El diagrama a pantalla completa']],
       hKeys: 'Teclado', hMouse: 'Ratón', hTouch: 'Pantalla táctil'
@@ -112,7 +112,7 @@
       viaChildren: 'through collapsed parts', clickHint: 'Click for details', dblHint: 'double-click to center', expHint: '+N to open',
       more: { up: '↑ {n} more', down: '↓ {n} more', left: '← {n} more', right: '{n} more →' }, moreAria: { up: 'Show {n} more elements above', down: 'Show {n} more elements below', left: 'Show {n} more elements to the left', right: 'Show {n} more elements to the right' },
       zoomHint: 'Click the diagram or use ⌘/Ctrl + wheel to zoom', play: 'Play', pause: 'Pause',
-      stop: 'Stop', upShort: 'Depends on', downShort: 'Dependents', inTour: 'In the tour',
+      stop: 'Stop', upShort: 'Depends on', downShort: 'Dependents', inTour: 'In the tour', inTourOf: 'In “{t}”', tours: 'Guided tours', pickTour: 'Pick a question', switchTour: 'Change tour', easy: 'ELI5', easyLong: 'Explained simply, without jargon',
       seeInGraph: 'Show in graph', layouting: 'Laying out…', noMatch: 'No matches', items: 'parts', item: 'part',
       delta: { added: 'new', modified: 'modified', removed: 'removed', unchanged: 'unchanged' },
       deltaShort: { added: 'NEW', modified: 'MOD', removed: 'DEL', unchanged: '' },
@@ -134,7 +134,7 @@
       help: 'Shortcuts and gestures', diagram: 'diagram', sheet: 'Resize the panel', panel: 'Details', error: 'The diagram could not be drawn', retry: 'Try again', empty: 'This diagram has no parts',
       coach: 'Drag to move, {mod} + wheel to zoom and click a part to see its details', gotIt: 'Got it', steps: 'steps', stepOne: 'step', message: 'Message',
       found: n => `${n} ${n === 1 ? 'result' : 'results'}`,
-      keys: [['/', 'Search for a part'], ['Tab', 'Enter the diagram'], ['← ↑ ↓ →', 'Go to the next part, or move the canvas'], ['Enter', 'Open the details of the part'], ['E', 'Open or fold the part'], ['+ −', 'Zoom in and out'], ['0', 'Show the whole diagram'], ['1', 'Show at 100%'], ['L', 'Legend'], ['M', 'Minimap'], ['V', 'View menu'], ['F', 'Full screen'], ['P', 'Present the tour'], ['← →', 'Previous and next step, in the tour'], ['Esc', 'Close or exit'], ['?', 'This help']],
+      keys: [['/', 'Search for a part'], ['Tab', 'Enter the diagram'], ['← ↑ ↓ →', 'Go to the next part, or move the canvas'], ['Enter', 'Open the details of the part'], ['E', 'Open or fold the part'], ['+ −', 'Zoom in and out'], ['0', 'Show the whole diagram'], ['1', 'Show at 100%'], ['L', 'Legend'], ['M', 'Minimap'], ['V', 'View menu'], ['F', 'Full screen'], ['P', 'Present the tour'], ['T', 'Pick or change the tour'], ['← →', 'Previous and next step, in the tour'], ['Esc', 'Close or exit'], ['?', 'This help']],
       mouse: [['Drag', 'Move the diagram'], ['{mod} + wheel', 'Zoom in and out'], ['Click', 'See the details'], ['Double-click', 'Center the part']],
       touch: [['One finger', 'Sideways moves the diagram; up and down, the page'], ['Two fingers', 'Move and zoom'], ['Tap', 'See the details'], ['Enlarge', 'The diagram in full screen']],
       hKeys: 'Keyboard', hMouse: 'Mouse', hTouch: 'Touch screen'
@@ -412,14 +412,20 @@
       participants: (f.participants || []).map(p => typeof p === 'string' ? { node: p } : p),
       messages: (f.messages || []).map((m, i) => Object.assign({ id: f.id + '-m' + i, kind: 'sync' }, m))
     }));
-    const steps = ((spec.tour && spec.tour.steps) || []).map((st, i) => Object.assign({ id: 's' + i, focus: {} }, st));
+    /* `tours` es la lista de recorridos; `tour`, el único de siempre. Uno sin pasos no cuenta */
+    const tours = (Array.isArray(spec.tours) && spec.tours.length ? spec.tours : [spec.tour]).filter(t => t && (t.steps || []).length);
+    const levels = spec.levels && spec.levels.length ? spec.levels : Array.from({ length: maxDepth + 1 }, (_, d) => ({ depth: d, label: String(d + 1) }));
+    return Object.assign({ M, roots, edges, flows, tours, levels, maxDepth, warn, pack }, stepsOf(M, tours[0]));
+  }
+  /* los pasos de un recorrido y qué piezas y aristas nombra cada uno */
+  function stepsOf(M, tour) {
+    const steps = ((tour && tour.steps) || []).map((st, i) => Object.assign({ id: 's' + i, focus: {} }, st));
     const nodeSteps = new Map(), edgeSteps = new Map();
     steps.forEach((st, i) => {
       (st.focus.nodes || []).forEach(id => { let p = id; while (p != null && M.has(p)) { if (!nodeSteps.has(p)) nodeSteps.set(p, []); if (!nodeSteps.get(p).includes(i)) nodeSteps.get(p).push(i); p = M.get(p).parent; } });
       (st.focus.edges || []).forEach(id => { if (!edgeSteps.has(id)) edgeSteps.set(id, []); edgeSteps.get(id).push(i); });
     });
-    const levels = spec.levels && spec.levels.length ? spec.levels : Array.from({ length: maxDepth + 1 }, (_, d) => ({ depth: d, label: String(d + 1) }));
-    return { M, roots, edges, flows, steps, nodeSteps, edgeSteps, levels, maxDepth, warn, pack };
+    return { steps, nodeSteps, edgeSteps };
   }
   const ancestors = (M, id) => { const out = []; let p = M.get(id) && M.get(id).parent; while (p != null) { out.push(p); p = M.get(p).parent; } return out; };
   const isAncestor = (M, a, b) => ancestors(M, b).includes(a);
@@ -612,7 +618,7 @@
     const bFit = tipFor(face(btn(zoomBox, '', T.fit, 'gx-fit-b'), 'fit'), T.fitAll, '0');
 
     const tourBox = h('section', 'gx-tour', null, host);
-    tourBox.setAttribute('aria-label', (spec.tour && spec.tour.title) || T.tour);
+    tourBox.setAttribute('aria-label', (G.tours[0] && G.tours[0].title) || T.tour);
     const tt = h('div', 'gx-tt', null, host); tt.setAttribute('aria-hidden', 'true');
     /* avisos para quien no ve el lienzo: paso, vista, filtro */
     const live = h('div', 'gx-live', null, host); live.setAttribute('aria-live', 'polite');
@@ -662,8 +668,12 @@
       cam: { x: 0, y: 0, k: 1 }, seqCam: { x: 0, y: 0, k: 1 }, view: 'graph', selected: null, trace: null,
       tourTok: 0, onlyChanges: false, dir: spec.direction === 'down' ? 'down' : 'right', flow: spec.direction === 'down' ? 'down' : 'right', form: '', plan: null, aim: null, seqAim: null, expanded2: false, frames: !(spec.layout && spec.layout.frames === false), bands: [], bandEls: new Map(), tour: -1, present: false, engaged: false, seq: null, seqPlay: null, layoutId: 0, bbox: null,
       /* árbol: tarjetas con el detalle abierto, filtro por rutas (`focus`), carpetas que el filtro deja ver enteras, líneas */
-      detail: new Set(), focus: null, unpruned: new Set(), wires: new Map(), order: null
+      detail: new Set(), focus: null, unpruned: new Set(), wires: new Map(), order: null,
+      /* recorrido activo, lo que había antes de entrar en él y si se cuenta en su versión fácil */
+      tourIx: 0, tourBack: null, easy: false
     };
+    const EASY = 'graphx:easy';
+    try { S.easy = localStorage.getItem(EASY) === '1'; } catch (_) { }
     /* efectos (graphx-fx.js, opcional): se crea al final del montaje; hasta entonces los ganchos no hacen nada */
     let FX = null, PN = null, SYS = null;
     /* Capas de explicación: opt-in, sin modificar formas, trazados ni layout. */
@@ -2780,6 +2790,7 @@
     const onDocDown = ev => {
       if (!host.contains(ev.target)) { S.engaged = false; host.classList.remove('gx-engaged'); }
       if (!menu.contains(ev.target) && !bView.contains(ev.target)) setMenu(false);
+      if (picking() && !tourBox.querySelector('.gx-tour-w').contains(ev.target)) setPick(false);
       if (finding && !searchWrap.contains(ev.target) && !bFind.contains(ev.target)) setFind(false);
     };
     document.addEventListener('pointerdown', onDocDown);
@@ -3076,7 +3087,7 @@
     /* los pasos que nombran la pieza: solo el número, con el título en el tooltip */
     function stepsHTML(list) {
       if (!list || !list.length) return '';
-      return `<div class="gx-steps-r" aria-label="${esc(T.stepsHere)}"><span class="gx-steps-k" title="${esc(T.stepsHere)}">${esc(T.inTour)}</span>${list.map(i => `<button type="button" class="gx-stepn" data-step="${i}" data-tip="${esc(G.steps[i].title || '')}" aria-label="${esc(T.step)} ${i + 1}: ${esc(G.steps[i].title || '')}">${i + 1}</button>`).join('')}</div>`;
+      return `<div class="gx-steps-r" aria-label="${esc(T.stepsHere)}"><span class="gx-steps-k" title="${esc(T.stepsHere)}">${esc(MANY ? T.inTourOf.replace('{t}', () => tourName(S.tourIx)) : T.inTour)}</span>${list.map(i => { const t = esc(told(G.steps[i]).title || ''); return `<button type="button" class="gx-stepn" data-step="${i}" data-tip="${t}" aria-label="${esc(T.step)} ${i + 1}: ${t}">${i + 1}</button>`; }).join('')}</div>`;
     }
     /* cerrada sigue teniendo caja (sale deslizándose): solo se declara flotante mientras se ve */
     function showPanel(on) { panel.classList.toggle('on', on); if (on) panel.setAttribute('data-gx-float', compact ? 'bottom' : 'right'); else panel.removeAttribute('data-gx-float'); }
@@ -4072,40 +4083,127 @@
     }
 
     /* --- recorrido y presentación --- */
-    let tourH = 0;
+    /* `tours`: cada recorrido contesta una pregunta y se ve en su filtro. Con `tour`, todo sigue como siempre. */
+    const TOURS = Array.isArray(spec.tours) && spec.tours.length > 0, MANY = G.tours.length > 1;
+    let tourH = 0, tourSaid = -1;
+    /* un recorrido o un paso, en su versión fácil si está puesta y la trae */
+    const told = o => { const e = S.easy && o && o.simple; return e ? Object.assign({}, o, e.body && !e.body_html ? { body_html: null } : null, e) : o || {}; };
+    const hasEasy = t => !!t && (!!t.simple || t.steps.some(st => st.simple));
+    const tourName = k => { const t = told(G.tours[k]); return t.title || t.question || `${T.tour} ${k + 1}`; };
+    const count = n => `${n} ${n === 1 ? T.stepOne : T.steps}`;
+    /* un recorrido en la lista: la pregunta que contesta y, debajo, su nombre y lo que dura */
+    const tourItem = (t, k, now) => { const o = told(t); return `<button type="button" class="gx-btn gx-tour-o${now ? ' on' : ''}" data-tour="${k}"${now ? ' aria-current="true"' : ''}><b>${esc(o.question || tourName(k))}</b>${o.summary ? `<span>${esc(o.summary)}</span>` : ''}<small>${o.question && o.title ? esc(o.title) + ' · ' : ''}${count(t.steps.length)}</small></button>`; };
     function renderTour() {
       if (!G.steps.length) { tourBox.style.display = 'none'; bPresent.style.display = 'none'; return; }
-      const i = S.tour, st = G.steps[i], n = G.steps.length, last = i === n - 1;
+      const i = S.tour, st = G.steps[i] && told(G.steps[i]), n = G.steps.length, last = i === n - 1, TR = told(G.tours[S.tourIx]);
       /* al rehacer la tarjeta, el foco se queda en el mismo botón */
       const at = tourBox.contains(document.activeElement) ? document.activeElement.dataset : null;
-      const name = esc((spec.tour && spec.tour.title) || T.tour), b = (k, cls, html, label) => `<button type="button" class="gx-btn${cls}" data-t="${k}"${label ? ` aria-label="${esc(label)}"` : ''}>${html}</button>`;
-      const active = !!st;
-      tourBox.classList.toggle('on', active); host.classList.toggle('gx-touring', active); syncStage();
+      const name = esc(TR.title || T.tour), b = (k, cls, html, label) => `<button type="button" class="gx-btn${cls}" data-t="${k}"${label ? ` aria-label="${esc(label)}"` : ''}>${html}</button>`;
+      const active = !!st, list = MANY && !active;
+      const easy = (list ? G.tours.some(hasEasy) : hasEasy(G.tours[S.tourIx])) ? `<button type="button" class="gx-btn gx-easy${S.easy ? ' on' : ''}" data-t="easy" data-tt="${esc(T.easyLong)}" aria-pressed="${S.easy}">${esc(T.easy)}</button>` : '';
+      const q = !active ? '' : MANY ? `<div class="gx-tour-w"><button type="button" class="gx-btn gx-tour-q" data-t="tours" data-tt="${esc(T.switchTour)}" data-kb="T" aria-expanded="false" aria-controls="${I}-tours" aria-label="${esc(`${TR.question || tourName(S.tourIx)} · ${T.switchTour}`)}">${uiIcon('route')}<span>${esc(TR.question || tourName(S.tourIx))}</span>${uiIcon('down')}</button><div class="gx-tour-list" id="${I}-tours" role="group" aria-label="${esc(T.tours)}">${G.tours.map((t, k) => tourItem(t, k, k === S.tourIx)).join('')}</div></div>`
+        : TR.question ? `<div class="gx-tour-q">${esc(TR.question)}</div>` : '';
+      tourBox.classList.toggle('on', active); tourBox.classList.toggle('gx-tours', list); host.classList.toggle('gx-touring', active); syncStage();
       tourBox.innerHTML = active
-        ? `<div class="gx-tour-h"><span class="gx-tour-n">${T.step} ${i + 1} ${T.of} ${n}</span><span class="gx-tour-k">${name}</span></div>
-          <div class="gx-tour-m"><h3>${esc(st.title || '')}</h3><div class="gx-tour-b">${st.body_html || esc(st.body || '')}</div></div>
-          <div class="gx-dots">${G.steps.map((x, k) => `<button type="button" class="gx-dotb${k === i ? ' on' : ''}${k < i ? ' done' : ''}" data-step="${k}"${k === i ? ' aria-current="step"' : ''} aria-label="${esc(T.step)} ${k + 1}: ${esc(x.title || '')}"></button>`).join('')}</div>
+        ? `<div class="gx-tour-h">${easy}<span class="gx-tour-n">${T.step} ${i + 1} ${T.of} ${n}</span><span class="gx-tour-k">${name}</span></div>
+          <div class="gx-tour-m">${q}<h3>${esc(st.title || '')}</h3><div class="gx-tour-b">${st.body_html || esc(st.body || '')}</div></div>
+          <div class="gx-dots">${G.steps.map((x, k) => `<button type="button" class="gx-dotb${k === i ? ' on' : ''}${k < i ? ' done' : ''}" data-step="${k}"${k === i ? ' aria-current="step"' : ''} aria-label="${esc(T.step)} ${k + 1}: ${esc(told(x).title || '')}"></button>`).join('')}</div>
           <div class="gx-tour-c">${S.present ? b('exit', '', uiIcon('close') + `<span>${esc(T.exitPresent)}</span>`) : b('stop', ' gx-stop', uiIcon('close') + `<span>${esc(T.exitTour)}</span>`)}${b('prev', '', uiIcon('prev') + `<span>${esc(T.prev)}</span>`)}${b('next', ' gx-primary', `<span>${esc(last ? T.finish : T.next)}</span>` + (last ? '' : uiIcon('next')))}</div>`
-        : `<span class="gx-tour-i">${uiIcon('route')}</span><div class="gx-tour-m"><b class="gx-tour-k">${name}</b><span class="gx-tour-n">${n} ${n === 1 ? T.stepOne : T.steps}</span><div class="gx-tour-b">${esc((spec.tour && spec.tour.summary) || '')}</div></div>
-          <div class="gx-tour-c">${b('next', ' gx-primary', uiIcon('play') + `<span>${esc(T.start)}</span>`, `${T.start}: ${T.tour}`)}</div>`;
+        : list ? `<div class="gx-tour-h"><span class="gx-tour-i">${uiIcon('route')}</span><b class="gx-tour-k">${esc(T.tours)}</b><span class="gx-tour-n">${esc(T.pickTour)}</span>${easy}</div>
+          <div class="gx-tour-list" role="group" aria-label="${esc(T.tours)}">${G.tours.map((t, k) => tourItem(t, k)).join('')}</div>`
+        : `<span class="gx-tour-i">${uiIcon('route')}</span><div class="gx-tour-m"><b class="gx-tour-k">${name}</b><span class="gx-tour-n">${count(n)}</span><div class="gx-tour-b">${esc(TR.question || TR.summary || '')}</div></div>
+          <div class="gx-tour-c">${easy}${b('next', ' gx-primary', uiIcon('play') + `<span>${esc(T.start)}</span>`, `${T.start}: ${T.tour}`)}</div>`;
       const on = (k, fn) => { const e = tourBox.querySelector(`[data-t=${k}]`); if (e) e.onclick = fn; return e; };
       const pv = on('prev', () => goStep(S.tour - 1)); if (pv) pv.disabled = i <= 0;
-      on('next', () => (last ? (S.present ? setPresent(false) : resetView()) : goStep(S.tour + 1)));
-      on('exit', () => setPresent(false)); on('stop', () => resetView());
+      on('next', () => (last ? (S.present ? setPresent(false) : leaveTour()) : goStep(S.tour + 1)));
+      on('exit', () => setPresent(false)); on('stop', () => leaveTour());
+      on('easy', () => setEasy(!S.easy)); on('tours', ev => setPick(!picking(), ev.detail === 0));
       tourBox.querySelectorAll('[data-step]').forEach(b => b.onclick = () => goStep(+b.dataset.step));
-      if (at) { const e = tourBox.querySelector(at.step != null ? '.gx-dotb.on' : `[data-t="${at.t}"]:not([disabled])`) || tourBox.querySelector('[data-t=next]'); if (e) e.focus({ preventScroll: true }); }
+      tourBox.querySelectorAll('[data-tour]').forEach(b => b.onclick = () => { const k = +b.dataset.tour; if (S.tour >= 0 && k === S.tourIx) shutPick(); else startTour(k); });
+      if (at) { const e = tourBox.querySelector(at.step != null ? '.gx-dotb.on' : at.tour != null ? '[data-t=tours]' : `[data-t="${at.t}"]:not([disabled])`) || tourBox.querySelector(list ? `[data-tour="${S.tourIx}"]` : '[data-t=next]'); if (e) { e.focus({ preventScroll: true }); hideTT(); } }
       /* dentro de la página, el lienzo cede el alto de la tarjeta del paso: texto y diagrama se ven a la vez, sin taparse.
          Se queda con el mayor de los pasos vistos, para que el lienzo no salte de uno a otro */
       tourH = active ? Math.max(tourH, tourBox.offsetHeight) : 0;
       host.style.setProperty('--gx-tour-h', tourH + 'px');
-      if (active) announce(`${T.step} ${i + 1} ${T.of} ${n}: ${st.title || ''}`);
+      if (TOURS) tourBox.setAttribute('aria-label', list ? T.tours : tourName(S.tourIx));
+      if (active) { announce(`${MANY && tourSaid !== S.tourIx ? (TR.question || tourName(S.tourIx)) + ' ' : ''}${T.step} ${i + 1} ${T.of} ${n}: ${st.title || ''}`); tourSaid = S.tourIx; } else tourSaid = -1;
       progress.firstChild.style.width = i >= 0 ? ((i + 1) / G.steps.length * 100) + '%' : '0';
+    }
+    function setEasy(on) {
+      S.easy = !!on; try { localStorage.setItem(EASY, on ? '1' : ''); } catch (_) { }
+      renderTour(); if (S.selected && panel.classList.contains('on')) renderPanel();
+    }
+    /* la lista de recorridos, con uno en marcha: se abre desde su pregunta, sobre el lienzo */
+    const picking = () => !!tourBox.querySelector('.gx-tour-w.on');
+    function setPick(on, focus) {
+      const w = tourBox.querySelector('.gx-tour-w'); if (!w || on === picking()) return;
+      const b = w.firstChild, r = b.getBoundingClientRect(), room = r.top - 12, down = room < 200;
+      w.classList.toggle('on', on); w.classList.toggle('down', down); b.setAttribute('aria-expanded', String(on));
+      if (!on) return;
+      w.lastChild.style.maxHeight = (down ? 320 : Math.min(420, room)) + 'px';
+      hideTT(); setMenu(false); showLegend(false);
+      if (focus) w.querySelector('[aria-current]').focus({ preventScroll: true });
+    }
+    const shutPick = () => { setPick(false); tourBox.querySelector('[data-t=tours]').focus({ preventScroll: true }); };
+    /* T: con un recorrido en marcha abre la lista; si no, lleva a ella */
+    function pickTour() {
+      if (S.tour >= 0) { if (picking()) shutPick(); else setPick(true, true); return; }
+      const b = tourBox.querySelector('[data-tour]'); if (b) b.focus();
+    }
+    tourBox.addEventListener('keydown', ev => {
+      const box = ev.target.closest('.gx-tour-list'), step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[ev.key];
+      if (!box || !step) return;
+      ev.preventDefault(); ev.stopPropagation(); const f = [...box.children]; f[(f.indexOf(ev.target.closest('[data-tour]')) + step + f.length) % f.length].focus();
+    });
+    tourBox.addEventListener('focusout', ev => { if (ev.relatedTarget && picking() && !ev.relatedTarget.closest('.gx-tour-w')) setPick(false); });
+
+    /* Lo que señala un paso: sus piezas, los extremos de sus aristas y la que selecciona */
+    const pointed = st => {
+      const f = st.focus || {}, out = [...(f.nodes || [])];
+      (f.edges || []).forEach(eid => { const e = G.edges.find(x => x.id === eid); if (e) out.push(e.from, e.to); });
+      if (st.select != null) out.push(st.select);
+      return out.filter(id => M.has(id));
+    };
+    const covers = (F, id) => F.keep.has(id) || ancestors(M, id).some(a => F.ids.has(a));
+    /* El filtro de un recorrido: el que nombra o, si no nombra ninguno, el que menos piezas enseña de los que cubren
+       todo lo que señalan sus pasos. Se ve el contexto entero, no la pieza de cada paso. null: el mapa completo. */
+    function tourPreset(t) {
+      if (t.filter === false) return null;
+      const need = [...new Set(G.steps.flatMap(pointed))]; let best = null;
+      (spec.filters || []).forEach((f, i) => {
+        if (!f || !f.label || (t.filter != null && t.filter !== true && t.filter !== i && t.filter !== f.label)) return;
+        const ids = resolveFilter(f).filter(id => !M.get(id).isLane), F = { ids: new Set(ids), keep: new Set(ids) };
+        ids.forEach(id => ancestors(M, id).forEach(a => F.keep.add(a)));
+        if (!ids.length || ((t.filter == null || t.filter === true) && !need.every(id => covers(F, id)))) return;
+        const size = new Set([...F.keep, ...ids.flatMap(descendantsOf)]).size;
+        if (!best || size < best.size) best = { ids, size, o: { label: f.label, key: 'f' + i, prune: f.prune } };
+      });
+      return best;
+    }
+    /* entra en un recorrido de `tours`: guarda lo que había (solo la primera vez, no al cambiar de uno a otro) y pone su filtro */
+    function enterTour() {
+      if (!TOURS) return false;
+      const was = S.tourBack || (S.tourBack = { view: S.view, focus: S.focus, unpruned: S.unpruned, expanded: S.expanded, detail: S.detail, onlyChanges: S.onlyChanges, q: searchIn.value });
+      clearTimeout(S.qT); searchIn.value = ''; hideHits();
+      Object.assign(S, { focus: null, unpruned: new Set(), onlyChanges: false, detail: new Set(was.detail), expanded: new Set(was.focus ? was.focus.prev : was.expanded) });
+      const p = tourPreset(G.tours[S.tourIx]);
+      if (p) setFocus(p.ids, p.o); else syncFilterUI();
+      /* en estrecho la pastilla del filtro va sobre el lienzo: el encuadre de los pasos le deja sitio */
+      floats(filterPill, 'top');
+      return true;
+    }
+    function startTour(ref, step) {
+      const k = ref == null ? S.tourIx : typeof ref === 'number' ? ref : G.tours.findIndex(t => t.id === ref);
+      if (!G.tours[k]) return Promise.resolve();
+      if (k !== S.tourIx) { S.tourIx = k; Object.assign(G, stepsOf(M, G.tours[k])); S.tour = -1; tourH = 0; }
+      return goStep(clamp(step || 0, 0, G.steps.length - 1));
     }
     async function goStep(i) {
       if (!G.steps.length) return;
       if (i >= G.steps.length) { if (S.present) setPresent(false); return; }
       closeInsights(); stopRoute(); closeMatrix(); showLegend(false); setMenu(false); endCoach();
       if (S.tour < 0 && !S.present && stage.scrollIntoView) stage.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+      const fresh = S.tour < 0 && enterTour();
       S.tour = clamp(i, 0, G.steps.length - 1);
       const tok = ++S.tourTok;
       const st = G.steps[S.tour];
@@ -4113,8 +4211,11 @@
       S.trace = null; hoverSet = null; hideTip();
       renderTour();
       const f = st.focus || {};
+      const inFlow = st.view && st.view.startsWith('flow:');
+      /* un primer paso que no es del grafo lo deja ya recolocado con el filtro del recorrido */
+      if (fresh && (st.insight || inFlow)) { const p = relayout({ fit: true }); if (st.insight) await p; if (tok !== S.tourTok) return; }
       if (st.insight) { await explore(st.insight); return; }
-      if (st.view && st.view.startsWith('flow:')) {
+      if (inFlow) {
         showView(st.view);
         litSeq(f.messages || []);
         const rows = (f.messages || []).map(id => S.seq.msgEls.find(g => g._m.id === id)).filter(Boolean);
@@ -4133,7 +4234,8 @@
       (st.collapse || []).forEach(id => S.expanded.delete(id));
       (f.nodes || []).forEach(id => ancestors(M, id).forEach(a => S.expanded.add(a)));
       /* con un filtro que poda, lo que señala el paso tiene que verse */
-      if (S.focus && S.focus.prune) (f.nodes || []).filter(id => M.has(id) && !S.focus.keep.has(id)).forEach(id => { ancestors(M, id).forEach(a => S.unpruned.add(a)); S.unpruned.add(ROOTS); });
+      if (S.focus && S.focus.prune && TOURS) pointed(st).filter(id => !covers(S.focus, id)).forEach(id => { const up = ancestors(M, id); up.forEach(a => S.unpruned.add(a)); if (!S.focus.keep.has(up.length ? up[up.length - 1] : id)) S.unpruned.add(ROOTS); });
+      else if (S.focus && S.focus.prune) (f.nodes || []).filter(id => M.has(id) && !S.focus.keep.has(id)).forEach(id => { ancestors(M, id).forEach(a => S.unpruned.add(a)); S.unpruned.add(ROOTS); });
       (f.edges || []).forEach(eid => { const e = G.edges.find(x => x.id === eid); if (e) [e.from, e.to].forEach(x => ancestors(M, x).forEach(a => S.expanded.add(a))); });
       if (st.select) { S.selected = st.select; S.selEdge = null; } else if (!S.present) { S.selected = null; showPanel(false); }
       await relayout({ after: () => { if (tok !== S.tourTok) return; setFocusSet(f.nodes, f.edges); if (st.select) renderPanel(); if (FX) FX.step(st); } });
@@ -4144,20 +4246,25 @@
       refreshEffects(); if (st.route) playRoute(st.route);
     }
     function endTour() { closeInsights(); stopRoute(); closeMatrix(); S.tourTok++; S.tour = -1; stepSet = null; hoverSet = null; applyHighlight(); renderTour(); setEffects(fxBase); }
-    /* Detener: fuera del recorrido y de vuelta al estado con el que se abrió el diagrama */
-    function resetView() {
+    /* Salir: con `tours`, de vuelta a lo que había antes de empezar; con `tour`, al estado con el que se abrió el diagrama */
+    const leaveTour = () => resetView(S.tourBack);
+    function resetView(was) {
+      S.tourBack = null; filterPill.removeAttribute('data-gx-float');
       if (S.present) { S.present = false; host.classList.remove('gx-present'); try { document.fullscreenElement === host && document.exitFullscreen(); } catch (_) { } }
       endTour(); stopSeq();
       S.trace = null; S.selected = null; S.selEdge = null; showPanel(false);
-      if (S.view !== homeView) showView(homeView);
+      const home = was ? was.view : homeView;
+      if (S.view !== home) showView(home);
       else if (S.view !== 'graph' && S.seq) aim(seqHome, 'seq');
-      dropFocus(); S.detail = new Set(); setDepthSet(initial); applyInitialFocus(); S.frameBox = null;
+      if (was) { const { focus, unpruned, expanded, detail, onlyChanges } = was; Object.assign(S, { focus, unpruned, expanded, detail, onlyChanges }); searchIn.value = was.q; syncFilterUI(); }
+      else { dropFocus(); S.detail = new Set(); setDepthSet(initial); applyInitialFocus(); }
+      S.frameBox = null;
       return relayout({ fit: true });
     }
     function setPresent(on) {
       S.present = on; host.classList.toggle('gx-present', on); showLegend(false); setMenu(false); tourH = 0; hostRole();
       if (on) { try { host.requestFullscreen && host.requestFullscreen().catch(() => { }); } catch (_) { } host.focus(); if (S.tour < 0) goStep(0); }
-      else { try { document.fullscreenElement === host && document.exitFullscreen(); } catch (_) { } endTour(); }
+      else { try { document.fullscreenElement === host && document.exitFullscreen(); } catch (_) { } if (S.tourBack) { leaveTour(); return; } endTour(); }
       renderTour();
       setTimeout(() => { if (S.view === 'graph' && !S.dead) aim(() => { const st = G.steps[S.tour], b = st && st.focus && bboxOf(st.focus.nodes, st.focus.edges); return b ? camFor(b, 50, null, null, FOCUS_K) : fitCam(S.bbox); }); }, 60);
     }
@@ -4353,7 +4460,7 @@
       if (!on) { help.remove(); help = null; if (helpBack && helpBack.isConnected && helpBack.getClientRects().length) helpBack.focus({ preventScroll: true }); else host.focus({ preventScroll: true }); return; }
       setMenu(false); showLegend(false); hideTT(); helpBack = document.activeElement;
       const rows = (title, list) => `<section><h4>${esc(title)}</h4><dl>${list.map(([k, v]) => `<div><dt>${mod(k).split(' ').map(x => /^(.|Tab|Esc|Intro|Enter|Ctrl)$/.test(x) && x !== '+' || k === '+ −' ? `<kbd>${esc(x)}</kbd>` : esc(x)).join(' ')}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>`;
-      help = h('div', 'gx-help', `<div class="gx-help-c" role="dialog" aria-modal="true" aria-label="${esc(T.help)}" tabindex="-1"><header><b>${esc(T.help)}</b><button type="button" class="gx-x" aria-label="${esc(T.close)}">${uiIcon('close')}</button></header><div class="gx-help-b">${rows(T.hKeys, T.keys)}<div>${rows(T.hMouse, T.mouse)}${rows(T.hTouch, T.touch)}</div></div></div>`, stage);
+      help = h('div', 'gx-help', `<div class="gx-help-c" role="dialog" aria-modal="true" aria-label="${esc(T.help)}" tabindex="-1"><header><b>${esc(T.help)}</b><button type="button" class="gx-x" aria-label="${esc(T.close)}">${uiIcon('close')}</button></header><div class="gx-help-b">${rows(T.hKeys, MANY ? T.keys : T.keys.filter(([k]) => k !== 'T'))}<div>${rows(T.hMouse, T.mouse)}${rows(T.hTouch, T.touch)}</div></div></div>`, stage);
       help.querySelector('button').onclick = () => setHelp(false);
       help.addEventListener('click', ev => { if (ev.target === help) setHelp(false); });
       help.addEventListener('keydown', ev => { if (ev.key === 'Escape' || ev.key === '?') { ev.preventDefault(); ev.stopPropagation(); setHelp(false); } else if (ev.key === 'Tab') trapTab(ev, help); });
@@ -4404,6 +4511,7 @@
       if (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) || ev.metaKey || ev.ctrlKey || ev.altKey) return;
       const pop = host.querySelector('.gx-own-pop.on'), arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
       if (k === 'Escape' && menu.classList.contains('on')) { setMenu(false); bView.focus(); return; }
+      if (k === 'Escape' && picking()) { shutPick(); return; }
       if (k === 'Escape' && pop) { pop.classList.remove('on'); const own = host.querySelector('.gx-fx-own'); (own && own.getClientRects().length ? own : bView).focus(); return; }
       if (k === 'Escape' && legend.classList.contains('on')) { showLegend(false); bLegend.focus(); return; }
       if (k === 'Escape' && S.expanded2 && !S.present && S.tour < 0 && panel.classList.contains('on')) { clearSelection(); return; }
@@ -4412,7 +4520,7 @@
       if (FLAT && k === 'Escape' && S.focus && !S.selected && !S.present && !S.expanded2 && S.tour < 0) { clearFilter(); return; }
       if ((k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && S.present && el.tagName !== 'BUTTON')) && (S.tour >= 0 || S.present)) { ev.preventDefault(); goStep(S.tour + 1); }
       else if ((k === 'ArrowLeft' || k === 'PageUp') && S.tour >= 0) { ev.preventDefault(); goStep(Math.max(0, S.tour - 1)); }
-      else if (k === 'Escape') { if (S.present) setPresent(false); else if (S.expanded2) setExplore(false); else if (S.tour >= 0) resetView(); else clearSelection(); }
+      else if (k === 'Escape') { if (S.present) setPresent(false); else if (S.expanded2) setExplore(false); else if (S.tour >= 0) leaveTour(); else clearSelection(); }
       else if (arrow && (el === host || at('.gx-svg'))) {
         ev.preventDefault();
         const node = el.closest('.gx-node,.gx-ghead,.gx-bandhead'), msg = el.closest('.gx-seq-msg');
@@ -4433,6 +4541,7 @@
         else if (key === 'v') setMenu(!menu.classList.contains('on'), true);
         else if (key === 'f' && !S.present) setExplore(!S.expanded2);
         else if (key === 'p' && G.steps.length) setPresent(!S.present);
+        else if (key === 't' && MANY) pickTour();
         else if (key === 'e' && id && M.get(id).children.length) toggle(id);
         else return;
         ev.preventDefault();
@@ -4539,10 +4648,10 @@
       /* tema: `setTheme("menta")`, `theme` (el nombre del que está puesto) y un selector que se monta donde se quiera */
       host, lang, setTheme, get theme() { return TX ? TX.name : null; },
       mountThemePicker(el, o) { return THM && el ? THM.picker(this, el, o) : null; },
-      safeArea, ready, diffReady, model: G, state: S, setExplore, resetView, focusNode,
+      safeArea, ready, diffReady, model: G, state: S, setExplore, resetView: () => resetView(), focusNode,
       setDirection: d => turn(d === 'down' ? 'down' : 'right'),
       expandTo: d => { dropFocus(); setDepthSet(d); return relayout({ fit: true }); },
-      toggle, reveal, select, goStep, showView, setPresent, trace, setMinimap: pickMini,
+      toggle, reveal, select, goStep, startTour, setEasy, showView, setPresent, trace, setMinimap: pickMini,
       /* interfaz: abrir la ayuda de atajos y volver a repartir la barra (tras cambiar a mano sus botones) */
       showHelp: on => setHelp(on !== false), refreshTools: placeTools,
       /* árbol y filtros: `filter(ids | n => bool, { label, prune })`, `clearFilter()`, `toggleDetail(id, on?)` */

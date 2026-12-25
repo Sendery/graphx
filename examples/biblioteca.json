@@ -1,0 +1,231 @@
+{
+  "title": "Préstamo entre bibliotecas",
+  "lang": "es",
+  "summary": "Una red ficticia de bibliotecas que se prestan libros entre sedes. El mapa enseña sus servicios, los datos que comparten y lo que pasa en la calle.",
+  "direction": "right",
+  "initialDepth": 1,
+  "levels": [
+    { "depth": 1, "label": "Servicio" },
+    { "depth": 2, "label": "Dentro" }
+  ],
+  "lanes": [
+    { "id": "lectores", "label": "Lectores y personal" },
+    { "id": "servicios", "label": "Servicios" },
+    { "id": "datos", "label": "Datos" },
+    { "id": "calle", "label": "En la calle" }
+  ],
+  "nodes": [
+    { "id": "web", "label": "Web y app", "kind": "app", "parent": "lectores", "summary": "Donde el lector busca, reserva y mira cuándo tiene que devolver." },
+    { "id": "mostrador", "label": "Mostrador", "kind": "user", "parent": "lectores", "summary": "El personal presta y recoge libros en cada sede." },
+    { "id": "buscador", "label": "Buscador", "kind": "service", "parent": "servicios", "summary": "Encuentra un título y dice en qué sedes hay ejemplares." },
+    { "id": "prestamos", "label": "Préstamos", "kind": "service", "parent": "servicios", "summary": "Todo lo que cambia el estado de un ejemplar pasa por aquí." },
+    { "id": "reglas", "label": "Reglas de préstamo", "kind": "module", "parent": "prestamos", "summary": "Cuántos libros, cuántos días y qué carnés pueden pedir a otra sede." },
+    { "id": "reservas", "label": "Cola de reservas", "kind": "queue", "parent": "prestamos", "summary": "Quién espera cada título, por orden de llegada." },
+    { "id": "devoluciones", "label": "Devoluciones", "kind": "module", "parent": "prestamos", "summary": "Cierra el préstamo y decide si el libro se queda o viaja." },
+    { "id": "rutas", "label": "Planificador de rutas", "kind": "job", "parent": "servicios", "summary": "Cada noche reparte los libros entre las paradas de la furgoneta." },
+    { "id": "avisos", "label": "Avisos", "kind": "service", "parent": "servicios", "summary": "Correos y mensajes: «tu libro ha llegado», «devuélvelo mañana»." },
+    { "id": "ejemplares", "label": "Ejemplares", "kind": "datastore", "parent": "datos", "summary": "Una fila por libro físico: dónde está y en qué estado." },
+    { "id": "carnes", "label": "Carnés", "kind": "datastore", "parent": "datos", "summary": "Lectores, su sede habitual y lo que tienen prestado." },
+    { "id": "eventos", "label": "Eventos de ejemplar", "kind": "queue", "parent": "datos", "summary": "«Reservado», «en camino», «devuelto»: lo que otros escuchan." },
+    { "id": "sedes", "label": "Ficha de sedes", "kind": "config", "parent": "datos", "summary": "Dirección, horario, aforo de estantería y parada de cada sede." },
+    { "id": "furgoneta", "label": "Furgoneta", "kind": "other", "parent": "calle", "summary": "Una vuelta al día por todas las sedes.", "icon": "truck", "iconStyle": "line" },
+    { "id": "buzon", "label": "Buzón de devolución", "kind": "other", "parent": "calle", "summary": "Lee la etiqueta del libro cuando cae dentro.", "icon": "inbox", "iconStyle": "line" },
+    { "id": "estanteria", "label": "Estantería de reservas", "kind": "other", "parent": "calle", "summary": "Donde el libro espera tres días a quien lo pidió.", "icon": "bookshelf", "iconStyle": "line" }
+  ],
+  "edges": [
+    { "id": "e-buscar", "from": "web", "to": "buscador", "label": "busca un título", "summary": "Texto libre: título, autor o ISBN." },
+    { "id": "e-donde", "from": "buscador", "to": "ejemplares", "label": "¿dónde hay uno?", "summary": "Lee la sede y el estado de cada ejemplar." },
+    { "id": "e-reservar", "from": "web", "to": "reservas", "label": "reserva", "summary": "El lector pide el libro y elige dónde recogerlo.", "emphasis": true },
+    { "id": "e-reglas", "from": "reservas", "to": "reglas", "label": "¿puede pedirlo?", "summary": "Comprueba el carné antes de guardar el sitio en la cola." },
+    { "id": "e-carne", "from": "reglas", "to": "carnes", "label": "lee el carné", "summary": "Préstamos abiertos, sanciones y sede habitual." },
+    { "id": "e-apartar", "from": "reservas", "to": "ejemplares", "label": "aparta un ejemplar", "summary": "El ejemplar pasa a «reservado» y nadie más puede llevárselo." },
+    { "id": "e-pub", "from": "prestamos", "to": "eventos", "label": "publica", "summary": "Cada cambio de estado sale como evento.", "animated": true },
+    { "id": "e-rutas", "from": "eventos", "to": "rutas", "label": "libro que viaja", "summary": "El planificador junta los traslados del día.", "animated": true },
+    { "id": "e-avisos", "from": "eventos", "to": "avisos", "label": "avisa", "summary": "El aviso sale cuando el libro ya está en la estantería.", "animated": true },
+    { "id": "e-paradas", "from": "rutas", "to": "sedes", "label": "lee las paradas", "summary": "Orden de las paradas y hueco en cada estantería." },
+    { "id": "e-hoja", "from": "rutas", "to": "furgoneta", "label": "hoja de ruta", "summary": "Qué libro sube en cada parada y dónde baja." },
+    { "id": "e-dejar", "from": "furgoneta", "to": "estanteria", "label": "deja el libro", "summary": "El personal lo escanea y queda a la espera del lector." },
+    { "id": "e-buzon", "from": "buzon", "to": "devoluciones", "label": "libro devuelto", "summary": "La etiqueta del libro llega en segundos, aunque la sede esté cerrada." },
+    { "id": "e-cerrar", "from": "devoluciones", "to": "ejemplares", "label": "cierra el préstamo", "summary": "El ejemplar vuelve a estar libre o pasa al siguiente de la cola." },
+    { "id": "e-prestar", "from": "mostrador", "to": "reglas", "label": "presta", "summary": "El mismo control que en la web, con el libro en la mano." },
+    { "id": "e-sedes-b", "from": "buscador", "to": "sedes", "label": "nombre y horario", "summary": "Para decir «Sede Norte, abierta hasta las 20:00»." }
+  ],
+  "flows": [
+    {
+      "id": "reserva",
+      "title": "Una reserva, de lunes a miércoles",
+      "participants": ["web", "reservas", "ejemplares", "rutas", "avisos"],
+      "messages": [
+        { "id": "r0", "kind": "phase", "label": "Lunes" },
+        { "id": "r1", "from": "web", "to": "reservas", "label": "reservar(libro, sede)" },
+        { "id": "r2", "from": "reservas", "to": "ejemplares", "label": "apartar ejemplar" },
+        { "id": "r3", "from": "reservas", "to": "web", "label": "«llega el miércoles»", "kind": "return" },
+        { "id": "r4", "kind": "phase", "label": "Martes por la noche" },
+        { "id": "r5", "from": "reservas", "to": "rutas", "label": "libro que viaja", "kind": "async" },
+        { "id": "r6", "kind": "phase", "label": "Miércoles" },
+        { "id": "r7", "from": "rutas", "to": "avisos", "label": "libro en la estantería", "kind": "async" },
+        { "id": "r8", "from": "avisos", "to": "web", "label": "«ya puedes recogerlo»", "kind": "async" }
+      ]
+    }
+  ],
+  "filters": [
+    {
+      "label": "Reserva y envío",
+      "nodes": ["web", "reservas", "reglas", "carnes", "ejemplares", "eventos", "rutas", "sedes", "furgoneta", "estanteria", "avisos"]
+    },
+    {
+      "label": "Sedes",
+      "nodes": ["buscador", "rutas", "sedes", "furgoneta", "estanteria", "buzon"]
+    }
+  ],
+  "tours": [
+    {
+      "id": "partes",
+      "title": "El mapa en cuatro pasos",
+      "question": "¿Qué partes hay y quién habla con quién?",
+      "summary": "De lo grande a lo pequeño, para quien llega nuevo.",
+      "filter": false,
+      "steps": [
+        {
+          "title": "Todo pasa entre cuatro zonas",
+          "depth": 1,
+          "body": "A la izquierda, quien pide y presta. En el centro, los servicios. Después, los datos que comparten y, al final, lo que ocurre en la calle. Una petición recorre el mapa en ese orden.",
+          "focus": {
+            "nodes": ["lectores", "servicios", "datos", "calle"]
+          }
+        },
+        {
+          "title": "Solo Préstamos cambia un ejemplar",
+          "depth": 2,
+          "select": "prestamos",
+          "body": "La web, el mostrador y el buzón terminan en la misma pieza. Así un libro nunca está libre en un sitio y prestado en otro.",
+          "focus": {
+            "nodes": ["web", "mostrador", "buzon", "prestamos"],
+            "edges": ["e-reservar", "e-prestar", "e-buzon"]
+          }
+        },
+        {
+          "title": "Los demás se enteran por eventos",
+          "depth": 1,
+          "body": "Préstamos publica lo que ha pasado y no sabe quién escucha. Avisos y el planificador de rutas reaccionan por su cuenta, y si uno se para, prestar sigue funcionando.",
+          "focus": {
+            "nodes": ["prestamos", "eventos", "rutas", "avisos"],
+            "edges": ["e-pub", "e-rutas", "e-avisos"]
+          }
+        },
+        {
+          "title": "Ahora, sigue un libro",
+          "depth": 1,
+          "body": "Ya conoces las zonas. Cambia de recorrido con la pregunta de arriba para ver una reserva de principio a fin, o pulsa una pieza y lee su detalle.",
+          "focus": {
+            "nodes": ["web", "ejemplares", "estanteria"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "reserva",
+      "title": "El viaje de un libro",
+      "question": "¿Qué pasa cuando reservo un libro de otra sede?",
+      "summary": "Un caso concreto, desde el clic hasta la estantería.",
+      "filter": "Reserva y envío",
+      "simple": { "question": "¿Cómo llega hasta mí un libro que está en otra biblioteca?" },
+      "steps": [
+        {
+          "title": "El lector pide y la cola guarda su sitio",
+          "body": "La reserva entra en la cola del título, no en la del ejemplar: vale el primero que quede libre en cualquier sede.",
+          "focus": {
+            "nodes": ["web", "reservas"],
+            "edges": ["e-reservar"]
+          },
+          "simple": { "title": "Pides la vez", "body": "Es como coger número en la panadería. No esperas una barra concreta, sino la primera que salga. Aquí esperas el primer libro libre, esté donde esté." }
+        },
+        {
+          "title": "Las reglas deciden antes de apartar nada",
+          "body": "Se lee el carné: préstamos abiertos, sanciones y sede habitual. Si algo falla, el lector lo sabe en la misma pantalla y ningún libro se mueve.",
+          "focus": {
+            "nodes": ["reservas", "reglas", "carnes"],
+            "edges": ["e-reglas", "e-carne"]
+          },
+          "simple": { "title": "Miran tu carné", "body": "Antes de preparar nada, alguien mira tu carné en el mostrador: si tienes demasiados libros en casa, te lo dice ya, y nadie carga con un libro para nada." }
+        },
+        {
+          "title": "El ejemplar queda apartado al momento",
+          "body": "Pasa a «reservado» en la misma operación. Es lo que evita que dos sedes prometan el mismo libro a la vez.",
+          "focus": {
+            "nodes": ["reservas", "ejemplares"],
+            "edges": ["e-apartar"]
+          },
+          "select": "ejemplares",
+          "simple": { "title": "Le ponen tu nombre", "body": "Como el pan que te guardan bajo el mostrador con un papelito: sigue en la tienda, pero ya nadie más se lo puede llevar." }
+        },
+        {
+          "title": "Por la noche se decide el viaje",
+          "body": "El planificador junta los traslados del día y los reparte entre las paradas de la furgoneta. Sale una hoja de ruta, no un viaje por libro.",
+          "focus": {
+            "nodes": ["eventos", "rutas", "sedes", "furgoneta"],
+            "edges": ["e-rutas", "e-paradas", "e-hoja"]
+          },
+          "simple": { "title": "Todo sube a la misma furgoneta", "body": "El reparto no sale por una sola barra. Espera a la noche, junta los pedidos de todos y hace una vuelta por todas las tiendas." }
+        },
+        {
+          "title": "El aviso sale cuando el libro ya está",
+          "body": "El lector recibe el mensaje al escanear el libro en la estantería, no al salir la furgoneta. Si la ruta se retrasa, nadie va en balde.",
+          "focus": {
+            "nodes": ["estanteria", "furgoneta", "avisos", "eventos"],
+            "edges": ["e-dejar", "e-avisos"]
+          },
+          "simple": { "title": "Te llaman cuando ya está", "body": "Te avisan cuando el pan está en el mostrador, no cuando sale del horno. Así no vas a buscarlo antes de tiempo." }
+        },
+        {
+          "title": "De lunes a miércoles, en una secuencia",
+          "view": "flow:reserva",
+          "body": "El mismo camino, con sus días. Lo único que hace esperar al lector es la furgoneta: el resto son segundos.",
+          "focus": {
+            "messages": ["r1", "r5", "r8"]
+          },
+          "simple": { "title": "Tres días, de principio a fin", "body": "El lunes pides, el martes por la noche se carga la furgoneta y el miércoles recoges. Casi todo el tiempo se va en el viaje, como con el pan." }
+        }
+      ]
+    },
+    {
+      "id": "nueva-sede",
+      "title": "Añadir una sede",
+      "question": "¿Qué hay que tocar para abrir una biblioteca nueva?",
+      "summary": "Dónde va lo nuevo, quién lo lee y qué falla si falta.",
+      "steps": [
+        {
+          "title": "Una sede nueva es una ficha, no código",
+          "select": "sedes",
+          "body": "Dirección, horario, hueco de estantería y parada. Ningún servicio lleva sedes escritas dentro: todos leen esta ficha.",
+          "focus": {
+            "nodes": ["sedes"]
+          }
+        },
+        {
+          "title": "Dos servicios la leen",
+          "body": "El buscador, para decir dónde está un libro y hasta qué hora abre. El planificador, para saber cuándo pasa la furgoneta y cuántos libros caben.",
+          "focus": {
+            "nodes": ["buscador", "rutas", "sedes"],
+            "edges": ["e-sedes-b", "e-paradas"]
+          }
+        },
+        {
+          "title": "Sin parada, el libro no llega nunca",
+          "body": "Es el olvido típico: la sede sale en el buscador y acepta reservas, pero la furgoneta no pasa. Rellena la parada antes de abrir la web.",
+          "focus": {
+            "nodes": ["rutas", "furgoneta", "estanteria"],
+            "edges": ["e-hoja", "e-dejar"]
+          }
+        },
+        {
+          "title": "En la sede solo se instala el buzón",
+          "body": "El buzón lee etiquetas y las manda; no guarda nada. Prueba uno devolviendo un libro con la puerta cerrada: tiene que quedar libre en segundos.",
+          "focus": {
+            "nodes": ["buzon"]
+          }
+        }
+      ]
+    }
+  ]
+}

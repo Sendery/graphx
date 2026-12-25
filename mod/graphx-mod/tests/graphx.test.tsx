@@ -46,6 +46,11 @@ function fakeServer(on: On, env: Record<string, string> = { TERM_PROGRAM: 'iTerm
     /* UML: el PlantUML de clases, y en JSON el diagrama de clases o la máquina de estados (por su título) */
     const umlOf = (t: unknown) => (/clases/i.test(String(t ?? '')) ? SCENES.uml : /estados/i.test(String(t ?? '')) ? SCENES.state : null)
     const sc = !src ? { v: 1, kind: 'empty' } : /tablero/i.test(String(src.spec?.title ?? '')) ? SCENES.panels : src.kind === 'paths' ? SCENES.tree : src.kind === 'plantuml' ? SCENES.plantuml : src.kind === 'spec' && umlOf(src.spec?.title) ? umlOf(src.spec?.title)! : /sequenceDiagram/.test(src.text ?? '') ? { ...SCENES.seq, tour: null, step: { at: -1, n: 0 } } : /gantt/.test(src.text ?? '') ? SCENES.gantt : SCENES.graph
+    /* varios recorridos del propio diagrama: el elegido, con sus pasos */
+    if (Array.isArray(src?.spec?.tours)) {
+      const own = src.spec.tours as { id?: string; title: string; question?: string; steps: { title: string }[] }[], pick = b?.guide?.pick ?? 0, i = b?.guide?.at ?? -1, t = own[pick]!
+      return { ...SCENES.graph, tours: own.map(o => ({ i: o.id, t: o.title, q: o.question, n: o.steps.length })), pick, tour: { t: t.title, steps: t.steps.map(x => ({ t: x.title, n: [], e: [] })), own: 1 }, step: i >= 0 ? { at: i, n: t.steps.length, t: t.steps[i]?.title } : undefined, seq }
+    }
     /* el paso del recorrido, como lo pondría el motor */
     const at = b?.guide?.at ?? -1
     const tour = (sc as { tour?: { steps: { t: string; b?: string }[] } | null }).tour
@@ -224,6 +229,29 @@ describe('herramientas', () => {
     expect((srv.last()?.board?.signs as { step?: number }[])[0]?.step).toBe(1)
     await $.tool.call({ tool: 'mcp__graphx-mod__guide', flow: 'f1', blast: 'api', owners: ['pagos'], timeline: '13:00' } as never)
     expect(srv.last()?.board?.view).toMatchObject({ flow: 'f1', blast: 'api', owners: ['pagos'], timeline: '13:00' })
+  })
+
+  test('guide elige entre los recorridos del diagrama, y R pasa al siguiente en el lienzo', async ($, on) => {
+    const srv = fakeServer(on)
+    await start($)
+    const tours = [{ id: 'partes', title: 'Las partes', question: '¿Qué hay?', steps: [{ title: 'Una' }, { title: 'Dos' }] }, { id: 'viaje', title: 'El viaje', question: '¿Cómo llega?', steps: [{ title: 'Sale' }, { title: 'Cruza' }, { title: 'Llega' }] }]
+    await $.tool.call({ tool: 'mcp__graphx-mod__show', spec: { nodes: [{ id: 'web' }], tours } } as never)
+    const guide = () => srv.last()?.board?.guide
+    expect(text(await $.tool.call({ tool: 'mcp__graphx-mod__guide', tour: 'viaje' } as never))).toContain('¿Cómo llega?')
+    expect(guide()).toMatchObject({ pick: 1, at: 0 })
+    await $.tool.call({ tool: 'mcp__graphx-mod__guide', go: 3 } as never)
+    expect(guide()).toMatchObject({ pick: 1, at: 2 })
+    await $.tool.call({ tool: 'mcp__graphx-mod__guide', tour: 1 } as never)
+    expect(guide()).toMatchObject({ pick: 0, at: 0 })
+    const ui = await $.ui.mount({ ...PANE(110, 32), surface: 'terminal' })
+    await ui.advance(1500)
+    await ui.key({ key: 'R', in: 'canvas' })
+    await ui.advance(400)
+    expect(guide()).toMatchObject({ pick: 1, at: 0 })
+    await ui.unmount()
+    /* con pasos de Claude, los del diagrama dejan de contar */
+    await $.tool.call({ tool: 'mcp__graphx-mod__guide', steps: [{ title: 'Solo este' }], go: 1 } as never)
+    expect(guide().pick).toBeUndefined()
   })
 
   test('signs añade, sustituye y quita carteles', async ($, on) => {

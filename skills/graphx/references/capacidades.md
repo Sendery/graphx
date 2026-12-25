@@ -107,6 +107,7 @@ Estos son los valores de `shape`. Las barras de Gantt y Sankey y las piezas de �
 | Qué | Cómo |
 |---|---|
 | Recorrido / presentación | spec `tour.steps: [{title, body_html, focus: {nodes, edges} \| {messages}, view, depth, expand, collapse, select}]`; en el mod, `guide.steps` (`title`, `body`, `nodes`, `edges`, `expand`, `depth`, `select`, `view: "flow:<id>"`, `signs`) y `present: true` |
+| Varios recorridos | raíz `tours: [{id, title, question, summary, filter, simple: {question}, steps}]`, a elegir por su pregunta; `filter`: el `label` de un filtro o `false`; `simple: {title, body}` en cada paso es la versión fácil. En el mod, `guide.tour: <id>`. Cómo escribirlos: [recorridos](recorridos.md) |
 | Carteles | `signs`: anclados a una pieza, sueltos o de un paso del recorrido; `banner` arriba. Tonos `info tip ok warn danger note` |
 | Foco y trazado | `guide.focus` (+ `prune`), `select`, `trace: {id, dir: up\|down}` (de qué depende / qué depende de ella), `depth`, `reset` |
 | Filtros con nombre | raíz `filters: [{label, query \| paths \| delta \| kinds \| nodes, prune}]`, `focus` inicial |

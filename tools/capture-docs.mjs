@@ -32,7 +32,7 @@ const P = {
   pipeline: page('examples/fx/pipeline-datos.json', 'pipeline'), k8s: page('examples/fx/kubernetes.json', 'k8s'), cicd: page('examples/fx/ci-cd.mmd', 'cicd'),
   almacen: page('examples/fx/almacen.json', 'almacen'), onboarding: page('examples/onboarding-proceso.json', 'onboarding'), radar: page('examples/warehouses-pr-radar.json', 'radar'),
   stack: page('examples/pr-review-stack-202.json', 'stack'),
-  blueprint: page('examples/axes/blueprint.json', 'blueprint'), wardley: page('examples/axes/wardley.json', 'wardley'), bucles: page('examples/systems/tienda.json', 'bucles'),
+  blueprint: page('examples/axes/blueprint.json', 'blueprint'), wardley: page('examples/axes/wardley.json', 'wardley'), bucles: page('examples/systems/tienda.json', 'bucles'), biblioteca: page('examples/biblioteca.json', 'biblioteca'),
   shapes: page('examples/mermaid/shapes.mmd', 'shapes'), sequence: page('examples/mermaid/sequence.mmd', 'sequence'), gantt: page('examples/mermaid/gantt.mmd', 'gantt'),
   sankey: page('examples/mermaid/sankey.mmd', 'sankey'), treemap: page('examples/mermaid/treemap.mmd', 'treemap'), git: page('examples/mermaid/git.mmd', 'git'),
   classd: page('examples/mermaid/class.mmd', 'classd'), er: page('examples/mermaid/er.mmd', 'er'),
@@ -104,6 +104,7 @@ const S = [
   { name: 'ej-blueprint', url: P.blueprint, sel: '.gx-stage' },
   { name: 'ej-wardley', url: P.wardley, sel: '.gx-stage' },
   { name: 'ej-bucles', url: P.bucles, sel: '.gx-stage' },
+  { name: 'ej-biblioteca', url: P.biblioteca, act: async p => { await p.click('.gx-tours [data-tour="1"]'); await p.waitForTimeout(900); await p.click('.gx-easy'); await p.click('.gx-tour [data-t="next"]'); await p.mouse.move(0, 0); }, wait: 1500, sel: '.gx-host', view: [1400, 1100] },
   /* UML */
   { name: 'uml-clases', url: P.umlClases, sel: '.gx-stage' }, { name: 'uml-componentes', url: P.umlComp, sel: '.gx-stage' }, { name: 'uml-estados', url: P.umlEstados, sel: '.gx-stage' },
   { name: 'uml-casos', url: P.umlCasos, sel: '.gx-stage' }, { name: 'uml-despliegue', url: P.umlDespliegue, sel: '.gx-stage' },

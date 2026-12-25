@@ -28,7 +28,7 @@ const page = (name, src) => {
   execFileSync(process.execPath, [path.join(ROOT, 'graphx-build.mjs'), path.resolve(ROOT, 'examples', src), '--mode', 'dev', '--lang', 'es', '--out', out], { stdio: 'ignore' });
   return pathToFileURL(out).href;
 };
-const PAGES = { pr: page('pr', 'pr-review-stack-202.json'), datos: page('datos', 'fx/software.json') };
+const PAGES = { pr: page('pr', 'pr-review-stack-202.json'), datos: page('datos', 'fx/software.json'), libros: page('libros', 'biblioteca.json') };
 
 let pass = 0, scope = ''; const fails = [];
 const ok = (c, msg) => { if (c) pass++; else { fails.push(`${scope} · ${msg}`); console.log(`  ✗ ${msg}`); } };
@@ -70,7 +70,7 @@ async function audit(t, what) {
     /* recortado por el desplazamiento de su propia caja (menú, panel, pestañas): se llega desplazando */
     const scrolled = e => { for (let a = e.parentElement; a && a !== host; a = a.parentElement) if (/auto|scroll|hidden/.test(getComputedStyle(a).overflow)) { const b = R(a), r = R(e); if (r.bottom > b.bottom + 1 || r.top < b.top - 1 || r.right > b.right + 1 || r.left < b.left - 1) return true; } return false; };
     for (const e of all) {
-      const over = compact ? '.gx-panel,.gx-legend,.gx-menu,.gx-own-pop,.gx-search' : e.closest('.gx-sticky') ? '.gx-panel,.gx-legend,.gx-menu,.gx-coach' : 'label';
+      const over = compact ? '.gx-panel,.gx-legend,.gx-menu,.gx-own-pop,.gx-search,.gx-tour-w .gx-tour-list' : e.closest('.gx-sticky') ? '.gx-panel,.gx-legend,.gx-menu,.gx-coach' : 'label';
       const r = R(e), text = (e.getAttribute('aria-label') || (e.labels && e.labels.length && e.labels[0].textContent) || e.textContent || e.getAttribute('title') || '').trim();
       if (!text) out.name.push(e.className || e.tagName);
       if (touch && !e.closest('.gx-pbody,.gx-dots') && !e.matches('input') && (r.height < 43.5 || r.width < 40)) out.small.push(`${id(e)} ${Math.round(r.width)}×${Math.round(r.height)}`);
@@ -244,6 +244,32 @@ async function touchOnly(t) {
   const h0 = await h(); await pull(grip, -140); ok(await h() > h0 * 1.3, 'subir el asa estira la hoja'); await pull(await p.locator('.gx-grip').boundingBox(), 640); ok(!await inst(() => q('.gx-panel').classList.contains('on')), 'bajarla la cierra');
 }
 
+/* --- varios recorridos: elegir uno por su pregunta, cambiar sin salir, la versión fácil y volver a lo que había --- */
+async function tours(t) {
+  const { p, inst, press, seen, how } = t, key = async k => { await p.keyboard.press(k); await p.waitForTimeout(140); };
+  const text = sel => p.locator(sel).first().innerText(), focused = sel => p.evaluate(s => document.activeElement.matches(s), sel), settle = () => p.waitForTimeout(450);
+  /* lo que señala el paso está en pantalla y no debajo de la caja, del filtro ni de los controles */
+  const clear = () => inst(() => { const R = e => e.getBoundingClientRect(), st = R(q('.gx-stage')), over = [...host.querySelectorAll('.gx-tour, .gx-stage [data-gx-float]')].filter(e => e.offsetParent && !e.contains(q('.gx-svg'))).map(R); return ((gx.model.steps[S.tour].focus || {}).nodes || []).filter(id => { const e = host.querySelector(`.gx-node[data-id="${id}"], [data-node="${id}"]`); if (!e) return false; const r = R(e), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2; return x < st.left || x > st.right || y < st.top || y > st.bottom || over.some(o => x > o.left && x < o.right && y > o.top && y < o.bottom); }); });
+  ok(await p.locator('.gx-tours [data-tour]').count() === 3, 'la lista de recorridos, a la vista'); await audit(t, 'lista de recorridos');
+  const before = await inst(() => [...S.els.keys()].sort().join());
+  if (how === 'keyboard') { await p.locator('[data-gx]').focus(); await key('t'); await key('ArrowDown'); ok(await focused('[data-tour="1"]'), 'T y ↓ llevan al segundo'); await key('Enter'); } else await press('.gx-tours [data-tour="1"]');
+  await settle();
+  ok(await inst(() => S.tour === 0 && S.tourIx === 1 && S.focus.label === 'Reserva y envío'), 'elegir una pregunta empieza su recorrido, en su filtro'); ok(!(await clear()).length, `lo que señala el paso queda a la vista (${await clear()})`); await audit(t, 'recorrido');
+  await p.evaluate(() => localStorage.removeItem('graphx:easy'));
+  const plain = await text('.gx-tour h3'); await press('.gx-easy'); ok(await text('.gx-tour h3') !== plain && await p.locator('.gx-easy').getAttribute('aria-pressed') === 'true' && await inst(() => S.tour === 0), '«Fácil» cambia el texto, no el paso');
+  if (how === 'keyboard') ok(await focused('.gx-easy'), 'y el foco se queda en el botón'); await audit(t, 'fácil');
+  await press('.gx-tour [data-t="next"]'); await settle(); const away = await clear(); ok(await inst(() => S.tour === 1) && (t.compact ? away.length < 3 : !away.length), `siguiente (fuera de la vista: ${away.join(', ') || 'nada'})`); /* en estrecho no baja del tamaño que se lee */
+  await press('.gx-tour-q'); ok(await seen('.gx-tour-w .gx-tour-list') && await p.locator('.gx-tour-q').getAttribute('aria-expanded') === 'true', 'la pregunta abre la lista');
+  ok(await inst(() => { const r = q('.gx-tour-w .gx-tour-list').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0; }), 'que cabe en la pantalla'); await audit(t, 'cambiar de recorrido');
+  if (how === 'keyboard') { ok(await focused('.gx-tour-w [aria-current]'), 'con el teclado se entra en ella'); await key('Escape'); ok(!await seen('.gx-tour-w .gx-tour-list') && await focused('.gx-tour-q') && await inst(() => S.tour === 1), 'Esc la cierra, no el recorrido'); await key('t'); await key('ArrowDown'); await key('Enter'); }
+  else { const b = await p.locator('.gx-tour h3').boundingBox(); if (how === 'mouse') await p.mouse.click(b.x + 4, b.y + b.height - 4); else await p.touchscreen.tap(b.x + 4, b.y + b.height - 4); await p.waitForTimeout(140); ok(!await seen('.gx-tour-w .gx-tour-list'), 'tocar fuera la cierra'); await press('.gx-tour-q'); await press('.gx-tour-w [data-tour="2"]'); }
+  await settle(); ok(await inst(() => S.tour === 0 && S.tourIx === 2 && S.focus.label === 'Sedes'), 'se cambia sin salir, y el filtro con él'); ok(!await seen('.gx-easy'), 'sin versión fácil, sin botón'); await audit(t, 'otro recorrido');
+  await press('.gx-tour [data-t="stop"]'); await settle(); ok(await inst(() => S.tour < 0 && !S.focus) && await inst(() => [...S.els.keys()].sort().join()) === before && await seen('.gx-tours'), 'al salir, el mapa de antes y la lista'); if (how === 'keyboard') ok(await p.evaluate(() => !!document.activeElement.closest('.gx-tour')), 'y el foco en ella');
+  await p.reload(); await p.waitForFunction(() => document.querySelector('[data-gx]') && document.querySelector('[data-gx]')._gx); await p.evaluate(() => document.querySelector('[data-gx]')._gx.ready); await p.waitForTimeout(250);
+  ok(await p.locator('.gx-easy').getAttribute('aria-pressed') === 'true', 'al volver a entrar se recuerda «Fácil»'); await press('.gx-easy'); ok(await p.locator('.gx-easy').getAttribute('aria-pressed') === 'false', 'y se quita desde la lista');
+  if (how === 'keyboard') { await p.locator('[data-gx]').focus(); await key('p'); await settle(); ok(await inst(() => S.present && S.tour === 0), 'P presenta'); await audit(t, 'presentación'); await key('t'); await key('ArrowDown'); await key('Enter'); await settle(); ok(await inst(() => S.present && S.tourIx === 1), 'y T cambia de recorrido sin salir de ella'); await key('Escape'); await settle(); ok(await inst(() => !S.present && S.tour < 0), 'Esc termina'); }
+}
+
 /* --- un diagrama estrecho dentro de una página ancha: manda el contenedor, no la ventana --- */
 async function container() {
   scope = 'incrustado'; console.log('· incrustado a 380 px en una página de 1440');
@@ -273,14 +299,15 @@ async function attached() {
   }
 }
 async function dark() {
-  for (const w of [1440, 390]) { scope = `oscuro ${w}`; console.log(`· oscuro a ${w} px`); const t = await open(PAGES.datos, w, w < 720 ? 'touch' : 'mouse', { colorScheme: 'dark' }); await audit(t, 'al abrir'); await t.press('.gx-view-b'); await t.p.waitForTimeout(250); await audit(t, 'con el menú'); await t.closeMenu(); await t.press('.gx-legend-b'); await t.p.waitForTimeout(250); await audit(t, 'con la leyenda'); await t.press('.gx-lg-h .gx-x'); await t.press('.gx-tour [data-t="next"]'); await audit(t, 'en el recorrido'); await t.ctx.close(); }
+  for (const w of [1440, 390]) { scope = `oscuro ${w}`; console.log(`· oscuro a ${w} px`); const t = await open(PAGES.datos, w, w < 720 ? 'touch' : 'mouse', { colorScheme: 'dark' }); await audit(t, 'al abrir'); await t.press('.gx-view-b'); await t.p.waitForTimeout(250); await audit(t, 'con el menú'); await t.closeMenu(); await t.press('.gx-legend-b'); await t.p.waitForTimeout(250); await audit(t, 'con la leyenda'); await t.press('.gx-lg-h .gx-x'); await t.press('.gx-tour [data-t="next"]'); await audit(t, 'en el recorrido'); await t.ctx.close();
+    const l = await open(PAGES.libros, w, w < 720 ? 'touch' : 'mouse', { colorScheme: 'dark' }); await audit(l, 'lista de recorridos'); await l.press('.gx-tours [data-tour="1"]'); await l.p.waitForTimeout(450); await l.press('.gx-easy'); await audit(l, 'versión fácil'); await l.press('.gx-tour-q'); await audit(l, 'cambiar de recorrido'); await l.ctx.close(); }
 }
 
 const widths = opt('--width') ? [+opt('--width')] : [1440, 820, 390], hows = opt('--only') ? [opt('--only')] : ['mouse', 'keyboard', 'touch'];
 const NAME = { mouse: 'ratón', keyboard: 'teclado', touch: 'dedo' }, OWN = { mouse: mouseOnly, keyboard: keyboardOnly, touch: touchOnly };
 for (const w of widths) for (const how of hows) {
   scope = `${w} ${NAME[how]}`; console.log(`· ${w} px con ${NAME[how]}`);
-  for (const [url, run] of [[PAGES.pr, controls], [PAGES.datos, effects], [PAGES.pr, OWN[how]]]) {
+  for (const [url, run] of [[PAGES.pr, controls], [PAGES.datos, effects], [PAGES.libros, tours], [PAGES.pr, OWN[how]]]) {
     const t = await open(url, w, how);
     try { await run(t); } catch (e) { ok(false, `${run.name}: ${e.message.split('\n').slice(0, 3).join(' ')} (${((e.stack || '').match(/verify-ui\.mjs:(\d+)/g) || []).slice(-2).join(' ')})`); if (SHOTS) await shot(t, 'fallo-' + run.name); }
     await t.ctx.close();
