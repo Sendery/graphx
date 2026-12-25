@@ -1,0 +1,262 @@
+{
+  "title": "La bahía de dos flotas",
+  "lang": "es",
+  "pack": "systems",
+  "summary": "Dos flotas inventadas pescan en la misma bahía. El mapa enseña las trampas en las que puede caer, dónde se puede intervenir y qué ve cada cual desde su sitio.",
+  "direction": "right",
+  "layout": {
+    "cycles": "order",
+    "backEdges": "route",
+    "trunks": false
+  },
+  "owners": {
+    "norte": {
+      "label": "Flota Norte",
+      "color": "#0969da",
+      "short": "N"
+    },
+    "sur": {
+      "label": "Flota Sur",
+      "color": "#8250df",
+      "short": "S"
+    }
+  },
+  "nodes": [
+    {
+      "id": "peces",
+      "label": "Peces en la bahía",
+      "kind": "stock",
+      "summary": "Miles de toneladas. Es lo que se estima, nadie lo ve.",
+      "confidence": 0.4,
+      "sources": [
+        "Campaña de muestreo de otoño (inventada)"
+      ]
+    },
+    {
+      "id": "cria",
+      "label": "Peces nuevos al año",
+      "kind": "flow",
+      "summary": "Cuantos menos quedan, menos nacen."
+    },
+    {
+      "id": "captura-n",
+      "label": "Captura de la flota Norte",
+      "kind": "flow",
+      "summary": "Toneladas a la semana.",
+      "owner": "norte"
+    },
+    {
+      "id": "captura-s",
+      "label": "Captura de la flota Sur",
+      "kind": "flow",
+      "summary": "Toneladas a la semana.",
+      "owner": "sur"
+    },
+    {
+      "id": "barcos-n",
+      "label": "Barcos del Norte",
+      "kind": "stock",
+      "summary": "Lo que se gana se invierte en más barcos.",
+      "owner": "norte"
+    },
+    {
+      "id": "barcos-s",
+      "label": "Barcos del Sur",
+      "kind": "stock",
+      "summary": "Lo que se gana se invierte en más barcos.",
+      "owner": "sur"
+    },
+    {
+      "id": "cuota",
+      "label": "Cuota por barco",
+      "kind": "rule",
+      "summary": "Un tope de toneladas desembarcadas, igual para todos los barcos."
+    },
+    {
+      "id": "patrones",
+      "label": "Patrones",
+      "kind": "actor",
+      "summary": "Deciden cada madrugada adónde ir y qué suben a bordo."
+    },
+    {
+      "id": "toneladas",
+      "label": "Toneladas desembarcadas",
+      "kind": "goal",
+      "summary": "El número que se publica cada diciembre.",
+      "statedPurpose": "que se pueda pescar aquí dentro de veinte años",
+      "observedPurpose": "desembarcar más que el año pasado"
+    },
+    {
+      "id": "inagotable",
+      "label": "«El mar siempre da más»",
+      "kind": "paradigm",
+      "summary": "Lo que se ha oído siempre en el muelle."
+    }
+  ],
+  "edges": [
+    {
+      "id": "cria-peces",
+      "from": "cria",
+      "to": "peces",
+      "kind": "inflow"
+    },
+    {
+      "id": "peces-cria",
+      "from": "peces",
+      "to": "cria",
+      "kind": "link",
+      "delay": "3 años"
+    },
+    {
+      "id": "captura-n-peces",
+      "from": "captura-n",
+      "to": "peces",
+      "kind": "outflow"
+    },
+    {
+      "id": "captura-s-peces",
+      "from": "captura-s",
+      "to": "peces",
+      "kind": "outflow"
+    },
+    {
+      "id": "captura-n-barcos-n",
+      "from": "captura-n",
+      "to": "barcos-n",
+      "kind": "link"
+    },
+    {
+      "id": "barcos-n-captura-n",
+      "from": "barcos-n",
+      "to": "captura-n",
+      "kind": "link"
+    },
+    {
+      "id": "captura-s-barcos-s",
+      "from": "captura-s",
+      "to": "barcos-s",
+      "kind": "link"
+    },
+    {
+      "id": "barcos-s-captura-s",
+      "from": "barcos-s",
+      "to": "captura-s",
+      "kind": "link"
+    },
+    {
+      "id": "barcos-n-barcos-s",
+      "from": "barcos-n",
+      "to": "barcos-s",
+      "kind": "link"
+    },
+    {
+      "id": "barcos-s-barcos-n",
+      "from": "barcos-s",
+      "to": "barcos-n",
+      "kind": "link"
+    },
+    {
+      "id": "cuota-captura-n",
+      "from": "cuota",
+      "to": "captura-n",
+      "kind": "link",
+      "polarity": "-"
+    },
+    {
+      "id": "cuota-patrones",
+      "from": "cuota",
+      "to": "patrones",
+      "kind": "link",
+      "label": "aprieta"
+    },
+    {
+      "id": "patrones-captura-n",
+      "from": "patrones",
+      "to": "captura-n",
+      "kind": "link",
+      "label": "desembarcan de noche"
+    },
+    {
+      "id": "toneladas-captura-s",
+      "from": "toneladas",
+      "to": "captura-s",
+      "kind": "targets"
+    },
+    {
+      "id": "inagotable-toneladas",
+      "from": "inagotable",
+      "to": "toneladas",
+      "kind": "targets"
+    }
+  ],
+  "loops": [
+    {
+      "edges": [
+        "captura-n-barcos-n",
+        "barcos-n-captura-n"
+      ],
+      "label": "el Norte crece"
+    },
+    {
+      "edges": [
+        "captura-s-barcos-s",
+        "barcos-s-captura-s"
+      ],
+      "label": "el Sur crece"
+    },
+    {
+      "edges": [
+        "cria-peces",
+        "peces-cria"
+      ],
+      "label": "la bahía se repone"
+    },
+    {
+      "edges": [
+        "barcos-n-barcos-s",
+        "barcos-s-barcos-n"
+      ],
+      "label": "la carrera de barcos"
+    }
+  ],
+  "tour": {
+    "title": "Qué se ve en este mapa",
+    "steps": [
+      {
+        "title": "Cada flota crece por su cuenta",
+        "body_html": "Más captura son más barcos y más barcos son más captura. Las dos flotas vacían la misma bahía y ninguna nota en su cuenta lo que queda.",
+        "focus": {
+          "nodes": [
+            "captura-n",
+            "barcos-n",
+            "captura-s",
+            "barcos-s",
+            "peces"
+          ]
+        }
+      },
+      {
+        "title": "La regla que se esquiva",
+        "body_html": "La cuota baja la captura y a la vez aprieta a los patrones, que desembarcan de noche. Abre la leyenda para ver esta trampa y las demás, con su salida.",
+        "focus": {
+          "nodes": [
+            "cuota",
+            "patrones",
+            "captura-n"
+          ]
+        }
+      },
+      {
+        "title": "Dónde empujar",
+        "body_html": "Cambiar el tamaño de la cuota es lo más fácil y lo que menos cambia. La meta y la idea de que el mar siempre da más están mucho más arriba en la lista de Meadows.",
+        "focus": {
+          "nodes": [
+            "toneladas",
+            "inagotable",
+            "cuota"
+          ]
+        }
+      }
+    ]
+  }
+}

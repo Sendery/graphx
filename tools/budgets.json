@@ -11,6 +11,7 @@
     "graphx-themes.min.js": [40, 16],
     "graphx-icons.min.js": [420, 155],
     "graphx-packs.min.js": [40, 14],
+    "graphx-systems.min.js": [22, 10],
     "graphx.min.css": [97, 20]
   },
   "pages": {

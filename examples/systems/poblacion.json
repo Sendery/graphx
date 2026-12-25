@@ -1,0 +1,97 @@
+{
+  "title": "Población",
+  "lang": "es",
+  "pack": "systems",
+  "summary": "El modelo clásico de Donella Meadows: una existencia con un bucle de nacimientos que refuerza y otro de muertes que equilibra. Crece o mengua según cuál de los dos manda.",
+  "direction": "right",
+  "layout": {
+    "cycles": "dfs"
+  },
+  "nodes": [
+    {
+      "id": "poblacion",
+      "label": "Población",
+      "kind": "stock",
+      "summary": "Cuánta gente hay en un momento dado."
+    },
+    {
+      "id": "nacimientos",
+      "label": "Nacimientos al año",
+      "kind": "flow",
+      "summary": "Población por fertilidad."
+    },
+    {
+      "id": "muertes",
+      "label": "Muertes al año",
+      "kind": "flow",
+      "summary": "Población por mortalidad."
+    },
+    {
+      "id": "fertilidad",
+      "label": "Fertilidad",
+      "kind": "variable",
+      "summary": "Nacimientos por persona y año."
+    },
+    {
+      "id": "mortalidad",
+      "label": "Mortalidad",
+      "kind": "variable",
+      "summary": "Muertes por persona y año."
+    }
+  ],
+  "edges": [
+    {
+      "id": "nacimientos-poblacion",
+      "from": "nacimientos",
+      "to": "poblacion",
+      "kind": "inflow"
+    },
+    {
+      "id": "muertes-poblacion",
+      "from": "muertes",
+      "to": "poblacion",
+      "kind": "outflow"
+    },
+    {
+      "id": "poblacion-nacimientos",
+      "from": "poblacion",
+      "to": "nacimientos",
+      "kind": "link"
+    },
+    {
+      "id": "poblacion-muertes",
+      "from": "poblacion",
+      "to": "muertes",
+      "kind": "link"
+    },
+    {
+      "id": "fertilidad-nacimientos",
+      "from": "fertilidad",
+      "to": "nacimientos",
+      "kind": "link"
+    },
+    {
+      "id": "mortalidad-muertes",
+      "from": "mortalidad",
+      "to": "muertes",
+      "kind": "link"
+    }
+  ],
+  "loops": [
+    {
+      "edges": [
+        "poblacion-nacimientos",
+        "nacimientos-poblacion"
+      ],
+      "label": "más gente, más nacimientos"
+    },
+    {
+      "edges": [
+        "poblacion-muertes",
+        "muertes-poblacion"
+      ],
+      "label": "más gente, más muertes",
+      "goal": "población cero, que es adonde empujan las muertes"
+    }
+  ]
+}

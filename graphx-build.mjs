@@ -467,6 +467,27 @@ if (LOOPS) {
   LOOPS.loops.filter(l => l.osc).forEach(l => warns.push(`${l.name}${l.label ? ` «${l.label}»` : ''}: equilibra con retraso, puede oscilar`));
   if (LOOPS.loops.length) console.log(`bucles: ${LOOPS.loops.map(l => `${l.name}${l.label ? ` «${l.label}»` : ''} (${l.nodes.join(' → ')})`).join(' · ')}${LOOPS.truncated ? ' · hay más (se cuentan los primeros)' : ''}`);
 }
+/* análisis de sistemas (graphx-systems.js): los campos se miran si están; trampas, palancas y acumulados, si el JSON los pide */
+{
+  const SYS = sandbox.GraphX.systems, using = PACK || SYS.wants(spec), r2 = v => Math.round(v * 100) / 100, name = new Map((spec.nodes || []).map(n => [n.id, n.label]));
+  for (const x of [...(spec.nodes || []), ...(spec.edges || [])]) {
+    const at = x.from != null ? `arista ${x.id}` : `nodo ${x.id}`;
+    if (using && typeof x.leverage === 'number' && !SYS.LEVELS.includes(x.leverage)) errors.push(`${at}: leverage ${x.leverage} no es un punto que se pueda asignar (${SYS.LEVELS.join(', ')}; el 7 y el 8 son bucles y el 1 no se ve en un dibujo)`);
+    for (const k of ['statedPurpose', 'observedPurpose']) if (using && x[k] != null && typeof x[k] !== 'string') errors.push(`${at}: ${k} debe ser un texto`);
+  }
+  const aggs = spec.aggregates;
+  if (aggs != null && !(Array.isArray(aggs) && aggs.every(a => a && typeof a.field === 'string'))) errors.push('aggregates debe ser una lista de { field, label, unit }');
+  else {
+    (aggs || []).forEach(a => { if (![...(spec.nodes || []), ...(spec.edges || [])].some(x => Number.isFinite(x[a.field]))) warns.push(`aggregates «${a.field}»: ninguna pieza ni arista lleva ese campo como número`); });
+    if (SYS.wants(spec)) {
+      const X = SYS.analyze(spec, { lang: 'es' });
+      X.warnings.filter(w => !w.startsWith('posible trampa')).forEach(w => warns.push(w));
+      X.aggregates.forEach(a => { if (a.nodes.length) console.log(`acumulado: ${a.label} ${r2(a.total)}${a.unit ? ' ' + a.unit : ''} (${a.nodes.map(id => name.get(id)).join(' → ')})`); });
+      X.traps.forEach(t => console.log(`posible trampa: ${t.name} — ${t.why}. Salida: ${t.out}`));
+      if (X.leverage.length) console.log(`dónde intervenir: ${X.leverage.map(g => `${g.level} ${g.name} (${g.items.length})`).join(' · ')}`);
+    }
+  }
+}
 warns.forEach(w => console.log('  ⚠ ' + w));
 if (opt('--json-out')) { fs.writeFileSync(opt('--json-out'), JSON.stringify(spec, null, 2)); console.log('json enriquecido →', opt('--json-out')); }
 errors.forEach(e => console.log('  ✗ ' + e));

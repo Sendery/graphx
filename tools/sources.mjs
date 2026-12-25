@@ -30,7 +30,9 @@ export const MODULES = [
   /* solo construye specs a partir de rutas: una página ya trae el suyo */
   { id: 'tree', file: 'graphx-tree.js', page: false },
   /* sin ningún efecto encendido, el motor no crea nada de este módulo */
-  { id: 'fx', file: 'graphx-fx.js', barrel: false, page: (spec, GraphX) => GraphX.fx.resolve(spec.fx) !== null },
+  { id: 'fx', file: 'graphx-fx.js', barrel: false, page: (spec, GraphX) => GraphX.fx.resolve(spec.fx) !== null || GraphX.systems.wants(spec) },
+  /* trampas, palancas y acumulados sobre los bucles de los efectos: solo si el JSON lo pide */
+  { id: 'systems', file: 'graphx-systems.js', needs: ['fx'], barrel: false, page: (spec, GraphX) => GraphX.systems.wants(spec) },
   { id: 'core', file: 'graphx.js', needs: ['shapes', 'layouts'], min: 'graphx.min.js', api: ['mount', 'mountAll', 'buildModel', 'withPack', 'resolveLink', 'safeColor', 'loadELK', 'uml', 'THEME_KEYS', 'version'] },
   /* los conversores: el ensamblador ya entrega el JSON convertido */
   { id: 'mermaid', file: 'graphx-mermaid.js', page: false, api: ['fromMermaid', 'mountMermaid', 'replaceMermaid', 'MermaidError', 'mermaidTypes'] },
@@ -50,7 +52,7 @@ const all = MODULES.filter(m => m.bundle !== false).map(m => m.id);
 export const PROFILES = {
   bundle: { file: 'graphx.bundle.min.js', elk: true, modules: all, about: 'motor completo · incluye ELK' },
   lite: { file: 'graphx.lite.min.js', elk: false, modules: all, about: 'motor sin ELK: lo carga bajo demanda desde jsDelivr (o desde GraphX.elkURL)' },
-  core: { file: 'graphx.core.min.js', elk: false, modules: all.filter(id => !['tree', 'fx', 'mermaid', 'plantuml', 'themes', 'panels'].includes(id)), about: 'solo el motor, las formas y los layouts propios; ELK bajo demanda' }
+  core: { file: 'graphx.core.min.js', elk: false, modules: all.filter(id => !['tree', 'fx', 'mermaid', 'plantuml', 'themes', 'panels', 'systems'].includes(id)), about: 'solo el motor, las formas y los layouts propios; ELK bajo demanda' }
 };
 
 /* ELK: la fuente intacta, su envoltorio perezoso y los algoritmos que se conservan (tools/elk-slim.mjs) */

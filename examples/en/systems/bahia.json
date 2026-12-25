@@ -1,0 +1,262 @@
+{
+  "title": "The bay with two fleets",
+  "lang": "en",
+  "pack": "systems",
+  "summary": "Two made-up fleets fish in the same bay. The map shows the traps it may fall into, where to intervene and what each party sees from where it stands.",
+  "direction": "right",
+  "layout": {
+    "cycles": "order",
+    "backEdges": "route",
+    "trunks": false
+  },
+  "owners": {
+    "norte": {
+      "label": "North fleet",
+      "color": "#0969da",
+      "short": "N"
+    },
+    "sur": {
+      "label": "South fleet",
+      "color": "#8250df",
+      "short": "S"
+    }
+  },
+  "nodes": [
+    {
+      "id": "peces",
+      "label": "Fish in the bay",
+      "kind": "stock",
+      "summary": "Thousands of tonnes. It is an estimate, nobody can see it.",
+      "confidence": 0.4,
+      "sources": [
+        "Autumn sampling campaign (made up)"
+      ]
+    },
+    {
+      "id": "cria",
+      "label": "New fish per year",
+      "kind": "flow",
+      "summary": "The fewer left, the fewer are born."
+    },
+    {
+      "id": "captura-n",
+      "label": "North fleet catch",
+      "kind": "flow",
+      "summary": "Tonnes per week.",
+      "owner": "norte"
+    },
+    {
+      "id": "captura-s",
+      "label": "South fleet catch",
+      "kind": "flow",
+      "summary": "Tonnes per week.",
+      "owner": "sur"
+    },
+    {
+      "id": "barcos-n",
+      "label": "North boats",
+      "kind": "stock",
+      "summary": "Earnings go into more boats.",
+      "owner": "norte"
+    },
+    {
+      "id": "barcos-s",
+      "label": "South boats",
+      "kind": "stock",
+      "summary": "Earnings go into more boats.",
+      "owner": "sur"
+    },
+    {
+      "id": "cuota",
+      "label": "Quota per boat",
+      "kind": "rule",
+      "summary": "A cap on tonnes landed, the same for every boat."
+    },
+    {
+      "id": "patrones",
+      "label": "Skippers",
+      "kind": "actor",
+      "summary": "Every morning they decide where to go and what to keep on board."
+    },
+    {
+      "id": "toneladas",
+      "label": "Tonnes landed",
+      "kind": "goal",
+      "summary": "The number published every December.",
+      "statedPurpose": "that people can still fish here in twenty years",
+      "observedPurpose": "landing more than last year"
+    },
+    {
+      "id": "inagotable",
+      "label": "“The sea always has more”",
+      "kind": "paradigm",
+      "summary": "What has always been said on the quay."
+    }
+  ],
+  "edges": [
+    {
+      "id": "cria-peces",
+      "from": "cria",
+      "to": "peces",
+      "kind": "inflow"
+    },
+    {
+      "id": "peces-cria",
+      "from": "peces",
+      "to": "cria",
+      "kind": "link",
+      "delay": "3 years"
+    },
+    {
+      "id": "captura-n-peces",
+      "from": "captura-n",
+      "to": "peces",
+      "kind": "outflow"
+    },
+    {
+      "id": "captura-s-peces",
+      "from": "captura-s",
+      "to": "peces",
+      "kind": "outflow"
+    },
+    {
+      "id": "captura-n-barcos-n",
+      "from": "captura-n",
+      "to": "barcos-n",
+      "kind": "link"
+    },
+    {
+      "id": "barcos-n-captura-n",
+      "from": "barcos-n",
+      "to": "captura-n",
+      "kind": "link"
+    },
+    {
+      "id": "captura-s-barcos-s",
+      "from": "captura-s",
+      "to": "barcos-s",
+      "kind": "link"
+    },
+    {
+      "id": "barcos-s-captura-s",
+      "from": "barcos-s",
+      "to": "captura-s",
+      "kind": "link"
+    },
+    {
+      "id": "barcos-n-barcos-s",
+      "from": "barcos-n",
+      "to": "barcos-s",
+      "kind": "link"
+    },
+    {
+      "id": "barcos-s-barcos-n",
+      "from": "barcos-s",
+      "to": "barcos-n",
+      "kind": "link"
+    },
+    {
+      "id": "cuota-captura-n",
+      "from": "cuota",
+      "to": "captura-n",
+      "kind": "link",
+      "polarity": "-"
+    },
+    {
+      "id": "cuota-patrones",
+      "from": "cuota",
+      "to": "patrones",
+      "kind": "link",
+      "label": "squeezes"
+    },
+    {
+      "id": "patrones-captura-n",
+      "from": "patrones",
+      "to": "captura-n",
+      "kind": "link",
+      "label": "land at night"
+    },
+    {
+      "id": "toneladas-captura-s",
+      "from": "toneladas",
+      "to": "captura-s",
+      "kind": "targets"
+    },
+    {
+      "id": "inagotable-toneladas",
+      "from": "inagotable",
+      "to": "toneladas",
+      "kind": "targets"
+    }
+  ],
+  "loops": [
+    {
+      "edges": [
+        "captura-n-barcos-n",
+        "barcos-n-captura-n"
+      ],
+      "label": "the North grows"
+    },
+    {
+      "edges": [
+        "captura-s-barcos-s",
+        "barcos-s-captura-s"
+      ],
+      "label": "the South grows"
+    },
+    {
+      "edges": [
+        "cria-peces",
+        "peces-cria"
+      ],
+      "label": "the bay recovers"
+    },
+    {
+      "edges": [
+        "barcos-n-barcos-s",
+        "barcos-s-barcos-n"
+      ],
+      "label": "the race for boats"
+    }
+  ],
+  "tour": {
+    "title": "What this map shows",
+    "steps": [
+      {
+        "title": "Each fleet grows on its own",
+        "body_html": "More catch means more boats and more boats mean more catch. Both fleets drain the same bay and neither feels in its own accounts what is left.",
+        "focus": {
+          "nodes": [
+            "captura-n",
+            "barcos-n",
+            "captura-s",
+            "barcos-s",
+            "peces"
+          ]
+        }
+      },
+      {
+        "title": "The rule people get around",
+        "body_html": "The quota lowers the catch and at the same time squeezes the skippers, who land at night. Open the legend to see this trap and the others, each with its way out.",
+        "focus": {
+          "nodes": [
+            "cuota",
+            "patrones",
+            "captura-n"
+          ]
+        }
+      },
+      {
+        "title": "Where to push",
+        "body_html": "Changing the size of the quota is the easiest thing and the one that changes least. The goal, and the idea that the sea always has more, sit much higher on Meadows’s list.",
+        "focus": {
+          "nodes": [
+            "toneladas",
+            "inagotable",
+            "cuota"
+          ]
+        }
+      }
+    ]
+  }
+}
