@@ -67,7 +67,7 @@ function offsetOf(el, stop) {
 export function createEngine(root, { log = () => { } } = {}) {
   const jsdomFile = path.join(root, 'server', 'vendor', 'jsdom.cjs');
   const bundleFile = path.join(root, 'viewer', 'vendor', 'graphx.bundle.min.js');
-  const iconsFile = path.join(root, 'viewer', 'vendor', 'graphx-icons.min.js');
+  const extraFiles = ['graphx-icons.min.js', 'graphx-packs.min.js'].map(f => path.join(root, 'viewer', 'vendor', f));
   const boardFile = path.join(root, 'viewer', 'board.js');
   if (!fs.existsSync(jsdomFile) || !fs.existsSync(bundleFile)) return null;
   const { JSDOM } = createRequire(import.meta.url)(jsdomFile);
@@ -77,7 +77,7 @@ export function createEngine(root, { log = () => { } } = {}) {
   w.HTMLCanvasElement.prototype.getContext = () => null;
   w.console.warn = () => { }; w.console.log = () => { };
   w.eval(fs.readFileSync(bundleFile, 'utf8'));
-  if (fs.existsSync(iconsFile)) w.eval(fs.readFileSync(iconsFile, 'utf8'));
+  extraFiles.filter(f => fs.existsSync(f)).forEach(f => w.eval(fs.readFileSync(f, 'utf8')));
   w.eval(fs.readFileSync(boardFile, 'utf8'));
   const { GraphX, GXBoard } = w;
   const rsvg = hasRsvg();
@@ -85,6 +85,8 @@ export function createEngine(root, { log = () => { } } = {}) {
   let inst = null, host = null, key = null, spec = null, type = null, warnings = [], error = null;
   let viewSeq = -1, guideSeq = -1, mountRev = 0, dataKey = null, uiKey = null, uiLang = 'es';
   let tokenCache = new Map();
+  /* el icono de la pieza o, con un pack de dominio, el de su tipo */
+  const iconOf = n => { const kinds = !n.icon && n.kind && inst.model.pack && inst.model.pack.nodeKinds; return n.icon || (kinds && Object.hasOwn(kinds, n.kind) && kinds[n.kind].icon) || null; };
   let timelineCache = null;
 
   async function mount(board) {
@@ -295,7 +297,7 @@ export function createEngine(root, { log = () => { } } = {}) {
       if (kids) o.k = kids;
       if (n.parent != null) o.p = n.parent;
       if (n.laneId) o.la = n.laneId;
-      if (n.kind) o.kd = n.kind; if (n.icon) o.ic = n.icon; if (n.iconColor) o.icc = colorOf(n.iconColor);
+      if (n.kind) o.kd = n.kind; const ic = iconOf(n); if (ic) o.ic = ic; if (n.iconColor) o.icc = colorOf(n.iconColor);
       if (n.shape) o.sh = n.shape;
       if (n.delta && n.delta !== 'unchanged') o.dl = n.delta;
       const c = paintOf(n.color, n.cvar); if (c) o.c = c;
@@ -422,7 +424,7 @@ export function createEngine(root, { log = () => { } } = {}) {
     const parts = (f.participants || []).map(id => {
       const n = M.get(id) || (spec.nodes || []).find(x => x.id === id) || { id, label: id };
       const o = { i: id, l: clip(n.label || id, 40) };
-      if (n.shape) o.sh = n.shape; if (n.kind) o.kd = n.kind; if (n.icon) o.ic = n.icon; if (n.iconColor) o.icc = colorOf(n.iconColor);
+      if (n.shape) o.sh = n.shape; if (n.kind) o.kd = n.kind; const ic = iconOf(n); if (ic) o.ic = ic; if (n.iconColor) o.icc = colorOf(n.iconColor);
       const c = colorOf(n.color); if (c) o.c = c;
       if (n.lane) o.box = n.lane;
       if (n.summary) o.sm = clip(plainMd(n.summary), 160);

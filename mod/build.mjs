@@ -3,8 +3,8 @@
  *
  *   node mod/build.mjs [--to <carpeta>] [--watch]
  *
- * Copia dist/graphx.bundle.min.js (el motor completo, con ELK) y graphx-icons.min.js (los iconos) al visor
- * del mod, en mod/graphx-mod/viewer/vendor/, que git ignora: el bundle se genera con
+ * Copia dist/graphx.bundle.min.js (el motor completo, con ELK), graphx-icons.min.js (los iconos) y
+ * graphx-packs.min.js (los packs de dominio) al visor del mod, en mod/graphx-mod/viewer/vendor/, que git ignora: el bundle se genera con
  * `node tools/build-dist.mjs`. Empaqueta jsdom (del node_modules del repo: `npm install`) en
  * server/vendor/jsdom.cjs, con el que el servidor monta GraphX sin navegador para el terminal, el
  * escritorio y las capturas.
@@ -25,7 +25,7 @@ const opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null
 const to = opt('--to') ? path.resolve(opt('--to').replace(/^~(?=\/|$)/, process.env.HOME)) : null;
 
 /* el motor completo y la biblioteca de iconos, que el bundle no lleva */
-const ENGINE = ['graphx.bundle.min.js', 'graphx-icons.min.js'];
+const ENGINE = ['graphx.bundle.min.js', 'graphx-icons.min.js', 'graphx-packs.min.js'];
 for (const f of ENGINE) if (!fs.existsSync(path.join(ROOT, 'dist', f))) { console.error(`✗ falta dist/${f}: ejecuta \`node tools/build-dist.mjs\``); process.exit(1); }
 const hashFile = path.join(ROOT, 'dist', 'SOURCE_HASH');
 const hash = fs.existsSync(hashFile) ? fs.readFileSync(hashFile, 'utf8').trim() : 'sin-hash';
