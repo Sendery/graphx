@@ -388,8 +388,8 @@ for (const f of spec.flows || []) {
   }
   f._mids = mids;
 }
-((spec.tour && spec.tour.steps) || []).forEach((st, i) => {
-  const w = `paso ${i + 1}`;
+const checkStep = (st, i, at) => {
+  const w = `${at}paso ${i + 1}`;
   const fo = st.focus || {};
   (fo.nodes || []).forEach(id => { if (!ids.has(id)) errors.push(`${w}: nodo desconocido ${id}`); });
   (fo.edges || []).forEach(id => { if (!eids.has(id)) errors.push(`${w}: arista desconocida ${id}`); });
@@ -404,6 +404,27 @@ for (const f of spec.flows || []) {
   const body = String(st.body_html || st.body || '').replace(/<[^>]+>/g, '');
   if (body.length < 80) warns.push(`${w}: explicación de ${body.length} caracteres — di qué pasa, qué viaja y qué lo dispara`);
   if (!(fo.nodes || []).length && !(fo.edges || []).length && !(fo.messages || []).length && st.depth == null) warns.push(`${w}: sin foco — el paso no señala nada en el dibujo`);
+};
+/* `tours` es una lista de recorridos; `tour`, uno solo. Los avisos de `tour` no llevan prefijo */
+if (spec.tours != null && !Array.isArray(spec.tours)) errors.push('tours: debe ser una lista de recorridos ({ title, question, steps })');
+const MANY = Array.isArray(spec.tours) && spec.tours.length > 0, TOURS = MANY ? spec.tours : spec.tour ? [spec.tour] : [];
+if (MANY && spec.tour) warns.push('tour y tours a la vez: manda tours y tour no se ve');
+TOURS.forEach((t, k) => {
+  const name = MANY ? `tours «${(t && (t.id || t.title)) || k + 1}»` : 'tour', at = MANY ? name + ', ' : '';
+  if (!t || typeof t !== 'object') return errors.push(`${name}: debe ser un objeto`);
+  const steps = t.steps || [];
+  steps.forEach((st, i) => checkStep(st, i, at));
+  if (MANY) {
+    if (!t.title) warns.push(`${name}: sin title`);
+    if (!steps.length) warns.push(`${name}: sin pasos (steps), no sale en la lista`);
+    if (t.id != null && TOURS.findIndex(x => x && x.id === t.id) < k) errors.push(`${name}: id repetido`);
+    if (t.filter != null && typeof t.filter !== 'boolean' && !(spec.filters || []).some((f, i) => f && f.label && (f.label === t.filter || i === t.filter))) errors.push(`${name}: el filtro «${t.filter}» no está en filters`);
+  } else if (t.filter != null) warns.push('tour: filter solo vale en tours');
+  /* la versión fácil: o la llevan todos los pasos, o el lector cae en el texto técnico a mitad de camino */
+  const easy = steps.filter(st => st.simple), bad = [t, ...steps].some(o => o.simple != null && typeof o.simple !== 'object');
+  if (bad) errors.push(`${name}: simple debe ser un objeto ({ title, body } en un paso, { question } en el recorrido)`);
+  if ((easy.length || t.simple) && easy.length < steps.length) warns.push(`${name}: sin simple en ${steps.length - easy.length} de ${steps.length} pasos (${steps.map((st, i) => (st.simple ? 0 : i + 1)).filter(Boolean).join(', ')}) — en modo fácil se ve ahí el texto técnico`);
+  if (easy.length && t.question && !(t.simple && t.simple.question)) warns.push(`${name}: pasos con simple, pero falta simple.question`);
 });
 (spec.flows || []).forEach(f => delete f._mids);
 
@@ -463,7 +484,7 @@ else {
   const orbital = (spec.fx?.skin || spec.fx?.preset || spec.fx) === 'orbital';
   /* el pie cuenta solo lo que hay, en el idioma del documento */
   const en = spec.lang === 'en', leaves = (spec.nodes || []).filter(n => !(spec.lanes || []).some(l => l.id === n.id));
-  const counts = [[leaves.length, en ? 'part' : 'pieza', en ? 'parts' : 'piezas'], [(spec.edges || []).length, en ? 'connection' : 'conexión', en ? 'connections' : 'conexiones'], [(spec.flows || []).length, en ? 'flow' : 'flujo', en ? 'flows' : 'flujos'], [((spec.tour && spec.tour.steps) || []).length, en ? 'tour step' : 'paso de recorrido', en ? 'tour steps' : 'pasos de recorrido']]
+  const counts = [[leaves.length, en ? 'part' : 'pieza', en ? 'parts' : 'piezas'], [(spec.edges || []).length, en ? 'connection' : 'conexión', en ? 'connections' : 'conexiones'], [(spec.flows || []).length, en ? 'flow' : 'flujo', en ? 'flows' : 'flujos'], [MANY ? TOURS.length : ((spec.tour && spec.tour.steps) || []).length, MANY ? (en ? 'tour' : 'recorrido') : en ? 'tour step' : 'paso de recorrido', MANY ? (en ? 'tours' : 'recorridos') : en ? 'tour steps' : 'pasos de recorrido']]
     .filter(([n]) => n).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`).join(' · ');
   out = `<!doctype html>
 <html lang="${spec.lang || 'es'}">
