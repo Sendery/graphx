@@ -1,0 +1,134 @@
+{
+  "title": "Booking a boat",
+  "lang": "en",
+  "pack": {
+    "name": "reservas",
+    "extends": "software",
+    "nodeKinds": {
+      "boat": {
+        "category": "resource",
+        "icon": "boat",
+        "label": "boat",
+        "describe": "a boat that is booked by slots"
+      },
+      "sensor": {
+        "category": "resource",
+        "icon": "gauge",
+        "label": "sensor"
+      }
+    },
+    "edgeKinds": {
+      "measures": {
+        "style": "dotted",
+        "blast": "forward",
+        "label": "measures",
+        "from": [
+          "sensor"
+        ],
+        "describe": "a periodic reading"
+      }
+    },
+    "icons": {
+      "boat": "M2 9.5h12l-2 4H4zM8 9.5V2.5M8 3l4 5H8"
+    }
+  },
+  "summary": "The booking site of a rowing club. It uses the software pack with two kinds of its own: the boat and the sensor that measures the current of the river.",
+  "direction": "right",
+  "nodes": [
+    {
+      "id": "web",
+      "label": "Calendar",
+      "kind": "ui",
+      "summary": "Slots of an hour and a half."
+    },
+    {
+      "id": "api",
+      "label": "Bookings",
+      "kind": "service",
+      "summary": "Decides whether a slot can be given."
+    },
+    {
+      "id": "bd",
+      "label": "Slots",
+      "kind": "datastore",
+      "summary": "Who, which boat and when."
+    },
+    {
+      "id": "avisos",
+      "label": "Cancellation notices",
+      "kind": "job",
+      "summary": "They go out as soon as the state of the river changes."
+    },
+    {
+      "id": "corriente",
+      "label": "Current sensor",
+      "kind": "sensor",
+      "summary": "One reading every ten minutes, at the bridge."
+    },
+    {
+      "id": "rio",
+      "label": "State of the river",
+      "kind": "service",
+      "summary": "Closes the slots above 1.2 m/s."
+    },
+    {
+      "id": "ocho",
+      "label": "Eight with cox",
+      "kind": "boat",
+      "summary": "It takes nine people who have passed the level."
+    },
+    {
+      "id": "skiff",
+      "label": "Single scull",
+      "kind": "boat",
+      "summary": "Only with the current below 0.6 m/s."
+    }
+  ],
+  "edges": [
+    {
+      "id": "web-api",
+      "from": "web",
+      "to": "api",
+      "kind": "http",
+      "label": "ask for a slot"
+    },
+    {
+      "id": "api-bd",
+      "from": "api",
+      "to": "bd",
+      "kind": "data"
+    },
+    {
+      "id": "corriente-rio",
+      "from": "corriente",
+      "to": "rio",
+      "kind": "measures"
+    },
+    {
+      "id": "api-rio",
+      "from": "api",
+      "to": "rio",
+      "kind": "rpc",
+      "label": "can we go out?"
+    },
+    {
+      "id": "rio-avisos",
+      "from": "rio",
+      "to": "avisos",
+      "kind": "event",
+      "label": "river closed"
+    },
+    {
+      "id": "api-ocho",
+      "from": "api",
+      "to": "ocho",
+      "kind": "dependency"
+    },
+    {
+      "id": "api-skiff",
+      "from": "api",
+      "to": "skiff",
+      "kind": "dependency"
+    }
+  ]
+}

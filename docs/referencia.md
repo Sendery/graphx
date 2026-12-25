@@ -27,6 +27,8 @@ graphx-shapes.js    las formas (rombos, tablas, barras de gantt, KPI, gauge, don
 graphx-fx.js        los efectos y los datos en vivo (§8): opcional, sin él todo funciona igual
 graphx-icons.js     569 iconos por áreas de conocimiento: opcional, el ensamblador incrusta solo los usados (§4.1)
 graphx-themes.js    los temas (§4): opcional, sin él `theme` solo admite tokens
+graphx-packs.js     los packs de dominio (§2.1), con sus vocabularios en packs/*.json: el ensamblador incrusta solo los tipos usados
+graphx-systems.js   el análisis de sistemas (§8.2.2): opcional, sobre los bucles de graphx-fx.js
 react/              componentes de React sobre las mismas formas (§7.1)
 dist/               versión compacta — ver §1.1 (se regenera con tools/build-dist.mjs)
 docs/               catálogo de assets, efectos clasificados, la página de demostración y los ejemplos, con capturas
@@ -37,6 +39,7 @@ examples/           pr-review-stack-202.json (73 piezas, 4 niveles)
                     gallery/                 (la galería: Mermaid frente a GraphX y el catálogo de formas en React)
                     fx/                      (los efectos: software, postmortem, pipeline de datos, Kubernetes, CI/CD en
                                               Mermaid, almacén, galería y la página de demostración; ver docs/ejemplos.md)
+                    packs/                   (uno por pack de dominio) · systems/ (bucles, trampas y dónde intervenir)
 tools/              verify.mjs (jsdom) · verify-mermaid.mjs · verify-shapes.mjs · verify-tree.mjs · verify-fx.mjs · snap-depth.mjs + snapshot-svg.mjs (rasterizar para mirar)
                     timeline.mjs (una tabla TSV/CSV → línea de tiempo) · capture-docs.mjs (capturas de docs/)
                     sources.mjs (la lista de módulos) · build-dist.mjs (compacta) · verify-dist.mjs (paridad y topes de
@@ -90,9 +93,9 @@ Mermaid (§7) o PlantUML (§7.5).
 | `dist/graphx.lite.min.js` | 798 (284) | lo mismo **sin ELK**: lo carga de jsDelivr la primera vez (admitido por la CSP de los artifacts de claude.ai). Cambia el origen con `GraphX.elkURL = '…'` antes de cargar. |
 | `dist/graphx.core.min.js` | 412 (141) | motor, formas y layouts propios, sin efectos, conversores ni árboles; ELK como en `lite` |
 | `dist/graphx.min.js` + `dist/graphx.min.css` | 200 (75) + 92 (18) | el motor suelto, si la página ya trae lo demás |
-| `dist/graphx-<módulo>.min.js` | icons 403 (147) · fx 124 (42) · panels 83 (34) · mermaid 77 (29) · shapes 66 (26) · plantuml 58 (21) · layouts 54 (22) · themes 35 (14) · visuals 18 (7) · tree 11 (5) | cada módulo; se engancha a `window.GraphX` |
+| `dist/graphx-<módulo>.min.js` | icons 403 (147) · fx 124 (42) · panels 83 (34) · mermaid 77 (29) · shapes 66 (26) · plantuml 58 (21) · layouts 54 (22) · themes 35 (14) · visuals 18 (7) · tree 11 (5) · systems 18 (8) · packs 32 (11) | cada módulo; se engancha a `window.GraphX` |
 | `dist/graphx-elk.min.js` | 1 242 (372) | ELK suelto. Define `window.ELK` y no evalúa nada hasta que un diagrama lo pide |
-| `dist/esm/*.mjs` | los mismos | un módulo ES por capacidad: `graphx/core`, `/shapes`, `/layouts`, `/panels`, `/tree`, `/fx`, `/mermaid`, `/plantuml`, `/themes`, `/icons`, `/visuals`, `/elk` |
+| `dist/esm/*.mjs` | los mismos | un módulo ES por capacidad: `graphx/core`, `/shapes`, `/layouts`, `/panels`, `/tree`, `/fx`, `/mermaid`, `/plantuml`, `/themes`, `/icons`, `/visuals`, `/packs`, `/systems`, `/elk` |
 | `dist/manifest.json` | | versión, huella de las fuentes, módulos de cada bundle y tamaño, gzip y sha256 de cada fichero |
 
 Con cualquiera de los bundles, una página solo necesita:
@@ -215,6 +218,8 @@ Sirven para enlazar vistas: abrir otro diagrama al entrar en una pieza, o guarda
 | | `fx` | efectos: un preset (`"vivid"`, `"neon"`…), un objeto o `false` — ver §8 |
 | | `statuses` | estados propios `{ "<clave>": { "label", "color" } }` — ver §4.1 |
 | | `legend` | `{ "edges": [{ "label", "style", "color", "rel", "head", "tail", "line" }], "kinds": { "<kind>": "etiqueta" }, "delta": false }` — ver §4.1 |
+| | `pack` | el vocabulario de un dominio: `software process systems business concept tree`, un `.json` propio o un objeto con `extends` — ver §2.1 |
+| | `loops` · `aggregates` · `systems` | bucles con nombre y meta (§8.2.1), acumulados y análisis de sistemas (§8.2.2) |
 | | `icons` | iconos propios `{ "<kind>": "<path 16×16>" }` o `{ "path", "fill": true }` — ver §4.1 |
 | | `theme` | colores del tema — ver §4 |
 | | `links` | `repo`, `sha`, `pr`, `jira` (base), `related[]` — ver §5 |
@@ -234,6 +239,9 @@ Sirven para enlazar vistas: abrir otro diagrama al entrar en una pieza, o guarda
 | | `rows` · `span` · `score` · `value` · `badge` · `avatar` · `head` | los datos que usa su forma (§7.1) |
 | | `maxRows` | en una tabla o una clase: cuántas filas se dibujan antes del «+N» (14 por defecto) |
 | | `frame` | en un contenedor: `dashed` · `dotted` — marco discontinuo (fronteras de C4, grupos de arquitectura) · `package` — la pestaña de un paquete de UML · `node` — el canto de un nodo de despliegue · `rounded` — esquinas muy redondeadas (un estado compuesto) |
+| | `sources` · `confidence` | de dónde sale (una lista de textos o `{ quote, ref }`) y cuánto te fías, de 0 a 1; se ven en el panel. También en las aristas |
+| | `category` | qué clase de cosa es si no encaja en un tipo del pack (§2.1). También en las aristas |
+| | `leverage` · `buffer` · `purpose` · `statedPurpose` · `observedPurpose` | análisis de sistemas (§8.2.2) |
 | | `heat` · `spark` · `unit` · `progress` · `alert` | datos que dibujan los efectos (§8): un valor para el mapa de calor, una serie, su unidad, el avance (0–1) y una alerta (`crit` `warn` `info` `ok`) |
 | | `change` · `good` · `min` · `max` · `target` · `thresholds` · `decimals` · `parts` | datos de `kpi`, `gauge`, `donut`, `bullet`, `dial` y `diverging` (§7.1) |
 | | `fill` · `textColor` | relleno y color de texto propios (como `color`, un color o `{ light, dark }`); el de un `classDef` de Mermaid |
@@ -244,7 +252,8 @@ Sirven para enlazar vistas: abrir otro diagrama al entrar en una pieza, o guarda
 | | `emphasis` | `hero` (una o dos, como mucho) · `normal` · `muted` |
 | | `delta` `color` `links` | |
 | | `rel` | una relación de UML, que pone las puntas y el trazo (§7.4): `generalization realization association navigable aggregation composition dependency usage include extend import provides requires containment` |
-| | `line` | el trazo: `solid` · `dashed` · `dotted` (por defecto, el de su `kind` o el de su `rel`) |
+| | `line` | el trazo: `solid` · `dashed` · `dotted` (por defecto, el de su `kind` o el de su `rel`). `style` es otro nombre para lo mismo |
+| | `polarity` · `delay` | signo y retraso de una relación causal (§8.2.1) |
 | | `stereotype` | «include», «use», «HTTPS»… delante de la etiqueta |
 | | `head` · `tail` | la punta de cada extremo: `arrow` (defecto en `head`), `none`, `triangle`, `diamond`, `odiamond`, `circle`, `cross`, `open`, `lollipop`, `socket`, `contain`, `square`, `one`, `zero-one`, `one-many`, `zero-many`, `many`, `half-top`, `half-bottom` |
 | | `headLabel` · `tailLabel` | texto junto a cada extremo (cardinalidades: `1`, `0..*`) |
@@ -266,6 +275,56 @@ Sirven para enlazar vistas: abrir otro diagrama al entrar en una pieza, o guarda
 | paso | `title` `body_html` | di **qué pasa, qué viaja y qué lo dispara** |
 | | `focus` | `{ "nodes": [], "edges": [] }` o `{ "messages": [] }` con `view` de flujo |
 | | `view` `depth` `expand` `collapse` `select` | todo opcional: el motor abre solo lo necesario para ver el foco |
+
+### 2.1 · Packs de dominio
+
+Un pack es el vocabulario de un dominio: qué tipos de pieza y de conexión hay, cómo se llaman, qué icono y qué trazo
+llevan y hacia dónde se propaga un fallo. También trae las reglas que un mapa de ese dominio tiene que cumplir.
+`pack` en la raíz lo elige; sin él rige el vocabulario de siempre y no se aplica ninguna regla.
+
+| `pack` | Para | Piezas | Conexiones |
+|---|---|---|---|
+| `software` | arquitectura, dependencias, PRs | las de siempre | las de siempre |
+| `process` | quién hace qué y en qué orden | `stage step decision event wait touchpoint artifact tool role` | `next handoff triggers produces uses`, y RACI: `responsible accountable consulted informed` |
+| `systems` | existencias, flujos y bucles (§8.2.2) | `stock flow variable cloud goal paradigm rule actor` | `inflow` (+) `outflow` (−) `pipe` `link` (+) `targets` (+) |
+| `business` | a quién sirve un negocio y qué lo mueve | `segment offer channel capability partner competitor metric rate lever goal cost revenue` | `offers reaches enables pays gives competes`, y con signo `drives` (+) `fills` (+) `drains` (−) `targets` (+) |
+| `concept` | mapas conceptuales y argumentos | `concept claim evidence question example` | `relates is-a part-of causes supports attacks example-of` |
+| `tree` | árbol de oportunidades, OKR, mapa de impacto | `outcome opportunity solution experiment objective key-result initiative goal actor impact deliverable` | `supports blocks` |
+
+El tipo se ve con su nombre, en el idioma del diagrama, en la tarjeta, el tooltip, el panel y la leyenda. El signo de
+una conexión sale de su tipo y `polarity` lo cambia (`null` lo quita). Lo que no encaja en ningún tipo lleva por
+`kind` una categoría (`actor unit resource activity artifact concept event state`) o `unmapped` con `category`.
+
+Para añadir tipos propios se parte de un pack con `extends`. Los tipos se mezclan por nombre y las reglas se suman:
+
+```json
+{ "pack": { "extends": "software",
+    "nodeKinds": { "sensor": { "category": "resource", "icon": "gauge", "label": { "es": "sensor", "en": "sensor" } } },
+    "edgeKinds": { "measures": { "style": "dotted", "blast": "forward", "label": { "es": "mide", "en": "measures" }, "from": ["sensor"] } } } }
+```
+
+| Campo del pack | Qué es |
+|---|---|
+| `nodeKinds.<tipo>` | `category` (obligatoria), `label`, `icon` (del motor, de la biblioteca o de `icons`), `describe` (qué cuenta como tal; sale al pasar por el tipo en el panel), `role` (qué papel tiene en un mapa de sistemas) |
+| `edgeKinds.<tipo>` | `label`, `style` (`solid dashed dotted`), `blast` (`back`, hacia quien depende; `forward`, hacia quien recibe; `both`), `polarity`, `delay`, `info`, `from` y `to` (tipos o categorías que une), `requireLabel` |
+| `icons` | dibujos propios, paths de 16×16 |
+| `nesting` | `{ "<tipo>": [tipos o categorías que admite dentro] }` |
+| `cardinality` | `[{ "edge", "side": "to" \| "from", "kinds", "min", "max" }]`: un solo `accountable` por paso, por ejemplo |
+| `trace` | `[{ "from", "to", "via" }]`: cada pieza de `from` tiene que llevar a una de `to`, por sus conexiones (solo las de `via`, si está) o por sus padres |
+| `bannedLabels` | etiquetas demasiado genéricas para aceptarlas |
+| `requireSources` | `true`: todo lleva `sources` |
+| `budget` | `{ "view": n }`: cuántas piezas caben en la vista inicial y en cada filtro |
+
+`pack` también admite la ruta de un `.json` propio, relativa al diagrama. Un pack mal escrito es un error y nombra el
+campo; un mapa que incumple una regla, un aviso que empieza por la pieza o la conexión.
+
+**Sin el ensamblador.** `graphx-build.mjs` resuelve el pack y mete en la página solo los tipos que usa el diagrama. En una
+página que monta por su cuenta hay dos formas: cargar `graphx-packs.min.js` después de GraphX (o `import 'graphx/packs'`),
+que trae los seis y admite nombre y `extends`, o pasar en `pack` el objeto ya resuelto, que no necesita el módulo
+(`GraphX.packs.resolve('process')`). Si solo llega el nombre y el módulo no está, el diagrama se dibuja sin pack y lo dice
+en la consola. `GraphX.packs.define({ name, … })` registra uno propio y `GraphX.packs.check(spec, pack)` pasa las reglas.
+
+Ejemplos: `examples/packs/` (en inglés, `examples/en/packs/`). Para pasar de un texto a un mapa, `skills/graphx/references/paquetes.md`.
 
 ---
 
@@ -876,7 +935,7 @@ Con `timeline.compare: ["conversion", "entrega"]` se superponen dos series de `v
 «✺ Impacto» en el panel (o `g.blast(id)`) dibuja qué deja de funcionar si esa pieza falla: anillos por salto
 con su recuento, las piezas teñidas por distancia (rojo, naranja, ámbar), pulsos en el sentido del fallo y, en
 el panel, cuántas piezas, cuántos saltos y qué equipos toca. En una llamada (`call`, `http`, `rpc`, `data`…) el
-fallo sube hacia quien llama; en un `event`, `queue` o `async` baja hacia quien consume. `fx.blast.mode`:
+fallo sube hacia quien llama; en un `event`, `queue` o `async` baja hacia quien consume; con un pack, lo dice el `blast` de cada tipo. `fx.blast.mode`:
 `auto` (eso), `callers`, `downstream` o `both`. Seleccionar otra pieza lo quita; `g.clearBlast()` también.
 
 ### 8.2.1 · Bucles de realimentación
@@ -893,6 +952,43 @@ centro (pasar por encima lo ilumina; un clic lo deja fijo), una línea en la ley
 los bucles en los que está. `loops: [{ edges: [ids], label, goal }]` en la raíz les pone nombre y meta.
 `graphx-build.mjs --check` los enumera y avisa de los que pueden oscilar y de los nombrados que no cierran.
 `fx.loops: false` lo apaga. Ejemplo: `examples/systems/tienda.json` (en inglés, `examples/en/systems/`).
+
+### 8.2.2 · Análisis de sistemas
+
+`graphx-systems.js` lee esos bucles como los lee Donella Meadows en *Thinking in Systems*. Es opcional y va dentro de los
+bundles; el ensamblador lo incluye cuando el JSON lo pide con `systems: true`, con `aggregates`, con un campo de los de
+abajo o con un pack que dé papel a las piezas (`systems` y `business`). `systems: false` lo apaga y
+`systems: { "traps": false, "leverage": false }` esconde una de las dos listas.
+
+- **Posibles trampas**, en la leyenda y en el panel de sus piezas, con su salida. Se reconocen por la forma del mapa, así que
+  son sospechas: si el sistema cae en ellas lo juzga quien lee. Al pulsar una se iluminan sus piezas.
+
+  | Trampa | Qué forma busca |
+  |---|---|
+  | resistencia a las políticas | varios B sobre la misma existencia con metas distintas (`goal` en `loops`, o una pieza `goal` que entra en el bucle) |
+  | desplazar la carga | dos B con el mismo síntoma, y uno debilita al otro |
+  | éxito para el exitoso | dos R sin piezas en común que se restan el uno al otro |
+  | deriva hacia el bajo rendimiento | una meta dentro del bucle que gobierna |
+  | escalada | un R que pasa por existencias de dueños distintos (`owner`) |
+  | tragedia de los comunes | varios dueños gastan una existencia y sus R no pasan por ella |
+  | esquivar las reglas | una regla empuja algo en un sentido y la respuesta de un actor, en el contrario |
+  | perseguir la meta equivocada | una meta con `statedPurpose` distinto de `observedPurpose` |
+
+- **Dónde intervenir**: los puntos de apalancamiento que hay en el mapa, del 2 (paradigmas) al 12 (parámetros), del más
+  eficaz al menos. El nivel sale del tipo de cada pieza; `leverage` en la pieza o la conexión lo cambia y `buffer: true`
+  marca una existencia que está para absorber golpes.
+- **Propósito**: `statedPurpose` y `observedPurpose` salen juntos en el panel.
+- **Ver como**, en el panel de un actor: ilumina con qué decide y sobre qué actúa, y cuenta lo que queda fuera de su vista.
+- **Acumulado**: `aggregates: [{ "field": "dias", "label": "Plazo", "unit": "días" }]` suma un campo numérico de piezas y
+  conexiones por el camino más largo, con el cálculo del camino crítico. El total va en la leyenda y lo que se lleva, en cada panel.
+- **Impacto con signo**: el radio de impacto dice si cada pieza sube (▲), baja (▼) o depende del camino (±) cuando sube la de
+  origen, y cuántos retrasos hay por medio (⧗).
+
+`--check` enumera trampas, puntos y acumulados sin convertirlos en avisos. Desde JS: `g.systems` (`traps`, `leverage`, `aggregates`,
+`show('trap:…')`) y `g.seeAs(id | null)`; sin montar nada, `GraphX.systems.analyze(spec)`. En una app con bundler,
+`import 'graphx/fx'` y `import 'graphx/systems'`.
+
+Ejemplos: `examples/systems/poblacion.json`, `inventario.json` y `bahia.json` (en inglés, `examples/en/systems/`).
 
 ### 8.3 · Equipos
 
@@ -1013,6 +1109,8 @@ npm i                                       # instala jsdom (solo para verificar
 node tools/verify.mjs examples/pr-review-stack-202.html      # 67 comprobaciones
 node tools/verify-fx.mjs                                     # los efectos (§8)
 node tools/verify-panels.mjs                                 # los paneles de datos (§8.6)
+node tools/verify-packs.mjs                                  # los packs de dominio y sus reglas (§2.1)
+node tools/verify-systems.mjs                                # trampas, dónde intervenir y acumulados (§8.2.2)
 node tools/verify-layout.mjs                                 # el layout del grafo, los ejes y el ajuste al lienzo
 node tools/snap-depth.mjs <página.html> 1 /tmp/d.svg [down]  # vuelca el SVG de un nivel (o la secuencia, si no hay grafo)
 node tools/snapshot-svg.mjs /tmp/d.svg /tmp/d.png light|dark # lo rasteriza con rsvg-convert

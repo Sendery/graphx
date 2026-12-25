@@ -141,7 +141,7 @@ el trazo y la leyenda. Ejemplos en `examples/uml/`.
 
 ## Bucles causales
 
-*Ejemplo: `examples/systems/tienda.json`.*
+*Ejemplos: `examples/systems/tienda.json` y, con trampas y dónde intervenir, `examples/systems/bahia.json`.*
 
 Cuando la pregunta es de dinámica («¿por qué no crecemos aunque vendemos más?», «¿por qué esto va a golpes?»), no de
 estructura. Si la persona no habla en esos términos, un grafo normal suele bastar: proponlo en una línea, no lo
@@ -151,7 +151,15 @@ impongas.
   entrega», no «Almacén»); cada arista con `polarity` y, si tarda, `delay` con el tiempo.
 - **Enriquecer** *(opcional)*: `loops` con `label` (qué hace el bucle, sin «R1» delante) y, en los que equilibran,
   `goal`; `--check` dice qué bucles salen y cuáles pueden oscilar: cuéntaselo a la persona, es un hallazgo.
+  Con `pack: "systems"` salen también las trampas de Meadows y los puntos donde intervenir ([paquetes](paquetes.md)).
 - **Recorrer**: un paso por bucle, del motor (R) a los frenos (B), con el retraso como final.
+
+## Proceso, negocio, árbol o argumento
+
+*Ejemplos: `examples/packs/`.*
+
+Cuando el tema no es software, elige un pack ([paquetes](paquetes.md)): da a cada pieza y conexión un tipo con nombre propio y
+comprueba lo que un mapa así tiene que cumplir. Si la fuente es un texto, cada pieza lleva su cita en `sources`.
 
 ## Ejes: cuando la posición significa algo
 

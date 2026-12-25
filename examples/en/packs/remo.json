@@ -1,0 +1,88 @@
+{
+  "title": "Getting new rowers to stay for a second year",
+  "lang": "en",
+  "pack": "tree",
+  "summary": "The opportunity tree of a rowing club: from the outcome it is after to this season’s tests. Everything being done leads somewhere.",
+  "direction": "down",
+  "layout": {
+    "mode": "tree"
+  },
+  "initialDepth": 3,
+  "nodes": [
+    {
+      "id": "siguen",
+      "label": "7 out of 10 stay for a second year",
+      "kind": "outcome",
+      "summary": "Today it is 4 out of 10.",
+      "sources": [
+        "Sign-ups and leavers of the last three seasons"
+      ],
+      "confidence": 0.8
+    },
+    {
+      "id": "frio",
+      "label": "“We never go out in winter”",
+      "kind": "opportunity",
+      "summary": "There are twelve outings on average from November to February.",
+      "parent": "siguen",
+      "sources": [
+        {
+          "quote": "I joined to row and I have spent two months in the gym",
+          "ref": "Interview 3 (fictional example)"
+        }
+      ],
+      "confidence": 0.7
+    },
+    {
+      "id": "grupo",
+      "label": "“I do not know anyone in the boat”",
+      "kind": "opportunity",
+      "summary": "Crews change every week.",
+      "parent": "siguen",
+      "confidence": 0.5
+    },
+    {
+      "id": "remoergo",
+      "label": "Rowing machine evenings in pairs",
+      "kind": "solution",
+      "summary": "With music and a shared score.",
+      "parent": "frio"
+    },
+    {
+      "id": "embalse",
+      "label": "Row on the reservoir instead of the river",
+      "kind": "solution",
+      "summary": "It is half an hour away and there is hardly ever a current.",
+      "parent": "frio"
+    },
+    {
+      "id": "fija",
+      "label": "The same crew for six weeks",
+      "kind": "solution",
+      "summary": "With a veteran in every boat.",
+      "parent": "grupo"
+    },
+    {
+      "id": "p-embalse",
+      "label": "Two Saturdays with a borrowed trailer",
+      "kind": "experiment",
+      "summary": "If more than eight people come, we rent one.",
+      "parent": "embalse"
+    },
+    {
+      "id": "p-fija",
+      "label": "One fixed crew in March",
+      "kind": "experiment",
+      "summary": "Its attendance is compared with the other three.",
+      "parent": "fija"
+    }
+  ],
+  "edges": [
+    {
+      "id": "remoergo-grupo",
+      "from": "remoergo",
+      "to": "grupo",
+      "kind": "supports"
+    }
+  ]
+}

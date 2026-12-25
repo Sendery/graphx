@@ -1,0 +1,31 @@
+{
+  "name": "tree",
+  "label": { "en": "Goal trees", "es": "Árboles de metas" },
+  "describe": { "en": "Outcome, opportunities, solutions and tests (opportunity solution tree); objective, key results and initiatives (OKR); or goal, actors, impacts and deliverables (impact map). Children sit under their parent, and every leaf must lead up to an outcome, an objective or a goal.", "es": "Resultado, oportunidades, soluciones y pruebas (árbol de oportunidades); objetivo, resultados clave e iniciativas (OKR); o meta, actores, impactos y entregables (mapa de impacto). Los hijos van dentro de su padre y toda hoja tiene que llevar a un resultado, un objetivo o una meta." },
+  "icons": { "flag": "M4 14V2.5h8l-2 3 2 3H4", "idea": "M6 11.5h4M6.5 13.5h3M8 2a4 4 0 0 0-2.4 7.2c.5.4.6.9.6 1.3h3.6c0-.4.1-.9.6-1.3A4 4 0 0 0 8 2z" },
+  "nodeKinds": {
+    "outcome": { "category": "state", "icon": "chart", "label": { "en": "outcome", "es": "resultado" }, "describe": { "en": "a measurable change in what people do", "es": "un cambio medible en lo que hace la gente" } },
+    "opportunity": { "category": "concept", "icon": "search", "label": { "en": "opportunity", "es": "oportunidad" }, "describe": { "en": "an unmet need, a pain or a wish, in their own words", "es": "una necesidad sin cubrir, una queja o un deseo, con sus palabras" } },
+    "solution": { "category": "activity", "icon": "idea", "label": { "en": "solution", "es": "solución" }, "describe": { "en": "something to build or change", "es": "algo que construir o cambiar" } },
+    "experiment": { "category": "activity", "icon": "test", "label": { "en": "assumption test", "es": "prueba" }, "describe": { "en": "the cheapest test of the riskiest assumption", "es": "la prueba más barata de la suposición más arriesgada" } },
+    "objective": { "category": "state", "icon": "flag", "label": { "en": "objective", "es": "objetivo" } },
+    "key-result": { "category": "state", "icon": "gauge", "label": { "en": "key result", "es": "resultado clave" }, "describe": { "en": "a number, where it starts and by when", "es": "un número, de dónde parte y para cuándo" } },
+    "initiative": { "category": "activity", "icon": "job", "label": { "en": "initiative", "es": "iniciativa" } },
+    "goal": { "category": "state", "icon": "flag", "label": { "en": "goal", "es": "meta" } },
+    "actor": { "category": "actor", "icon": "user", "label": { "en": "actor", "es": "actor" } },
+    "impact": { "category": "concept", "icon": "bell", "label": { "en": "impact", "es": "impacto" }, "describe": { "en": "a change in what an actor does", "es": "un cambio en lo que hace un actor" } },
+    "deliverable": { "category": "artifact", "icon": "package", "label": { "en": "deliverable", "es": "entregable" } }
+  },
+  "edgeKinds": {
+    "supports": { "style": "dashed", "blast": "back", "label": { "en": "supports", "es": "apoya" }, "describe": { "en": "a cross link: this also serves that", "es": "un enlace cruzado: esto también sirve a aquello" } },
+    "blocks": { "style": "dotted", "blast": "forward", "label": { "en": "blocks", "es": "bloquea" } }
+  },
+  "nesting": {
+    "outcome": ["opportunity"], "opportunity": ["opportunity", "solution"], "solution": ["experiment"],
+    "objective": ["key-result"], "key-result": ["initiative"],
+    "goal": ["actor"], "actor": ["impact"], "impact": ["deliverable"]
+  },
+  "trace": [{ "from": ["solution", "experiment", "initiative", "deliverable"], "to": ["outcome", "objective", "goal"], "via": ["supports"] }],
+  "bannedLabels": ["growth", "engagement", "improve the experience", "crecimiento", "mejorar la experiencia"],
+  "budget": { "view": 20 }
+}

@@ -1,0 +1,34 @@
+{
+  "name": "business",
+  "label": { "en": "Business and strategy", "es": "Negocio y estrategia" },
+  "describe": { "en": "Who the business serves, what it offers, how value and money move between it, its partners and its customers, and which metrics drive each other. Relations of kind drives carry a sign, so growth and loss loops are found on their own.", "es": "A quién sirve el negocio, qué ofrece, cómo se mueven el valor y el dinero entre él, sus socios y sus clientes, y qué métricas tiran unas de otras. Las relaciones drives llevan signo, así que los bucles de crecimiento y de pérdida salen solos." },
+  "icons": { "flag": "M4 14V2.5h8l-2 3 2 3H4" },
+  "nodeKinds": {
+    "segment": { "category": "actor", "icon": "user", "label": { "en": "customer segment", "es": "segmento" }, "describe": { "en": "a specific group with a need in common (\"families who buy bread every day\"), never \"users\"", "es": "un grupo concreto con una necesidad en común («familias que compran pan a diario»), nunca «usuarios»" } },
+    "offer": { "category": "concept", "icon": "shield", "label": { "en": "value proposition", "es": "propuesta de valor" }, "describe": { "en": "what a segment gets, phrased as the outcome for them", "es": "lo que se lleva un segmento, dicho como el resultado para él" } },
+    "channel": { "category": "unit", "icon": "mail", "label": { "en": "channel", "es": "canal" }, "describe": { "en": "how the offer reaches the segment", "es": "cómo llega la oferta al segmento" } },
+    "capability": { "category": "unit", "icon": "cpu", "label": { "en": "capability", "es": "capacidad" }, "describe": { "en": "something the business can do that the offer depends on", "es": "algo que el negocio sabe hacer y de lo que depende la oferta" } },
+    "partner": { "category": "actor", "icon": "external", "label": { "en": "partner", "es": "socio" }, "describe": { "en": "an outside organisation the business depends on", "es": "una organización de fuera de la que se depende" } },
+    "competitor": { "category": "actor", "icon": "search", "label": { "en": "competitor", "es": "competidor" }, "describe": { "en": "a named alternative the segment could choose", "es": "una alternativa con nombre que el segmento podría elegir" } },
+    "metric": { "category": "state", "role": "stock", "icon": "chart", "label": { "en": "metric", "es": "métrica" }, "describe": { "en": "a number you could read today: active subscriptions, cash, repeat customers", "es": "un número que se puede leer hoy: suscripciones activas, caja, clientes que repiten" } },
+    "rate": { "category": "activity", "role": "flow", "icon": "gauge", "label": { "en": "rate", "es": "ritmo" }, "describe": { "en": "a number per period that moves a metric: sign-ups per week, cancellations per month", "es": "un número por periodo que mueve una métrica: altas a la semana, bajas al mes" } },
+    "lever": { "category": "concept", "role": "variable", "icon": "key", "label": { "en": "lever", "es": "palanca" }, "describe": { "en": "a decision the business controls: price, opening hours, staff", "es": "una decisión que está en su mano: precio, horario, plantilla" } },
+    "goal": { "category": "state", "role": "goal", "icon": "flag", "label": { "en": "goal", "es": "objetivo" }, "describe": { "en": "a target a team steers toward", "es": "lo que persigue un equipo" } },
+    "cost": { "category": "resource", "icon": "cart", "label": { "en": "cost", "es": "coste" } },
+    "revenue": { "category": "resource", "icon": "card", "label": { "en": "revenue stream", "es": "fuente de ingresos" } }
+  },
+  "edgeKinds": {
+    "offers": { "style": "solid", "blast": "forward", "label": { "en": "offers", "es": "ofrece" }, "from": ["offer"], "to": ["segment"] },
+    "reaches": { "style": "solid", "blast": "forward", "label": { "en": "reaches", "es": "llega a" }, "from": ["channel"], "to": ["segment"] },
+    "enables": { "style": "solid", "blast": "forward", "label": { "en": "enables", "es": "hace posible" }, "from": ["capability", "partner"], "describe": { "en": "if the source fails, so does the target", "es": "si falla el origen, falla el destino" } },
+    "pays": { "style": "solid", "blast": "back", "label": { "en": "pays", "es": "paga" }, "describe": { "en": "a tangible exchange: money, goods, contracts; the label says what is paid", "es": "un intercambio tangible: dinero, género, contratos; la etiqueta dice qué se paga" } },
+    "gives": { "style": "dashed", "blast": "back", "label": { "en": "gives", "es": "aporta" }, "describe": { "en": "an intangible exchange: knowledge, trust, recommendations; the label says what is given", "es": "un intercambio intangible: conocimiento, confianza, recomendaciones; la etiqueta dice qué se aporta" } },
+    "competes": { "style": "dotted", "blast": "both", "label": { "en": "competes with", "es": "compite con" }, "from": ["competitor", "offer"] },
+    "drives": { "style": "dashed", "blast": "forward", "polarity": "+", "info": true, "label": { "en": "drives", "es": "impulsa" }, "describe": { "en": "more of the source means more of the target; set polarity \"-\" when it means less", "es": "más del origen es más del destino; con polarity \"-\" cuando es menos" } },
+    "fills": { "style": "solid", "blast": "forward", "polarity": "+", "label": { "en": "adds to", "es": "suma a" }, "from": ["rate"], "to": ["metric"] },
+    "drains": { "style": "solid", "blast": "forward", "polarity": "-", "label": { "en": "subtracts from", "es": "resta a" }, "from": ["rate"], "to": ["metric"] },
+    "targets": { "style": "dotted", "blast": "forward", "polarity": "+", "info": true, "label": { "en": "sets the goal", "es": "fija la meta" }, "from": ["goal"] }
+  },
+  "bannedLabels": ["users", "customers", "market", "growth", "revenue", "strategy", "value", "business", "product", "usuarios", "clientes", "mercado", "crecimiento", "ingresos", "estrategia", "valor", "negocio", "producto"],
+  "budget": { "view": 18 }
+}

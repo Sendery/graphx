@@ -1,6 +1,6 @@
 /* El motor: `import { mount } from 'graphx/core'`. Los estilos van aparte (`graphx/graphx.css`) y ELK se carga de
    jsDelivr la primera vez que un grafo lo necesita, salvo que se importe `graphx/elk`. */
-import type { GraphXEdge, GraphXFx, GraphXInstance, GraphXMessage, GraphXMountOptions, GraphXShapeNode, GraphXEffects, GraphXInsightsConfig } from '../react/index.js';
+import type { GraphXEdge, GraphXFx, GraphXInstance, GraphXMessage, GraphXMountOptions, GraphXShapeNode, GraphXEffects, GraphXInsightsConfig, GraphXPack } from '../react/index.js';
 export type * from '../react/index.js';
 
 export type GraphXColor = string | { light?: string; dark?: string };
@@ -49,6 +49,12 @@ export interface GraphXSpec {
   fx?: GraphXFx;
   effects?: GraphXEffects | false;
   insights?: boolean | GraphXInsightsConfig;
+  /** Pack de dominio: el objeto resuelto, o un nombre o `extends` si está `graphx/packs`. */
+  pack?: string | GraphXPack;
+  loops?: { edges: string[]; label?: string; goal?: string; type?: 'R' | 'B' }[];
+  /** Análisis de sistemas (`graphx/systems`): se enciende solo si el JSON trae algo que analizar. */
+  systems?: boolean | { traps?: boolean; leverage?: boolean };
+  aggregates?: { field: string; label?: string; unit?: string }[];
   [key: string]: unknown;
 }
 
@@ -57,6 +63,8 @@ export declare function mount(host: HTMLElement, spec: GraphXSpec, opts?: GraphX
 /** Monta todos los `[data-gx]` de `root` (por defecto, el documento). */
 export declare function mountAll(root?: ParentNode): GraphXInstance[];
 export declare function buildModel(spec: GraphXSpec): { warn: string[]; maxDepth: number; roots: string[]; [key: string]: unknown };
+/** El JSON con su pack resuelto y aplicado (trazo, signo y retraso de cada conexión). Sin pack, el mismo objeto. */
+export declare function withPack<T extends object>(spec: T): T;
 export declare function resolveLink(link: GraphXLink, ctx?: unknown): unknown;
 export declare function safeColor(value: string): string | null;
 /** La clase ELK: la incluida en la página o la que se descarga. Con `big`, la que calcula en un worker, si se puede. */

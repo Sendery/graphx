@@ -1,0 +1,32 @@
+{
+  "name": "process",
+  "label": { "en": "Process", "es": "Proceso" },
+  "describe": { "en": "Work that moves between people or teams: stages, steps, decisions, what each step produces and who hands what to whom. Lanes are the roles or teams.", "es": "Trabajo que pasa de una persona o un equipo a otro: etapas, pasos, decisiones, lo que produce cada paso y quién entrega qué a quién. Los carriles son los papeles o los equipos." },
+  "icons": { "hourglass": "M4.5 2.5h7M4.5 13.5h7M5.5 2.5v2.2L8 8l-2.5 3.3v2.2M10.5 2.5v2.2L8 8l2.5 3.3v2.2" },
+  "nodeKinds": {
+    "stage": { "category": "unit", "icon": "folder", "label": { "en": "stage", "es": "etapa" }, "describe": { "en": "a phase that groups steps; name it by its outcome (\"Accounts ready\"), not \"Phase 2\"", "es": "una fase que agrupa pasos; se nombra por su resultado («Cuentas listas»), no «Fase 2»" } },
+    "step": { "category": "activity", "icon": "function", "label": { "en": "step", "es": "paso" }, "describe": { "en": "one action someone does; verb and object (\"Create the member record\")", "es": "una acción que hace alguien; verbo y objeto («Dar de alta la ficha»)" } },
+    "decision": { "category": "activity", "icon": "branch", "label": { "en": "decision", "es": "decisión" }, "describe": { "en": "a choice that sends the work down different paths; phrase it as the question", "es": "una elección que manda el trabajo por caminos distintos; se escribe como la pregunta" } },
+    "event": { "category": "event", "icon": "bell", "label": { "en": "event", "es": "evento" }, "describe": { "en": "something that happens and starts or ends work (\"Order received\")", "es": "algo que ocurre y empieza o termina el trabajo («Pedido recibido»)" } },
+    "wait": { "category": "state", "icon": "hourglass", "label": { "en": "wait", "es": "espera" }, "describe": { "en": "time in which nothing moves; say what is awaited and for how long", "es": "tiempo en el que no se mueve nada; se dice qué se espera y cuánto" } },
+    "touchpoint": { "category": "event", "icon": "ui", "label": { "en": "touchpoint", "es": "momento" }, "describe": { "en": "a moment the customer lives directly", "es": "un momento que el cliente vive en persona" } },
+    "artifact": { "category": "artifact", "icon": "doc", "label": { "en": "artifact", "es": "entregable" }, "describe": { "en": "a document, record or physical thing a step produces or needs", "es": "un documento, un registro o un objeto que un paso produce o necesita" } },
+    "tool": { "category": "resource", "icon": "app", "label": { "en": "tool", "es": "herramienta" }, "describe": { "en": "a system or tool a step uses", "es": "un sistema o una herramienta que usa un paso" } },
+    "role": { "category": "actor", "icon": "user", "label": { "en": "role", "es": "papel" }, "describe": { "en": "a person or team, when roles are nodes rather than lanes", "es": "una persona o un equipo, cuando los papeles son piezas y no carriles" } }
+  },
+  "edgeKinds": {
+    "next": { "style": "solid", "blast": "forward", "label": { "en": "then", "es": "después" }, "from": ["activity", "event", "state", "stage"], "to": ["activity", "event", "state", "stage"], "describe": { "en": "order inside one lane", "es": "el orden dentro de un carril" } },
+    "handoff": { "style": "dashed", "blast": "forward", "label": { "en": "hands over", "es": "entrega" }, "describe": { "en": "work or information crossing to another role; the label says what is handed over", "es": "trabajo o información que pasa a otro papel; la etiqueta dice qué se entrega" } },
+    "triggers": { "style": "dotted", "blast": "forward", "label": { "en": "triggers", "es": "dispara" }, "from": ["event", "activity", "stage"], "describe": { "en": "an event or step that starts another", "es": "un evento o un paso que pone en marcha otro" } },
+    "produces": { "style": "solid", "blast": "forward", "label": { "en": "produces", "es": "produce" }, "to": ["artifact"], "describe": { "en": "a step creates an artifact", "es": "un paso crea un entregable" } },
+    "uses": { "style": "solid", "blast": "back", "label": { "en": "uses", "es": "usa" }, "to": ["artifact", "resource"], "describe": { "en": "a step needs an artifact or a tool; without it the step stalls", "es": "un paso necesita un entregable o una herramienta; sin ella se para" } },
+    "responsible": { "style": "dotted", "blast": "back", "label": { "en": "responsible (R)", "es": "responsable (R)" }, "from": ["actor"], "to": ["activity"] },
+    "accountable": { "style": "dotted", "blast": "back", "label": { "en": "accountable (A)", "es": "rinde cuentas (A)" }, "from": ["actor"], "to": ["activity"] },
+    "consulted": { "style": "dotted", "blast": "back", "label": { "en": "consulted (C)", "es": "se le consulta (C)" }, "from": ["actor"], "to": ["activity"] },
+    "informed": { "style": "dotted", "blast": "back", "label": { "en": "informed (I)", "es": "se le informa (I)" }, "from": ["actor"], "to": ["activity"] }
+  },
+  "nesting": { "stage": ["stage", "activity", "event", "state", "artifact", "resource"], "step": ["step", "artifact"] },
+  "cardinality": [{ "edge": "accountable", "side": "to", "kinds": ["step", "decision"], "max": 1 }],
+  "bannedLabels": ["process", "step", "task", "handoff", "review", "approval", "phase", "stage", "misc", "stuff", "other", "proceso", "paso", "tarea", "revisión", "aprobación", "fase", "etapa", "varios", "otros"],
+  "budget": { "view": 18 }
+}

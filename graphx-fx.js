@@ -83,11 +83,13 @@
     es: { sPct: 'completado', sDone: 'entregado', sLat: 'de latencia', sRetry: n => n + (n === 1 ? ' reintento' : ' reintentos'), sErr: 'Falla', sQueue: 'en cola', sOf: 'de', ageNow: 'ahora mismo', age: t => 'hace ' + t, stale: 'dato atrasado',
       crit: 'Camino crítico', critT: 'La cadena más larga: acortar otra cosa no adelanta el final', cmpB: 'Antes', cmpA: 'Después', cmpT: 'Comparar antes y después', was: 'antes', proto: 'Protocolos', owners: 'Equipos', ownersT: 'Filtrar y marcar por equipo', noOwner: 'Sin equipo', colorOwn: 'Colorear por equipo', clear: 'Limpiar', owner: 'Equipo',
       loops: 'Bucles', loopR: 'refuerza', loopB: 'equilibra', loopGoal: 'meta', loopOsc: 'equilibra con retraso: puede oscilar', loopsT: 'Bucles de realimentación: R refuerza, B equilibra', loopsMore: 'hay más bucles de los que se enseñan',
+      sg: { up: 'sube', down: 'baja', mixed: 'depende del camino' }, late: 'llega con retraso', sgK: x => `Si «${x}» sube: ▲ sube, ▼ baja, ± depende del camino, ⧗ con retraso`,
       blast: 'Impacto', blastT: 'Radio de impacto: qué deja de funcionar si esto falla', blastH: 'Radio de impacto', hop: 'salto', hops: 'saltos', affected: 'piezas afectadas',
       teams: 'equipos', unblast: 'Quitar el impacto', origin: 'origen', tlPlay: 'Reproducir la línea de tiempo', tlPause: 'Pausa', total: 'Actividad total', now: 'ahora', play: 'Flujo', playT: 'Recorrer el flujo: una onda sale de los orígenes y sigue las conexiones', stop: 'Detener', heat: 'Calor', progress: 'Progreso', trend: 'Serie', min: 'mín', max: 'máx', last: 'último', flow: 'flujo · partículas según el caudal', alert: { crit: 'Crítico', warn: 'Atención', info: 'Aviso', ok: 'Correcto' } },
     en: { sPct: 'complete', sDone: 'delivered', sLat: 'latency', sRetry: n => n + (n === 1 ? ' retry' : ' retries'), sErr: 'Failing', sQueue: 'queued', sOf: 'of', ageNow: 'just now', age: t => t + ' ago', stale: 'stale data',
       crit: 'Critical path', critT: 'The longest chain: shortening anything else does not bring the end forward', cmpB: 'Before', cmpA: 'After', cmpT: 'Compare before and after', was: 'was', proto: 'Protocols', owners: 'Teams', ownersT: 'Filter and mark by team', noOwner: 'No team', colorOwn: 'Color by team', clear: 'Clear', owner: 'Team',
       loops: 'Loops', loopR: 'reinforcing', loopB: 'balancing', loopGoal: 'goal', loopOsc: 'balancing with a delay: may oscillate', loopsT: 'Feedback loops: R reinforces, B balances', loopsMore: 'there are more loops than shown',
+      sg: { up: 'goes up', down: 'goes down', mixed: 'depends on the path' }, late: 'arrives late', sgK: x => `If “${x}” goes up: ▲ goes up, ▼ goes down, ± depends on the path, ⧗ delayed`,
       blast: 'Impact', blastT: 'Blast radius: what stops working if this fails', blastH: 'Blast radius', hop: 'hop', hops: 'hops', affected: 'parts affected',
       teams: 'teams', unblast: 'Clear the impact', origin: 'origin', tlPlay: 'Play the timeline', tlPause: 'Pause', total: 'Total activity', now: 'now', play: 'Flow', playT: 'Play the flow: a wave leaves the sources and follows the connections', stop: 'Stop', heat: 'Heat', progress: 'Progress', trend: 'Series', min: 'min', max: 'max', last: 'last', flow: 'flow · particles by throughput', alert: { crit: 'Critical', warn: 'Warning', info: 'Notice', ok: 'OK' } }
   };
@@ -454,6 +456,7 @@
 .gx-blast-b.on { color: #fff; background: var(--gx-del); border-color: var(--gx-del); }
 /* con los efectos, las acciones del panel pueden ser más: pasan a dos líneas antes que esconderse */
 .gx-fx .gx-pact { flex-wrap: wrap; overflow: visible; }
+.gx-sg { font: 700 10px var(--gx-mono); color: var(--gx-muted); margin-left: 4px; } .gx-sgk { margin: 2px 0 0; font-size: 11.5px; color: var(--gx-muted); }
 .gx-bk-blast h5 { margin: 2px 0 -3px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--gx-faint); }
 .gx-ring.h2 { fill: color-mix(in srgb, var(--gx-ring) 3.5%, transparent); } .gx-ring.h3 { fill: color-mix(in srgb, var(--gx-ring) 2%, transparent); }
 /* ---------- extras de las formas ---------- */
@@ -795,6 +798,9 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
   const polOf = e => { const p = e && e.polarity; return p === '+' || p === 'same' ? '+' : p === '-' || p === '−' || p === 'opposite' ? '-' : null; };
   function findLoops(spec, o) {
     o = o || {};
+    /* el signo y el retraso que cada tipo de conexión trae de su pack */
+    const GX = (typeof window !== 'undefined' ? window : globalThis).GraphX;
+    if (GX && GX.withPack) spec = GX.withPack(spec);
     const MAX = o.max || 8, CAP = o.cap || 60;
     const E = (spec && spec.edges || []).filter(e => e && e.id != null && polOf(e) && e.from != null && e.to != null);
     const ids = [...new Set(E.flatMap(e => [e.from, e.to]))], ix = new Map(ids.map((id, i) => [id, i]));
@@ -826,6 +832,37 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     const count = { R: 0, B: 0 };
     loops.forEach(l => { l.name = l.type + (++count[l.type]); l.osc = l.type === 'B' && l.delayed; });
     return { loops, truncated, unmatched: named.filter((l, i) => !used.has(i)) };
+  }
+
+  /* El camino que más suma de un campo numérico, contando piezas y conexiones: { nodes, edges, total, at }, o null si
+     nada lo lleva. `at` es lo acumulado al llegar a cada pieza. Las conexiones que cierran un ciclo no cuentan. */
+  function longest(nodes, edges, by) {
+    const finite = v => typeof v === 'number' && isFinite(v);
+    const w = x => (finite(x[by]) && x[by] > 0 ? x[by] : 0), N = new Map(nodes.map(n => [n.id, n])), out = new Map(), state = new Map(), post = [], used = new Set();
+    edges.forEach(e => { if (e.from === e.to) return; if (!out.has(e.from)) out.set(e.from, []); out.get(e.from).push(e); });
+    for (const id of N.keys()) {
+      if (state.has(id)) continue;
+      const st = [[id, 0]]; state.set(id, 1);
+      while (st.length) {
+        const top = st[st.length - 1], e = (out.get(top[0]) || [])[top[1]++];
+        if (!e) { state.set(top[0], 2); post.push(top[0]); st.pop(); continue; }
+        if (!N.has(e.to) || state.get(e.to) === 1) continue;
+        used.add(e); if (!state.has(e.to)) { state.set(e.to, 1); st.push([e.to, 0]); }
+      }
+    }
+    const best = new Map(); let end = null;
+    post.forEach(id => {
+      let b = { t: 0, e: null };
+      (out.get(id) || []).forEach(e => { if (used.has(e)) { const t = w(e) + best.get(e.to).t; if (!b.e || t > b.t) b = { t, e }; } });
+      b.t += w(N.get(id)); best.set(id, b);
+      if (!end || b.t > best.get(end).t) end = id;
+    });
+    if (!end || !best.get(end).t) return null;
+    const path = [], es = []; let x = end;
+    while (x != null) { path.push(x); const e = best.get(x).e; if (!e || !best.get(x).t) break; es.push(e.id); x = e.to; }
+    const at = new Map(post.map(id => [id, w(N.get(id))]));
+    post.slice().reverse().forEach(id => (out.get(id) || []).forEach(e => { if (used.has(e)) at.set(e.to, Math.max(at.get(e.to), at.get(id) + w(e) + w(N.get(e.to)))); }));
+    return { nodes: path, edges: es, total: best.get(end).t, at };
   }
 
   function create(A) {
@@ -1275,31 +1312,9 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     let CR = cfg.critical ? obj(cfg.critical) : null;
     const critBy = o => o.by || (['duration', 'latency'].find(k => [...M.values()].some(n => finite(n[k])) || G.edges.some(e => finite(e[k]))) || 'duration');
     function criticalPath(o) {
-      const by = critBy(o || CR || {}), w = x => (finite(x[by]) && x[by] > 0 ? x[by] : 0), out = new Map(), state = new Map(), post = [];
-      G.edges.forEach(e => { if (e.from === e.to) return; if (!out.has(e.from)) out.set(e.from, []); out.get(e.from).push(e); });
-      const used = new Set();
-      for (const id of M.keys()) {
-        if (state.has(id)) continue;
-        const st = [[id, 0]]; state.set(id, 1);
-        while (st.length) {
-          const top = st[st.length - 1], e = (out.get(top[0]) || [])[top[1]++];
-          if (!e) { state.set(top[0], 2); post.push(top[0]); st.pop(); continue; }
-          if (!M.has(e.to) || state.get(e.to) === 1) continue;
-          used.add(e); if (!state.has(e.to)) { state.set(e.to, 1); st.push([e.to, 0]); }
-        }
-      }
-      const best = new Map(); let end = null;
-      post.forEach(id => {
-        let b = { t: 0, e: null };
-        (out.get(id) || []).forEach(e => { if (used.has(e)) { const t = w(e) + best.get(e.to).t; if (!b.e || t > b.t) b = { t, e }; } });
-        b.t += w(M.get(id)); best.set(id, b);
-        if (!end || b.t > best.get(end).t) end = id;
-      });
-      if (!end || !best.get(end).t) return null;
-      const nodes = [], edges = []; let x = end;
-      while (x != null) { nodes.push(x); const e = best.get(x).e; if (!e || !best.get(x).t) break; edges.push(e.id); x = e.to; }
-      const unit = (o || CR || {}).unit || (by === 'latency' ? 'ms' : ''), total = best.get(end).t;
-      return { by, nodes, edges, total, text: unit === 'ms' ? msTxt(total) : fmt(total, { unit }) };
+      const by = critBy(o || CR || {}), p = longest([...M.values()], G.edges, by); if (!p) return null;
+      const unit = (o || CR || {}).unit || (by === 'latency' ? 'ms' : '');
+      return { by, nodes: p.nodes, edges: p.edges, total: p.total, text: unit === 'ms' ? msTxt(p.total) : fmt(p.total, { unit }) };
     }
     function drawCritical() {
       world.querySelectorAll('.gx-critr,.gx-critl,.gx-critp').forEach(x => x.remove());
@@ -1724,13 +1739,16 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
        hacia quien consume. `fx.blast.mode`: "auto" (eso), "callers", "downstream" o "both". Anillos por salto,
        piezas teñidas por distancia, pulsos en el sentido del fallo y, en el panel, el recuento y los equipos. */
     const BL = cfg.blast ? Object.assign({ mode: 'auto' }, obj(cfg.blast)) : null;
-    const FORWARD = { event: 1, queue: 1, async: 1 };
+    const FORWARD = { event: 1, queue: 1, async: 1 }, WAY = { forward: 'f', back: 'b', both: 'fb' };
     let blast = null;
+    /* con el análisis de sistemas encendido, el impacto sigue los signos: dice qué sube, qué baja y cuántos retrasos cruza */
+    const SYM = (typeof window !== 'undefined' ? window : globalThis).GraphX.systems, SIGNS = !!(SYM && SYM.wants(spec));
     const gBlast = s('g', { class: 'gx-blastl' }); scaled.push(gBlast); if (lastK) gBlast.style.setProperty('--gx-k', lastK);
     if (A.gGroups && A.gGroups.parentNode === world) world.insertBefore(gBlast, A.gGroups); else world.insertBefore(gBlast, world.firstChild);
     function computeBlast(id) {
       const start = [id, ...A.descendantsOf(id)], D = new Map(start.map(x => [x, 0])), used = new Map(), q = start.slice();
-      const way = e => (BL.mode === 'callers' ? 'b' : BL.mode === 'downstream' ? 'f' : BL.mode === 'both' ? 'fb' : FORWARD[e.kind] ? 'f' : 'b');
+      const way = e => (BL.mode === 'callers' ? 'b' : BL.mode === 'downstream' ? 'f' : BL.mode === 'both' ? 'fb' : WAY[((G.pack && G.pack.edgeKinds || {})[e.kind] || {}).blast] || (FORWARD[e.kind] || SIGNS && polOf(e) ? 'f' : 'b'));
+      const SG = new Map(start.map(x => [x, 1])), DL = new Map(start.map(x => [x, 0]));
       while (q.length) {
         const x = q.shift(), d = D.get(x);
         for (const e of G.edges) {
@@ -1738,6 +1756,8 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
           if (w.includes('f') && e.from === x) y = e.to; else if (w.includes('b') && e.to === x) y = e.from;
           if (y == null) continue;
           if (!used.has(e.id)) used.set(e.id, e.from === x ? 'f' : 'b');
+          const pol = e.from === x ? polOf(e) : null, sg = pol ? SG.get(x) * (pol === '-' ? -1 : 1) || null : null;
+          if (!D.has(y)) { SG.set(y, sg); DL.set(y, (DL.get(x) || 0) + (e.delay ? 1 : 0)); } else if (D.get(y) === d + 1 && SG.get(y) && sg !== SG.get(y)) SG.set(y, sg ? 0 : null);
           if (!D.has(y)) { D.set(y, d + 1); q.push(y); A.descendantsOf(y).forEach(c => { if (!D.has(c)) { D.set(c, d + 1); q.push(c); } }); }
         }
       }
@@ -1745,7 +1765,7 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       D.forEach((d, x) => { const r = A.repOf(x); if (r != null && (!vis.has(r) || vis.get(r) > d)) vis.set(r, d); });
       const byHop = new Map(), teams = new Map();
       D.forEach((d, x) => { const n = M.get(x); if (!d || n.isLane || n.children.length) return; if (!byHop.has(d)) byHop.set(d, []); byHop.get(d).push(x); const o = ownerOf(x); const k = o ? o.id : '__none__'; teams.set(k, (teams.get(k) || 0) + 1); });
-      return { id, D, vis, used, byHop, teams, maxD: Math.max(0, ...byHop.keys()), n: [...byHop.values()].reduce((a, l) => a + l.length, 0) };
+      return { id, D, SG, DL, vis, used, byHop, teams, maxD: Math.max(0, ...byHop.keys()), n: [...byHop.values()].reduce((a, l) => a + l.length, 0) };
     }
     function applyBlast(anim) {
       if (!blast) return;
@@ -1798,12 +1818,18 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
     }
     function blastHTML(n) {
       if (!blast || blast.id !== n.id) return '';
-      const chip = id => { const m = M.get(id), o = ownerOf(id); return `<button type="button" class="gx-bk-chip" data-go="${esc(id)}">${o ? `<i style="--gx-oc:${o.cvar}">${esc(o.short)}</i>` : ''}${esc(m.label)}</button>`; };
+      const sign = id => {
+        if (!SIGNS) return '';
+        const g = blast.SG.get(id), late = blast.DL.get(id), k = g > 0 ? 'up' : g < 0 ? 'down' : 'mixed';
+        return (g == null ? '' : `<em class="gx-sg" title="${esc(L.sg[k])}">${{ up: '▲', down: '▼', mixed: '±' }[k]}</em>`) + (late ? `<em class="gx-sg" title="${esc(L.late)}">⧗${late > 1 ? late : ''}</em>` : '');
+      };
+      const chip = id => { const m = M.get(id), o = ownerOf(id); return `<button type="button" class="gx-bk-chip" data-go="${esc(id)}">${o ? `<i style="--gx-oc:${o.cvar}">${esc(o.short)}</i>` : ''}${esc(m.label)}${sign(id)}</button>`; };
       const hops = [...blast.byHop.keys()].sort((a, b) => a - b), mx = Math.max(1, ...hops.map(k => blast.byHop.get(k).length));
       const teams = [...blast.teams.entries()].sort((a, b) => b[1] - a[1]);
       return `<div class="gx-bk-blast"><div class="gx-bk-bh"><b>${esc(L.blastH)}</b><button type="button" class="gx-btn" data-act="unblast">${esc(L.unblast)} ✕</button></div>`
         + `<div class="gx-bk-stats"><div class="gx-bk-stat"><span class="l">${esc(L.affected)}</span><b>${blast.n}</b></div><div class="gx-bk-stat"><span class="l">${esc(L.hops)}</span><b>${blast.maxD}</b></div><div class="gx-bk-stat"><span class="l">${esc(L.teams)}</span><b>${teams.filter(t => t[0] !== '__none__').length}</b></div></div>`
         + (hops.length ? `<div class="gx-bk-bars">${hops.map(k => `<div class="r h${Math.min(k, 3)}"><span class="l">${k} ${k === 1 ? esc(L.hop) : esc(L.hops)}</span><span class="t"><i style="--f:${(blast.byHop.get(k).length / mx).toFixed(3)}"></i></span><span class="v">${blast.byHop.get(k).length}</span></div>`).join('')}</div>` : '')
+        + (SIGNS && [...blast.SG].some(([x, g]) => g != null && x !== blast.id) ? `<p class="gx-sgk">${esc(L.sgK(n.label))}</p>` : '')
         + hops.map(k => `<h5>${k} ${k === 1 ? esc(L.hop) : esc(L.hops)}</h5><div class="gx-bk-chips">${blast.byHop.get(k).slice(0, 14).map(chip).join('')}${blast.byHop.get(k).length > 14 ? `<span class="gx-bk-more">+${blast.byHop.get(k).length - 14}</span>` : ''}</div>`).join('')
         + (OWN && teams.length ? `<h5>${esc(L.teams)}</h5><div class="gx-bk-chips">${teams.map(([k, c]) => { const o = OWN.get(k); return `<span class="gx-bk-chip st">${o ? `<i style="--gx-oc:${o.cvar}">${esc(o.short)}</i>${esc(o.label)}` : esc(L.noOwner)} <b>${c}</b></span>`; }).join('')}</div>` : '')
         + '</div>';
@@ -2234,5 +2260,5 @@ button.gx-bk-chip:hover { border-color: var(--gx-accent); color: var(--gx-accent
       wave: (ids, dir, o) => wave([].concat(ids).map(A.repOf), dir || 'out', o) };
   }
 
-  return { create, resolve, scale, SCHEMES, PRESETS, DEFAULTS, css: CSS, version: '2.0.0', renderBlocks, parseTable, findLoops, injectCSS: () => injectCSS() };
+  return { create, longest, resolve, scale, SCHEMES, PRESETS, DEFAULTS, css: CSS, version: '2.0.0', renderBlocks, parseTable, findLoops, injectCSS: () => injectCSS() };
 });

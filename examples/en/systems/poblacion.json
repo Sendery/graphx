@@ -1,0 +1,97 @@
+{
+  "title": "Population",
+  "lang": "en",
+  "pack": "systems",
+  "summary": "Donella Meadows’s classic model: one stock with a reinforcing birth loop and a balancing death loop. It grows or shrinks depending on which one dominates.",
+  "direction": "right",
+  "layout": {
+    "cycles": "dfs"
+  },
+  "nodes": [
+    {
+      "id": "poblacion",
+      "label": "Population",
+      "kind": "stock",
+      "summary": "How many people there are at a given moment."
+    },
+    {
+      "id": "nacimientos",
+      "label": "Births per year",
+      "kind": "flow",
+      "summary": "Population times fertility."
+    },
+    {
+      "id": "muertes",
+      "label": "Deaths per year",
+      "kind": "flow",
+      "summary": "Population times mortality."
+    },
+    {
+      "id": "fertilidad",
+      "label": "Fertility",
+      "kind": "variable",
+      "summary": "Births per person per year."
+    },
+    {
+      "id": "mortalidad",
+      "label": "Mortality",
+      "kind": "variable",
+      "summary": "Deaths per person per year."
+    }
+  ],
+  "edges": [
+    {
+      "id": "nacimientos-poblacion",
+      "from": "nacimientos",
+      "to": "poblacion",
+      "kind": "inflow"
+    },
+    {
+      "id": "muertes-poblacion",
+      "from": "muertes",
+      "to": "poblacion",
+      "kind": "outflow"
+    },
+    {
+      "id": "poblacion-nacimientos",
+      "from": "poblacion",
+      "to": "nacimientos",
+      "kind": "link"
+    },
+    {
+      "id": "poblacion-muertes",
+      "from": "poblacion",
+      "to": "muertes",
+      "kind": "link"
+    },
+    {
+      "id": "fertilidad-nacimientos",
+      "from": "fertilidad",
+      "to": "nacimientos",
+      "kind": "link"
+    },
+    {
+      "id": "mortalidad-muertes",
+      "from": "mortalidad",
+      "to": "muertes",
+      "kind": "link"
+    }
+  ],
+  "loops": [
+    {
+      "edges": [
+        "poblacion-nacimientos",
+        "nacimientos-poblacion"
+      ],
+      "label": "more people, more births"
+    },
+    {
+      "edges": [
+        "poblacion-muertes",
+        "muertes-poblacion"
+      ],
+      "label": "more people, more deaths",
+      "goal": "zero population, which is where deaths push"
+    }
+  ]
+}

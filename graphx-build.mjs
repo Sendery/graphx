@@ -28,7 +28,7 @@ import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { checkPanel } from './tools/check-panels.mjs';
 import { agentFlowHtml, validateAgentFlowDocument } from './tools/agent-flow-document.mjs';
-import { MODULES, byId } from './tools/sources.mjs';
+import { MODULES, byId, source } from './tools/sources.mjs';
 import { pageRuntime, MODES } from './tools/page-runtime.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -63,8 +63,8 @@ if (input && Object.prototype.hasOwnProperty.call(input, 'agentFlow')) {
 const sandbox = { console: { warn() {}, error() {}, log() {} } };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-for (const m of MODULES) vm.runInContext(fs.readFileSync(path.join(HERE, m.file), 'utf8'), sandbox);
-const ICONS = sandbox.GraphX.iconLib;
+for (const m of MODULES) vm.runInContext(source(m), sandbox);
+const ICONS = sandbox.GraphX.iconLib, PACKS = sandbox.GraphX.packs;
 
 const errors = [], warns = [];
 let spec;
@@ -94,6 +94,25 @@ else {
 /* `--theme` manda sobre el tema del JSON (un nombre; los tokens del JSON se quedan encima) */
 if (opt('--theme')) spec.theme = Object.assign({}, spec.theme && typeof spec.theme === 'object' ? spec.theme : null, { name: opt('--theme') });
 
+/* --- pack de dominio: un nombre de packs/, un fichero .json junto al diagrama o un objeto con `extends`. Sin `pack` rige
+   el vocabulario de siempre y no se aplica ninguna regla nueva --- */
+let PACK = null;
+if (spec.pack != null) {
+  try {
+    let ref = spec.pack;
+    if (typeof ref === 'string' && /\.json$/i.test(ref)) {
+      const f = path.resolve(path.dirname(src), ref);
+      if (!fs.existsSync(f)) throw new Error(`pack «${ref}»: no existe el fichero (la ruta parte de ${path.basename(src)})`);
+      try { ref = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { throw new Error(`pack «${ref}»: no es un JSON válido (${e.message})`); }
+    }
+    PACK = PACKS.resolve(ref);
+  } catch (e) { console.error(`✗ ${e.message}`); process.exit(1); }
+  /* a la página solo van los tipos que usa y lo que pinta el motor; sus dibujos, con los iconos propios del JSON */
+  const { icons, ...slim } = PACKS.pick(PACK, spec);
+  if (PACK.name) slim.name = PACK.name; else delete slim.name;
+  spec.pack = JSON.parse(JSON.stringify(slim));
+  if (icons) spec.icons = { ...icons, ...spec.icons };
+}
 /* --- el propio modelo del motor detecta ids duplicados, padres y extremos desconocidos, ciclos --- */
 const G = sandbox.GraphX.buildModel(spec);
 G.warn.forEach(w => errors.push(w));
@@ -102,9 +121,11 @@ const ids = new Set([...(spec.lanes || []).map(l => l.id), ...(spec.nodes || [])
 const eids = new Set((spec.edges || []).map(e => e.id).filter(Boolean));
 const KINDS = new Set(['service', 'app', 'module', 'function', 'method', 'class', 'file', 'folder', 'route', 'job', 'queue', 'datastore', 'cache', 'external', 'ui', 'config', 'test', 'package', 'other',
   'user', 'mobile', 'cloud', 'lock', 'key', 'shield', 'card', 'cart', 'search', 'mail', 'bell', 'cpu', 'bug', 'branch', 'chart', 'gauge',
-  'component', 'interface', 'state', 'usecase', 'artifact', 'node', 'enum', 'actor']);
+  'component', 'interface', 'state', 'usecase', 'artifact', 'node', 'enum', 'actor'].filter(k => !PACK || k === 'other'));
 const DELTAS = new Set(['added', 'modified', 'removed', 'unchanged']);
-const EKINDS = new Set(['call', 'http', 'rpc', 'event', 'queue', 'data', 'dependency', 'render', 'async', 'other']);
+const EKINDS = new Set(['call', 'http', 'rpc', 'event', 'queue', 'data', 'dependency', 'render', 'async', 'other'].filter(k => !PACK || k === 'other'));
+if (PACK) { [...Object.keys(PACK.nodeKinds), ...PACKS.CATEGORIES, 'unmapped'].forEach(k => KINDS.add(k)); Object.keys(PACK.edgeKinds).forEach(k => EKINDS.add(k)); }
+const of = PACK ? ` en el pack ${PACK.name || 'del diagrama'} (hay: ` : null;
 
 /* iconos propios, estados propios y leyenda (1.4) */
 const PATH_RE = /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+$/;
@@ -178,7 +199,7 @@ for (const n of spec.nodes || []) {
   if (n.iconEffect != null && !sandbox.GraphX.shapes.iconEffects.includes(n.iconEffect)) errors.push(n.id + ': iconEffect desconocido «' + n.iconEffect + '»');
   if (n.icon != null && !iconNames.has(n.icon) && !ICONS.has(n.icon)) errors.push(n.id + ': icon desconocido «' + n.icon + '»' + (ICONS.suggest(n.icon).length ? '; parecidos: ' + ICONS.suggest(n.icon).join(', ') : ''));
   checkIconStyle(n, n.id);
-  if (n.kind && !KINDS.has(n.kind)) warns.push(`nodo ${n.id}: kind «${n.kind}» desconocido (se pinta como other)`);
+  if (n.kind && !KINDS.has(n.kind)) warns.push(`nodo ${n.id}: kind «${n.kind}» desconocido${of ? of + Object.keys(PACK.nodeKinds).join(', ') + '); lo que no encaje, con una categoría: ' + PACKS.CATEGORIES.join(', ') : ' (se pinta como other)'}`);
   if (n.status && !STATUSES[n.status]) errors.push(`nodo ${n.id}: status «${n.status}» no está en statuses`);
   if (n.delta && !DELTAS.has(n.delta)) errors.push(`nodo ${n.id}: delta «${n.delta}» inválido`);
   /* un fichero o carpeta de un árbol se explica con su ruta y sus métricas */
@@ -207,13 +228,20 @@ for (const e of spec.edges || []) {
   ['head', 'tail'].forEach(k => { if (e[k] != null && !MARKER_NAMES.has(e[k])) warns.push(`arista ${e.id}: ${k} «${e[k]}» desconocido (válidos: ${[...MARKER_NAMES].join(', ')})`); });
   if (e.weight != null && (typeof e.weight !== 'number' || e.weight < 0)) errors.push(`arista ${e.id}: weight debe ser un número positivo`);
   if (e.width != null && !(typeof e.width === 'number' && e.width > 0)) errors.push(`arista ${e.id}: width debe ser un número positivo (px)`);
-  if (e.kind && !EKINDS.has(e.kind)) warns.push(`arista ${e.id}: kind «${e.kind}» desconocido`);
+  if (e.kind && !EKINDS.has(e.kind)) warns.push(`arista ${e.id}: kind «${e.kind}» desconocido${of ? of + Object.keys(PACK.edgeKinds).join(', ') + ')' : ''}`);
   if (e.rel != null && !UML.ends(e.rel)) warns.push(`arista ${e.id}: rel «${e.rel}» desconocida (válidas: ${UML.rels.join(', ')})`);
   if (e.line != null && !['solid', 'dashed', 'dotted'].includes(e.line)) warns.push(`arista ${e.id}: line «${e.line}» desconocido (válidos: solid, dashed, dotted)`);
   if (e.stereotype != null && !(typeof e.stereotype === 'string' || (Array.isArray(e.stereotype) && e.stereotype.every(x => typeof x === 'string')))) errors.push(`arista ${e.id}: stereotype debe ser un texto o una lista de textos`);
   if (e.delta && !DELTAS.has(e.delta)) errors.push(`arista ${e.id}: delta «${e.delta}» inválido`);
   if (e.polarity != null && !['+', '-', '−', 'same', 'opposite'].includes(e.polarity)) warns.push(`arista ${e.id}: polarity «${e.polarity}» desconocida (válidas: +, -)`);
   if (e.delay != null && !(typeof e.delay === 'boolean' || typeof e.delay === 'string' || (typeof e.delay === 'object' && !Array.isArray(e.delay)))) warns.push(`arista ${e.id}: delay debe ser true, un texto («2 meses») o { duration }`);
+}
+/* --- campos neutros (sources, confidence, category, style) y, si hay pack, sus reglas --- */
+/* sin pack solo avisan: el JSON podía traer campos propios con esos nombres */
+(PACK ? errors : warns).push(...PACKS.checkFields(spec));
+if (PACK) {
+  const r = PACKS.check(spec, PACK, { model: G, hasIcon: k => iconNames.has(k) || ICONS.has(k) });
+  errors.push(...r.errors); warns.push(...r.warns);
 }
 /* --- efectos (graphx-fx.js): `fx` y los datos que dibujan (caudal, calor, series, progreso, alertas) --- */
 {
@@ -438,6 +466,27 @@ if (LOOPS) {
   LOOPS.unmatched.forEach(l => { if (l && Array.isArray(l.edges)) warns.push(`loops «${l.label || l.edges.join(', ')}»: sus aristas no forman un bucle con polarity (${l.edges.join(' → ')})`); });
   LOOPS.loops.filter(l => l.osc).forEach(l => warns.push(`${l.name}${l.label ? ` «${l.label}»` : ''}: equilibra con retraso, puede oscilar`));
   if (LOOPS.loops.length) console.log(`bucles: ${LOOPS.loops.map(l => `${l.name}${l.label ? ` «${l.label}»` : ''} (${l.nodes.join(' → ')})`).join(' · ')}${LOOPS.truncated ? ' · hay más (se cuentan los primeros)' : ''}`);
+}
+/* análisis de sistemas (graphx-systems.js): los campos se miran si están; trampas, palancas y acumulados, si el JSON los pide */
+{
+  const SYS = sandbox.GraphX.systems, using = PACK || SYS.wants(spec), r2 = v => Math.round(v * 100) / 100, name = new Map((spec.nodes || []).map(n => [n.id, n.label]));
+  for (const x of [...(spec.nodes || []), ...(spec.edges || [])]) {
+    const at = x.from != null ? `arista ${x.id}` : `nodo ${x.id}`;
+    if (using && typeof x.leverage === 'number' && !SYS.LEVELS.includes(x.leverage)) errors.push(`${at}: leverage ${x.leverage} no es un punto que se pueda asignar (${SYS.LEVELS.join(', ')}; el 7 y el 8 son bucles y el 1 no se ve en un dibujo)`);
+    for (const k of ['statedPurpose', 'observedPurpose']) if (using && x[k] != null && typeof x[k] !== 'string') errors.push(`${at}: ${k} debe ser un texto`);
+  }
+  const aggs = spec.aggregates;
+  if (aggs != null && !(Array.isArray(aggs) && aggs.every(a => a && typeof a.field === 'string'))) errors.push('aggregates debe ser una lista de { field, label, unit }');
+  else {
+    (aggs || []).forEach(a => { if (![...(spec.nodes || []), ...(spec.edges || [])].some(x => Number.isFinite(x[a.field]))) warns.push(`aggregates «${a.field}»: ninguna pieza ni arista lleva ese campo como número`); });
+    if (SYS.wants(spec)) {
+      const X = SYS.analyze(spec, { lang: 'es' });
+      X.warnings.filter(w => !w.startsWith('posible trampa')).forEach(w => warns.push(w));
+      X.aggregates.forEach(a => { if (a.nodes.length) console.log(`acumulado: ${a.label} ${r2(a.total)}${a.unit ? ' ' + a.unit : ''} (${a.nodes.map(id => name.get(id)).join(' → ')})`); });
+      X.traps.forEach(t => console.log(`posible trampa: ${t.name} — ${t.why}. Salida: ${t.out}`));
+      if (X.leverage.length) console.log(`dónde intervenir: ${X.leverage.map(g => `${g.level} ${g.name} (${g.items.length})`).join(' · ')}`);
+    }
+  }
 }
 warns.forEach(w => console.log('  ⚠ ' + w));
 if (opt('--json-out')) { fs.writeFileSync(opt('--json-out'), JSON.stringify(spec, null, 2)); console.log('json enriquecido →', opt('--json-out')); }

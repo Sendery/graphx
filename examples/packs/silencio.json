@@ -1,0 +1,139 @@
+{
+  "title": "¿Tiene que ser silenciosa toda la biblioteca?",
+  "lang": "es",
+  "pack": "concept",
+  "summary": "Un argumento con sus apoyos, lo que lo contradice y de dónde sale cada cosa. Cada conexión se lee como una frase. Los datos son inventados.",
+  "direction": "right",
+  "nodes": [
+    {
+      "id": "zonas",
+      "label": "Conviene repartir la biblioteca en zonas de ruido",
+      "kind": "claim",
+      "summary": "Silencio arriba, conversación abajo.",
+      "confidence": 0.7
+    },
+    {
+      "id": "silencio",
+      "label": "Silencio",
+      "kind": "concept",
+      "summary": "Menos de 40 decibelios."
+    },
+    {
+      "id": "concentracion",
+      "label": "Concentración",
+      "kind": "concept",
+      "summary": "Poder leer media hora sin levantar la vista."
+    },
+    {
+      "id": "encuentro",
+      "label": "Punto de encuentro",
+      "kind": "concept",
+      "summary": "Adónde se va a estudiar en grupo o a preguntar."
+    },
+    {
+      "id": "encuesta",
+      "label": "6 de cada 10 vienen a estudiar en grupo",
+      "kind": "evidence",
+      "summary": "Encuesta de marzo, 212 respuestas.",
+      "sources": [
+        {
+          "quote": "¿A qué has venido hoy? A estudiar con más gente: 61 %",
+          "ref": "Encuesta de marzo (inventada)"
+        }
+      ],
+      "confidence": 0.8
+    },
+    {
+      "id": "quejas",
+      "label": "Las quejas por ruido se han doblado",
+      "kind": "evidence",
+      "summary": "De 9 a 19 en un año.",
+      "sources": [
+        "Buzón de sugerencias, dos últimos años (inventado)"
+      ],
+      "confidence": 0.6
+    },
+    {
+      "id": "escalera",
+      "label": "La escalera es abierta y el ruido sube",
+      "kind": "evidence",
+      "summary": "Arriba se oye lo que se habla abajo.",
+      "sources": [
+        "Prueba con un sonómetro (inventada)"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "cuanto",
+      "label": "¿Cuánto cuesta cerrar la escalera?",
+      "kind": "question",
+      "summary": "Sin ese dato, la propuesta se queda a medias."
+    },
+    {
+      "id": "vecina",
+      "label": "La biblioteca de la estación",
+      "kind": "example",
+      "summary": "Tiene tres plantas y tres niveles de ruido."
+    }
+  ],
+  "edges": [
+    {
+      "id": "silencio-concentracion",
+      "from": "silencio",
+      "to": "concentracion",
+      "kind": "relates",
+      "label": "facilita la"
+    },
+    {
+      "id": "encuentro-silencio",
+      "from": "encuentro",
+      "to": "silencio",
+      "kind": "relates",
+      "label": "es difícil sin romper el"
+    },
+    {
+      "id": "concentracion-zonas",
+      "from": "concentracion",
+      "to": "zonas",
+      "kind": "supports"
+    },
+    {
+      "id": "encuentro-zonas",
+      "from": "encuentro",
+      "to": "zonas",
+      "kind": "supports"
+    },
+    {
+      "id": "encuesta-zonas",
+      "from": "encuesta",
+      "to": "zonas",
+      "kind": "supports"
+    },
+    {
+      "id": "quejas-zonas",
+      "from": "quejas",
+      "to": "zonas",
+      "kind": "supports"
+    },
+    {
+      "id": "escalera-zonas",
+      "from": "escalera",
+      "to": "zonas",
+      "kind": "attacks",
+      "summary": "Si el ruido sube, la planta de arriba no será silenciosa.",
+      "confidence": 0.6
+    },
+    {
+      "id": "escalera-cuanto",
+      "from": "escalera",
+      "to": "cuanto",
+      "kind": "causes"
+    },
+    {
+      "id": "vecina-zonas",
+      "from": "vecina",
+      "to": "zonas",
+      "kind": "example-of"
+    }
+  ]
+}

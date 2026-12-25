@@ -32,6 +32,29 @@
   const relOf = e => { const r = e && e.rel != null ? String(e.rel).toLowerCase() : ''; const k = REL_ALIAS[r] || r; return UML_REL[k] ? k : null; };
   /* el trazo de una arista: el que declara (`line`) o el de su tipo */
   const lineOf = e => (e.line === 'dashed' || e.line === 'dotted' || e.line === 'solid' ? e.line : DASHED_KINDS[e.kind] ? 'dashed' : 'solid');
+  /* Packs de dominio: `pack` trae los tipos de pieza y de arista de un dominio (un proceso, un sistema con
+     existencias y flujos…). Es un objeto o, si está cargado graphx-packs.js, un nombre. `withPack` devuelve el
+     mismo spec si no hay pack y, si lo hay, una copia con el pack resuelto y con lo que el tipo de cada arista
+     da por defecto (trazo, signo, retraso). Aplicarlo dos veces da lo mismo. */
+  const CATS = { actor: ['user', 'actor', 'actor'], unit: ['folder', 'unidad', 'unit'], resource: ['datastore', 'recurso', 'resource'], activity: ['function', 'actividad', 'activity'],
+    artifact: ['doc', 'documento', 'artifact'], concept: ['other', 'concepto', 'concept'], event: ['bell', 'evento', 'event'], state: ['gauge', 'estado', 'state'] };
+  const catOf = k => (Object.prototype.hasOwnProperty.call(CATS, k) ? CATS[k] : null);
+  const say = (v, lang) => (v && typeof v === 'object' ? v[lang] || v.en || v.es || '' : v || '');
+  function withPack(spec) {
+    let p = spec && spec.pack; if (!p) return spec;
+    const LIB = global.GraphX && global.GraphX.packs;
+    if (LIB && (typeof p === 'string' ? LIB.has(p) : p.extends)) try { p = LIB.resolve(p); } catch (err) { if (global.console) console.warn('[GraphX] ' + err.message); }
+    if (typeof p !== 'object') return spec;
+    const def = p.edgeKinds || {};
+    return Object.assign({}, spec, { pack: p, icons: p.icons ? Object.assign({}, p.icons, spec.icons) : spec.icons, edges: (spec.edges || []).map(e => {
+      const d = def[e.kind]; if (!d) return e;
+      const o = Object.assign({}, e);
+      if (o.line == null) o.line = o.style || (o.rel == null ? d.style : null);
+      if (o.polarity === undefined) o.polarity = d.polarity;
+      if (o.delay === undefined) o.delay = d.delay;
+      return o;
+    }) });
+  }
   /* estereotipo de UML entre comillas angulares: "interface" o ["entity", "root"] → «entity, root» */
   const guil = o => { const a = [].concat(o && o.stereotype != null ? o.stereotype : []).map(x => String(x).replace(/^[«<\s]+|[»>\s]+$/g, '')).filter(Boolean); return a.length ? '«' + a.join(', ') + '»' : ''; };
   /* filas de una secuencia que no son mensajes: marcos, notas, activaciones y fases */
@@ -46,7 +69,7 @@
       close: 'Cerrar', expand: 'Expandir', collapse: 'Plegar', center: 'Centrar', upstream: 'De qué depende',
       downstream: 'Qué depende de esto', clearTrace: 'Quitar trazado', outgoing: 'Salidas', incoming: 'Entradas',
       children: 'Contiene', files: 'Ficheros', stepsHere: 'Pasos que lo explican', notes: 'A tener en cuenta',
-      data: 'Qué viaja', trigger: 'Qué lo dispara', from: 'Desde', to: 'Hacia', connections: 'conexiones',
+      data: 'Qué viaja', sources: 'Fuentes', confidence: 'Confianza', trigger: 'Qué lo dispara', from: 'Desde', to: 'Hacia', connections: 'conexiones',
       viaChildren: 'a través de piezas plegadas', clickHint: 'Clic para el detalle', dblHint: 'doble clic para centrar', expHint: '+N para abrir',
       more: { up: '↑ {n} más', down: '↓ {n} más', left: '← {n} más', right: '{n} más →' }, moreAria: { up: 'Ver {n} piezas más arriba', down: 'Ver {n} piezas más abajo', left: 'Ver {n} piezas más a la izquierda', right: 'Ver {n} piezas más a la derecha' },
       zoomHint: 'Pulsa en el diagrama o usa ⌘/Ctrl + rueda para hacer zoom', play: 'Reproducir', pause: 'Pausa',
@@ -85,7 +108,7 @@
       close: 'Close', expand: 'Expand', collapse: 'Collapse', center: 'Center', upstream: 'What it depends on',
       downstream: 'What depends on it', clearTrace: 'Clear trace', outgoing: 'Outgoing', incoming: 'Incoming',
       children: 'Contains', files: 'Files', stepsHere: 'Steps that explain it', notes: 'Worth knowing',
-      data: 'Data', trigger: 'Triggered by', from: 'From', to: 'To', connections: 'connections',
+      data: 'Data', sources: 'Sources', confidence: 'Confidence', trigger: 'Triggered by', from: 'From', to: 'To', connections: 'connections',
       viaChildren: 'through collapsed parts', clickHint: 'Click for details', dblHint: 'double-click to center', expHint: '+N to open',
       more: { up: '↑ {n} more', down: '↓ {n} more', left: '← {n} more', right: '{n} more →' }, moreAria: { up: 'Show {n} more elements above', down: 'Show {n} more elements below', left: 'Show {n} more elements to the left', right: 'Show {n} more elements to the right' },
       zoomHint: 'Click the diagram or use ⌘/Ctrl + wheel to zoom', play: 'Play', pause: 'Pause',
@@ -317,12 +340,16 @@
   /* ---------- modelo ---------- */
   function buildModel(spec) {
     const M = new Map(), roots = [], warn = [];
+    spec = withPack(spec);
+    const pack = spec.pack && typeof spec.pack === 'object' ? spec.pack : null;
+    if (spec.pack && !pack) warn.push(`pack «${spec.pack}»: aquí solo llega el nombre. Carga graphx-packs.js o pasa el pack como objeto; se dibuja sin él`);
     (spec.lanes || []).forEach((l, i) => M.set(l.id, Object.assign({}, l, { kind: 'lane', isLane: true, parent: null, order: i, children: [] })));
     (spec.nodes || []).forEach((n, i) => {
       if (M.has(n.id)) { warn.push('id duplicado: ' + n.id); return; }
       const o = Object.assign({ kind: 'other', delta: 'unchanged', iconSize: spec.iconSize, iconStyle: spec.iconStyle }, n, { order: 1000 + i, children: [] });
       /* el estereotipo lo dibuja la forma si sabe (clases, formas de flujo y de UML); si no, encabeza el subtítulo */
       const st = guil(o), SH = global.GraphX && global.GraphX.shapes;
+      if (o.kind === 'unmapped' && catOf(o.category)) o.kind = o.category;
       if (st) { o.st = st; if (o.shape && SH && SH.stereoNative && SH.stereoNative(o.shape)) o.stNative = true; else o.subtitle = o.subtitle ? st + ' · ' + o.subtitle : st; }
       M.set(n.id, o);
     });
@@ -367,6 +394,7 @@
 
     const edges = (spec.edges || []).map((e, i) => {
       const o = Object.assign({ id: 'e' + i, kind: 'call', delta: 'unchanged' }, e), k = relOf(o);
+      if (o.line == null && o.style) o.line = o.style;
       if (k) {
         const d = UML_REL[k]; o.rel = k;
         if (e.kind == null) o.kind = 'dependency';
@@ -391,7 +419,7 @@
       (st.focus.edges || []).forEach(id => { if (!edgeSteps.has(id)) edgeSteps.set(id, []); edgeSteps.get(id).push(i); });
     });
     const levels = spec.levels && spec.levels.length ? spec.levels : Array.from({ length: maxDepth + 1 }, (_, d) => ({ depth: d, label: String(d + 1) }));
-    return { M, roots, edges, flows, steps, nodeSteps, edgeSteps, levels, maxDepth, warn };
+    return { M, roots, edges, flows, steps, nodeSteps, edgeSteps, levels, maxDepth, warn, pack };
   }
   const ancestors = (M, id) => { const out = []; let p = M.get(id) && M.get(id).parent; while (p != null) { out.push(p); p = M.get(p).parent; } return out; };
   const isAncestor = (M, a, b) => ancestors(M, b).includes(a);
@@ -401,10 +429,13 @@
     opts = opts || {};
     const lang = STR[opts.lang || spec.lang] ? (opts.lang || spec.lang) : 'es';
     const T = STR[lang];
-    const G = buildModel(spec);
+    spec = withPack(spec);
+    const G = buildModel(spec), PK = G.pack;
     const nItems = k => `${k} ${k === 1 ? T.item : T.items}`;
     /* nombre legible de un tipo: el de `legend.kinds` si lo trae, si no el propio `kind` */
-    const kindName = k => (spec.legend && spec.legend.kinds && spec.legend.kinds[k]) || k;
+    const packDef = (what, k) => (PK && PK[what] && PK[what][k]) || null;
+    const kindName = k => (spec.legend && spec.legend.kinds && spec.legend.kinds[k]) || say((packDef('nodeKinds', k) || {}).label, lang) || (PK && !packDef('nodeKinds', k) && catOf(k) ? catOf(k)[lang === 'en' ? 2 : 1] : k);
+    const edgeName = k => say((packDef('edgeKinds', k) || {}).label, lang) || k;
     const M = G.M;
     const I = 'gx' + (++uid);
     /* el host es de la página y sobrevive al diagrama: lo que se escucha en él se suelta en `destroy()` */
@@ -430,6 +461,13 @@
       const d = typeof v === 'string' ? v : v && v.path;
       if (typeof d === 'string' && d.length < 6000 && /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+$/.test(d)) { IC[k] = d; if (v && v.fill) ICFILL.add(k); }
     });
+    /* un tipo del pack lleva el icono que diga el pack y uno que el motor no conoce, el de su categoría */
+    if (PK || (spec.nodes || []).some(n => n.category)) for (const n of M.values()) {
+      if (n.isLane || (spec.icons && spec.icons[n.kind])) continue;
+      const d = packDef('nodeKinds', n.kind) || {}, c = catOf(n.category || d.category || (PK ? n.kind : null));
+      if (d.icon && IC[d.icon]) { IC[n.kind] = IC[d.icon]; if ((n.iconStyle || n.iconEffect) && !n.icon) n.icon = d.icon; }
+      else { if (d.icon && !n.icon) n.icon = d.icon; if (!IC[n.kind] && c) IC[n.kind] = IC[c[0]]; }
+    }
     /* los iconos de biblioteca que trae el JSON y, si aun así falta alguno, un aviso que diga qué hacer */
     if (global.GraphX.shapes) {
       const SH = global.GraphX.shapes, LIB = global.GraphX.iconLib; SH.addIcons(spec.iconData);
@@ -627,7 +665,7 @@
       detail: new Set(), focus: null, unpruned: new Set(), wires: new Map(), order: null
     };
     /* efectos (graphx-fx.js, opcional): se crea al final del montaje; hasta entonces los ganchos no hacen nada */
-    let FX = null, PN = null;
+    let FX = null, PN = null, SYS = null;
     /* Capas de explicación: opt-in, sin modificar formas, trazados ni layout. */
     let fxBase = opts.effects !== undefined ? opts.effects : spec.effects;
     let fxLayer = null, fxFrame = 0, fxDots = [], fxRoute = null, fxTimer = 0, fxRail = null;
@@ -2353,6 +2391,7 @@
       legend.querySelector('.gx-lg-bundle')?.remove();
       if (agg) h('div', 'gx-lg-bundle', `<span class="gx-lg-agg">+${agg.list.length - 1}</span> ${esc(T.edgeKinds.agg)}`, legend);
       if (FX) FX.afterLayout();
+      if (SYS) SYS.afterLayout();
       if (focusId && (!document.activeElement || !host.contains(document.activeElement) || document.activeElement === host)) {
         const el = S.els.get(focusId) || (M.has(focusId) ? S.els.get(repOf(focusId)) : null);
         if (el && el.focus) try { el.focus({ preventScroll: true }); } catch (_) { }
@@ -2756,8 +2795,7 @@
     }
     function hideTip() { clearTimeout(tipTimer); tip.classList.remove('on'); }
     const deltaPill = d => d && d !== 'unchanged' ? `<span class="gx-pill d-${d}">${esc(T.delta[d])}</span>` : HAS_DELTA ? `<span class="gx-pill">${esc(T.delta.unchanged)}</span>` : '';
-    const kindLabel = k => (spec.legend && spec.legend.kinds && spec.legend.kinds[k]) || k;
-    const kindTag = n => (n.kind === 'other' && SHP.families[n.shape] === 'panel' ? '' : `<span>${esc(kindLabel(n.kind))}</span>`);
+    const kindTag = n => { const about = say((packDef('nodeKinds', n.kind) || {}).describe, lang); return n.kind === 'other' && SHP.families[n.shape] === 'panel' ? '' : `<span${about ? ` title="${esc(about)}"` : ''}>${esc(kindName(n.kind))}</span>`; };
     const nodePill = n => n.status ? `<span class="gx-pill gx-pst" style="--gx-pc:${statusCvar(n.status) || 'var(--gx-neu)'}">${esc(STATUSES[n.status].label || n.status)}</span>` : deltaPill(n.delta);
     const statTxt = st => st && (st.additions || st.deletions) ? `<span class="gx-add">+${st.additions}</span> <span class="gx-del">−${st.deletions}</span>${st.files ? ` · ${st.files} ${st.files === 1 ? T.fileOf : T.filesOf}` : ''}` : '';
     function nodeTip(n) {
@@ -2775,7 +2813,7 @@
       const lines = v.list.slice(0, 5).map(e => `<li><b>${esc(M.get(e.from).label)}</b> → <b>${esc(M.get(e.to).label)}</b>${e.label ? ` · ${esc(e.label)}` : ''}</li>`).join('');
       const e0 = v.list[0];
       return `<div class="gx-tip-h"><b>${esc(M.get(v.from).label)} → ${esc(M.get(v.to).label)}</b></div>
-        <div class="gx-tip-m">${deltaPill(v.delta)}<span>${esc(v.rel && T.rel[v.rel] ? T.rel[v.rel] : v.kind)}</span>${v.list.length > 1 ? `<span>${v.list.length} ${esc(T.connections)}</span>` : ''}</div>
+        <div class="gx-tip-m">${deltaPill(v.delta)}<span>${esc(v.rel && T.rel[v.rel] ? T.rel[v.rel] : edgeName(v.kind))}</span>${v.list.length > 1 ? `<span>${v.list.length} ${esc(T.connections)}</span>` : ''}</div>
         ${v.list.length === 1 ? `${e0.summary ? `<p>${esc(e0.summary)}</p>` : ''}${e0.data ? `<p><i>${esc(T.data)}:</i> ${esc(e0.data)}</p>` : ''}${e0.trigger ? `<p><i>${esc(T.trigger)}:</i> <code>${esc(e0.trigger)}</code></p>` : ''}`
           : `<ul>${lines}</ul>${v.list.length > 5 ? `<p>… +${v.list.length - 5}</p>` : ''}`}
         ${v.lifted ? `<div class="gx-tip-k">${esc(T.viaChildren)}</div>` : ''}`;
@@ -2881,6 +2919,7 @@
         x.g.classList.toggle('sel', S.selected === v.id);
       }
       if (FX) FX.highlight(set, hoverSet ? 'hover' : S.trace ? 'trace' : stepSet ? 'step' : null);
+      if (SYS) SYS.highlight();
     }
     const repOf = id => { let x = id; while (x != null && !S.visible.has(x)) x = M.get(x) ? M.get(x).parent : null; return x; };
     function vedgeOf(eid) {
@@ -2996,7 +3035,7 @@
       const out = [], inn = [];
       for (const e of G.edges) { const a = inside.has(e.from), b = inside.has(e.to); if (a && !b) out.push(e); else if (b && !a) inn.push(e); }
       if (!out.length && !inn.length) return '';
-      const li = (e, other) => `<li><button type="button" class="gx-link" data-go="${esc(other)}">${iconHTML(M.get(other).kind)}${esc(M.get(other).label)}</button>${e.label ? `<span>${esc(e.label)}</span>` : ''}${e.delta !== 'unchanged' ? `<span class="gx-pill d-${e.delta}">${esc(T.delta[e.delta])}</span>` : ''}</li>`;
+      const li = (e, other) => `<li><button type="button" class="gx-link" data-go="${esc(other)}">${iconHTML(M.get(other).kind)}${esc(M.get(other).label)}</button>${e.label || packDef('edgeKinds', e.kind) ? `<span>${esc(e.label || edgeName(e.kind))}</span>` : ''}${e.delta !== 'unchanged' ? `<span class="gx-pill d-${e.delta}">${esc(T.delta[e.delta])}</span>` : ''}</li>`;
       /* La vecindad de un vistazo: entradas a la izquierda, la pieza en medio y salidas a la derecha (cinco por
          lado como mucho; el resto, «+N»). La lista con las etiquetas queda plegada debajo, una sola línea. */
       const group = (list, end) => { const m = new Map(); list.forEach(e => { const k = e[end]; if (!m.has(k)) m.set(k, []); m.get(k).push(e); }); return [...m.entries()]; };
@@ -3006,7 +3045,7 @@
         const shown = list.length > MAX + 1 ? list.slice(0, MAX) : list, more = list.length - shown.length, n = shown.length + (more ? 1 : 0), y0 = cy - (n * RH) / 2 + 3;
         const x = left ? 0 : W - 116;
         const chips = shown.map(([oid, es], i) => {
-          const o = M.get(oid), y = y0 + i * RH, tip = es.map(e => e.label || e.kind).filter(Boolean).join(' · ');
+          const o = M.get(oid), y = y0 + i * RH, tip = es.map(e => e.label || edgeName(e.kind)).filter(Boolean).join(' · ');
           const dashed = es.every(e => lineOf(e) !== 'solid'), d = left ? `M${x + 116},${y + 10} C${x + 140},${y + 10} ${W / 2 - 40},${cy} ${W / 2 - 27},${cy}` : `M${W / 2 + 27},${cy} C${W / 2 + 40},${cy} ${x - 24},${y + 10} ${x},${y + 10}`;
           return `<path class="gx-ego-e${dashed ? ' dashed' : ''}${es.some(e => e.delta !== 'unchanged') ? ' d-' + es[0].delta : ''}" d="${d}"/>`
             + `<g class="gx-ego-c" data-go="${esc(oid)}" role="button" tabindex="0" transform="translate(${x},${y})"><title>${esc(o.label)}${tip ? ' — ' + esc(tip) : ''}</title><rect width="116" height="20" rx="6"/>`
@@ -3020,6 +3059,12 @@
         + `<text class="gx-ego-k" x="2" y="${H - 1}">${inn.length ? '↘ ' + inn.length + ' ' + esc(T.inputs) : ''}</text><text class="gx-ego-k" x="${W - 2}" y="${H - 1}" text-anchor="end">${out.length ? esc(T.outputs) + ' ' + out.length + ' ↗' : ''}</text></svg>`;
       const list = (out.length ? `<h5>${esc(T.outgoing)}</h5><ul class="gx-conn">${out.map(e => li(e, e.to)).join('')}</ul>` : '') + (inn.length ? `<h5>${esc(T.incoming)}</h5><ul class="gx-conn">${inn.map(e => li(e, e.from)).join('')}</ul>` : '');
       return `<div class="gx-egow">${svgE}<details class="gx-fold gx-fold-s"><summary>${esc(T.egoList)} <b>${inn.length} · ${out.length}</b></summary>${list}</details></div>`;
+    }
+    /* de dónde sale (`sources`: textos o { quote, ref }) y cuánto se fía quien lo escribe (`confidence`, de 0 a 1) */
+    function evidenceHTML(x) {
+      const src = (Array.isArray(x.sources) ? x.sources : []).filter(Boolean).map(q => (typeof q === 'object' ? q : { quote: q })), c = x.confidence;
+      return (typeof c === 'number' ? `<div class="gx-conf"><span>${esc(T.confidence)}</span><i style="--f:${Math.max(0, Math.min(1, c))}"></i><b>${Math.round(c * 100)}${lang === 'en' ? '' : ' '}%</b></div>` : '')
+        + (src.length ? `<h4>${esc(T.sources)} · ${src.length}</h4><ul class="gx-srcs">${src.map(q => `<li>${q.quote ? `<q>${esc(q.quote)}</q>` : ''}${q.ref ? (/^https?:\/\//i.test(q.ref) ? `<a href="${esc(q.ref)}" target="_blank" rel="noopener">${esc(q.ref.replace(/^https?:\/\//i, ''))}</a>` : `<cite>${esc(q.ref)}</cite>`) : ''}</li>`).join('')}</ul>` : '');
     }
     /* los pasos que nombran la pieza: solo el número, con el título en el tooltip */
     function stepsHTML(list) {
@@ -3042,10 +3087,10 @@
         const v = S.selEdge;
         html = `<header><div class="gx-ph">${esc(M.get(v.from).label)} <span>→</span> ${esc(M.get(v.to).label)}</div>${deltaPill(v.delta)}</header>`
           + v.list.map(e => `<section class="gx-pe"><div class="gx-pe-h"><button type="button" class="gx-link" data-go="${esc(e.from)}">${esc(M.get(e.from).label)}</button> → <button type="button" class="gx-link" data-go="${esc(e.to)}">${esc(M.get(e.to).label)}</button></div>
-              ${e.label || e.rel ? `<div class="gx-pe-l">${e.label ? esc(e.label) + ' · ' : ''}<i>${esc(e.rel && T.rel[e.rel] ? T.rel[e.rel] : e.kind)}</i>${e.tailLabel || e.headLabel ? ` · <code>${esc(e.tailLabel || '')} → ${esc(e.headLabel || '')}</code>` : ''}</div>` : ''}
+              ${e.label || e.rel || packDef('edgeKinds', e.kind) ? `<div class="gx-pe-l">${e.label ? esc(e.label) + ' · ' : ''}<i>${esc(e.rel && T.rel[e.rel] ? T.rel[e.rel] : edgeName(e.kind))}</i>${e.tailLabel || e.headLabel ? ` · <code>${esc(e.tailLabel || '')} → ${esc(e.headLabel || '')}</code>` : ''}</div>` : ''}
               ${e.summary ? `<p>${esc(e.summary)}</p>` : ''}${e.data ? `<p><b>${esc(T.data)}.</b> ${esc(e.data)}</p>` : ''}${e.trigger ? `<p><b>${esc(T.trigger)}.</b> <code>${esc(e.trigger)}</code></p>` : ''}
               ${FX && FX.edgeBlocks ? FX.edgeBlocks(e) : ''}${e.details_html || ''}${e.metrics && e.metrics.length ? `<dl class="gx-metrics">${e.metrics.map(m => `<div><dt>${esc(m.label)}</dt><dd>${esc(m.value)}</dd></div>`).join('')}</dl>` : ''}
-              ${linksHTML(e.links)}${stepsHTML(G.edgeSteps.get(e.id))}</section>`).join('');
+              ${evidenceHTML(e)}${linksHTML(e.links)}${stepsHTML(G.edgeSteps.get(e.id))}</section>`).join('');
       } else {
         const n = M.get(id); if (!n) return;
         const crumbs = ancestors(M, id).reverse().map(a => `<button type="button" class="gx-link" data-go="${esc(a)}">${esc(M.get(a).label)}</button>`).join('<span>›</span>');
@@ -3061,9 +3106,9 @@
             <button type="button" class="gx-btn" data-act="center" title="${esc(T.center)}">${uiIcon('center')}<span>${esc(T.center)}</span></button>
             <button type="button" class="gx-btn${tr && S.trace.dir === 'up' ? ' on' : ''}" data-act="up" title="${esc(T.upstream)}" aria-pressed="${!!(tr && S.trace.dir === 'up')}">${uiIcon('needs')}<span>${esc(T.upShort)}</span></button>
             <button type="button" class="gx-btn${tr && S.trace.dir === 'down' ? ' on' : ''}" data-act="down" title="${esc(T.downstream)}" aria-pressed="${!!(tr && S.trace.dir === 'down')}">${uiIcon('needed')}<span>${esc(T.downShort)}</span></button>
-            ${tr ? `<button type="button" class="gx-btn" data-act="untrace" title="${esc(T.clearTrace)}" aria-label="${esc(T.clearTrace)}">${uiIcon('close')}</button>` : ''}${FX ? FX.panelActs(n) : ''}
+            ${tr ? `<button type="button" class="gx-btn" data-act="untrace" title="${esc(T.clearTrace)}" aria-label="${esc(T.clearTrace)}">${uiIcon('close')}</button>` : ''}${FX ? FX.panelActs(n) : ''}${SYS ? SYS.panelActs(n) : ''}
           </div>
-          ${n.summary ? `<p class="gx-psum">${esc(n.summary)}</p>` : ''}${PN ? PN.side(n) : ''}${FX ? FX.panelTop(n) : ''}${n.details_html || ''}${metrics}${notes}
+          ${n.summary ? `<p class="gx-psum">${esc(n.summary)}</p>` : ''}${PN ? PN.side(n) : ''}${FX ? FX.panelTop(n) : ''}${SYS ? SYS.panelTop(n) : ''}${n.details_html || ''}${metrics}${notes}${evidenceHTML(n)}
           ${linksHTML(n.links)}${filesHTML(n.children.length ? filesUnder(id) : (n.files || []), { owners: n.children.length > 0, prLink: false })}${stepsHTML(G.nodeSteps.get(id))}${connList(id)}${kids}`;
       }
       const at = document.activeElement, act = panel.contains(at) ? at.dataset.act || '' : null;
@@ -3086,6 +3131,7 @@
         if (a === 'up' || a === 'down') trace(id, a);
         if (a === 'untrace') { S.trace = null; applyHighlight(); renderPanel(); }
         if (FX) FX.panelAct(a, id);
+        if (SYS) SYS.panelAct(a, id);
       });
       panel.querySelectorAll('.gx-ego-c').forEach(c => c.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); reveal(c.dataset.go); } }));
       if (FX) FX.panelMount(panel, M.get(id) || null);
@@ -3421,7 +3467,7 @@
         const leaf = !n.children.length;
         if (n.status && STATUSES[n.status]) add('status', n.status, STATUSES[n.status].label || n.status, statusCvar(n.status), n);
         if (LG.delta !== false && HAS_DELTA && T.delta[n.delta]) add('delta', n.delta, T.delta[n.delta], null, n);
-        if (n.kind && n.kind !== 'other') add('kinds', n.kind, kindLabel(n.kind), n._auto === 'kinds' ? n.cvar : null, n, n.kind);
+        if (n.kind && n.kind !== 'other') add('kinds', n.kind, kindName(n.kind), n._auto === 'kinds' ? n.cvar : null, n, n.kind);
         if (LG.kinds && LG.kinds.other && n.kind === 'other') add('kinds', 'other', LG.kinds.other, null, n, 'other');
         const cv = n.cvar || (spec.layout?.inheritLaneColor && M.get(n.laneId)?.cvar);
         /* un color automático por carril, grupo o tipo ya se explica en su propia sección */
@@ -3466,7 +3512,7 @@
         const style = e.animated ? 'flow' : e.emphasis && e.emphasis !== 'normal' ? e.emphasis : lineOf(e);
         const key = JSON.stringify([e.rel || e.kind, style, e.cvar, e.head, e.tail, lineOf(e)]);
         if (!unique.has(key)) {
-          const label = e.rel ? T.rel[e.rel] : edgeNames[e.kind] || e.kind;
+          const label = e.rel ? T.rel[e.rel] : say((packDef('edgeKinds', e.kind) || {}).label, lang) || edgeNames[e.kind] || e.kind;
           unique.set(key, { label, style, color: e.color, rel: e.rel, line: lineOf(e), head: e.head, tail: e.tail });
         }
       }
@@ -4449,6 +4495,10 @@
         renderLegend, refreshTheme: () => { themeEl.textContent = themeCSS(); }, theme: () => TX
       });
     }
+    /* análisis de sistemas (graphx-systems.js): trampas, palancas, acumulados y «ver como» */
+    const SYM = global.GraphX && global.GraphX.systems;
+    if (SYM && SYM.create) SYS = SYM.create({ spec, S, G, M, h, esc, legend, lang, repOf, applyHighlight, renderPanel, select, showLegend, compact: () => compact,
+      hover: set => { hoverSet = set; applyHighlight(); }, toGraph: () => { if (S.view !== 'graph') showView('graph'); } });
     /* Cambia el tema en vivo: un nombre, un objeto como el `theme` del JSON, o null para el aspecto de siempre.
        Si cambia la tipografía, las tarjetas se vuelven a medir; la cámara, la selección y lo abierto se quedan. */
     async function setTheme(t) {
@@ -4497,6 +4547,8 @@
       /* línea de tiempo, radio de impacto y equipos (graphx-fx) */
       timeline: FX ? FX.timeline : null,
       blast: id => (FX ? FX.blast(id) : null), clearBlast: () => { if (FX) FX.clearBlast(); },
+      /* análisis de sistemas: lo que ha encontrado, y `seeAs(id)` para mirar desde un actor (null lo quita) */
+      systems: SYS ? SYS.data : null, seeAs: id => (SYS ? SYS.seeAs(id) : false),
       filterOwners: ids => { if (FX) FX.filterOwners(ids); }, colorOwners: on => { if (FX) FX.colorOwners(on); },
       /* camino crítico (`critical(false)` lo quita, `criticalPath()` solo lo calcula) y antes/después */
       critical: o => (FX ? FX.critical(o) : null), criticalPath: o => (FX ? FX.criticalPath(o) : null), compare: to => (FX ? FX.compare(to) : Promise.resolve()),
@@ -4506,6 +4558,7 @@
          ocultaría el grafo del siguiente montaje) y sin el id y los atributos que puso el motor */
       destroy() {
         if (FX) FX.destroy();
+        if (SYS) SYS.destroy();
         if (PN) PN.destroy();
         S.dead = true; S.layoutId++; clearTimeout(S.qT);
         S.tourTok++; clearTimeout(roT); if (global.cancelAnimationFrame) [eyeT, moreT].forEach(t => t && cancelAnimationFrame(t)); hostEvents.forEach(([k, fn]) => host.removeEventListener(k, fn)); if (lookBox) lookBox.destroy();
@@ -4577,5 +4630,5 @@
     return out;
   }
 
-  global.GraphX = Object.assign(global.GraphX || {}, { uml: { rels: Object.keys(UML_REL), aliases: Object.assign({}, REL_ALIAS), ends: k => { const r = relOf({ rel: k }); return r ? Object.assign({ rel: r }, UML_REL[r]) : null; } }, mount, mountAll, buildModel, resolveLink, safeColor, THEME_KEYS, loadELK, ELK_URL, icons: ICON, version: '2.0.0' });
+  global.GraphX = Object.assign(global.GraphX || {}, { uml: { rels: Object.keys(UML_REL), aliases: Object.assign({}, REL_ALIAS), ends: k => { const r = relOf({ rel: k }); return r ? Object.assign({ rel: r }, UML_REL[r]) : null; } }, mount, mountAll, buildModel, withPack, resolveLink, safeColor, THEME_KEYS, loadELK, ELK_URL, icons: ICON, version: '2.0.0' });
 })(typeof window !== 'undefined' ? window : globalThis);

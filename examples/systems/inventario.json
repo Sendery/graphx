@@ -1,0 +1,154 @@
+{
+  "title": "Los coches del concesionario",
+  "lang": "es",
+  "pack": "systems",
+  "summary": "Otro modelo de Meadows: un concesionario quiere tener coches para diez días de ventas. Tarda en notar que las ventas cambian, en decidirse y en recibir lo que pide, y por eso el inventario va dando bandazos.",
+  "direction": "right",
+  "layout": {
+    "cycles": "dfs",
+    "trunks": false
+  },
+  "nodes": [
+    {
+      "id": "coches",
+      "label": "Coches en venta",
+      "kind": "stock",
+      "summary": "Los que se pueden vender hoy.",
+      "buffer": true
+    },
+    {
+      "id": "entregas",
+      "label": "Entregas al día",
+      "kind": "flow",
+      "summary": "Los que llegan de la fábrica."
+    },
+    {
+      "id": "ventas",
+      "label": "Ventas al día",
+      "kind": "flow",
+      "summary": "Los que salen por la puerta."
+    },
+    {
+      "id": "fabrica",
+      "label": "Fábrica",
+      "kind": "cloud",
+      "summary": "Queda fuera del modelo."
+    },
+    {
+      "id": "demanda",
+      "label": "Gente que viene a comprar",
+      "kind": "variable",
+      "summary": "Lo que nadie controla."
+    },
+    {
+      "id": "percibidas",
+      "label": "Ventas percibidas",
+      "kind": "variable",
+      "summary": "La media de los últimos cinco días."
+    },
+    {
+      "id": "deseado",
+      "label": "Inventario deseado",
+      "kind": "variable",
+      "summary": "Diez días de ventas percibidas."
+    },
+    {
+      "id": "pedidos",
+      "label": "Pedidos a la fábrica",
+      "kind": "flow",
+      "summary": "Lo que falta para llegar al inventario deseado, repartido en varios días."
+    },
+    {
+      "id": "cobertura",
+      "label": "Diez días de ventas",
+      "kind": "goal",
+      "summary": "La norma de la casa."
+    }
+  ],
+  "edges": [
+    {
+      "id": "entregas-coches",
+      "from": "entregas",
+      "to": "coches",
+      "kind": "inflow"
+    },
+    {
+      "id": "ventas-coches",
+      "from": "ventas",
+      "to": "coches",
+      "kind": "outflow"
+    },
+    {
+      "id": "fabrica-entregas",
+      "from": "fabrica",
+      "to": "entregas",
+      "kind": "pipe"
+    },
+    {
+      "id": "demanda-ventas",
+      "from": "demanda",
+      "to": "ventas",
+      "kind": "link"
+    },
+    {
+      "id": "ventas-percibidas",
+      "from": "ventas",
+      "to": "percibidas",
+      "kind": "link",
+      "delay": {
+        "type": "perception",
+        "duration": "5 días"
+      }
+    },
+    {
+      "id": "percibidas-deseado",
+      "from": "percibidas",
+      "to": "deseado",
+      "kind": "link"
+    },
+    {
+      "id": "cobertura-deseado",
+      "from": "cobertura",
+      "to": "deseado",
+      "kind": "targets"
+    },
+    {
+      "id": "deseado-pedidos",
+      "from": "deseado",
+      "to": "pedidos",
+      "kind": "link"
+    },
+    {
+      "id": "coches-pedidos",
+      "from": "coches",
+      "to": "pedidos",
+      "kind": "link",
+      "polarity": "-",
+      "delay": {
+        "type": "response",
+        "duration": "3 días"
+      }
+    },
+    {
+      "id": "pedidos-entregas",
+      "from": "pedidos",
+      "to": "entregas",
+      "kind": "link",
+      "delay": {
+        "type": "delivery",
+        "duration": "5 días"
+      }
+    }
+  ],
+  "loops": [
+    {
+      "edges": [
+        "coches-pedidos",
+        "pedidos-entregas",
+        "entregas-coches"
+      ],
+      "label": "reponer hasta la norma",
+      "goal": "coches para diez días de ventas"
+    }
+  ]
+}

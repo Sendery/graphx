@@ -1,0 +1,222 @@
+{
+  "title": "Un libro que no está en la biblioteca",
+  "lang": "es",
+  "pack": "process",
+  "summary": "Qué pasa desde que alguien pide un libro que solo tiene otra biblioteca hasta que se lo lleva a casa. Los días de cada paso se suman por el camino más largo.",
+  "direction": "right",
+  "aggregates": [
+    {
+      "field": "dias",
+      "label": "Plazo",
+      "unit": "días"
+    }
+  ],
+  "lanes": [
+    {
+      "id": "lectora",
+      "label": "Lectora",
+      "color": "#8250df"
+    },
+    {
+      "id": "mostrador",
+      "label": "Mostrador",
+      "color": "#0969da"
+    },
+    {
+      "id": "prestamo",
+      "label": "Préstamo entre bibliotecas",
+      "color": "#1a7f37"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "pide",
+      "label": "Pide un libro que no está",
+      "kind": "event",
+      "summary": "En el mostrador o desde la web.",
+      "lane": "lectora"
+    },
+    {
+      "id": "aviso",
+      "label": "Recibe el aviso",
+      "kind": "touchpoint",
+      "summary": "Un mensaje con la fecha límite para recogerlo.",
+      "lane": "lectora"
+    },
+    {
+      "id": "recoge",
+      "label": "Recoge el libro",
+      "kind": "step",
+      "summary": "Lo tiene tres semanas, sin renovación.",
+      "lane": "lectora",
+      "dias": 2
+    },
+    {
+      "id": "registra",
+      "label": "Registra la petición",
+      "kind": "step",
+      "summary": "Comprueba el carné y apunta la edición exacta.",
+      "lane": "mostrador",
+      "dias": 1
+    },
+    {
+      "id": "ficha",
+      "label": "Ficha de la petición",
+      "kind": "artifact",
+      "summary": "Título, edición y hasta cuándo sirve.",
+      "lane": "mostrador"
+    },
+    {
+      "id": "guarda",
+      "label": "Lo aparta y avisa",
+      "kind": "step",
+      "summary": "Lo deja en la estantería de reservas con el nombre.",
+      "lane": "mostrador",
+      "dias": 1
+    },
+    {
+      "id": "busca",
+      "label": "Busca quién lo tiene",
+      "kind": "step",
+      "summary": "En el catálogo común de la comarca.",
+      "lane": "prestamo",
+      "dias": 1
+    },
+    {
+      "id": "catalogo",
+      "label": "Catálogo común",
+      "kind": "tool",
+      "summary": "Lo que tiene cada biblioteca y si está prestado.",
+      "lane": "prestamo"
+    },
+    {
+      "id": "disponible",
+      "label": "¿Está libre en alguna?",
+      "kind": "decision",
+      "summary": "Si está prestado en todas, se apunta a la primera que lo devuelva.",
+      "lane": "prestamo"
+    },
+    {
+      "id": "espera",
+      "label": "Espera a que lo devuelvan",
+      "kind": "wait",
+      "summary": "De media, nueve días.",
+      "lane": "prestamo",
+      "dias": 9
+    },
+    {
+      "id": "furgoneta",
+      "label": "Viaja en la furgoneta",
+      "kind": "step",
+      "summary": "Pasa los martes y los viernes.",
+      "lane": "prestamo",
+      "dias": 3
+    }
+  ],
+  "edges": [
+    {
+      "id": "pide-registra",
+      "from": "pide",
+      "to": "registra",
+      "kind": "triggers"
+    },
+    {
+      "id": "registra-ficha",
+      "from": "registra",
+      "to": "ficha",
+      "kind": "produces"
+    },
+    {
+      "id": "registra-busca",
+      "from": "registra",
+      "to": "busca",
+      "kind": "handoff",
+      "label": "la ficha"
+    },
+    {
+      "id": "busca-catalogo",
+      "from": "busca",
+      "to": "catalogo",
+      "kind": "uses"
+    },
+    {
+      "id": "busca-ficha",
+      "from": "busca",
+      "to": "ficha",
+      "kind": "uses"
+    },
+    {
+      "id": "busca-disponible",
+      "from": "busca",
+      "to": "disponible",
+      "kind": "next"
+    },
+    {
+      "id": "disponible-furgoneta",
+      "from": "disponible",
+      "to": "furgoneta",
+      "kind": "next",
+      "label": "sí"
+    },
+    {
+      "id": "disponible-espera",
+      "from": "disponible",
+      "to": "espera",
+      "kind": "next",
+      "label": "no"
+    },
+    {
+      "id": "espera-furgoneta",
+      "from": "espera",
+      "to": "furgoneta",
+      "kind": "next"
+    },
+    {
+      "id": "furgoneta-guarda",
+      "from": "furgoneta",
+      "to": "guarda",
+      "kind": "handoff",
+      "label": "el libro"
+    },
+    {
+      "id": "guarda-aviso",
+      "from": "guarda",
+      "to": "aviso",
+      "kind": "triggers"
+    },
+    {
+      "id": "aviso-recoge",
+      "from": "aviso",
+      "to": "recoge",
+      "kind": "next"
+    }
+  ],
+  "tour": {
+    "title": "Dónde se va el tiempo",
+    "steps": [
+      {
+        "title": "Un minuto en el mostrador",
+        "body_html": "La petición entra por el mostrador, que la registra y entrega la ficha a préstamo entre bibliotecas. Es lo único que ve la lectora.",
+        "focus": {
+          "nodes": [
+            "pide",
+            "registra",
+            "ficha",
+            "busca"
+          ]
+        }
+      },
+      {
+        "title": "Lo que tarda es esperar",
+        "body_html": "Si el libro está prestado en todas partes, la espera se lleva nueve de los diecisiete días. Buscar más deprisa no adelanta la entrega.",
+        "focus": {
+          "nodes": [
+            "disponible",
+            "espera",
+            "furgoneta"
+          ]
+        }
+      }
+    ]
+  }
+}

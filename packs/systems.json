@@ -1,0 +1,28 @@
+{
+  "name": "systems",
+  "label": { "en": "Systems (stocks, flows, feedback)", "es": "Sistemas (existencias, flujos, realimentación)" },
+  "describe": { "en": "In the style of Donella Meadows: stocks that accumulate, flows that fill or drain them, and information links with a sign that close feedback loops. For growth, decline and anything whose behaviour changes over time.", "es": "Al estilo de Donella Meadows: existencias que se acumulan, flujos que las llenan o las vacían y enlaces de información con signo que cierran bucles de realimentación. Para crecimientos, declives y todo lo que cambia con el tiempo." },
+  "icons": {
+    "flag": "M4 14V2.5h8l-2 3 2 3H4",
+    "idea": "M6 11.5h4M6.5 13.5h3M8 2a4 4 0 0 0-2.4 7.2c.5.4.6.9.6 1.3h3.6c0-.4.1-.9.6-1.3A4 4 0 0 0 8 2z"
+  },
+  "nodeKinds": {
+    "stock": { "category": "resource", "role": "stock", "icon": "datastore", "label": { "en": "stock", "es": "existencia" }, "describe": { "en": "an accumulation you could count at an instant: books on loan, cash, trust, backlog. A noun with a unit", "es": "algo acumulado que se podría contar en un instante: libros prestados, caja, confianza, trabajo pendiente. Un nombre con su unidad" } },
+    "flow": { "category": "activity", "role": "flow", "icon": "gauge", "label": { "en": "flow", "es": "flujo" }, "describe": { "en": "a rate that fills or drains a stock, per unit of time: new members per month", "es": "un ritmo que llena o vacía una existencia, por unidad de tiempo: altas al mes" } },
+    "variable": { "category": "concept", "role": "variable", "icon": "chart", "label": { "en": "variable", "es": "variable" }, "describe": { "en": "a quantity that shapes a flow; phrase it so that \"more\" means something", "es": "una cantidad que condiciona un flujo; se escribe de forma que «más» signifique algo" } },
+    "cloud": { "category": "resource", "role": "cloud", "icon": "cloud", "label": { "en": "boundary", "es": "frontera" }, "describe": { "en": "where a flow comes from or goes to outside the model", "es": "de dónde sale o adónde va un flujo, fuera del modelo" } },
+    "goal": { "category": "state", "role": "goal", "icon": "flag", "label": { "en": "goal", "es": "meta" }, "describe": { "en": "the target a balancing loop steers toward", "es": "lo que persigue un bucle que equilibra" } },
+    "paradigm": { "category": "concept", "role": "paradigm", "icon": "idea", "label": { "en": "paradigm", "es": "paradigma" }, "describe": { "en": "the shared belief the system grows out of: what everybody takes for granted", "es": "la creencia compartida de la que sale el sistema: lo que todo el mundo da por hecho" } },
+    "rule": { "category": "concept", "role": "rule", "icon": "config", "label": { "en": "rule", "es": "regla" }, "describe": { "en": "a policy, an incentive or a constraint that shapes decisions", "es": "una norma, un incentivo o un límite que condiciona las decisiones" } },
+    "actor": { "category": "actor", "role": "actor", "icon": "user", "label": { "en": "actor", "es": "actor" }, "describe": { "en": "someone deciding on what they can see from where they stand", "es": "alguien que decide con lo que ve desde su sitio" } }
+  },
+  "edgeKinds": {
+    "inflow": { "style": "solid", "blast": "forward", "polarity": "+", "label": { "en": "fills", "es": "llena" }, "from": ["flow"], "to": ["stock"], "describe": { "en": "a flow that adds to a stock", "es": "un flujo que suma a una existencia" } },
+    "outflow": { "style": "solid", "blast": "forward", "polarity": "-", "label": { "en": "drains", "es": "vacía" }, "from": ["flow"], "to": ["stock"], "describe": { "en": "a flow that subtracts from a stock; it is drawn from the flow to the stock", "es": "un flujo que resta de una existencia; se dibuja del flujo a la existencia" } },
+    "pipe": { "style": "solid", "blast": "forward", "label": { "en": "material", "es": "material" }, "from": ["cloud", "stock"], "to": ["flow"], "describe": { "en": "where the material of a flow comes from; it has no sign", "es": "de dónde sale el material de un flujo; no lleva signo" } },
+    "link": { "style": "dashed", "blast": "forward", "polarity": "+", "info": true, "label": { "en": "influences", "es": "influye" }, "describe": { "en": "information: a change in the source changes the target. Set polarity \"-\" when more of one means less of the other", "es": "información: un cambio en el origen cambia el destino. Con polarity \"-\" cuando más de uno es menos del otro" } },
+    "targets": { "style": "dotted", "blast": "forward", "polarity": "+", "info": true, "label": { "en": "sets the goal", "es": "fija la meta" }, "from": ["goal", "rule", "actor", "paradigm"], "describe": { "en": "a goal or a rule that sets what a flow aims for", "es": "una meta o una regla que marca a qué apunta un flujo" } }
+  },
+  "bannedLabels": ["system", "factor", "variable", "stock", "flow", "thing", "stuff", "other", "sistema", "existencia", "flujo", "cosa", "otros"],
+  "budget": { "view": 16 }
+}

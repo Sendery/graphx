@@ -1,0 +1,154 @@
+{
+  "title": "The cars on the lot",
+  "lang": "en",
+  "pack": "systems",
+  "summary": "Another of Meadows’s models: a dealer wants ten days of sales on the lot. It takes time to notice that sales have changed, to react and to receive what it orders, so the inventory swings.",
+  "direction": "right",
+  "layout": {
+    "cycles": "dfs",
+    "trunks": false
+  },
+  "nodes": [
+    {
+      "id": "coches",
+      "label": "Cars on the lot",
+      "kind": "stock",
+      "summary": "What can be sold today.",
+      "buffer": true
+    },
+    {
+      "id": "entregas",
+      "label": "Deliveries per day",
+      "kind": "flow",
+      "summary": "Cars arriving from the factory."
+    },
+    {
+      "id": "ventas",
+      "label": "Sales per day",
+      "kind": "flow",
+      "summary": "Cars driven off the lot."
+    },
+    {
+      "id": "fabrica",
+      "label": "Factory",
+      "kind": "cloud",
+      "summary": "Outside the model."
+    },
+    {
+      "id": "demanda",
+      "label": "People coming in to buy",
+      "kind": "variable",
+      "summary": "What nobody controls."
+    },
+    {
+      "id": "percibidas",
+      "label": "Perceived sales",
+      "kind": "variable",
+      "summary": "The average of the last five days."
+    },
+    {
+      "id": "deseado",
+      "label": "Desired inventory",
+      "kind": "variable",
+      "summary": "Ten days of perceived sales."
+    },
+    {
+      "id": "pedidos",
+      "label": "Orders to the factory",
+      "kind": "flow",
+      "summary": "The gap to the desired inventory, closed over a few days."
+    },
+    {
+      "id": "cobertura",
+      "label": "Ten days of sales",
+      "kind": "goal",
+      "summary": "The house rule."
+    }
+  ],
+  "edges": [
+    {
+      "id": "entregas-coches",
+      "from": "entregas",
+      "to": "coches",
+      "kind": "inflow"
+    },
+    {
+      "id": "ventas-coches",
+      "from": "ventas",
+      "to": "coches",
+      "kind": "outflow"
+    },
+    {
+      "id": "fabrica-entregas",
+      "from": "fabrica",
+      "to": "entregas",
+      "kind": "pipe"
+    },
+    {
+      "id": "demanda-ventas",
+      "from": "demanda",
+      "to": "ventas",
+      "kind": "link"
+    },
+    {
+      "id": "ventas-percibidas",
+      "from": "ventas",
+      "to": "percibidas",
+      "kind": "link",
+      "delay": {
+        "type": "perception",
+        "duration": "5 days"
+      }
+    },
+    {
+      "id": "percibidas-deseado",
+      "from": "percibidas",
+      "to": "deseado",
+      "kind": "link"
+    },
+    {
+      "id": "cobertura-deseado",
+      "from": "cobertura",
+      "to": "deseado",
+      "kind": "targets"
+    },
+    {
+      "id": "deseado-pedidos",
+      "from": "deseado",
+      "to": "pedidos",
+      "kind": "link"
+    },
+    {
+      "id": "coches-pedidos",
+      "from": "coches",
+      "to": "pedidos",
+      "kind": "link",
+      "polarity": "-",
+      "delay": {
+        "type": "response",
+        "duration": "3 days"
+      }
+    },
+    {
+      "id": "pedidos-entregas",
+      "from": "pedidos",
+      "to": "entregas",
+      "kind": "link",
+      "delay": {
+        "type": "delivery",
+        "duration": "5 days"
+      }
+    }
+  ],
+  "loops": [
+    {
+      "edges": [
+        "coches-pedidos",
+        "pedidos-entregas",
+        "entregas-coches"
+      ],
+      "label": "restock to the rule",
+      "goal": "ten days of sales on the lot"
+    }
+  ]
+}

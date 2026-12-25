@@ -54,7 +54,7 @@ const PANEL_JSON = ['plot', 'stack', 'series', 'values', 'times', 'labels', 'fro
 const PANELS = new Set(['timeseries', 'stat', 'bargauge', 'states', 'heatmap', 'histogram', 'datatable', 'logs', 'trace', 'funnel', 'scatter', 'slo', 'calendar']);
 const EDGE_SCALAR = ['rate', 'speed', 'weight', 'emphasis', 'kind', 'delta', 'progress', 'latency', 'retry', 'error', 'protocol', 'duration'];
 const EDGE_JSON = ['summary', 'data', 'trigger', 'color', 'head', 'tail', 'headLabel', 'tailLabel', 'links', 'line', 'width', 'queue', 'before'];
-const ROOT_JSON = ['iconSize', 'iconStyle', 'fx', 'owners', 'timeline', 'statuses', 'tour', 'filters', 'legend', 'summary', 'initialDepth', 'focus', 'levels', 'theme', 'links', 'icons', 'collapsed'];
+const ROOT_JSON = ['iconSize', 'iconStyle', 'fx', 'owners', 'timeline', 'statuses', 'tour', 'filters', 'legend', 'summary', 'initialDepth', 'focus', 'levels', 'theme', 'links', 'icons', 'collapsed', 'pack', 'systems', 'aggregates'];
 const RICH = new Set(['icon', 'iconSize', 'iconColor', 'iconEffect', 'iconStyle', 'finish', 'module', 'heat', 'spark', 'unit', 'progress', 'alert', 'owner', 'value', 'change', 'good', 'min', 'max', 'target', 'thresholds', 'decimals', 'parts', 'summary', 'subtitle', 'metrics', 'blocks', 'links', 'notes', 'status', 'color', 'tags', 'kind', 'files', 'delta', 'rate', 'speed', 'weight', 'emphasis', 'data', 'trigger', 'animated', 'queue', 'updatedAt', 'age', 'duration', 'latency', 'before', 'retry', 'error', 'protocol']);
 
 /* ---------- recoger ---------- */
