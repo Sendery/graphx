@@ -1,0 +1,139 @@
+{
+  "title": "Should the whole library be quiet?",
+  "lang": "en",
+  "pack": "concept",
+  "summary": "An argument with its support, what contradicts it and where each thing comes from. Every connection reads as a sentence. The data is made up.",
+  "direction": "right",
+  "nodes": [
+    {
+      "id": "zonas",
+      "label": "The library should be split into noise zones",
+      "kind": "claim",
+      "summary": "Quiet upstairs, conversation downstairs.",
+      "confidence": 0.7
+    },
+    {
+      "id": "silencio",
+      "label": "Silence",
+      "kind": "concept",
+      "summary": "Under 40 decibels."
+    },
+    {
+      "id": "concentracion",
+      "label": "Concentration",
+      "kind": "concept",
+      "summary": "Being able to read for half an hour without looking up."
+    },
+    {
+      "id": "encuentro",
+      "label": "Meeting place",
+      "kind": "concept",
+      "summary": "Where people go to study together or to ask."
+    },
+    {
+      "id": "encuesta",
+      "label": "6 out of 10 come to study in a group",
+      "kind": "evidence",
+      "summary": "March survey, 212 answers.",
+      "sources": [
+        {
+          "quote": "What brought you here today? Studying with others: 61%",
+          "ref": "March survey (made up)"
+        }
+      ],
+      "confidence": 0.8
+    },
+    {
+      "id": "quejas",
+      "label": "Noise complaints have doubled",
+      "kind": "evidence",
+      "summary": "From 9 to 19 in a year.",
+      "sources": [
+        "Suggestion box, last two years (made up)"
+      ],
+      "confidence": 0.6
+    },
+    {
+      "id": "escalera",
+      "label": "The stairwell is open and noise travels up",
+      "kind": "evidence",
+      "summary": "Upstairs you can hear what is said downstairs.",
+      "sources": [
+        "Test with a sound meter (made up)"
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "cuanto",
+      "label": "How much would closing the stairwell cost?",
+      "kind": "question",
+      "summary": "Without that figure, the proposal is only half made."
+    },
+    {
+      "id": "vecina",
+      "label": "The station library",
+      "kind": "example",
+      "summary": "It has three floors and three noise levels."
+    }
+  ],
+  "edges": [
+    {
+      "id": "silencio-concentracion",
+      "from": "silencio",
+      "to": "concentracion",
+      "kind": "relates",
+      "label": "makes room for"
+    },
+    {
+      "id": "encuentro-silencio",
+      "from": "encuentro",
+      "to": "silencio",
+      "kind": "relates",
+      "label": "is hard to have without breaking the"
+    },
+    {
+      "id": "concentracion-zonas",
+      "from": "concentracion",
+      "to": "zonas",
+      "kind": "supports"
+    },
+    {
+      "id": "encuentro-zonas",
+      "from": "encuentro",
+      "to": "zonas",
+      "kind": "supports"
+    },
+    {
+      "id": "encuesta-zonas",
+      "from": "encuesta",
+      "to": "zonas",
+      "kind": "supports"
+    },
+    {
+      "id": "quejas-zonas",
+      "from": "quejas",
+      "to": "zonas",
+      "kind": "supports"
+    },
+    {
+      "id": "escalera-zonas",
+      "from": "escalera",
+      "to": "zonas",
+      "kind": "attacks",
+      "summary": "If noise travels up, the upper floor will not be quiet.",
+      "confidence": 0.6
+    },
+    {
+      "id": "escalera-cuanto",
+      "from": "escalera",
+      "to": "cuanto",
+      "kind": "causes"
+    },
+    {
+      "id": "vecina-zonas",
+      "from": "vecina",
+      "to": "zonas",
+      "kind": "example-of"
+    }
+  ]
+}

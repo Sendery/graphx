@@ -1,0 +1,207 @@
+{
+  "title": "La panadería que reparte por suscripción",
+  "lang": "es",
+  "pack": "business",
+  "summary": "A quién sirve, con qué cuenta y qué mueve las suscripciones. Las flechas con signo cuentan por qué crecen o se frenan: el boca a boca las hace crecer y el horno, que no da más de sí, las frena.",
+  "direction": "right",
+  "layout": {
+    "cycles": "order",
+    "backEdges": "route",
+    "trunks": false
+  },
+  "nodes": [
+    {
+      "id": "familias",
+      "label": "Familias que comen pan a diario",
+      "kind": "segment",
+      "summary": "Viven a menos de dos kilómetros del obrador."
+    },
+    {
+      "id": "pan",
+      "label": "Pan recién hecho en la puerta",
+      "kind": "offer",
+      "summary": "Antes de las ocho, sin salir de casa."
+    },
+    {
+      "id": "bici",
+      "label": "Reparto en bici",
+      "kind": "channel",
+      "summary": "Dos rutas, de seis y media a ocho."
+    },
+    {
+      "id": "masa",
+      "label": "Masa madre propia",
+      "kind": "capability",
+      "summary": "Fermenta doce horas: lo que se vende mañana se decide hoy."
+    },
+    {
+      "id": "molino",
+      "label": "Molino del valle",
+      "kind": "partner",
+      "summary": "Harina de trigo local, un pedido a la semana."
+    },
+    {
+      "id": "super",
+      "label": "Pan de molde del supermercado",
+      "kind": "competitor",
+      "summary": "Más barato y dura cinco días."
+    },
+    {
+      "id": "suscripciones",
+      "label": "Suscripciones activas",
+      "kind": "metric",
+      "summary": "Casas que reciben pan cada mañana.",
+      "sources": [
+        {
+          "quote": "184 casas a 1 de marzo",
+          "ref": "Hoja de reparto (ejemplo ficticio)"
+        }
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "altas",
+      "label": "Altas a la semana",
+      "kind": "rate",
+      "summary": "Casi todas llegan porque se lo cuenta un vecino."
+    },
+    {
+      "id": "bajas",
+      "label": "Bajas a la semana",
+      "kind": "rate",
+      "summary": "El motivo que más se repite es que el pan llega tarde."
+    },
+    {
+      "id": "retraso",
+      "label": "Repartos después de las ocho",
+      "kind": "metric",
+      "summary": "Pasada esa hora, el desayuno ya ha terminado."
+    },
+    {
+      "id": "horno",
+      "label": "Hornadas por noche",
+      "kind": "lever",
+      "summary": "Tres, con el horno que hay."
+    },
+    {
+      "id": "meta",
+      "label": "Todo repartido a las ocho",
+      "kind": "goal",
+      "summary": "Lo que se promete al darse de alta."
+    }
+  ],
+  "edges": [
+    {
+      "id": "molino-masa",
+      "from": "molino",
+      "to": "masa",
+      "kind": "enables"
+    },
+    {
+      "id": "masa-pan",
+      "from": "masa",
+      "to": "pan",
+      "kind": "enables"
+    },
+    {
+      "id": "pan-familias",
+      "from": "pan",
+      "to": "familias",
+      "kind": "offers"
+    },
+    {
+      "id": "bici-familias",
+      "from": "bici",
+      "to": "familias",
+      "kind": "reaches"
+    },
+    {
+      "id": "super-pan",
+      "from": "super",
+      "to": "pan",
+      "kind": "competes"
+    },
+    {
+      "id": "familias-altas",
+      "from": "familias",
+      "to": "altas",
+      "kind": "drives"
+    },
+    {
+      "id": "altas-suscripciones",
+      "from": "altas",
+      "to": "suscripciones",
+      "kind": "fills"
+    },
+    {
+      "id": "suscripciones-altas",
+      "from": "suscripciones",
+      "to": "altas",
+      "kind": "drives"
+    },
+    {
+      "id": "bajas-suscripciones",
+      "from": "bajas",
+      "to": "suscripciones",
+      "kind": "drains"
+    },
+    {
+      "id": "suscripciones-retraso",
+      "from": "suscripciones",
+      "to": "retraso",
+      "kind": "drives"
+    },
+    {
+      "id": "retraso-bajas",
+      "from": "retraso",
+      "to": "bajas",
+      "kind": "drives",
+      "delay": "3 semanas"
+    },
+    {
+      "id": "horno-retraso",
+      "from": "horno",
+      "to": "retraso",
+      "kind": "drives",
+      "polarity": "-"
+    },
+    {
+      "id": "retraso-horno",
+      "from": "retraso",
+      "to": "horno",
+      "kind": "drives",
+      "delay": "2 meses"
+    },
+    {
+      "id": "meta-horno",
+      "from": "meta",
+      "to": "horno",
+      "kind": "targets"
+    }
+  ],
+  "loops": [
+    {
+      "edges": [
+        "altas-suscripciones",
+        "suscripciones-altas"
+      ],
+      "label": "el boca a boca"
+    },
+    {
+      "edges": [
+        "suscripciones-retraso",
+        "retraso-bajas",
+        "bajas-suscripciones"
+      ],
+      "label": "el horno pone el techo"
+    },
+    {
+      "edges": [
+        "retraso-horno",
+        "horno-retraso"
+      ],
+      "label": "hornear más",
+      "goal": "todo repartido a las ocho"
+    }
+  ]
+}

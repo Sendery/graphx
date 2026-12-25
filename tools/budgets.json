@@ -10,6 +10,7 @@
     "graphx-panels.min.js": [90, 36],
     "graphx-themes.min.js": [40, 16],
     "graphx-icons.min.js": [420, 155],
+    "graphx-packs.min.js": [40, 14],
     "graphx.min.css": [97, 20]
   },
   "pages": {

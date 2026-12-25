@@ -1,6 +1,6 @@
 /* Compila las piezas de GraphX en memoria con el esbuild local (devDependencies): sin red y en torno a un segundo.
  *   const c = await compiler();  await c.module('core');  await c.elk();  await c.css('graphx.css');  await c.esm('mermaid') */
-import { read, byId, ELK, VERSION } from './sources.mjs';
+import { read, source, byId, ELK, VERSION } from './sources.mjs';
 
 const TARGET = 'es2019';
 /* los estilos que un módulo lleva dentro (const CSS = `…`): esbuild no entra en una plantilla */
@@ -21,7 +21,7 @@ export async function compiler({ sourcemap = false } = {}) {
   let elk = null;
   return {
     version: esbuild.version,
-    module: id => js(packCSS(read(byId(id).file)), byId(id).file),
+    module: id => js(packCSS(source(byId(id))), byId(id).file),
     css: async f => (await esbuild.transform(read(f), { minify: true, loader: 'css', logLevel: 'silent' })).code.trim(),
     text: (code, more) => js(code, 'inline.js', more),
     /* módulo ESM: el mismo código, que sigue registrándose en globalThis.GraphX, y su API como exports con nombre.
@@ -29,7 +29,7 @@ export async function compiler({ sourcemap = false } = {}) {
     esm: async id => {
       const m = byId(id), api = m.api || [id];
       const need = m.needs || [], deps = need.length ? need.map(n => `import { ${n} } from './${n}.mjs';\n`).join('') + `Object.assign(globalThis.GraphX, { ${need.join(', ')} });\n` : '';
-      const code = deps + packCSS(read(m.file)) + `\nexport const { ${api.join(', ')} } = globalThis.GraphX;\n` + (id === 'core' ? 'export const GraphX = globalThis.GraphX;\n' : '');
+      const code = deps + packCSS(source(m)) + `\nexport const { ${api.join(', ')} } = globalThis.GraphX;\n` + (id === 'core' ? 'export const GraphX = globalThis.GraphX;\n' : '');
       return (await js(code, m.file, { format: 'esm', define: { module: 'undefined' }, sourcemap: false })).code;
     },
     /* ELK reducido y perezoso; `raw`: solo ELK reducido, para compararlo con el original */

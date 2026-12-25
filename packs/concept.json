@@ -1,0 +1,27 @@
+{
+  "name": "concept",
+  "label": { "en": "Concepts and arguments", "es": "Conceptos y argumentos" },
+  "describe": { "en": "Ideas and how they relate. Every relation reads as a sentence (concept, linking phrase, concept). Claims are supported or contradicted by evidence and by other claims.", "es": "Ideas y cómo se relacionan. Cada relación se lee como una frase (concepto, frase de enlace, concepto). Las afirmaciones se apoyan o se contradicen con evidencias y con otras afirmaciones." },
+  "icons": {
+    "idea": "M6 11.5h4M6.5 13.5h3M8 2a4 4 0 0 0-2.4 7.2c.5.4.6.9.6 1.3h3.6c0-.4.1-.9.6-1.3A4 4 0 0 0 8 2z",
+    "question": "M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM6.3 6.4a1.7 1.7 0 1 1 2.5 1.5c-.6.3-.8.7-.8 1.2M8 11.3h.01"
+  },
+  "nodeKinds": {
+    "concept": { "category": "concept", "icon": "idea", "label": { "en": "concept", "es": "concepto" }, "describe": { "en": "a noun phrase", "es": "un nombre o una expresión nominal" } },
+    "claim": { "category": "concept", "icon": "doc", "label": { "en": "claim", "es": "afirmación" }, "describe": { "en": "a full sentence that can be true or false", "es": "una frase entera que puede ser verdadera o falsa" } },
+    "evidence": { "category": "artifact", "icon": "search", "label": { "en": "evidence", "es": "evidencia" }, "describe": { "en": "an observation, a figure or a source, cited", "es": "una observación, una cifra o una fuente, con su cita" } },
+    "question": { "category": "concept", "icon": "question", "label": { "en": "open question", "es": "pregunta abierta" } },
+    "example": { "category": "artifact", "icon": "file", "label": { "en": "example", "es": "ejemplo" } }
+  },
+  "edgeKinds": {
+    "relates": { "style": "solid", "blast": "forward", "requireLabel": true, "label": { "en": "relates", "es": "se relaciona" }, "describe": { "en": "any relation, with a linking phrase that makes a sentence (\"is measured by\")", "es": "cualquier relación, con una frase de enlace que forme una oración («se mide con»)" } },
+    "is-a": { "style": "solid", "blast": "back", "label": { "en": "is a", "es": "es un" } },
+    "part-of": { "style": "solid", "blast": "back", "label": { "en": "is part of", "es": "es parte de" } },
+    "causes": { "style": "solid", "blast": "forward", "label": { "en": "causes", "es": "causa" } },
+    "supports": { "style": "solid", "blast": "forward", "label": { "en": "supports", "es": "apoya" }, "to": ["claim", "question"] },
+    "attacks": { "style": "dashed", "blast": "forward", "label": { "en": "contradicts", "es": "contradice" }, "to": ["claim", "question"] },
+    "example-of": { "style": "dotted", "blast": "back", "label": { "en": "is an example of", "es": "es ejemplo de" }, "from": ["example"] }
+  },
+  "bannedLabels": ["idea", "concept", "thing", "stuff", "related", "other", "concepto", "cosa", "relacionado", "otros"],
+  "budget": { "view": 20 }
+}

@@ -46,6 +46,17 @@ export interface GraphXShapeNode {
   maxRows?: number;
   maxWidth?: number;
   frame?: GraphXFrame;
+  /** De dónde sale: citas (texto o { quote, ref }) y cuánto te fías, de 0 a 1. Se ven en el panel. */
+  sources?: GraphXSource[];
+  confidence?: number;
+  /** Qué clase de cosa es cuando no encaja en ningún tipo del pack. */
+  category?: GraphXCategory;
+  /** Análisis de sistemas: el nivel de Meadows (manda sobre el que se deduce), amortiguador y propósitos. */
+  leverage?: 2 | 3 | 4 | 5 | 6 | 9 | 10 | 11 | 12;
+  buffer?: boolean;
+  purpose?: string;
+  statedPurpose?: string;
+  observedPurpose?: string;
   /** Árbol de ficheros: ruta, extensión, su color, cambios y cuentas de una carpeta. */
   path?: string;
   ext?: string;
@@ -135,6 +146,15 @@ export interface GraphXEdge {
   rel?: GraphXRel;
   stereotype?: GraphXStereotype;
   line?: 'solid' | 'dashed' | 'dotted';
+  /** Lo mismo que `line`. */
+  style?: 'solid' | 'dashed' | 'dotted';
+  /** Bucles causales: signo y retraso. `null` quita el signo que pone el pack. */
+  polarity?: '+' | '-' | 'same' | 'opposite' | null;
+  delay?: boolean | string | { type?: string; duration?: string };
+  sources?: GraphXSource[];
+  confidence?: number;
+  category?: GraphXCategory;
+  leverage?: 2 | 3 | 4 | 5 | 6 | 9 | 10 | 11 | 12;
   /** Grosor de la línea en px. */
   width?: number;
   head?: GraphXMarker;
@@ -423,6 +443,37 @@ export interface GraphXInstance {
   colorOwners(on: boolean): void;
   /** La configuración de efectos resuelta, o null sin efectos. */
   fx: Record<string, unknown> | null;
+  /** Lo que ha encontrado el análisis de sistemas, o null si no se ha pedido o falta graphx-systems.js. */
+  systems: GraphXSystemsData | null;
+  /** Mira el mapa desde un actor (o cualquier pieza): lo que ve y lo que toca. null lo quita. */
+  seeAs(id: string | null): boolean;
+}
+
+export type GraphXSource = string | { quote?: string; ref?: string };
+export type GraphXCategory = 'actor' | 'unit' | 'resource' | 'activity' | 'artifact' | 'concept' | 'event' | 'state';
+export type GraphXLabel = string | { es?: string; en?: string };
+/** El vocabulario de un dominio. Al motor le basta con esto ya resuelto; `extends` necesita `graphx/packs`. */
+export interface GraphXPack {
+  name?: string;
+  extends?: string | GraphXPack;
+  nodeKinds?: Record<string, { label?: GraphXLabel; describe?: GraphXLabel; category?: GraphXCategory; icon?: string; role?: string }>;
+  edgeKinds?: Record<string, { label?: GraphXLabel; style?: 'solid' | 'dashed' | 'dotted'; blast?: 'back' | 'forward' | 'both'; polarity?: '+' | '-'; delay?: boolean | string; info?: boolean; from?: string[]; to?: string[]; requireLabel?: boolean }>;
+  icons?: Record<string, string>;
+  nesting?: Record<string, string[]>;
+  cardinality?: { edge: string; side?: 'from' | 'to'; kinds?: string[]; min?: number; max?: number }[];
+  trace?: { from: string[]; to: string[]; via?: string[] }[];
+  bannedLabels?: string[];
+  requireSources?: boolean;
+  budget?: { view: number };
+}
+export interface GraphXSystemsData {
+  loops: { name: string; type: 'R' | 'B'; label?: string; nodes: string[]; edges: string[]; [key: string]: unknown }[];
+  truncated: boolean;
+  traps: { id: string; key: string; name: string; why: string; out: string; nodes: string[]; edges: string[] }[];
+  leverage: { level: number; key: string; name: string; items: { node?: string; edge?: string; loop?: string; label: string }[] }[];
+  aggregates: { field: string; label: string; unit: string; total: number; nodes: string[]; edges: string[]; at: Map<string, number> }[];
+  /** Enciende `trap:<id>`, `lever:<nivel>`, `sum:<n>` o `see:<pieza>`; null lo apaga. Devuelve lo que queda encendido. */
+  show(key: string | null): string | null;
 }
 
 /** Una entrada de un árbol de ficheros: una ruta o una ruta con sus datos. */

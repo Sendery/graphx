@@ -1,0 +1,222 @@
+{
+  "title": "A book the library does not have",
+  "lang": "en",
+  "pack": "process",
+  "summary": "What happens from the moment someone asks for a book only another library has until they take it home. The days of each step add up along the longest path.",
+  "direction": "right",
+  "aggregates": [
+    {
+      "field": "dias",
+      "label": "Lead time",
+      "unit": "days"
+    }
+  ],
+  "lanes": [
+    {
+      "id": "lectora",
+      "label": "Reader",
+      "color": "#8250df"
+    },
+    {
+      "id": "mostrador",
+      "label": "Front desk",
+      "color": "#0969da"
+    },
+    {
+      "id": "prestamo",
+      "label": "Interlibrary loan",
+      "color": "#1a7f37"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "pide",
+      "label": "Asks for a book that is not there",
+      "kind": "event",
+      "summary": "At the desk or from the website.",
+      "lane": "lectora"
+    },
+    {
+      "id": "aviso",
+      "label": "Gets the notice",
+      "kind": "touchpoint",
+      "summary": "A message with the last day to pick it up.",
+      "lane": "lectora"
+    },
+    {
+      "id": "recoge",
+      "label": "Picks up the book",
+      "kind": "step",
+      "summary": "They keep it for three weeks, with no renewal.",
+      "lane": "lectora",
+      "dias": 2
+    },
+    {
+      "id": "registra",
+      "label": "Records the request",
+      "kind": "step",
+      "summary": "Checks the card and writes down the exact edition.",
+      "lane": "mostrador",
+      "dias": 1
+    },
+    {
+      "id": "ficha",
+      "label": "Request form",
+      "kind": "artifact",
+      "summary": "Title, edition and until when it is useful.",
+      "lane": "mostrador"
+    },
+    {
+      "id": "guarda",
+      "label": "Sets it aside and sends the notice",
+      "kind": "step",
+      "summary": "Leaves it on the holds shelf with the name on it.",
+      "lane": "mostrador",
+      "dias": 1
+    },
+    {
+      "id": "busca",
+      "label": "Finds who has it",
+      "kind": "step",
+      "summary": "In the shared catalogue of the county.",
+      "lane": "prestamo",
+      "dias": 1
+    },
+    {
+      "id": "catalogo",
+      "label": "Shared catalogue",
+      "kind": "tool",
+      "summary": "What each library holds and whether it is on loan.",
+      "lane": "prestamo"
+    },
+    {
+      "id": "disponible",
+      "label": "Is it free anywhere?",
+      "kind": "decision",
+      "summary": "If it is on loan everywhere, it queues at the first library to get it back.",
+      "lane": "prestamo"
+    },
+    {
+      "id": "espera",
+      "label": "Waits for it to come back",
+      "kind": "wait",
+      "summary": "Nine days on average.",
+      "lane": "prestamo",
+      "dias": 9
+    },
+    {
+      "id": "furgoneta",
+      "label": "Travels in the van",
+      "kind": "step",
+      "summary": "It runs on Tuesdays and Fridays.",
+      "lane": "prestamo",
+      "dias": 3
+    }
+  ],
+  "edges": [
+    {
+      "id": "pide-registra",
+      "from": "pide",
+      "to": "registra",
+      "kind": "triggers"
+    },
+    {
+      "id": "registra-ficha",
+      "from": "registra",
+      "to": "ficha",
+      "kind": "produces"
+    },
+    {
+      "id": "registra-busca",
+      "from": "registra",
+      "to": "busca",
+      "kind": "handoff",
+      "label": "the form"
+    },
+    {
+      "id": "busca-catalogo",
+      "from": "busca",
+      "to": "catalogo",
+      "kind": "uses"
+    },
+    {
+      "id": "busca-ficha",
+      "from": "busca",
+      "to": "ficha",
+      "kind": "uses"
+    },
+    {
+      "id": "busca-disponible",
+      "from": "busca",
+      "to": "disponible",
+      "kind": "next"
+    },
+    {
+      "id": "disponible-furgoneta",
+      "from": "disponible",
+      "to": "furgoneta",
+      "kind": "next",
+      "label": "yes"
+    },
+    {
+      "id": "disponible-espera",
+      "from": "disponible",
+      "to": "espera",
+      "kind": "next",
+      "label": "no"
+    },
+    {
+      "id": "espera-furgoneta",
+      "from": "espera",
+      "to": "furgoneta",
+      "kind": "next"
+    },
+    {
+      "id": "furgoneta-guarda",
+      "from": "furgoneta",
+      "to": "guarda",
+      "kind": "handoff",
+      "label": "the book"
+    },
+    {
+      "id": "guarda-aviso",
+      "from": "guarda",
+      "to": "aviso",
+      "kind": "triggers"
+    },
+    {
+      "id": "aviso-recoge",
+      "from": "aviso",
+      "to": "recoge",
+      "kind": "next"
+    }
+  ],
+  "tour": {
+    "title": "Where the time goes",
+    "steps": [
+      {
+        "title": "One minute at the desk",
+        "body_html": "The request comes in at the desk, which records it and hands the form to interlibrary loan. It is all the reader sees.",
+        "focus": {
+          "nodes": [
+            "pide",
+            "registra",
+            "ficha",
+            "busca"
+          ]
+        }
+      },
+      {
+        "title": "Waiting is what takes long",
+        "body_html": "If the book is on loan everywhere, the wait takes nine of the seventeen days. Searching faster does not bring the delivery forward.",
+        "focus": {
+          "nodes": [
+            "disponible",
+            "espera",
+            "furgoneta"
+          ]
+        }
+      }
+    ]
+  }
+}

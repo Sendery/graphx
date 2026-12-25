@@ -1,0 +1,134 @@
+{
+  "title": "Reservar un bote",
+  "lang": "es",
+  "pack": {
+    "name": "reservas",
+    "extends": "software",
+    "nodeKinds": {
+      "boat": {
+        "category": "resource",
+        "icon": "boat",
+        "label": "embarcación",
+        "describe": "un bote que se reserva por turnos"
+      },
+      "sensor": {
+        "category": "resource",
+        "icon": "gauge",
+        "label": "sensor"
+      }
+    },
+    "edgeKinds": {
+      "measures": {
+        "style": "dotted",
+        "blast": "forward",
+        "label": "mide",
+        "from": [
+          "sensor"
+        ],
+        "describe": "una lectura periódica"
+      }
+    },
+    "icons": {
+      "boat": "M2 9.5h12l-2 4H4zM8 9.5V2.5M8 3l4 5H8"
+    }
+  },
+  "summary": "La web de reservas de un club de remo. Usa el pack de software con dos tipos propios: la embarcación y el sensor que mide la corriente del río.",
+  "direction": "right",
+  "nodes": [
+    {
+      "id": "web",
+      "label": "Calendario",
+      "kind": "ui",
+      "summary": "Turnos de hora y media."
+    },
+    {
+      "id": "api",
+      "label": "Reservas",
+      "kind": "service",
+      "summary": "Decide si un turno se puede dar."
+    },
+    {
+      "id": "bd",
+      "label": "Turnos",
+      "kind": "datastore",
+      "summary": "Quién, qué bote y cuándo."
+    },
+    {
+      "id": "avisos",
+      "label": "Avisos de cancelación",
+      "kind": "job",
+      "summary": "Salen en cuanto cambia el estado del río."
+    },
+    {
+      "id": "corriente",
+      "label": "Sensor de corriente",
+      "kind": "sensor",
+      "summary": "Una lectura cada diez minutos, en el puente."
+    },
+    {
+      "id": "rio",
+      "label": "Estado del río",
+      "kind": "service",
+      "summary": "Cierra los turnos con más de 1,2 m/s."
+    },
+    {
+      "id": "ocho",
+      "label": "Ocho con timonel",
+      "kind": "boat",
+      "summary": "Pide a nueve personas con el nivel hecho."
+    },
+    {
+      "id": "skiff",
+      "label": "Skiff",
+      "kind": "boat",
+      "summary": "Solo con la corriente por debajo de 0,6 m/s."
+    }
+  ],
+  "edges": [
+    {
+      "id": "web-api",
+      "from": "web",
+      "to": "api",
+      "kind": "http",
+      "label": "pedir turno"
+    },
+    {
+      "id": "api-bd",
+      "from": "api",
+      "to": "bd",
+      "kind": "data"
+    },
+    {
+      "id": "corriente-rio",
+      "from": "corriente",
+      "to": "rio",
+      "kind": "measures"
+    },
+    {
+      "id": "api-rio",
+      "from": "api",
+      "to": "rio",
+      "kind": "rpc",
+      "label": "¿se puede salir?"
+    },
+    {
+      "id": "rio-avisos",
+      "from": "rio",
+      "to": "avisos",
+      "kind": "event",
+      "label": "río cerrado"
+    },
+    {
+      "id": "api-ocho",
+      "from": "api",
+      "to": "ocho",
+      "kind": "dependency"
+    },
+    {
+      "id": "api-skiff",
+      "from": "api",
+      "to": "skiff",
+      "kind": "dependency"
+    }
+  ]
+}

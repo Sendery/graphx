@@ -11,6 +11,7 @@
  *   needs    módulos que tienen que estar registrados antes que él (los importa su módulo ESM)
  *   api      nombres que exporta su módulo ESM, tomados de `GraphX` (defecto: [id])
  *   css      hoja de estilos propia, que se compila a dist/<nombre>.min.css
+ *   data     { dir, call }: los JSON de esa carpeta van detrás de su código, cada uno registrado con esa función de su API
  * La API tiene que colgar de `window.GraphX` al evaluarse el fichero: el motor la busca al montar. Si al cargarse usa
  * otro módulo, va después de él en la lista y lo declara en `needs`.
  * Sus tipos, si los tiene, van en types/<id>.d.mts. package.json necesita además su línea en `exports` si se quiere importar como `graphx/<id>`. */
@@ -30,7 +31,7 @@ export const MODULES = [
   { id: 'tree', file: 'graphx-tree.js', page: false },
   /* sin ningún efecto encendido, el motor no crea nada de este módulo */
   { id: 'fx', file: 'graphx-fx.js', barrel: false, page: (spec, GraphX) => GraphX.fx.resolve(spec.fx) !== null },
-  { id: 'core', file: 'graphx.js', needs: ['shapes', 'layouts'], min: 'graphx.min.js', api: ['mount', 'mountAll', 'buildModel', 'resolveLink', 'safeColor', 'loadELK', 'uml', 'THEME_KEYS', 'version'] },
+  { id: 'core', file: 'graphx.js', needs: ['shapes', 'layouts'], min: 'graphx.min.js', api: ['mount', 'mountAll', 'buildModel', 'withPack', 'resolveLink', 'safeColor', 'loadELK', 'uml', 'THEME_KEYS', 'version'] },
   /* los conversores: el ensamblador ya entrega el JSON convertido */
   { id: 'mermaid', file: 'graphx-mermaid.js', page: false, api: ['fromMermaid', 'mountMermaid', 'replaceMermaid', 'MermaidError', 'mermaidTypes'] },
   { id: 'plantuml', file: 'graphx-plantuml.js', page: false, api: ['fromPlantUML', 'mountPlantUML', 'replacePlantUML', 'PlantUMLError', 'plantuml'] },
@@ -38,6 +39,8 @@ export const MODULES = [
   { id: 'themes', file: 'graphx-themes.js', barrel: false, page: (spec, GraphX) => { const t = GraphX.themes.resolve(spec.theme); return !!(t.def || t.skin); } },
   /* la biblioteca entera de iconos: el ensamblador incrusta en el JSON (`iconData`) solo los que se usan */
   { id: 'icons', file: 'graphx-icons.js', bundle: false, page: false, api: ['iconLib'] },
+  /* los vocabularios de packs/*.json: el ensamblador mete en el JSON los tipos que usa el diagrama */
+  { id: 'packs', file: 'graphx-packs.js', bundle: false, page: false, data: { dir: 'packs', call: 'define' } },
   { id: 'visuals', file: 'graphx-visuals.js', bundle: false, page: false, css: 'graphx-visuals.css' }
 ];
 export const CSS = 'graphx.css';
@@ -58,8 +61,11 @@ export const read = f => fs.readFileSync(src(f), 'utf8');
 export const VERSION = JSON.parse(read('package.json')).version;
 export const byId = id => MODULES.find(m => m.id === id);
 export const minName = m => m.min || path.basename(m.file, '.js') + '.min.js';
+const dataFiles = m => (m.data ? fs.readdirSync(src(m.data.dir)).filter(f => f.endsWith('.json')).sort().map(f => `${m.data.dir}/${f}`) : []);
+/* el código de un módulo, con sus datos ya registrados */
+export const source = m => read(m.file) + (m.data ? `;(function (api) { [${dataFiles(m).map(f => JSON.stringify(JSON.parse(read(f)))).join(',\n')}].forEach(function (d) { api.${m.data.call}(d); }); })(typeof module === 'object' && module.exports ? module.exports : (typeof window !== 'undefined' ? window : globalThis).GraphX.${m.id});\n` : '');
 /* ficheros fuente que hacen falta para usar GraphX sin compilar */
-export const SOURCE_FILES = [CSS, ...MODULES.flatMap(m => (m.css ? [m.file, m.css] : [m.file]))];
+export const SOURCE_FILES = [CSS, ...MODULES.flatMap(m => [m.file, ...(m.css ? [m.css] : []), ...dataFiles(m)])];
 
 /* Huella de las fuentes: los ensambladores la comparan con dist/SOURCE_HASH para saber si dist/ está al día. Las
    fechas no sirven, porque una copia o un `git clone` las cambian. Cuenta también cómo se compila. */

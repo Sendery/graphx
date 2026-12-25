@@ -1,0 +1,88 @@
+{
+  "title": "Que quien empieza a remar siga el año que viene",
+  "lang": "es",
+  "pack": "tree",
+  "summary": "El árbol de oportunidades de un club de remo: del resultado que busca a las pruebas de esta temporada. Todo lo que se hace lleva a algún sitio.",
+  "direction": "down",
+  "layout": {
+    "mode": "tree"
+  },
+  "initialDepth": 3,
+  "nodes": [
+    {
+      "id": "siguen",
+      "label": "7 de cada 10 siguen el segundo año",
+      "kind": "outcome",
+      "summary": "Hoy son 4 de cada 10.",
+      "sources": [
+        "Altas y bajas de las tres últimas temporadas"
+      ],
+      "confidence": 0.8
+    },
+    {
+      "id": "frio",
+      "label": "«En invierno no salimos nunca»",
+      "kind": "opportunity",
+      "summary": "De noviembre a febrero hay doce salidas de media.",
+      "parent": "siguen",
+      "sources": [
+        {
+          "quote": "Me apunté a remar y llevo dos meses en el gimnasio",
+          "ref": "Entrevista 3 (ejemplo ficticio)"
+        }
+      ],
+      "confidence": 0.7
+    },
+    {
+      "id": "grupo",
+      "label": "«No conozco a nadie del bote»",
+      "kind": "opportunity",
+      "summary": "Las tripulaciones cambian cada semana.",
+      "parent": "siguen",
+      "confidence": 0.5
+    },
+    {
+      "id": "remoergo",
+      "label": "Tardes de remoergómetro por parejas",
+      "kind": "solution",
+      "summary": "Con música y una marca compartida.",
+      "parent": "frio"
+    },
+    {
+      "id": "embalse",
+      "label": "Salir al embalse en vez de al río",
+      "kind": "solution",
+      "summary": "Está a media hora y casi nunca hay corriente.",
+      "parent": "frio"
+    },
+    {
+      "id": "fija",
+      "label": "La misma tripulación seis semanas",
+      "kind": "solution",
+      "summary": "Con alguien veterano en cada bote.",
+      "parent": "grupo"
+    },
+    {
+      "id": "p-embalse",
+      "label": "Dos sábados con el remolque prestado",
+      "kind": "experiment",
+      "summary": "Si vienen más de ocho personas, se alquila.",
+      "parent": "embalse"
+    },
+    {
+      "id": "p-fija",
+      "label": "Un solo bote fijo en marzo",
+      "kind": "experiment",
+      "summary": "Se compara su asistencia con la de los otros tres.",
+      "parent": "fija"
+    }
+  ],
+  "edges": [
+    {
+      "id": "remoergo-grupo",
+      "from": "remoergo",
+      "to": "grupo",
+      "kind": "supports"
+    }
+  ]
+}

@@ -1,0 +1,207 @@
+{
+  "title": "The bakery that delivers by subscription",
+  "lang": "en",
+  "pack": "business",
+  "summary": "Who it serves, what it relies on and what moves the subscriptions. The signed arrows tell why they grow or stall: word of mouth makes them grow and the oven, already at its limit, holds them back.",
+  "direction": "right",
+  "layout": {
+    "cycles": "order",
+    "backEdges": "route",
+    "trunks": false
+  },
+  "nodes": [
+    {
+      "id": "familias",
+      "label": "Families who eat bread every day",
+      "kind": "segment",
+      "summary": "They live within two kilometres of the bakery."
+    },
+    {
+      "id": "pan",
+      "label": "Fresh bread at the door",
+      "kind": "offer",
+      "summary": "Before eight, without leaving home."
+    },
+    {
+      "id": "bici",
+      "label": "Bicycle delivery",
+      "kind": "channel",
+      "summary": "Two routes, from half past six to eight."
+    },
+    {
+      "id": "masa",
+      "label": "Its own sourdough starter",
+      "kind": "capability",
+      "summary": "It ferments for twelve hours: what sells tomorrow is decided today."
+    },
+    {
+      "id": "molino",
+      "label": "The valley mill",
+      "kind": "partner",
+      "summary": "Local wheat flour, one order a week."
+    },
+    {
+      "id": "super",
+      "label": "Sliced bread from the supermarket",
+      "kind": "competitor",
+      "summary": "Cheaper, and it lasts five days."
+    },
+    {
+      "id": "suscripciones",
+      "label": "Active subscriptions",
+      "kind": "metric",
+      "summary": "Homes that get bread every morning.",
+      "sources": [
+        {
+          "quote": "184 homes on 1 March",
+          "ref": "Delivery sheet (fictional example)"
+        }
+      ],
+      "confidence": 0.9
+    },
+    {
+      "id": "altas",
+      "label": "Sign-ups per week",
+      "kind": "rate",
+      "summary": "Nearly all come because a neighbour told them."
+    },
+    {
+      "id": "bajas",
+      "label": "Cancellations per week",
+      "kind": "rate",
+      "summary": "The most common reason is that the bread arrives late."
+    },
+    {
+      "id": "retraso",
+      "label": "Deliveries after eight",
+      "kind": "metric",
+      "summary": "By then, breakfast is over."
+    },
+    {
+      "id": "horno",
+      "label": "Batches per night",
+      "kind": "lever",
+      "summary": "Three, with the present oven."
+    },
+    {
+      "id": "meta",
+      "label": "Everything delivered by eight",
+      "kind": "goal",
+      "summary": "What is promised when signing up."
+    }
+  ],
+  "edges": [
+    {
+      "id": "molino-masa",
+      "from": "molino",
+      "to": "masa",
+      "kind": "enables"
+    },
+    {
+      "id": "masa-pan",
+      "from": "masa",
+      "to": "pan",
+      "kind": "enables"
+    },
+    {
+      "id": "pan-familias",
+      "from": "pan",
+      "to": "familias",
+      "kind": "offers"
+    },
+    {
+      "id": "bici-familias",
+      "from": "bici",
+      "to": "familias",
+      "kind": "reaches"
+    },
+    {
+      "id": "super-pan",
+      "from": "super",
+      "to": "pan",
+      "kind": "competes"
+    },
+    {
+      "id": "familias-altas",
+      "from": "familias",
+      "to": "altas",
+      "kind": "drives"
+    },
+    {
+      "id": "altas-suscripciones",
+      "from": "altas",
+      "to": "suscripciones",
+      "kind": "fills"
+    },
+    {
+      "id": "suscripciones-altas",
+      "from": "suscripciones",
+      "to": "altas",
+      "kind": "drives"
+    },
+    {
+      "id": "bajas-suscripciones",
+      "from": "bajas",
+      "to": "suscripciones",
+      "kind": "drains"
+    },
+    {
+      "id": "suscripciones-retraso",
+      "from": "suscripciones",
+      "to": "retraso",
+      "kind": "drives"
+    },
+    {
+      "id": "retraso-bajas",
+      "from": "retraso",
+      "to": "bajas",
+      "kind": "drives",
+      "delay": "3 weeks"
+    },
+    {
+      "id": "horno-retraso",
+      "from": "horno",
+      "to": "retraso",
+      "kind": "drives",
+      "polarity": "-"
+    },
+    {
+      "id": "retraso-horno",
+      "from": "retraso",
+      "to": "horno",
+      "kind": "drives",
+      "delay": "2 months"
+    },
+    {
+      "id": "meta-horno",
+      "from": "meta",
+      "to": "horno",
+      "kind": "targets"
+    }
+  ],
+  "loops": [
+    {
+      "edges": [
+        "altas-suscripciones",
+        "suscripciones-altas"
+      ],
+      "label": "word of mouth"
+    },
+    {
+      "edges": [
+        "suscripciones-retraso",
+        "retraso-bajas",
+        "bajas-suscripciones"
+      ],
+      "label": "the oven sets the ceiling"
+    },
+    {
+      "edges": [
+        "retraso-horno",
+        "horno-retraso"
+      ],
+      "label": "bake more",
+      "goal": "everything delivered by eight"
+    }
+  ]
+}

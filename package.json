@@ -15,6 +15,7 @@
     "verify:tree": "node tools/verify-tree.mjs",
     "verify:fx": "node tools/verify-fx.mjs",
     "verify:themes": "node tools/verify-themes.mjs",
+    "verify:packs": "node tools/verify-packs.mjs",
     "verify:effects": "node tools/verify-effects.mjs",
     "verify:insights": "node tools/verify-insights.mjs",
     "verify:layout": "node tools/verify-layout.mjs",
@@ -133,6 +134,12 @@
       "import": "./dist/esm/panels.mjs",
       "default": "./graphx-panels.js"
     },
+    "./packs": {
+      "types": "./types/packs.d.mts",
+      "import": "./dist/esm/packs.mjs",
+      "default": "./dist/esm/packs.mjs"
+    },
+    "./packs/*.json": "./packs/*.json",
     "./agent-flow": {
       "types": "./dist/agent-flow/index.d.mts",
       "import": "./dist/agent-flow/index.mjs"
