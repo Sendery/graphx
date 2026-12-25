@@ -1,0 +1,231 @@
+{
+  "title": "Lending between libraries",
+  "lang": "en",
+  "summary": "A fictional network of libraries that lend each other books. The map shows its services, the data they share and what happens on the street.",
+  "direction": "right",
+  "initialDepth": 1,
+  "levels": [
+    { "depth": 1, "label": "Service" },
+    { "depth": 2, "label": "Inside" }
+  ],
+  "lanes": [
+    { "id": "lectores", "label": "Readers and staff" },
+    { "id": "servicios", "label": "Services" },
+    { "id": "datos", "label": "Data" },
+    { "id": "calle", "label": "On the street" }
+  ],
+  "nodes": [
+    { "id": "web", "label": "Web and app", "kind": "app", "parent": "lectores", "summary": "Where readers search, reserve and check their due dates." },
+    { "id": "mostrador", "label": "Front desk", "kind": "user", "parent": "lectores", "summary": "Staff lend and take back books at each branch." },
+    { "id": "buscador", "label": "Search", "kind": "service", "parent": "servicios", "summary": "Finds a title and tells which branches hold a copy." },
+    { "id": "prestamos", "label": "Loans", "kind": "service", "parent": "servicios", "summary": "Anything that changes the state of a copy goes through here." },
+    { "id": "reglas", "label": "Loan rules", "kind": "module", "parent": "prestamos", "summary": "How many books, for how long, and which cards may ask another branch." },
+    { "id": "reservas", "label": "Reservation queue", "kind": "queue", "parent": "prestamos", "summary": "Who is waiting for each title, first come, first served." },
+    { "id": "devoluciones", "label": "Returns", "kind": "module", "parent": "prestamos", "summary": "Closes the loan and decides whether the book stays or travels." },
+    { "id": "rutas", "label": "Route planner", "kind": "job", "parent": "servicios", "summary": "Every night it assigns books to the stops of the van." },
+    { "id": "avisos", "label": "Notices", "kind": "service", "parent": "servicios", "summary": "Emails and messages: “your book is here”, “due tomorrow”." },
+    { "id": "ejemplares", "label": "Copies", "kind": "datastore", "parent": "datos", "summary": "One row per physical book: where it is and in what state." },
+    { "id": "carnes", "label": "Library cards", "kind": "datastore", "parent": "datos", "summary": "Readers, their home branch and what they have on loan." },
+    { "id": "eventos", "label": "Copy events", "kind": "queue", "parent": "datos", "summary": "“Reserved”, “in transit”, “returned”: what everyone else listens to." },
+    { "id": "sedes", "label": "Branch directory", "kind": "config", "parent": "datos", "summary": "Address, opening hours, shelf space and van stop of each branch." },
+    { "id": "furgoneta", "label": "Van", "kind": "other", "parent": "calle", "summary": "One round a day through every branch.", "icon": "truck", "iconStyle": "line" },
+    { "id": "buzon", "label": "Return box", "kind": "other", "parent": "calle", "summary": "Reads the tag of the book as it drops in.", "icon": "inbox", "iconStyle": "line" },
+    { "id": "estanteria", "label": "Reservation shelf", "kind": "other", "parent": "calle", "summary": "Where a book waits three days for whoever asked for it.", "icon": "bookshelf", "iconStyle": "line" }
+  ],
+  "edges": [
+    { "id": "e-buscar", "from": "web", "to": "buscador", "label": "searches a title", "summary": "Free text: title, author or ISBN." },
+    { "id": "e-donde", "from": "buscador", "to": "ejemplares", "label": "who has one?", "summary": "Reads the branch and state of every copy." },
+    { "id": "e-reservar", "from": "web", "to": "reservas", "label": "reserves", "summary": "The reader asks for the book and picks a branch.", "emphasis": true },
+    { "id": "e-reglas", "from": "reservas", "to": "reglas", "label": "allowed?", "summary": "Checks the card before giving a place in the queue." },
+    { "id": "e-carne", "from": "reglas", "to": "carnes", "label": "reads the card", "summary": "Open loans, penalties and home branch." },
+    { "id": "e-apartar", "from": "reservas", "to": "ejemplares", "label": "sets a copy aside", "summary": "The copy becomes “reserved” and nobody else can take it." },
+    { "id": "e-pub", "from": "prestamos", "to": "eventos", "label": "publishes", "summary": "Every change of state goes out as an event.", "animated": true },
+    { "id": "e-rutas", "from": "eventos", "to": "rutas", "label": "book to move", "summary": "The planner gathers the moves of the day.", "animated": true },
+    { "id": "e-avisos", "from": "eventos", "to": "avisos", "label": "notifies", "summary": "The notice goes out once the book is on the shelf.", "animated": true },
+    { "id": "e-paradas", "from": "rutas", "to": "sedes", "label": "reads the stops", "summary": "Order of the stops and free space on each shelf." },
+    { "id": "e-hoja", "from": "rutas", "to": "furgoneta", "label": "route sheet", "summary": "Which book gets on at each stop and where it gets off." },
+    { "id": "e-dejar", "from": "furgoneta", "to": "estanteria", "label": "drops the book", "summary": "Staff scan it and it waits for the reader." },
+    { "id": "e-buzon", "from": "buzon", "to": "devoluciones", "label": "book returned", "summary": "The tag arrives within seconds, even when the branch is closed." },
+    { "id": "e-cerrar", "from": "devoluciones", "to": "ejemplares", "label": "closes the loan", "summary": "The copy is free again or goes to the next in the queue." },
+    { "id": "e-prestar", "from": "mostrador", "to": "reglas", "label": "lends", "summary": "The same check as on the web, with the book in hand." },
+    { "id": "e-sedes-b", "from": "buscador", "to": "sedes", "label": "name and hours", "summary": "To say “North branch, open until 8 pm”." }
+  ],
+  "flows": [
+    {
+      "id": "reserva",
+      "title": "A reservation, Monday to Wednesday",
+      "participants": ["web", "reservas", "ejemplares", "rutas", "avisos"],
+      "messages": [
+        { "id": "r0", "kind": "phase", "label": "Monday" },
+        { "id": "r1", "from": "web", "to": "reservas", "label": "reserve(book, branch)" },
+        { "id": "r2", "from": "reservas", "to": "ejemplares", "label": "set a copy aside" },
+        { "id": "r3", "from": "reservas", "to": "web", "label": "“arrives Wednesday”", "kind": "return" },
+        { "id": "r4", "kind": "phase", "label": "Tuesday night" },
+        { "id": "r5", "from": "reservas", "to": "rutas", "label": "book to move", "kind": "async" },
+        { "id": "r6", "kind": "phase", "label": "Wednesday" },
+        { "id": "r7", "from": "rutas", "to": "avisos", "label": "book on the shelf", "kind": "async" },
+        { "id": "r8", "from": "avisos", "to": "web", "label": "“ready to collect”", "kind": "async" }
+      ]
+    }
+  ],
+  "filters": [
+    {
+      "label": "Reserve and ship",
+      "nodes": ["web", "reservas", "reglas", "carnes", "ejemplares", "eventos", "rutas", "sedes", "furgoneta", "estanteria", "avisos"]
+    },
+    {
+      "label": "Branches",
+      "nodes": ["buscador", "rutas", "sedes", "furgoneta", "estanteria", "buzon"]
+    }
+  ],
+  "tours": [
+    {
+      "id": "partes",
+      "title": "The map in four steps",
+      "question": "What are the parts and who talks to whom?",
+      "summary": "From the big picture down, for newcomers.",
+      "filter": false,
+      "steps": [
+        {
+          "title": "Everything happens across four areas",
+          "depth": 1,
+          "body": "On the left, whoever asks and lends. In the middle, the services. Then the data they share and, at the end, what happens on the street. A request crosses the map in that order.",
+          "focus": {
+            "nodes": ["lectores", "servicios", "datos", "calle"]
+          }
+        },
+        {
+          "title": "Only Loans changes a copy",
+          "depth": 2,
+          "select": "prestamos",
+          "body": "The web, the front desk and the return box all end up in the same part. That way a book is never free in one place and on loan in another.",
+          "focus": {
+            "nodes": ["web", "mostrador", "buzon", "prestamos"],
+            "edges": ["e-reservar", "e-prestar", "e-buzon"]
+          }
+        },
+        {
+          "title": "Everyone else finds out through events",
+          "depth": 1,
+          "body": "Loans publishes what happened and does not know who is listening. Notices and the route planner react on their own, and if one stops, lending keeps working.",
+          "focus": {
+            "nodes": ["prestamos", "eventos", "rutas", "avisos"],
+            "edges": ["e-pub", "e-rutas", "e-avisos"]
+          }
+        },
+        {
+          "title": "Now follow a book",
+          "depth": 1,
+          "body": "You know the areas now. Change the tour from the question above to watch a reservation from start to end, or click a part to read its details.",
+          "focus": {
+            "nodes": ["web", "ejemplares", "estanteria"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "reserva",
+      "title": "A book on the move",
+      "question": "What happens when I reserve a book from another branch?",
+      "summary": "One real case, from the click to the shelf.",
+      "filter": "Reserve and ship",
+      "simple": { "question": "How does a book from another library get to me?" },
+      "steps": [
+        {
+          "title": "The reader asks and the queue keeps their place",
+          "body": "The reservation joins the queue of the title, not of one copy: the first one free at any branch will do.",
+          "focus": {
+            "nodes": ["web", "reservas"],
+            "edges": ["e-reservar"]
+          },
+          "simple": { "title": "You take a number", "body": "It is like taking a number at the bakery. You are not waiting for one particular loaf, just the next one out. Here you wait for the first free book, wherever it is." }
+        },
+        {
+          "title": "The rules decide before anything is set aside",
+          "body": "The card is read: open loans, penalties and home branch. If something is wrong, the reader finds out on the same screen and no book moves.",
+          "focus": {
+            "nodes": ["reservas", "reglas", "carnes"],
+            "edges": ["e-reglas", "e-carne"]
+          },
+          "simple": { "title": "They look at your card", "body": "Before preparing anything, someone at the counter looks at your card. If you already have too many books at home they tell you right away, and nobody carries a book for nothing." }
+        },
+        {
+          "title": "The copy is set aside at once",
+          "body": "It becomes “reserved” in the same operation. This is what stops two branches from promising the same book.",
+          "focus": {
+            "nodes": ["reservas", "ejemplares"],
+            "edges": ["e-apartar"]
+          },
+          "select": "ejemplares",
+          "simple": { "title": "They put your name on it", "body": "Like the loaf they keep for you under the counter with a note on it: it is still in the shop, but nobody else can take it." }
+        },
+        {
+          "title": "The trip is decided at night",
+          "body": "The planner gathers the moves of the day and assigns them to the stops of the van. The result is one route sheet, not one trip per book.",
+          "focus": {
+            "nodes": ["eventos", "rutas", "sedes", "furgoneta"],
+            "edges": ["e-rutas", "e-paradas", "e-hoja"]
+          },
+          "simple": { "title": "Everything gets on the same van", "body": "The delivery does not go out for a single loaf. It waits until night, gathers every order and does one round of all the shops." }
+        },
+        {
+          "title": "The notice goes out once the book is there",
+          "body": "The reader gets the message when the book is scanned at the shelf, not when the van leaves. If the route is late, nobody makes a wasted trip.",
+          "focus": {
+            "nodes": ["estanteria", "furgoneta", "avisos", "eventos"],
+            "edges": ["e-dejar", "e-avisos"]
+          },
+          "simple": { "title": "They call you when it is there", "body": "They tell you when the loaf is on the counter, not when it leaves the oven. That way you never turn up too early." }
+        },
+        {
+          "title": "Monday to Wednesday, as a sequence",
+          "view": "flow:reserva",
+          "body": "The same path, with its days. The van is the only thing that makes the reader wait: the rest takes seconds.",
+          "focus": {
+            "messages": ["r1", "r5", "r8"]
+          },
+          "simple": { "title": "Three days, start to end", "body": "You ask on Monday, the van is loaded on Tuesday night and you collect on Wednesday. Almost all the time goes on the trip, as with the bread." }
+        }
+      ]
+    },
+    {
+      "id": "nueva-sede",
+      "title": "Adding a branch",
+      "question": "What has to change to open a new library?",
+      "summary": "Where the new thing goes, who reads it and what breaks without it.",
+      "steps": [
+        {
+          "title": "A new branch is a record, not code",
+          "select": "sedes",
+          "body": "Address, hours, shelf space and stop. No service has branches written into it: they all read this record.",
+          "focus": {
+            "nodes": ["sedes"]
+          }
+        },
+        {
+          "title": "Two services read it",
+          "body": "Search, to say where a book is and until what time it opens. The planner, to know when the van stops and how many books fit.",
+          "focus": {
+            "nodes": ["buscador", "rutas", "sedes"],
+            "edges": ["e-sedes-b", "e-paradas"]
+          }
+        },
+        {
+          "title": "Without a stop, the book never arrives",
+          "body": "This is the usual slip: the branch shows up in search and takes reservations, but the van does not call. Fill in the stop before opening the web.",
+          "focus": {
+            "nodes": ["rutas", "furgoneta", "estanteria"],
+            "edges": ["e-hoja", "e-dejar"]
+          }
+        },
+        {
+          "title": "Only the return box is installed on site",
+          "body": "The box reads tags and sends them; it stores nothing. Test it by returning a book with the doors closed: it should be free within seconds.",
+          "focus": {
+            "nodes": ["buzon"]
+          }
+        }
+      ]
+    }
+  ]
+}
