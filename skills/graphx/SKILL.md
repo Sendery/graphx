@@ -109,7 +109,8 @@ Para Terax aplica la guía de vistas. Los nombres de herramienta de los pasos si
    los carteles y el recorrido se conservan.
 5. **Guía**: `guide` con un recorrido de 3–6 pasos (cada `body`: qué pasa, qué viaja, qué lo dispara), `focus`,
    `trace`, `blast`, `flow`, `owners`, `timeline`; `present: true` para presentarlo. `signs`: pocos carteles (riesgos,
-   decisiones, preguntas).
+   decisiones, preguntas). Si el mapa contesta varias preguntas, `tours` en el JSON y `guide` con `tour: <id>`. Antes de
+   escribir un recorrido, lee [recorridos](references/recorridos.md).
 6. **Datos**: `data` cambia calor, series, progreso, alertas, valores y caudal en vivo sin recolocar. Qué hay y en qué
    formato: [capacidades](references/capacidades.md).
 7. **Comprueba** con `view` (`text: true`: el panel del terminal tal como lo ve la persona; la imagen: el motor).
@@ -145,4 +146,6 @@ Explica cómo abrir el resultado en el destino elegido.
 - [references/patrones.md](references/patrones.md) — recetas de diseño (mapa de servicios, postmortem, pipeline,
   clúster, CI/CD, proceso, revisión de PR…), un catálogo de perspectivas para documentar un sistema y el **atlas**
   (varias perspectivas del mismo sistema en una página). Inspiración para proponer, nunca un molde.
+- [references/recorridos.md](references/recorridos.md) — cómo escribir un recorrido que se entienda: qué preguntas
+  contestar, cómo es un paso, la versión fácil y los errores típicos.
 - `reference` (herramienta del mod) — la chuleta del formato JSON.

@@ -147,7 +147,7 @@ ejemplos grandes; `--compare antes.json` enseña las diferencias. Los dos usan `
 o, desde JS: `const g = GraphX.mount(elemento, spec, { height: 640, lang: 'es', minimap: false, fx: 'vivid' })`
 (`minimap: false` o `data-minimap="false"` abre con el minimapa oculto; `fx` o `data-fx` configura los
 efectos, §8; los dos mandan sobre el JSON). La instancia expone `ready`, `expandTo(n)`, `reveal(id)`,
-`select(id)`, `goStep(i)`, `showView('flow:<id>')`, `setPresent(bool)`, `setExplore(bool)`,
+`select(id)`, `goStep(i)`, `startTour(id, paso)`, `setEasy(bool)`, `showView('flow:<id>')`, `setPresent(bool)`, `setExplore(bool)`,
 `setDirection('right'|'down')`, `setMinimap(bool)`, `setData(cambios)`, `playFlow()`, `stopFlow()`, `timeline`,
 `blast(id)`, `clearBlast()`, `filterOwners(ids)`, `colorOwners(bool)`, `showHelp(bool)`, `refreshTools()` y `destroy()`.
 
@@ -262,8 +262,12 @@ Sirven para enlazar vistas: abrir otro diagrama al entrar en una pieza, o guarda
 | | `kind`: `create` · `destroy` | `node` — la cabecera nace en esa fila; la línea de vida acaba, con un aspa, en el siguiente mensaje |
 | | `summary` `data` | salen en el tooltip del mensaje |
 | | `note` `repeat` `animated` `color` | |
-| recorrido | `tour.title` `tour.steps[]` | |
-| paso | `title` `body_html` | di **qué pasa, qué viaja y qué lo dispara** |
+| recorrido | `tour.title` `tour.question` `tour.summary` `tour.steps[]` | uno solo |
+| recorridos | `tours[]`: `id` `title` `question` `summary` `steps[]` | varios, para elegir por su pregunta (§3.2). Con `tour` y `tours`, manda `tours` |
+| | `filter` | solo en `tours`: el `label` (o el índice) de un filtro de `filters`; `false`, el mapa entero; sin él, el más pequeño que cubra lo que señalan los pasos |
+| | `simple` | `{ "question": "…" }`: la pregunta en la versión fácil |
+| paso | `title` `body` `body_html` | di **qué pasa, qué viaja y qué lo dispara** |
+| | `simple` | `{ "title", "body", "body_html" }`: el mismo paso sin tecnicismos, con el botón «Fácil» |
 | | `focus` | `{ "nodes": [], "edges": [] }` o `{ "messages": [] }` con `view` de flujo |
 | | `view` `depth` `expand` `collapse` `select` | todo opcional: el motor abre solo lo necesario para ver el foco |
 
@@ -291,7 +295,8 @@ Los controles, los atajos y el modo estrecho se explican en [interfaz.md](interf
 - **Leyenda**, «Solo cambios» (solo si el JSON trae algún `delta`), zoom con ⌘/Ctrl + rueda o con los botones del lienzo, y arrastre.
 - **Secuencias** por flujo con reproducción animada.
 - **Presentación**: pantalla completa, `← → espacio`, `Esc`. El recorrido también funciona en línea.
-  **Salir** (o `Esc`) termina el recorrido y devuelve el diagrama al estado con el que se abrió.
+  **Salir** (o `Esc`) termina el recorrido y devuelve el diagrama al estado con el que se abrió; con `tours`, a la vista
+  que había antes de empezar.
 - **Móvil**: un dedo de arriba abajo desplaza la página y de lado mueve el diagrama; dos dedos lo mueven y amplían.
   **Ampliar** lo pone a pantalla completa. Botones de 44 px.
 - **Se adapta al lienzo** (§3.1): cada diagrama abre a un tamaño que se lee.
@@ -327,6 +332,38 @@ El botón de orientación y `setDirection()` mandan sobre todo lo anterior. Con 
 la secuencia. Uno nuevo cuenta en cuanto lleva `data-gx-float` dentro del elemento del diagrama; con `data-gx-float="ignore"`, no.
 
 ---
+
+### 3.2 · Varios recorridos
+
+Un mapa grande contesta más de una pregunta. Con `tours`, la caja enseña la lista de preguntas; al elegir una empieza su
+recorrido, y desde la pregunta (o con `T`) se cambia a otro sin salir.
+
+```json
+"filters": [{ "label": "Envíos", "nodes": ["reservas", "rutas", "furgoneta"] }],
+"tours": [
+  { "id": "partes", "title": "El mapa", "question": "¿Qué partes hay?", "filter": false, "steps": [ … ] },
+  { "id": "viaje", "title": "El viaje de un libro", "question": "¿Qué pasa cuando reservo un libro?",
+    "simple": { "question": "¿Cómo llega el libro hasta mí?" },
+    "steps": [
+      { "title": "La reserva entra en la cola", "body": "…", "focus": { "nodes": ["reservas"] },
+        "simple": { "title": "Pides la vez", "body": "Es como coger número en la panadería." } }
+    ] }
+]
+```
+
+- **Filtro.** Cada recorrido se ve dentro de uno de los `filters`: el que nombra o, si no nombra ninguno, el más pequeño
+  que cubre todas las piezas y aristas de sus pasos. Si ninguno las cubre, el mapa entero. Un paso que señale algo de
+  fuera lo enseña igualmente. Al salir vuelven el filtro, la búsqueda, los niveles y la pestaña que había.
+- **Versión fácil.** El botón «Fácil» (*ELI5* en inglés) solo sale si el recorrido trae `simple`. La elección se guarda en
+  el navegador; lo que no lo trae se lee como siempre.
+- **El activo manda**: `goStep`, las flechas, la presentación y los pasos de la ficha de una pieza son los suyos.
+  `startTour(id | índice, paso)` empieza uno o cambia a él, y `setEasy(bool)` pone la versión fácil.
+- **Avisos** de `graphx-build.mjs`: `tour` y `tours` a la vez, un recorrido sin título o sin pasos, pasos sin `simple`
+  cuando otros lo llevan y `simple` sin pregunta. Son errores un `id` repetido, un `filter` que no está en `filters` y un
+  paso que señala algo que no existe.
+
+Cómo escribirlos, en la [guía de recorridos](../skills/graphx/references/recorridos.md). Un ejemplo completo:
+[`examples/biblioteca.json`](../examples/biblioteca.json).
 
 ## 4 · Colores (todo opcional)
 
@@ -1012,6 +1049,7 @@ Para comprobar un diagrama sin abrirlo:
 npm i                                       # instala jsdom (solo para verificar)
 node tools/verify.mjs examples/pr-review-stack-202.html      # 67 comprobaciones
 node tools/verify-fx.mjs                                     # los efectos (§8)
+node tools/verify-tours.mjs                                  # los recorridos (§3.2)
 node tools/verify-panels.mjs                                 # los paneles de datos (§8.6)
 node tools/verify-layout.mjs                                 # el layout del grafo, los ejes y el ajuste al lienzo
 node tools/snap-depth.mjs <página.html> 1 /tmp/d.svg [down]  # vuelca el SVG de un nivel (o la secuencia, si no hay grafo)

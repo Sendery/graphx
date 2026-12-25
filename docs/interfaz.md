@@ -22,6 +22,9 @@ Cuando la barra no cabe, lo menos usado se recoge en «Vista»: primero equipos 
 La ficha se abre a la derecha y los controles del lienzo se corren a su lado. El texto del recorrido va debajo del
 diagrama, también al presentar: no tapa lo que explica.
 
+Si el diagrama trae varios recorridos, en ese sitio sale la lista de preguntas que contestan. Con uno en marcha, su
+pregunta abre la lista para cambiar a otro. **Fácil** lo cuenta sin tecnicismos, si el recorrido trae esa versión.
+
 ## Atajos
 
 Funcionan con el foco dentro del diagrama. La misma lista sale con <kbd>?</kbd>.
@@ -36,6 +39,7 @@ Funcionan con el foco dentro del diagrama. La misma lista sale con <kbd>?</kbd>.
 | <kbd>+</kbd> <kbd>−</kbd> · <kbd>1</kbd> · <kbd>0</kbd> | acercar y alejar · 100 % · ver entero |
 | <kbd>L</kbd> · <kbd>M</kbd> · <kbd>V</kbd> | leyenda · minimapa · menú «Vista» |
 | <kbd>F</kbd> · <kbd>P</kbd> | pantalla completa · presentar |
+| <kbd>T</kbd> | elegir un recorrido o cambiar a otro, si hay varios; ↑ ↓ recorren la lista |
 | <kbd>Esc</kbd> | cerrar lo último que se abrió: menú, leyenda, ficha, pantalla completa, recorrido |
 
 En un árbol de ficheros las flechas siguen siendo las de un explorador ([referencia, §7.3](referencia.md)).

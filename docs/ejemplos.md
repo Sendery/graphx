@@ -20,6 +20,7 @@ Los que llevan datos sintéticos se regeneran con su script.
 | [Atlas de una tienda](#atlas-de-una-tienda) | varias perspectivas con las piezas compartidas, fichas e interiores | `node examples/fx/build-atlas.mjs <salida.html>` |
 | [Ejes: blueprint y Wardley](#ejes-blueprint-y-wardley) | la posición significa algo: bandas con líneas con nombre, un mapa de evolución y una matriz de interesados | (a mano) |
 | [Bucles de la tienda](#bucles-de-la-tienda) | diagrama de bucles causales: signos, retrasos, bucles R/B con nombre y meta, riesgo de oscilación, recorrido | (a mano) |
+| [Préstamo entre bibliotecas](#préstamo-entre-bibliotecas) | tres recorridos, cada uno con su pregunta y su filtro; uno, con versión fácil | (a mano) |
 | [Pedido en curso](../examples/fx/senales.json) | todas las señales a la vez, el camino crítico y el antes y después, con el tema `nordico` | (a mano) |
 | [Estudio de temas](../examples/temas/build.mjs) | un diagrama en los doce temas, seis tipos de diagrama, el tema de tu marca y el contraste medido | `node examples/temas/build.mjs <salida.html>` |
 | [Tableros de datos](#tableros-de-datos) | los 13 paneles en tres tableros: un servicio, un negocio (en inglés) y una casa con placas, con equipos conectados | (a mano) |
@@ -178,6 +179,14 @@ llega seis semanas tarde (B1). Cada arista lleva su signo y su retraso; el motor
 que pueden oscilar y los pone en la leyenda y en el panel.
 
 ![Bucles de la tienda](img/ej-bucles.webp)
+
+## Préstamo entre bibliotecas
+
+`examples/biblioteca.json` (en inglés, `examples/en/biblioteca.json`) · una red ficticia de bibliotecas, contada con tres
+preguntas: qué partes hay, qué pasa al reservar un libro de otra sede y qué hay que tocar para abrir una nueva. Cada
+recorrido se ve en su filtro, y el de la reserva tiene versión **Fácil**, con la misma analogía de principio a fin.
+
+![Un paso de la reserva, en su versión fácil](img/ej-biblioteca.webp)
 
 ## Tableros de datos
 

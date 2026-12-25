@@ -76,7 +76,7 @@ node graphx-build.mjs examples/onboarding-proceso.json --out /tmp/onboarding.htm
 
 | | |
 |---|---|
-| 🧭 **Navegable** | layout jerárquico con ELK, niveles que se abren en su sitio, búsqueda, trazado de dependencias, recorrido guiado y modo presentación |
+| 🧭 **Navegable** | layout jerárquico con ELK, niveles que se abren en su sitio, búsqueda, trazado de dependencias, [recorridos guiados](docs/referencia.md#32--varios-recorridos) (uno o varios, cada uno con su pregunta y, si quieres, una versión fácil) y modo presentación |
 | 🌊 **Vivo** | partículas por caudal, mapas de calor, sparklines, anillos de progreso, alertas y `setData()` para datos en vivo |
 | ⏱ **Con tiempo** | una línea de tiempo desde cualquier tabla TSV/CSV: recorre un día de tráfico y mira cómo ocurre el incidente |
 | 💥 **Con impacto** | radio de impacto: qué deja de funcionar si esta pieza falla, salto a salto |

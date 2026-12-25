@@ -76,7 +76,7 @@ node graphx-build.mjs examples/onboarding-proceso.json --out /tmp/onboarding.htm
 
 | | |
 |---|---|
-| 🧭 **Navigable** | hierarchical ELK layout, levels that open in place, search, dependency tracing, a guided tour and presentation mode |
+| 🧭 **Navigable** | hierarchical ELK layout, levels that open in place, search, dependency tracing, [guided tours](docs/referencia.md#32--varios-recorridos) (one or several, each answering a question, with an optional ELI5 version) and presentation mode |
 | 🌊 **Alive** | particles by throughput, heat maps, sparklines, progress rings, alerts, and `setData()` for live updates |
 | ⏱ **Time-aware** | a timeline from any TSV/CSV table: scrub through a day of traffic and watch the incident happen |
 | 💥 **Impact-aware** | blast radius: what stops working if this node fails, hop by hop |
